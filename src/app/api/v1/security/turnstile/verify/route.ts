@@ -2,6 +2,9 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { checkRateLimit } from '@/lib/utilities/rate-limit';
 import {
+  TURNSTILE_DEVICE_COOKIE,
+  createTurnstileDeviceCookieValue,
+  hasTrustedTurnstileDeviceCookie,
   resolveCloudflareContext,
   verifyTurnstileDetailed,
 } from '@/lib/utilities/turnstile';
@@ -10,17 +13,33 @@ const verifySchema = z.object({
   token: z.string().max(4096).optional().nullable(),
   action: z
     .enum([
+      'squadwar_auth',
       'player_login',
       'player_register',
       'player_email_otp',
+      'player_phone_otp',
       'forgot_password',
       'ffadmin_login',
     ])
-    .default('player_login'),
+    .default('squadwar_auth'),
 });
+
+export async function GET(request: NextRequest) {
+  const trusted = hasTrustedTurnstileDeviceCookie(request.headers);
+  return NextResponse.json({ ok: true, trusted });
+}
 
 export async function POST(request: NextRequest) {
   const cf = resolveCloudflareContext(request.headers);
+  if (hasTrustedTurnstileDeviceCookie(request.headers)) {
+    return NextResponse.json({
+      ok: true,
+      trusted: true,
+      mode: 'device_cookie',
+      proxied: cf.isProxiedByCloudflare,
+    });
+  }
+
   const rl = checkRateLimit(`cf_turnstile:${cf.ip}`, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
@@ -58,9 +77,25 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     ok: true,
+    trusted: true,
     mode: result.configured ? 'enforced' : 'standby',
     proxied: cf.isProxiedByCloudflare,
   });
+
+  if (result.configured) {
+    res.cookies.set(
+      TURNSTILE_DEVICE_COOKIE,
+      createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24,
+      }
+    );
+  }
+  return res;
 }

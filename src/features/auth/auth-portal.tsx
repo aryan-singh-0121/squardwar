@@ -32,6 +32,10 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HeroReveal } from '@/components/animations/motion-primitives';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
+import {
+  checkTrustedTurnstileDevice,
+  verifyClientTurnstile,
+} from '@/lib/utilities/turnstile-client';
 
 const COUNTRY_CODES = [
   { code: '+91', label: 'IN +91' },
@@ -185,13 +189,30 @@ export function AuthPortal({
   const [freeOtpCodeLength, setFreeOtpCodeLength] = useState<6 | 8>(6);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [cfDeviceTrusted, setCfDeviceTrusted] = useState(false);
+  const [twilioTrialBlocked, setTwilioTrialBlocked] = useState(false);
   const [rememberHandle, setRememberHandle] = useState(true);
 
   const resetTurnstile = () => {
     setTurnstileToken('');
     setTurnstileResetKey((prev) => prev + 1);
   };
+
+  const handleTurnstileSolved = async (token: string) => {
+    setTurnstileToken(token);
+    if (!token) return;
+    const res = await verifyClientTurnstile(token, 'squadwar_auth');
+    if (res.ok && res.trusted) {
+      setCfDeviceTrusted(true);
+    }
+  };
   const [showReferralField, setShowReferralField] = useState(false);
+
+  useEffect(() => {
+    checkTrustedTurnstileDevice().then((trusted) => {
+      if (trusted) setCfDeviceTrusted(true);
+    });
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -320,7 +341,7 @@ export function AuthPortal({
       }
 
       if (enabled === false) {
-        const msg = `${label} Sign-In is not enabled in Supabase Dashboard -> Authentication -> Providers yet. Use Password or 6-Digit Gmail Code below.`;
+        const msg = `${label} Sign-In is temporarily unavailable right now. Please sign in with Password or Free Email OTP below.`;
         setFormError(msg);
         setLoading(false);
         return;
@@ -377,9 +398,10 @@ export function AuthPortal({
       setFreeOtpSent(true);
       setCooldown(60);
       toast.success(`Numeric login code sent to ${targetEmail} from ${data.sender || 'squardsupport@gmail.com'}!`);
+      setCfDeviceTrusted(true);
     } finally {
       setLoading(false);
-      resetTurnstile();
+      if (!cfDeviceTrusted) resetTurnstile();
     }
   };
 
@@ -427,12 +449,23 @@ export function AuthPortal({
 
     setLoading(true);
     try {
+      if (!cfDeviceTrusted) {
+        const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
+        if (!cfCheck.ok) {
+          const msg = cfCheck.error || 'Complete the human verification check below password.';
+          setFormError(msg);
+          toast.error(msg);
+          resetTurnstile();
+          return;
+        }
+        setCfDeviceTrusted(true);
+      }
+
       const supabase = createBrowserSupabaseClient();
       if (mode === 'login') {
         const { error } = await supabase.auth.signInWithPassword({
           email: finalEmail,
           password,
-          options: { captchaToken: turnstileToken || undefined },
         });
         if (error) {
           setFormError(error.message);
@@ -449,7 +482,6 @@ export function AuthPortal({
           password,
           options: {
             emailRedirectTo: redirectTo,
-            captchaToken: turnstileToken || undefined,
             data: {
               username,
               full_name: fullName,
@@ -482,7 +514,6 @@ export function AuthPortal({
       }
     } finally {
       setLoading(false);
-      resetTurnstile();
     }
   };
 
@@ -500,6 +531,7 @@ export function AuthPortal({
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
+    setTwilioTrialBlocked(false);
     if (cooldown > 0) return;
     setLoading(true);
     try {
@@ -510,6 +542,10 @@ export function AuthPortal({
       });
       const data = await res.json();
       if (!res.ok) {
+        if (data.code === 'TWILIO_TRIAL_UNVERIFIED' || /21608|verified tester/i.test(String(data.error || ''))) {
+          setTwilioTrialBlocked(true);
+          return;
+        }
         const err = data.error || t('errors.otpFailed');
         setFormError(err);
         toast.error(err);
@@ -517,10 +553,11 @@ export function AuthPortal({
       }
       setOtpSentTo(data.phone);
       setCooldown(60);
+      setCfDeviceTrusted(true);
       toast.success(`6-digit OTP sent to ${data.phone}`);
     } finally {
       setLoading(false);
-      resetTurnstile();
+      if (!cfDeviceTrusted) resetTurnstile();
     }
   };
 
@@ -560,8 +597,37 @@ export function AuthPortal({
       ? '/register'
       : '/login';
 
+  const renderTurnstileBlock = () =>
+    cfDeviceTrusted ? (
+      <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+        <span className="flex items-center gap-1.5 font-medium">
+          <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+          Cloudflare Verified &bull; Saved on this device (24h)
+        </span>
+      </div>
+    ) : (
+      <TurnstileWidget
+        size="compact"
+        action="squadwar_auth"
+        resetKey={turnstileResetKey}
+        onToken={handleTurnstileSolved}
+      />
+    );
+
   return (
     <div className="relative min-h-[calc(100vh-4rem)] overflow-x-hidden py-6 sm:py-10 lg:flex lg:items-center">
+      <motion.div
+        aria-hidden="true"
+        animate={{ opacity: [0.35, 0.55, 0.35], scale: [1, 1.04, 1] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute -top-24 left-1/4 h-72 w-72 rounded-full bg-amber-500/15 blur-3xl"
+      />
+      <motion.div
+        aria-hidden="true"
+        animate={{ opacity: [0.25, 0.45, 0.25], scale: [1.03, 1, 1.03] }}
+        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute -bottom-24 right-1/5 h-72 w-72 rounded-full bg-cyan-500/12 blur-3xl"
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#050811]/88 via-[#050811]/55 to-[#050811]/70"
@@ -644,7 +710,13 @@ export function AuthPortal({
 
         {/* Right Single Clean Glass Auth Panel */}
         <HeroReveal delay={0.06} className="flex min-w-0 justify-center lg:col-span-6 lg:justify-end">
-          <div className="w-full max-w-[440px] min-w-0 rounded-2xl border border-white/12 bg-[#080C18]/88 p-5 shadow-[0_30px_90px_rgba(0,0,0,0.75)] backdrop-blur-2xl sm:p-7">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="relative w-full max-w-[440px] min-w-0 overflow-hidden rounded-2xl border border-amber-400/20 bg-[#080C18]/90 p-5 shadow-[0_30px_90px_rgba(0,0,0,0.78)] backdrop-blur-2xl sm:p-7"
+          >
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-amber-400/75 to-transparent" />
             {/* Clean underline header switcher */}
             <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
               <div className="flex items-center gap-5">
@@ -757,11 +829,7 @@ export function AuthPortal({
                     d="M12 6.03c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.98 14.7 2 12 2A10 10 0 0 0 3.1 7.44l3.4 2.64C7.27 7.76 9.44 6.03 12 6.03Z"
                   />
                 </svg>
-                <span>
-                  {authCapabilities?.google === false
-                    ? 'Google Sign-In (Enable Client ID in Supabase)'
-                    : 'Continue with Google'}
-                </span>
+                <span>Continue with Google</span>
               </Button>
 
               {authCapabilities?.apple && (
@@ -790,22 +858,9 @@ export function AuthPortal({
                 onValueChange={(next) => {
                   setAuthTab(next as 'email' | 'free_code' | 'phone');
                   setFormError(null);
+                  setTwilioTrialBlocked(false);
                 }}
               >
-                <TurnstileWidget
-                  action={
-                    authTab === 'free_code'
-                      ? 'player_email_otp'
-                      : authTab === 'phone'
-                        ? 'player_phone_otp'
-                        : mode === 'login'
-                          ? 'player_login'
-                          : 'player_register'
-                  }
-                  resetKey={turnstileResetKey}
-                  onToken={setTurnstileToken}
-                />
-
                 <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
                   <TabsTrigger
                     value="email"
@@ -990,10 +1045,12 @@ export function AuthPortal({
                       </div>
                     )}
 
+                    {renderTurnstileBlock()}
+
                     <Button
                       type="submit"
                       size="lg"
-                      className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-105"
+                      className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition-transform hover:brightness-105 active:scale-[0.99]"
                       disabled={loading}
                     >
                       <span>{loading ? 'Please wait...' : mode === 'login' ? tNav('login') : tNav('register')}</span>
@@ -1044,10 +1101,12 @@ export function AuthPortal({
                         <GmailQuickChip value={freeOtpEmail} onApply={setFreeOtpEmail} />
                       </div>
 
+                      {renderTurnstileBlock()}
+
                       <Button
                         type="submit"
                         size="lg"
-                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-105"
+                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition-transform hover:brightness-105 active:scale-[0.99]"
                         disabled={loading || cooldown > 0}
                       >
                         <Sparkles className="h-4 w-4" />
@@ -1093,19 +1152,28 @@ export function AuthPortal({
                 </TabsContent>
 
                 <TabsContent value="phone" className="mt-4">
-                  {authCapabilities && !authCapabilities.phone ? (
+                  {(authCapabilities && !authCapabilities.phone) || twilioTrialBlocked ? (
                     <div className="space-y-3 rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs text-amber-100">
-                      <p className="font-bold text-amber-300">Mobile SMS OTP Pending Provider Keys</p>
+                      <p className="font-bold text-amber-300">
+                        {twilioTrialBlocked
+                          ? 'SMS Temporarily Restricted to Verified Test Numbers'
+                          : 'Mobile SMS OTP Unavailable Right Now'}
+                      </p>
                       <p className="leading-relaxed text-slate-200">
-                        Supabase Phone SMS requires paid Twilio / MSG91 API credentials. Use Password Login or get a Free 6-Digit Code sent from <strong>squardsupport@gmail.com</strong> right now.
+                        {twilioTrialBlocked
+                          ? 'This mobile number is not yet added as a verified tester on our SMS trial gateway. Switch to instant 6-Digit Email Code or Email & Password below for immediate login!'
+                          : 'SMS login is temporarily unavailable. Use Email & Password or get an instant 6-Digit Email Code right now.'}
                       </p>
                       <Button
                         type="button"
                         size="sm"
-                        onClick={() => setAuthTab('free_code')}
+                        onClick={() => {
+                          setTwilioTrialBlocked(false);
+                          setAuthTab('free_code');
+                        }}
                         className="w-full bg-gradient-to-r from-amber-400 to-orange-500 font-bold text-slate-950"
                       >
-                        Switch to Free Gmail Code (squardsupport@gmail.com) →
+                        Switch to Instant Email OTP →
                       </Button>
                     </div>
                   ) : !otpSentTo ? (
@@ -1146,10 +1214,12 @@ export function AuthPortal({
                           </div>
                         </div>
                       </div>
+                      {renderTurnstileBlock()}
+
                       <Button
                         type="submit"
                         size="lg"
-                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950"
+                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 transition-transform active:scale-[0.99]"
                         disabled={loading || cooldown > 0}
                       >
                         <span>{cooldown > 0 ? t('resendIn', { seconds: cooldown }) : t('sendOtp')}</span>
@@ -1218,7 +1288,7 @@ export function AuthPortal({
                 </>
               )}
             </div>
-          </div>
+          </motion.div>
         </HeroReveal>
       </div>
     </div>

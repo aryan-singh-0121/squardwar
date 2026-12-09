@@ -4,7 +4,13 @@ import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkRateLimit } from '@/lib/utilities/rate-limit';
-import { resolveClientIp, verifyTurnstileToken } from '@/lib/utilities/turnstile';
+import {
+  TURNSTILE_DEVICE_COOKIE,
+  createTurnstileDeviceCookieValue,
+  hasTrustedTurnstileDeviceCookie,
+  resolveClientIp,
+  verifyTurnstileToken,
+} from '@/lib/utilities/turnstile';
 
 const emailOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
 
@@ -35,7 +41,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const captchaOk = await verifyTurnstileToken(body?.captchaToken, ip);
+  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
+  const captchaOk = trustedDevice ? true : await verifyTurnstileToken(body?.captchaToken, ip);
   if (!captchaOk) {
     return NextResponse.json({ error: 'Security verification failed. Refresh and retry.' }, { status: 400 });
   }
@@ -139,9 +146,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({
+  const res = NextResponse.json({
     sent: true,
     sender: SENDER_EMAIL,
     codeLength: otpCode.length,
   });
+
+  if (!trustedDevice && process.env.TURNSTILE_SECRET_KEY?.trim()) {
+    res.cookies.set(
+      TURNSTILE_DEVICE_COOKIE,
+      createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24,
+      }
+    );
+  }
+  return res;
 }

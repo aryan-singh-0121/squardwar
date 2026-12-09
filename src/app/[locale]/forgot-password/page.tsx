@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Flame, KeyRound, MailCheck, ArrowRight, ArrowLeft, AlertCircle } from 'lucide-react';
+import { Flame, KeyRound, MailCheck, ArrowRight, ArrowLeft, AlertCircle, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
+import { checkTrustedTurnstileDevice, verifyClientTurnstile } from '@/lib/utilities/turnstile-client';
 
 function autoNormalizeGmail(raw: string): string {
   const v = raw.trim();
@@ -29,6 +30,20 @@ export default function ForgotPasswordPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const [cfDeviceTrusted, setCfDeviceTrusted] = useState(false);
+
+  useEffect(() => {
+    checkTrustedTurnstileDevice().then((trusted) => {
+      if (trusted) setCfDeviceTrusted(true);
+    });
+  }, []);
+
+  const handleTurnstileSolved = async (token: string) => {
+    setTurnstileToken(token);
+    if (!token) return;
+    const res = await verifyClientTurnstile(token, 'squadwar_auth');
+    if (res.ok && res.trusted) setCfDeviceTrusted(true);
+  };
 
   const showGmailChip = email.trim().length >= 2 && !email.includes('@');
 
@@ -53,10 +68,19 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
+      if (!cfDeviceTrusted) {
+        const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
+        if (!cfCheck.ok) {
+          const msg = cfCheck.error || 'Complete the human verification check.';
+          setErrorMessage(msg);
+          toast.error(msg);
+          return;
+        }
+        setCfDeviceTrusted(true);
+      }
       const supabase = createBrowserSupabaseClient();
       const { error } = await supabase.auth.resetPasswordForEmail(targetEmail, {
         redirectTo: `${window.location.origin}/auth/callback?next=/${locale}/reset-password`,
-        captchaToken: turnstileToken || undefined,
       });
       if (error && (error.status === 429 || /rate limit|too many/i.test(error.message))) {
         const msg = 'Too many reset requests. Please wait a minute and try again.';
@@ -145,7 +169,14 @@ export default function ForgotPasswordPage() {
                   </button>
                 )}
               </div>
-              <TurnstileWidget action="forgot_password" resetKey={turnstileResetKey} onToken={setTurnstileToken} />
+              {cfDeviceTrusted ? (
+                <div className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>Cloudflare Verified &bull; Saved on this device (24h)</span>
+                </div>
+              ) : (
+                <TurnstileWidget size="compact" action="squadwar_auth" resetKey={turnstileResetKey} onToken={handleTurnstileSolved} />
+              )}
               <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading}>
                 <KeyRound className="h-4 w-4" />
                 <span>{loading ? 'Sending...' : t('sendResetLink')}</span>

@@ -11,6 +11,7 @@ declare global {
         options: {
           sitekey: string;
           theme?: 'light' | 'dark' | 'auto';
+          size?: 'normal' | 'compact' | 'flexible';
           action?: string;
           callback?: (token: string) => void;
           'expired-callback'?: () => void;
@@ -26,11 +27,13 @@ declare global {
 const SCRIPT_ID = 'cf-turnstile-api-script';
 
 export function TurnstileWidget({
-  action = 'submit',
+  action = 'squadwar_auth',
+  size = 'compact',
   resetKey = 0,
   onToken,
 }: {
   action?: string;
+  size?: 'normal' | 'compact' | 'flexible';
   resetKey?: number;
   onToken: (token: string) => void;
 }) {
@@ -65,6 +68,7 @@ export function TurnstileWidget({
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
         theme: 'dark',
+        size,
         action,
         callback: (token: string) => onTokenRef.current(token),
         'expired-callback': () => onTokenRef.current(''),
@@ -112,7 +116,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, action]);
+  }, [siteKey, action, size]);
 
   useEffect(() => {
     if (!siteKey || !resetKey || !widgetIdRef.current || !window.turnstile) return;
@@ -129,11 +133,13 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="mb-3 space-y-1">
-      <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
+    <div className="my-2 flex flex-col items-start gap-1">
+      <div className="origin-top-left scale-[0.88] sm:scale-[0.92]">
+        <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
+      </div>
       <p className="flex items-center gap-1 text-[10px] text-slate-400">
         <ShieldCheck className="h-3 w-3 text-emerald-400" />
-        Protected by Cloudflare Turnstile anti-bot verification
+        Verified once per device (24h cookie)
       </p>
     </div>
   );

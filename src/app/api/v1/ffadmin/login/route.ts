@@ -9,7 +9,11 @@ import {
   verifyFfadminCredentials,
 } from '@/lib/auth/ffadmin';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { resolveClientIp, verifyTurnstileToken } from '@/lib/utilities/turnstile';
+import {
+  hasTrustedTurnstileDeviceCookie,
+  resolveClientIp,
+  verifyTurnstileToken,
+} from '@/lib/utilities/turnstile';
 
 export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as {
@@ -31,8 +35,9 @@ export async function POST(request: NextRequest) {
   const ipKey = `ip:${ip}`;
   const userKey = `user:${username.toLowerCase() || 'unknown'}::${ip}`;
 
-  // 1. Optional Cloudflare Turnstile verification when configured
-  const turnstileOk = await verifyTurnstileToken(body?.turnstileToken, ip);
+  // 1. Cloudflare Turnstile verification (allows 24h HMAC-signed trusted device cookie)
+  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
+  const turnstileOk = trustedDevice ? true : await verifyTurnstileToken(body?.turnstileToken, ip);
   if (!turnstileOk) {
     return NextResponse.json(
       { error: 'Cloudflare security verification failed. Refresh and retry.' },

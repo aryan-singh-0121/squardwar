@@ -16,9 +16,6 @@ import {
   UserCheck,
   AlertTriangle,
   Lock,
-  Gift,
-  Copy,
-  Share2,
   PlusCircle,
   CheckCircle2,
   QrCode,
@@ -34,6 +31,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SlideToConfirmButton } from '@/components/ui/slide-to-confirm';
+import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 import {
   isRealInrMovementEnabled,
   REAL_INR_DISABLED_MESSAGE,
@@ -171,13 +169,6 @@ export function WalletLedgerClient({
       setBusy(false);
     }
   };
-
-  const referralUrl =
-    typeof window !== 'undefined' && referralCode
-      ? `${window.location.origin}/${locale}/register?ref=${referralCode}`
-      : referralCode
-        ? `/${locale}/register?ref=${referralCode}`
-        : '';
 
   return (
     <div className="space-y-6">
@@ -412,48 +403,8 @@ export function WalletLedgerClient({
         </CardContent>
       </Card>
 
-      {/* Refer & Earn 5% AR Tokens Card */}
-      {referralCode && (
-        <Card className="ax-ff-frame border-cyan-500/35">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-xl text-cyan-300">
-              <Gift className="h-5 w-5" />
-              <span>Refer &amp; Earn 5% AR Tokens on Every Win!</span>
-            </CardTitle>
-            <CardDescription className="text-slate-300">
-              Your Referral Code: <strong className="font-mono text-amber-300">{referralCode}</strong>. New accounts receive{' '}
-              <strong className="text-cyan-300">9 Free AR Tokens</strong> on signup, you earn{' '}
-              <strong className="text-cyan-300">+9 AR Tokens</strong> on each referral signup +{' '}
-              <strong className="text-cyan-300">5% AR Tokens</strong> on their wins! Join matches with AR Tokens &rarr; win withdrawable A Tokens!
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-2.5">
-            <Input readOnly value={referralUrl} className="max-w-md font-mono text-xs" />
-            <Button
-              type="button"
-              size="sm"
-              className="ax-ff-btn-gold border-0"
-              onClick={() => {
-                navigator.clipboard.writeText(referralUrl);
-                toast.success('Referral link copied!');
-              }}
-            >
-              <Copy className="h-3.5 w-3.5" /> Copy Invite Link
-            </Button>
-            <Button type="button" size="sm" variant="outline" asChild>
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Join Squad War Free Fire Custom Tournaments & claim 9 Free AR Tokens! Sign up here: ${referralUrl}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Share2 className="h-3.5 w-3.5" /> Share WhatsApp
-              </a>
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+      {/* Live Refer & Earn + Apply Referral Code Hub */}
+      <ReferralRewardsPanel initialReferralCode={referralCode} />
 
       {/* Secure Withdrawal Request Card */}
       <Card className="ax-ff-frame border-amber-500/30">

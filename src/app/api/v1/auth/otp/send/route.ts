@@ -2,7 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { sendOtpSchema } from '@/lib/validation/schemas';
 import { checkRateLimit } from '@/lib/utilities/rate-limit';
-import { isTurnstileConfigured, resolveClientIp } from '@/lib/utilities/turnstile';
+import {
+  hasTrustedTurnstileDeviceCookie,
+  isTurnstileConfigured,
+  resolveClientIp,
+  verifyTurnstileToken,
+} from '@/lib/utilities/turnstile';
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
@@ -25,11 +30,15 @@ export async function POST(request: NextRequest) {
 
   const requireCaptcha =
     process.env.REQUIRE_CLOUDFLARE_TURNSTILE === 'true' || isTurnstileConfigured();
-  if (requireCaptcha && (!parsed.data.captchaToken || parsed.data.captchaToken.trim().length < 10)) {
-    return NextResponse.json(
-      { error: 'Complete the Cloudflare Turnstile verification first.' },
-      { status: 400 }
-    );
+  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
+  if (requireCaptcha && !trustedDevice) {
+    const ok = await verifyTurnstileToken(parsed.data.captchaToken, ip);
+    if (!ok) {
+      return NextResponse.json(
+        { error: 'Complete the Cloudflare security check first.' },
+        { status: 400 }
+      );
+    }
   }
 
   const supabase = await createServerSupabaseClient();
@@ -38,22 +47,26 @@ export async function POST(request: NextRequest) {
   }
 
   const fullPhone = `${parsed.data.countryCode}${parsed.data.phoneNumber}`;
-  // Pass captchaToken once directly to Supabase Auth so Turnstile token is never double-spent
   const { error } = await supabase.auth.signInWithOtp({
     phone: fullPhone,
-    options: {
-      captchaToken: parsed.data.captchaToken || undefined,
-    },
   });
 
   if (error) {
     const isUnsupported = /unsupported phone provider|phone_provider_disabled/i.test(error.message);
+    const isTrialUnverified =
+      /21608|verified tester|during trial|unverified/i.test(error.message);
     return NextResponse.json(
       {
-        code: isUnsupported ? 'PHONE_PROVIDER_UNCONFIGURED' : undefined,
-        error: isUnsupported
-          ? 'Mobile SMS OTP requires Twilio or MSG91 credentials inside Supabase Auth -> Providers -> Phone. Please use Password or Free 6-Digit Gmail Code for instant access.'
-          : error.message,
+        code: isTrialUnverified
+          ? 'TWILIO_TRIAL_UNVERIFIED'
+          : isUnsupported
+            ? 'PHONE_PROVIDER_UNCONFIGURED'
+            : undefined,
+        error: isTrialUnverified
+          ? 'Mobile SMS is currently in Twilio Trial mode and only works for verified test numbers. Use Email & Password or Free 6-Digit Email Code for instant access.'
+          : isUnsupported
+            ? 'Mobile SMS OTP requires an active SMS provider. Please use Email & Password or Free 6-Digit Email Code below.'
+            : error.message,
       },
       { status: 400 }
     );

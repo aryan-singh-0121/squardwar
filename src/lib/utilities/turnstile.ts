@@ -10,6 +10,75 @@ export type { CloudflareRequestContext };
 const MAX_REPLAY_ENTRIES = 5_000;
 const usedTurnstileTokens = new Map<string, number>();
 
+export const TURNSTILE_DEVICE_COOKIE = 'sqw_cf_device';
+const DEVICE_COOKIE_TTL_SECONDS = 60 * 60 * 24;
+
+function getDeviceCookieSecret(): string {
+  return (
+    process.env.FFADMIN_SESSION_SECRET?.trim() ||
+    process.env.RATE_LIMIT_SALT?.trim() ||
+    process.env.TURNSTILE_SECRET_KEY?.trim() ||
+    'squadwar-dev-turnstile-cookie-key'
+  );
+}
+
+function parseCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    if (k === name) return decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return null;
+}
+
+export function createTurnstileDeviceCookieValue(userAgent?: string | null): string {
+  const exp = Math.floor(Date.now() / 1000) + DEVICE_COOKIE_TTL_SECONDS;
+  const uaHash = crypto
+    .createHash('sha256')
+    .update((userAgent ?? '').slice(0, 180))
+    .digest('hex')
+    .slice(0, 16);
+  const payload = `${exp}.${uaHash}`;
+  const sig = crypto
+    .createHmac('sha256', getDeviceCookieSecret())
+    .update(payload)
+    .digest('hex');
+  return `${payload}.${sig}`;
+}
+
+export function hasTrustedTurnstileDeviceCookie(
+  headers: Headers,
+  explicitCookieValue?: string | null
+): boolean {
+  const raw = explicitCookieValue ?? parseCookieValue(headers.get('cookie'), TURNSTILE_DEVICE_COOKIE);
+  if (!raw) return false;
+  const parts = raw.split('.');
+  if (parts.length !== 3) return false;
+  const [expStr, uaHash, sig] = parts;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp <= Math.floor(Date.now() / 1000)) return false;
+
+  const expectedUaHash = crypto
+    .createHash('sha256')
+    .update((headers.get('user-agent') ?? '').slice(0, 180))
+    .digest('hex')
+    .slice(0, 16);
+  if (uaHash !== expectedUaHash) return false;
+
+  const payload = `${expStr}.${uaHash}`;
+  const expectedSig = crypto
+    .createHmac('sha256', getDeviceCookieSecret())
+    .update(payload)
+    .digest('hex');
+
+  const sigBuf = Buffer.from(sig, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
+}
+
 export function resolveClientIp(headers: Headers): string {
   return resolveEdgeClientIp(headers);
 }

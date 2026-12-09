@@ -15,6 +15,7 @@ import {
   Sparkles,
   ShieldCheck,
   HardDrive,
+  Gamepad2,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { usePathname, useRouter } from '@/i18n/navigation';
@@ -25,10 +26,15 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { MfaPanel } from '@/components/auth/mfa-panel';
+import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 
 export function AccountLinkingPanel({
   userId,
   username,
+  currentFullName = '',
+  currentGameNickname = '',
+  currentFreefireUid = '',
+  referralCode,
   currentEmail,
   currentPhone,
   identities = [],
@@ -36,6 +42,10 @@ export function AccountLinkingPanel({
 }: {
   userId?: string;
   username?: string;
+  currentFullName?: string;
+  currentGameNickname?: string;
+  currentFreefireUid?: string;
+  referralCode?: string;
   currentEmail?: string;
   currentPhone?: string;
   identities?: Array<{ provider?: string; identity_id?: string }>;
@@ -57,7 +67,35 @@ export function AccountLinkingPanel({
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [freeCodeInfo, setFreeCodeInfo] = useState<{ code: string; expires_at: string } | null>(null);
+  const [fullName, setFullName] = useState(currentFullName);
+  const [gameNickname, setGameNickname] = useState(currentGameNickname);
+  const [freefireUid, setFreefireUid] = useState(currentFreefireUid);
   const [busy, setBusy] = useState(false);
+
+  const handleSaveGameProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      const res = await fetch('/api/v1/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name: fullName.trim() || undefined,
+          game_nickname: gameNickname.trim() || undefined,
+          freefire_uid: freefireUid.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Could not update game profile');
+        return;
+      }
+      toast.success('Free Fire profile settings saved!');
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -226,6 +264,62 @@ export function AccountLinkingPanel({
 
   return (
     <div className="space-y-6">
+      {/* Player Game Profile & Free Fire UID Settings */}
+      <Card className="ax-ff-frame border-amber-400/35">
+        <CardHeader className="pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2 text-2xl">
+              <Gamepad2 className="h-5 w-5 text-amber-400" />
+              <span className="ax-booyah-text uppercase">Player Account &amp; Game Settings</span>
+            </CardTitle>
+            <Badge variant="muted">@{username}</Badge>
+          </div>
+          <CardDescription className="text-slate-300">
+            Keep your Free Fire In-Game Name (IGN) and numeric UID updated for instant custom room verification.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSaveGameProfile} className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1">
+              <Label htmlFor="settingsFullName" className="text-xs text-slate-300">Full Name</Label>
+              <Input
+                id="settingsFullName"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Your full name"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="settingsIgn" className="text-xs text-slate-300">Free Fire IGN</Label>
+              <Input
+                id="settingsIgn"
+                value={gameNickname}
+                onChange={(e) => setGameNickname(e.target.value)}
+                placeholder="e.g. ARYAN_PRO"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="settingsUid" className="text-xs text-slate-300">Free Fire UID</Label>
+              <div className="flex gap-2">
+                <Input
+                  id="settingsUid"
+                  value={freefireUid}
+                  onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456789"
+                  className="font-mono"
+                />
+                <Button type="submit" disabled={busy} className="ax-ff-btn-gold shrink-0 border-0">
+                  Save
+                </Button>
+              </div>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      {/* Referral & Rewards Hub Inside Settings */}
+      <ReferralRewardsPanel initialReferralCode={referralCode} />
+
       {/* Free Google Authenticator TOTP 2FA Management */}
       <MfaPanel mode="settings" isAdmin={isAdmin} nextUrl={`/${locale}/dashboard/settings`} />
 

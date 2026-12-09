@@ -6,7 +6,12 @@ import {
   verifyCloudflareOriginRequest,
 } from '@/lib/security/cloudflare';
 import { checkRateLimit } from '@/lib/utilities/rate-limit';
-import { verifyTurnstileDetailed } from '@/lib/utilities/turnstile';
+import {
+  TURNSTILE_DEVICE_COOKIE,
+  createTurnstileDeviceCookieValue,
+  hasTrustedTurnstileDeviceCookie,
+  verifyTurnstileDetailed,
+} from '@/lib/utilities/turnstile';
 
 describe('Cloudflare security & rate limiting', () => {
   afterEach(() => {
@@ -104,5 +109,29 @@ describe('Cloudflare security & rate limiting', () => {
     const third = checkRateLimit(key, 2, 60_000);
     expect(third.allowed).toBe(false);
     expect(third.retryAfterSeconds).toBeGreaterThan(0);
+  });
+
+  it('issues and validates HMAC-signed 24h Turnstile device cookies safely', () => {
+    vi.stubEnv('FFADMIN_SESSION_SECRET', 'test-hmac-secret-device-cookie');
+    const ua = 'Mozilla/5.0 SquadWarTest';
+    const cookieVal = createTurnstileDeviceCookieValue(ua);
+
+    const validHeaders = new Headers({
+      'user-agent': ua,
+      cookie: `${TURNSTILE_DEVICE_COOKIE}=${cookieVal}`,
+    });
+    expect(hasTrustedTurnstileDeviceCookie(validHeaders)).toBe(true);
+
+    const wrongUaHeaders = new Headers({
+      'user-agent': 'OtherBrowser/1.0',
+      cookie: `${TURNSTILE_DEVICE_COOKIE}=${cookieVal}`,
+    });
+    expect(hasTrustedTurnstileDeviceCookie(wrongUaHeaders)).toBe(false);
+
+    const tamperedHeaders = new Headers({
+      'user-agent': ua,
+      cookie: `${TURNSTILE_DEVICE_COOKIE}=${cookieVal}tamper`,
+    });
+    expect(hasTrustedTurnstileDeviceCookie(tamperedHeaders)).toBe(false);
   });
 });

@@ -11,6 +11,7 @@ import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Badge } from '@/components/ui/badge';
 import { FfadminLogoutButton } from '@/components/admin/ffadmin-logout-button';
 import { AdminSidebarNav } from '@/components/admin/admin-sidebar-nav';
+import { AdminSplashIntro } from '@/components/admin/admin-splash-intro';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,7 @@ export default async function AdminLayout({
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+      <AdminSplashIntro />
       <aside className="w-full shrink-0 lg:w-72">
         <div className="ax-glass-card rounded-2xl p-4 space-y-4 lg:sticky lg:top-20">
           <div className="border-b border-slate-800 pb-4">

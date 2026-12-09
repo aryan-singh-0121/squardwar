@@ -28,32 +28,48 @@ export function SquadWarLogo({
       transition={{ type: 'spring', stiffness: 320, damping: 20 }}
       className="group flex items-center gap-2.5 select-none"
     >
-      {/* Unique Tactical Shield + Crossed Blades + Ember Core Crest */}
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/50 bg-gradient-to-br from-[#1b141a] via-[#100d18] to-[#08090f] shadow-[0_0_20px_-4px_rgba(255,122,0,0.55)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_26px_-2px_rgba(255,184,0,0.75)]">
-        <svg viewBox="0 0 40 40" className="h-7 w-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Crisp Dual-Blade Tactical Crest + Booyah Crown */}
+      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/55 bg-gradient-to-br from-[#1f1422] via-[#100d18] to-[#07090f] shadow-[0_0_22px_-4px_rgba(255,140,0,0.65)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_28px_-2px_rgba(255,184,0,0.85)]">
+        <svg viewBox="0 0 48 48" className="h-8 w-8" fill="none" xmlns="http://www.w3.org/2000/svg" shapeRendering="geometricPrecision">
           <defs>
-            <linearGradient id="swShieldGrad" x1="6" y1="4" x2="34" y2="36" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFF2B2" />
+            <linearGradient id="swShieldStroke" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFF5C0" />
               <stop offset="45%" stopColor="#FFB800" />
-              <stop offset="80%" stopColor="#FF6B00" />
+              <stop offset="85%" stopColor="#FF6B00" />
               <stop offset="100%" stopColor="#FF2E4C" />
             </linearGradient>
+            <linearGradient id="swCoreGem" x1="24" y1="12" x2="24" y2="35" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFE58F" />
+              <stop offset="55%" stopColor="#FF9500" />
+              <stop offset="100%" stopColor="#FF3B30" />
+            </linearGradient>
           </defs>
-          {/* Crossed tactical blades behind shield */}
-          <path d="M8 31L32 7M32 31L8 7" stroke="#FF7A00" strokeOpacity="0.55" strokeWidth="2.2" strokeLinecap="round" />
-          {/* Hex/Shield armor frame */}
+          {/* Crisp crossed diagonal blades */}
+          <path d="M10 38L38 10M38 38L10 10" stroke="#FF8A1E" strokeOpacity="0.45" strokeWidth="2.4" strokeLinecap="round" />
+          {/* Precision hexagonal tactical shield */}
           <path
-            d="M20 4L33 9.5V20.5C33 27.6 27.4 33.4 20 36C12.6 33.4 7 27.6 7 20.5V9.5L20 4Z"
-            fill="#0D0F18"
-            stroke="url(#swShieldGrad)"
-            strokeWidth="2.4"
+            d="M24 5L39 11.2V24.2C39 32.8 32.5 39.8 24 43C15.5 39.8 9 32.8 9 24.2V11.2L24 5Z"
+            fill="#0A0D16"
+            stroke="url(#swShieldStroke)"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
           />
-          {/* Inner ember flame / Booyah crown mark */}
+          {/* Inner wing accents */}
           <path
-            d="M20 10L24.5 16.5L22.2 16.5L25.5 23.5L20 29L14.5 23.5L17.8 16.5L15.5 16.5L20 10Z"
-            fill="url(#swShieldGrad)"
+            d="M15 16L24 11.5L33 16"
+            stroke="#FFE58F"
+            strokeOpacity="0.6"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-          <circle cx="20" cy="21" r="2.1" fill="#0D0F18" />
+          {/* Razor-sharp central spear / Booyah emblem */}
+          <path
+            d="M24 13L30.5 21.5L26.8 21.5L29.5 29.5L24 35.5L18.5 29.5L21.2 21.5L17.5 21.5L24 13Z"
+            fill="url(#swCoreGem)"
+          />
+          {/* Tactical crosshair diamond core */}
+          <path d="M24 21.5L26.5 24L24 26.5L21.5 24L24 21.5Z" fill="#0A0D16" />
         </svg>
         <span className="pointer-events-none absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FFB800]" />
       </div>
