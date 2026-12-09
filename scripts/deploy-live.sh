@@ -19,12 +19,14 @@ if [ -n "$(git status --porcelain)" ]; then
   git commit -m "chore: update Squad War ($(date '+%Y-%m-%d %H:%M'))"
 fi
 
-echo "4/4 Deploying update..."
+echo "4/4 Deploying update live..."
 if git remote get-url origin >/dev/null 2>&1; then
   git push -u origin main
-  echo "Pushed to GitHub -> connected Vercel/hosting will auto-rebuild & deploy live!"
-elif [ -d ".vercel" ] || npx --yes vercel whoami >/dev/null 2>&1; then
-  npx --yes vercel --prod
+fi
+
+if [ -f ".vercel/project.json" ]; then
+  npx --yes vercel deploy --prod --yes
+  echo "Live production deployment updated on Vercel!"
 else
-  echo "Git commit saved locally. Connect GitHub (`gh repo create`) or run `npx vercel --prod` once to enable 1-command auto-updates."
+  echo "Git commit saved locally. Connect GitHub (`gh repo create`) or run `npx vercel --prod` once to deploy."
 fi
