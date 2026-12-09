@@ -51,10 +51,11 @@ export async function generateMetadata({
   const { tournament } = detail;
   const title = pickLocalized(locale, tournament.title_en, tournament.title_hi);
   const rawDesc = pickLocalized(locale, tournament.description_en, tournament.description_hi);
-  const description =
-    rawDesc && rawDesc.length >= 60
-      ? rawDesc.slice(0, 158)
-      : `${title} — ${tournament.map} (${tournament.mode.toUpperCase()}) custom Free Fire tournament on Squad War.`;
+  const fallbackDesc =
+    locale === 'hi'
+      ? `${title} — ${tournament.map} (${tournament.mode.toUpperCase()}) फ्री फायर कस्टम रूम टूर्नामेंट में शामिल हों। सत्यापित UID सीटें और स्कोरिंग।`
+      : `Join ${title} on Squad War — ${tournament.map} (${tournament.mode.toUpperCase()}) custom Free Fire tournament in India with verified UID seats & live scoring.`;
+  const description = (rawDesc && rawDesc.length >= 115 ? rawDesc : fallbackDesc).slice(0, 158);
   const banner = optimizeStaticAssetPath(
     resolveTournamentPoster(tournament.banner_url, tournament.game_mode, tournament.map)
   );
