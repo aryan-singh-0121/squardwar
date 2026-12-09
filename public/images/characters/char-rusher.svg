@@ -10,7 +10,7 @@
   <circle cx="100" cy="100" r="88" stroke="#C084FC" stroke-opacity="0.5" stroke-width="3"/>
   <!-- Armored Rusher Jacket -->
   <path d="M24 196C34 150 62 134 100 134C138 134 166 150 176 196H24Z" fill="#1E1430" stroke="#A855F7" stroke-width="3"/>
-  <!-- Helmet & Glowing Visor -->
+  <!-- Helmet &amp; Glowing Visor -->
   <path d="M58 88C58 54 76 36 100 36C124 36 142 54 142 88V114C142 126 122 136 100 136C78 136 58 126 58 114V88Z" fill="#11131E" stroke="#C084FC" stroke-width="2.6"/>
   <path d="M68 78L100 90L132 78L126 100L100 108L74 100L68 78Z" fill="#FF2E4C" stroke="#FFB800" stroke-width="2"/>
   <path d="M76 54L100 44L124 54" stroke="#FFB800" stroke-width="3" stroke-linecap="round"/>

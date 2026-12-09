@@ -28,7 +28,7 @@ const SCRIPT_ID = 'cf-turnstile-api-script';
 
 export function TurnstileWidget({
   action = 'squadwar_auth',
-  size = 'compact',
+  size = 'normal',
   resetKey = 0,
   onToken,
 }: {
@@ -133,13 +133,15 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="my-2 flex flex-col items-start gap-1">
-      <div className="origin-top-left scale-[0.88] sm:scale-[0.92]">
-        <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
+    <div className="my-1.5 space-y-0.5">
+      <div className="h-[52px] overflow-hidden">
+        <div className="origin-top-left scale-[0.78]">
+          <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
+        </div>
       </div>
       <p className="flex items-center gap-1 text-[10px] text-slate-400">
-        <ShieldCheck className="h-3 w-3 text-emerald-400" />
-        Verified once per device (24h cookie)
+        <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
+        <span>Verified once per device (24h cookie)</span>
       </p>
     </div>
   );

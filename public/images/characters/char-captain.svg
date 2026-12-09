@@ -8,7 +8,7 @@
   </defs>
   <rect width="200" height="200" rx="32" fill="url(#cCaBg)"/>
   <circle cx="100" cy="100" r="88" stroke="#FFE066" stroke-opacity="0.55" stroke-width="3"/>
-  <!-- Champion Gold Cape & Armor -->
+  <!-- Champion Gold Cape &amp; Armor -->
   <path d="M22 196C34 150 62 132 100 132C138 132 166 150 178 196H22Z" fill="#1C1917" stroke="#FFB800" stroke-width="3"/>
   <path d="M66 140L100 166L134 140" stroke="#FFE066" stroke-width="3" fill="none"/>
   <!-- Crowned Tactical Beret + Face -->

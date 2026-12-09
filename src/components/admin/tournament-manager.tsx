@@ -11,6 +11,10 @@ import type { PauseStateEntry } from '@/features/tournaments/pause-state';
 import { QuickDateTimePicker, formatLocalInput, buildClockPreset } from '@/components/admin/quick-datetime-picker';
 import { DeclareWinnersPanel } from '@/components/admin/declare-winners-panel';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+import {
+  calculatePrizeRecommendation,
+  getRecommendedRoomSlots,
+} from '@/lib/tournaments/prize-calculator';
 import type { GameMode, Tournament, TournamentMode } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -35,67 +39,37 @@ const PAID_MATCH_TEMPLATES: Array<{
   rewardEn: string;
 }> = [
   {
-    label: 'Solo 48-Slot (20 Tokens)',
-    titleEn: 'Bermuda Solo Survivor Room',
-    titleHi: 'बरमूडा सोलो सर्वाइवर रूम',
+    label: '1v1 Lone Wolf (2 Players • 50 Tokens)',
+    titleEn: 'Lone Wolf 1v1 Iron Cage',
+    titleHi: 'लोन वुल्फ 1v1 आयरन केज',
     mode: 'solo',
-    gameMode: 'br_rank',
-    map: 'Bermuda',
-    slots: 48,
-    entryFee: 20,
-    prizeTokens: 700,
-    isTvT: false,
-    banner: '/images/posters/bermuda-royale.svg',
-    highlightsEn: '48 Live Seats • Fixed Seat Choice • Instant Token Entry',
-    rewardEn: '700 Withdrawable A Tokens (#1: 400 • #2: 200 • #3: 100)',
-  },
-  {
-    label: 'Factory Roof 48-Slot (20 Tokens)',
-    titleEn: 'Factory Roof Fist Royale',
-    titleHi: 'फैक्ट्री रूफ फिस्ट रॉयल',
-    mode: 'custom',
     gameMode: 'custom',
-    map: 'Factory Roof',
-    slots: 48,
-    entryFee: 20,
-    prizeTokens: 600,
-    isTvT: false,
-    banner: '/images/posters/factory-roof-fist.svg',
-    highlightsEn: 'Fists + Melee Only • Fast Shrink Circle',
-    rewardEn: '600 Withdrawable A Tokens (Top 3 Survivors)',
-  },
-  {
-    label: 'Duo 24-Slot (40 Tokens)',
-    titleEn: 'Kalahari Duo Clash Room',
-    titleHi: 'कालाहारी डुओ क्लैश रूम',
-    mode: 'duo',
-    gameMode: 'br_rank',
-    map: 'Kalahari',
-    slots: 24,
-    entryFee: 40,
-    prizeTokens: 800,
-    isTvT: false,
-    banner: '/images/posters/kalahari-blitz.svg',
-    highlightsEn: '24 Duo Seats • Verified UIDs',
-    rewardEn: '800 Withdrawable A Tokens Split Top 3',
-  },
-  {
-    label: 'Squad 12-Slot (50 Tokens)',
-    titleEn: 'Squad Championship Lobby',
-    titleHi: 'स्क्वाड चैंपियनशिप लॉबी',
-    mode: 'squad',
-    gameMode: 'br_rank',
-    map: 'Bermuda',
-    slots: 12,
+    map: 'Lone Wolf',
+    slots: 2,
     entryFee: 50,
-    prizeTokens: 500,
+    prizeTokens: 96,
     isTvT: false,
-    banner: '/images/posters/booyah-grand-finals.svg',
-    highlightsEn: '12 Full Squad Slots • Anti-Bot Verified',
-    rewardEn: '500 Withdrawable A Tokens Winner Pool',
+    banner: '/images/posters/lone-wolf-1v1.svg',
+    highlightsEn: '1v1 Solo Duel (2 Players Total) • Fixed Seat #1 vs #2',
+    rewardEn: '96 A Tokens Winner Takes All (4% Platform Fee)',
   },
   {
-    label: '4v4 Team vs Team (100 Tokens)',
+    label: 'CS 4v4 Room (8 Players • 100 Tokens)',
+    titleEn: 'Clash Squad 4v4 Redzone',
+    titleHi: 'क्लैश स्क्वाड 4v4 रेडज़ोन',
+    mode: 'squad',
+    gameMode: 'cs_rank',
+    map: 'Bermuda Clash',
+    slots: 8,
+    entryFee: 100,
+    prizeTokens: 768,
+    isTvT: false,
+    banner: '/images/posters/clash-squad.svg',
+    highlightsEn: '4v4 Clash Squad (8 Players: 4 Ally vs 4 Enemy)',
+    rewardEn: '768 A Tokens (Winning Side + MVP • 4% Platform Fee)',
+  },
+  {
+    label: '4v4 Team vs Team (2 Squads / 8P • 100 Tokens)',
     titleEn: 'CS 4v4 Team vs Team Cup',
     titleHi: 'CS 4v4 टीम बनाम टीम कप',
     mode: 'squad',
@@ -103,11 +77,56 @@ const PAID_MATCH_TEMPLATES: Array<{
     map: 'Bermuda Clash',
     slots: 2,
     entryFee: 100,
-    prizeTokens: 180,
+    prizeTokens: 190,
     isTvT: true,
     banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '2 Full Team Slots • Captain 1-Pay Entry',
-    rewardEn: '180 Withdrawable A Tokens Winner Takes All',
+    highlightsEn: '2 Full 4v4 Squad Slots (8 Players) • Captain 1-Pay Entry',
+    rewardEn: '190 A Tokens Winner Takes All (5% Platform Fee)',
+  },
+  {
+    label: 'Solo BR 48-Slot (20 Tokens)',
+    titleEn: 'Bermuda Solo Survivor Room',
+    titleHi: 'बरमूडा सोलो सर्वाइवर रूम',
+    mode: 'solo',
+    gameMode: 'br_rank',
+    map: 'Bermuda',
+    slots: 48,
+    entryFee: 20,
+    prizeTokens: 922,
+    isTvT: false,
+    banner: '/images/posters/bermuda-royale.svg',
+    highlightsEn: '48 Live Seats • Fixed Seat Choice • Instant Token Entry',
+    rewardEn: '922 A Tokens (#1: 461 • #2: 277 • #3: 184)',
+  },
+  {
+    label: 'Duo BR 24-Slot (40 Tokens)',
+    titleEn: 'Kalahari Duo Clash Room',
+    titleHi: 'कालाहारी डुओ क्लैश रूम',
+    mode: 'duo',
+    gameMode: 'br_rank',
+    map: 'Kalahari',
+    slots: 24,
+    entryFee: 40,
+    prizeTokens: 922,
+    isTvT: false,
+    banner: '/images/posters/kalahari-blitz.svg',
+    highlightsEn: '24 Duo Seats (48 Players) • Verified UIDs',
+    rewardEn: '922 A Tokens Split Top 3 (4% Platform Fee)',
+  },
+  {
+    label: 'Squad BR 12-Slot (50 Tokens)',
+    titleEn: 'Squad Championship Lobby',
+    titleHi: 'स्क्वाड चैंपियनशिप लॉबी',
+    mode: 'squad',
+    gameMode: 'br_rank',
+    map: 'Bermuda',
+    slots: 12,
+    entryFee: 50,
+    prizeTokens: 576,
+    isTvT: false,
+    banner: '/images/posters/booyah-grand-finals.svg',
+    highlightsEn: '12 Full Squad Slots (48 Players) • Anti-Bot Verified',
+    rewardEn: '576 A Tokens Winner Pool (4% Platform Fee)',
   },
 ];
 
@@ -154,9 +173,45 @@ export function AdminTournamentManager({
   const [gameMode, setGameMode] = useState<GameMode>('br_rank');
   const [map, setMap] = useState('Bermuda');
   const [status, setStatus] = useState<Tournament['status']>('draft');
-  const [maximumSlots, setMaximumSlots] = useState(48);
-  const [entryFee, setEntryFee] = useState(0);
-  const [winningPrizeTokens, setWinningPrizeTokens] = useState(500);
+  const [maximumSlots, setMaximumSlots] = useState(8);
+  const [entryFee, setEntryFee] = useState(50);
+  const [winningPrizeTokens, setWinningPrizeTokens] = useState(384);
+  const [ownerMarginPct, setOwnerMarginPct] = useState<3 | 4 | 5>(4);
+  const [autoRecommendPrize, setAutoRecommendPrize] = useState(true);
+
+  const prizeAdvice = calculatePrizeRecommendation({
+    entryFee,
+    maximumSlots,
+    mode,
+    gameMode,
+    isTeamVsTeam,
+    customTeamSize,
+    marginPercent: ownerMarginPct,
+  });
+
+  const syncRecommendedValues = (next: {
+    fee?: number;
+    slots?: number;
+    m?: TournamentMode;
+    gm?: GameMode;
+    tvt?: boolean;
+    margin?: 3 | 4 | 5;
+    force?: boolean;
+  }) => {
+    const useAuto = next.force ?? autoRecommendPrize;
+    if (!useAuto) return;
+    const advice = calculatePrizeRecommendation({
+      entryFee: next.fee ?? entryFee,
+      maximumSlots: next.slots ?? maximumSlots,
+      mode: next.m ?? mode,
+      gameMode: next.gm ?? gameMode,
+      isTeamVsTeam: next.tvt ?? isTeamVsTeam,
+      customTeamSize,
+      marginPercent: next.margin ?? ownerMarginPct,
+    });
+    setWinningPrizeTokens(advice.recommendedPrizePool);
+    setRewardEn(advice.splitSummary);
+  };
   const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [iconUrl, setIconUrl] = useState('');
   const [highlightsEn, setHighlightsEn] = useState('');
@@ -509,26 +564,43 @@ export function AdminTournamentManager({
               <Label>Game Mode</Label>
               <select
                 value={gameMode}
-                onChange={(e) => setGameMode(e.target.value as GameMode)}
+                onChange={(e) => {
+                  const nextGm = e.target.value as GameMode;
+                  setGameMode(nextGm);
+                  if (!editingId) {
+                    const nextSlots = getRecommendedRoomSlots(mode, nextGm, isTeamVsTeam);
+                    setMaximumSlots(nextSlots);
+                    syncRecommendedValues({ gm: nextGm, slots: nextSlots });
+                  }
+                }}
                 className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
               >
-                <option value="custom">Custom</option>
-                <option value="cs_rank">CS Rank</option>
-                <option value="br_rank">BR Rank</option>
-                <option value="battle_royale">Battle Royale</option>
-                <option value="clash_squad">Clash Squad</option>
+                <option value="custom">Custom (1v1 / Special)</option>
+                <option value="cs_rank">CS Rank (4v4 • 8P)</option>
+                <option value="br_rank">BR Rank (48P Map)</option>
+                <option value="battle_royale">Battle Royale (48P)</option>
+                <option value="clash_squad">Clash Squad (4v4 • 8P)</option>
               </select>
             </div>
             <div className="space-y-1.5">
               <Label>Player Section</Label>
               <select
                 value={mode}
-                onChange={(e) => setMode(e.target.value as TournamentMode)}
+                onChange={(e) => {
+                  const nextMode = e.target.value as TournamentMode;
+                  setMode(nextMode);
+                  setCustomTeamSize(nextMode === 'solo' ? 1 : nextMode === 'duo' ? 2 : 4);
+                  if (!editingId) {
+                    const nextSlots = getRecommendedRoomSlots(nextMode, gameMode, isTeamVsTeam);
+                    setMaximumSlots(nextSlots);
+                    syncRecommendedValues({ m: nextMode, slots: nextSlots });
+                  }
+                }}
                 className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
               >
-                <option value="solo">Solo vs Solo</option>
-                <option value="duo">Duo</option>
-                <option value="squad">Squad</option>
+                <option value="solo">Solo (1v1 = 2P / BR = 48P)</option>
+                <option value="duo">Duo (2v2 = 4P / BR = 24 Teams)</option>
+                <option value="squad">Squad (4v4 = 8P / BR = 12 Teams)</option>
                 <option value="custom">Custom Size</option>
               </select>
             </div>
@@ -549,13 +621,19 @@ export function AdminTournamentManager({
               <Input value={map} onChange={(e) => setMap(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
-              <Label>Max Slots {isTeamVsTeam ? '(Team vs Team = 2 Full Team Slots)' : ''}</Label>
+              <Label>
+                Max Slots ({prizeAdvice.totalPlayers} Players Total{isTeamVsTeam ? ' • 2 Team Slots' : ''})
+              </Label>
               <Input
                 type="number"
                 min={1}
                 max={1000}
                 value={maximumSlots}
-                onChange={(e) => setMaximumSlots(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setMaximumSlots(val);
+                  syncRecommendedValues({ slots: val });
+                }}
                 required
               />
             </div>
@@ -568,10 +646,11 @@ export function AdminTournamentManager({
                   onChange={(e) => {
                     const checked = e.target.checked;
                     setIsTeamVsTeam(checked);
-                    if (checked) {
-                      setMaximumSlots(2);
-                      if (mode === 'solo') setMode('squad');
-                    }
+                    const nextMode = checked && mode === 'solo' ? 'squad' : mode;
+                    if (nextMode !== mode) setMode(nextMode);
+                    const nextSlots = checked ? 2 : getRecommendedRoomSlots(nextMode, gameMode, false);
+                    setMaximumSlots(nextSlots);
+                    syncRecommendedValues({ tvt: checked, m: nextMode, slots: nextSlots });
                   }}
                 />
                 <span>
@@ -581,24 +660,97 @@ export function AdminTournamentManager({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Entry Fee (₹ / 0 = Free)</Label>
+              <Label>Entry Fee (Tokens / 0 = Free)</Label>
               <Input
                 type="number"
                 min={0}
                 value={entryFee}
-                onChange={(e) => setEntryFee(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setEntryFee(val);
+                  syncRecommendedValues({ fee: val });
+                }}
               />
             </div>
             <div className="space-y-1.5">
-              <Label className="flex items-center gap-1.5">
-                <Coins className="h-3.5 w-3.5 text-amber-400" /> Winning Prize (Game Tokens)
+              <Label className="flex items-center justify-between gap-1.5">
+                <span className="flex items-center gap-1.5">
+                  <Coins className="h-3.5 w-3.5 text-amber-400" /> Winning Prize (Editable A Tokens)
+                </span>
+                <span className="font-mono text-[10px] text-emerald-300">
+                  Rec: {prizeAdvice.recommendedPrizePool} A
+                </span>
               </Label>
               <Input
                 type="number"
                 min={0}
                 value={winningPrizeTokens}
-                onChange={(e) => setWinningPrizeTokens(Number(e.target.value))}
+                onChange={(e) => {
+                  setAutoRecommendPrize(false);
+                  setWinningPrizeTokens(Number(e.target.value));
+                }}
               />
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 sm:col-span-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-display text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Smart Entry vs Reward Recommender (3%–5% Owner Benefit)
+                  </p>
+                  <p className="text-[11px] text-slate-300">
+                    {prizeAdvice.totalPlayers} total players • {prizeAdvice.payingSlots} paying slots &times; {entryFee} ={' '}
+                    <strong className="text-white">{prizeAdvice.totalCollected} Tokens</strong> &rarr; Owner keeps{' '}
+                    <strong className="text-emerald-300">
+                      +{prizeAdvice.ownerProfitTokens} Tokens ({prizeAdvice.realizedMarginPercent}%)
+                    </strong>{' '}
+                    &bull; Players win <strong className="text-amber-300">{prizeAdvice.recommendedPrizePool} A Tokens</strong>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {([3, 4, 5] as const).map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => {
+                        setOwnerMarginPct(pct);
+                        setAutoRecommendPrize(true);
+                        syncRecommendedValues({ margin: pct, force: true });
+                      }}
+                      className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs font-bold ${
+                        ownerMarginPct === pct
+                          ? 'border-emerald-300 bg-emerald-400 text-slate-950'
+                          : 'border-white/15 bg-slate-950 text-slate-300 hover:border-emerald-400/50'
+                      }`}
+                    >
+                      {pct}% Fee
+                    </button>
+                  ))}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setAutoRecommendPrize(true);
+                      syncRecommendedValues({ force: true });
+                    }}
+                  >
+                    Apply Recommended ({prizeAdvice.recommendedPrizePool} A)
+                  </Button>
+                </div>
+              </div>
+              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={autoRecommendPrize}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setAutoRecommendPrize(checked);
+                    if (checked) syncRecommendedValues({ force: true });
+                  }}
+                />
+                <span>Auto-update Winning Prize when Entry Fee, Slots, or Fee % changes (you can still edit manually)</span>
+              </label>
             </div>
 
             <div className="space-y-1.5">

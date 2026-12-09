@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+import {
+  calculatePrizeRecommendation,
+  getEstimatedPlayersCount,
+  getRecommendedRoomSlots,
+} from '@/lib/tournaments/prize-calculator';
+
+describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
+  it('enforces exact Free Fire player counts for 1v1, 2v2, and 4v4 rooms', () => {
+    expect(getRecommendedRoomSlots('solo', 'custom')).toBe(2);
+    expect(getRecommendedRoomSlots('duo', 'clash_squad')).toBe(4);
+    expect(getRecommendedRoomSlots('squad', 'cs_rank')).toBe(8);
+    expect(getRecommendedRoomSlots('squad', 'cs_rank', true)).toBe(2);
+    expect(getEstimatedPlayersCount('squad', 2, true, 4)).toBe(8);
+    expect(getRecommendedRoomSlots('solo', 'br_rank')).toBe(48);
+    expect(getRecommendedRoomSlots('duo', 'br_rank')).toBe(24);
+    expect(getRecommendedRoomSlots('squad', 'br_rank')).toBe(12);
+  });
+
+  it('computes recommended winner prizes retaining a 3-5% owner fee', () => {
+    const solo1v1 = calculatePrizeRecommendation({
+      entryFee: 50,
+      maximumSlots: 2,
+      mode: 'solo',
+      gameMode: 'custom',
+      marginPercent: 4,
+    });
+    expect(solo1v1.totalCollected).toBe(100);
+    expect(solo1v1.ownerProfitTokens).toBe(4);
+    expect(solo1v1.recommendedPrizePool).toBe(96);
+
+    const cs4v4 = calculatePrizeRecommendation({
+      entryFee: 100,
+      maximumSlots: 8,
+      mode: 'squad',
+      gameMode: 'cs_rank',
+      marginPercent: 4,
+    });
+    expect(cs4v4.totalPlayers).toBe(8);
+    expect(cs4v4.totalCollected).toBe(800);
+    expect(cs4v4.ownerProfitTokens).toBe(32);
+    expect(cs4v4.recommendedPrizePool).toBe(768);
+
+    const tvt5Pct = calculatePrizeRecommendation({
+      entryFee: 100,
+      maximumSlots: 2,
+      mode: 'squad',
+      gameMode: 'cs_rank',
+      isTeamVsTeam: true,
+      marginPercent: 5,
+    });
+    expect(tvt5Pct.totalPlayers).toBe(8);
+    expect(tvt5Pct.ownerProfitTokens).toBe(10);
+    expect(tvt5Pct.recommendedPrizePool).toBe(190);
+  });
+});

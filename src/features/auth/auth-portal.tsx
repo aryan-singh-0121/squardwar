@@ -607,7 +607,7 @@ export function AuthPortal({
       </div>
     ) : (
       <TurnstileWidget
-        size="compact"
+        size="normal"
         action="squadwar_auth"
         resetKey={turnstileResetKey}
         onToken={handleTurnstileSolved}

@@ -2,7 +2,23 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUpDown, ChevronDown, ChevronRight, Coins, Filter, Flame, Gamepad2, RotateCcw, Search } from 'lucide-react';
+import {
+  ArrowUpDown,
+  ChevronRight,
+  Coins,
+  Crosshair,
+  Filter,
+  Flame,
+  Radio,
+  RotateCcw,
+  Search,
+  Shield,
+  Sparkles,
+  Swords,
+  Ticket,
+  Trophy,
+} from 'lucide-react';
+import { EsportsSelect } from '@/components/ui/esports-select';
 import { Link } from '@/i18n/navigation';
 import { sortTournamentsBySoonest } from '@/lib/utilities/cn';
 import type { TournamentWithSlots } from '@/types/database';
@@ -144,71 +160,63 @@ export function HomeTournamentFilter({
             />
           </div>
 
-          <div className="relative">
-            <Gamepad2 className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-cyan-400" />
-            <select
-              value={gameMode}
-              onChange={(e) => setGameMode(e.target.value)}
-              aria-label={t('filters.gameMode')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-cyan-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-cyan-400/60 focus:border-cyan-400 focus:outline-none"
-            >
-              <option value="all">{t('filters.gameMode')}: {tCommon('all')}</option>
-              <option value="br_rank">{t('gameModes.br_rank')}</option>
-              <option value="cs_rank">{t('gameModes.cs_rank')}</option>
-              <option value="battle_royale">{t('gameModes.battle_royale')}</option>
-              <option value="clash_squad">{t('gameModes.clash_squad')}</option>
-              <option value="custom">{t('gameModes.custom')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-cyan-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.gameMode')}
+            value={gameMode}
+            onChange={setGameMode}
+            accentClass="border-cyan-400/35 hover:border-cyan-400/70"
+            leadingIcon={<Swords className="h-4 w-4 text-cyan-400" />}
+            options={[
+              { value: 'all', label: `${t('filters.gameMode')}: ${tCommon('all')}`, hint: 'Every Free Fire match type', icon: <Swords className="h-4 w-4 text-cyan-400" /> },
+              { value: 'br_rank', label: t('gameModes.br_rank'), hint: '48 Players • Survival BR', icon: <Shield className="h-4 w-4 text-amber-300" /> },
+              { value: 'cs_rank', label: t('gameModes.cs_rank'), hint: '8 Players • 4 vs 4 Clash', icon: <Crosshair className="h-4 w-4 text-orange-400" /> },
+              { value: 'clash_squad', label: t('gameModes.clash_squad'), hint: '8 Players • Team vs Team 4v4', icon: <Flame className="h-4 w-4 text-rose-400" /> },
+              { value: 'battle_royale', label: t('gameModes.battle_royale'), hint: '48 Players • Full Map', icon: <Trophy className="h-4 w-4 text-yellow-300" /> },
+              { value: 'custom', label: t('gameModes.custom'), hint: '1v1 Lone Wolf (2P) & Custom', icon: <Sparkles className="h-4 w-4 text-violet-300" /> },
+            ]}
+          />
 
-          <div className="relative">
-            <Flame className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-rose-400" />
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              aria-label={t('filters.status')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-rose-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-rose-400/60 focus:border-rose-400 focus:outline-none"
-            >
-              <option value="all">{t('filters.status')}: {tCommon('all')}</option>
-              <option value="registration_open">{t('statuses.registration_open')}</option>
-              <option value="live">{t('statuses.live')}</option>
-              <option value="published">{t('statuses.published')}</option>
-              <option value="completed">{t('statuses.completed')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-rose-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.status')}
+            value={status}
+            onChange={setStatus}
+            accentClass="border-rose-400/35 hover:border-rose-400/70"
+            leadingIcon={<Radio className="h-4 w-4 text-rose-400" />}
+            options={[
+              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
+              { value: 'registration_open', label: t('statuses.registration_open'), hint: 'Seats available now', icon: <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> },
+              { value: 'live', label: t('statuses.live'), hint: 'Matches running live', icon: <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-400" /> },
+              { value: 'published', label: t('statuses.published'), hint: 'Opening soon', icon: <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" /> },
+              { value: 'completed', label: t('statuses.completed'), hint: 'Results declared', icon: <span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> },
+            ]}
+          />
 
-          <div className="relative">
-            <Coins className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-amber-400" />
-            <select
-              value={entryType}
-              onChange={(e) => setEntryType(e.target.value as 'all' | 'free' | 'token')}
-              aria-label="Entry Type"
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-amber-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-amber-400/60 focus:border-amber-400 focus:outline-none"
-            >
-              <option value="all">Entry: All Lobbies</option>
-              <option value="free">Free Entry (0 Tokens)</option>
-              <option value="token">Token Entry (A / AR)</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-amber-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel="Entry Type"
+            value={entryType}
+            onChange={(v) => setEntryType(v as 'all' | 'free' | 'token')}
+            accentClass="border-amber-400/35 hover:border-amber-400/70"
+            leadingIcon={<Ticket className="h-4 w-4 text-amber-400" />}
+            options={[
+              { value: 'all', label: 'Entry: All Lobbies', hint: 'Free & Paid token rooms', icon: <Ticket className="h-4 w-4 text-amber-400" /> },
+              { value: 'free', label: 'Free Entry (0 Tokens)', hint: 'Zero entry cost lobbies', icon: <Sparkles className="h-4 w-4 text-emerald-400" /> },
+              { value: 'token', label: 'Token Entry (A / AR)', hint: 'Win A Token prize pools', icon: <Coins className="h-4 w-4 text-amber-300" /> },
+            ]}
+          />
 
-          <div className="relative">
-            <ArrowUpDown className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-emerald-400" />
-            <select
-              value={sort}
-              onChange={(e) => setSort(e.target.value as 'soonest' | 'newest' | 'slots' | 'prize')}
-              aria-label={t('filters.sort')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-emerald-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-emerald-400/60 focus:border-emerald-400 focus:outline-none"
-            >
-              <option value="soonest">{t('filters.sortSoonest')}</option>
-              <option value="newest">{t('filters.sortNewest')}</option>
-              <option value="slots">{t('filters.sortSlots')}</option>
-              <option value="prize">Sort: Highest Prize</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-emerald-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.sort')}
+            value={sort}
+            onChange={(v) => setSort(v as 'soonest' | 'newest' | 'slots' | 'prize')}
+            accentClass="border-emerald-400/35 hover:border-emerald-400/70"
+            leadingIcon={<ArrowUpDown className="h-4 w-4 text-emerald-400" />}
+            options={[
+              { value: 'soonest', label: t('filters.sortSoonest'), icon: <ArrowUpDown className="h-4 w-4 text-emerald-400" /> },
+              { value: 'newest', label: t('filters.sortNewest'), icon: <Sparkles className="h-4 w-4 text-cyan-300" /> },
+              { value: 'slots', label: t('filters.sortSlots'), icon: <Flame className="h-4 w-4 text-amber-300" /> },
+              { value: 'prize', label: 'Sort: Highest Prize', icon: <Trophy className="h-4 w-4 text-yellow-300" /> },
+            ]}
+          />
         </div>
 
         {/* Filtered Results Grid */}

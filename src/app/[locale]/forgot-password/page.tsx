@@ -175,7 +175,7 @@ export default function ForgotPasswordPage() {
                   <span>Cloudflare Verified &bull; Saved on this device (24h)</span>
                 </div>
               ) : (
-                <TurnstileWidget size="compact" action="squadwar_auth" resetKey={turnstileResetKey} onToken={handleTurnstileSolved} />
+                <TurnstileWidget size="normal" action="squadwar_auth" resetKey={turnstileResetKey} onToken={handleTurnstileSolved} />
               )}
               <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading}>
                 <KeyRound className="h-4 w-4" />

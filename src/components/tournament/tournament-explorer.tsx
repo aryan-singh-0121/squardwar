@@ -2,7 +2,21 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowUpDown, ChevronDown, Flame, Gamepad2, RotateCcw, Search, SlidersHorizontal, Users } from 'lucide-react';
+import {
+  ArrowUpDown,
+  Crosshair,
+  Flame,
+  Radio,
+  RotateCcw,
+  Search,
+  Shield,
+  SlidersHorizontal,
+  Sparkles,
+  Swords,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import { EsportsSelect } from '@/components/ui/esports-select';
 import { useRouter, usePathname } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
@@ -156,84 +170,76 @@ export function TournamentExplorer({
             )}
           </div>
 
-          <div className="relative">
-            <Users className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-amber-400" />
-            <select
-              value={mode}
-              onChange={(e) => {
-                setMode(e.target.value);
-                applyFilters({ mode: e.target.value, page: 1 });
-              }}
-              aria-label={t('filters.mode')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-amber-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-amber-400/60 focus:border-amber-400 focus:outline-none"
-            >
-              <option value="all">{t('filters.mode')}: {tCommon('all')}</option>
-              <option value="solo">{t('modes.solo')}</option>
-              <option value="duo">{t('modes.duo')}</option>
-              <option value="squad">{t('modes.squad')}</option>
-              <option value="custom">{t('modes.custom')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-amber-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.mode')}
+            value={mode}
+            onChange={(val) => {
+              setMode(val);
+              applyFilters({ mode: val, page: 1 });
+            }}
+            accentClass="border-amber-400/35 hover:border-amber-400/70"
+            leadingIcon={<Users className="h-4 w-4 text-amber-400" />}
+            options={[
+              { value: 'all', label: `${t('filters.mode')}: ${tCommon('all')}`, icon: <Users className="h-4 w-4 text-amber-400" /> },
+              { value: 'solo', label: t('modes.solo'), hint: '1v1 (2P) or Solo BR (48P)' },
+              { value: 'duo', label: t('modes.duo'), hint: '2v2 (4P) or Duo BR (24 Teams)' },
+              { value: 'squad', label: t('modes.squad'), hint: '4v4 (8P) or Squad BR (12 Teams)' },
+              { value: 'custom', label: t('modes.custom'), hint: 'Custom room specs' },
+            ]}
+          />
 
-          <div className="relative">
-            <Gamepad2 className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-cyan-400" />
-            <select
-              value={gameMode}
-              onChange={(e) => {
-                setGameMode(e.target.value);
-                applyFilters({ gameMode: e.target.value, page: 1 });
-              }}
-              aria-label={t('filters.gameMode')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-cyan-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-cyan-400/60 focus:border-cyan-400 focus:outline-none"
-            >
-              <option value="all">{t('filters.gameMode')}: {tCommon('all')}</option>
-              <option value="custom">{t('gameModes.custom')}</option>
-              <option value="cs_rank">{t('gameModes.cs_rank')}</option>
-              <option value="br_rank">{t('gameModes.br_rank')}</option>
-              <option value="battle_royale">{t('gameModes.battle_royale')}</option>
-              <option value="clash_squad">{t('gameModes.clash_squad')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-cyan-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.gameMode')}
+            value={gameMode}
+            onChange={(val) => {
+              setGameMode(val);
+              applyFilters({ gameMode: val, page: 1 });
+            }}
+            accentClass="border-cyan-400/35 hover:border-cyan-400/70"
+            leadingIcon={<Swords className="h-4 w-4 text-cyan-400" />}
+            options={[
+              { value: 'all', label: `${t('filters.gameMode')}: ${tCommon('all')}`, icon: <Swords className="h-4 w-4 text-cyan-400" /> },
+              { value: 'custom', label: t('gameModes.custom'), hint: '1v1 Lone Wolf (2P) & Custom', icon: <Sparkles className="h-4 w-4 text-violet-300" /> },
+              { value: 'cs_rank', label: t('gameModes.cs_rank'), hint: '8 Players • 4 vs 4 Clash', icon: <Crosshair className="h-4 w-4 text-orange-400" /> },
+              { value: 'br_rank', label: t('gameModes.br_rank'), hint: '48 Players • Survival BR', icon: <Shield className="h-4 w-4 text-amber-300" /> },
+              { value: 'battle_royale', label: t('gameModes.battle_royale'), hint: '48 Players • Full Map', icon: <Trophy className="h-4 w-4 text-yellow-300" /> },
+              { value: 'clash_squad', label: t('gameModes.clash_squad'), hint: '8 Players • Team vs Team 4v4', icon: <Flame className="h-4 w-4 text-rose-400" /> },
+            ]}
+          />
 
-          <div className="relative">
-            <Flame className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-rose-400" />
-            <select
-              value={status}
-              onChange={(e) => {
-                setStatus(e.target.value);
-                applyFilters({ status: e.target.value, page: 1 });
-              }}
-              aria-label={t('filters.status')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-rose-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-rose-400/60 focus:border-rose-400 focus:outline-none"
-            >
-              <option value="all">{t('filters.status')}: {tCommon('all')}</option>
-              <option value="published">{t('statuses.published')}</option>
-              <option value="registration_open">{t('statuses.registration_open')}</option>
-              <option value="live">{t('statuses.live')}</option>
-              <option value="completed">{t('statuses.completed')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-rose-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.status')}
+            value={status}
+            onChange={(val) => {
+              setStatus(val);
+              applyFilters({ status: val, page: 1 });
+            }}
+            accentClass="border-rose-400/35 hover:border-rose-400/70"
+            leadingIcon={<Radio className="h-4 w-4 text-rose-400" />}
+            options={[
+              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
+              { value: 'registration_open', label: t('statuses.registration_open'), icon: <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> },
+              { value: 'live', label: t('statuses.live'), icon: <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-400" /> },
+              { value: 'published', label: t('statuses.published'), icon: <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" /> },
+              { value: 'completed', label: t('statuses.completed'), icon: <span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> },
+            ]}
+          />
 
-          <div className="relative">
-            <ArrowUpDown className="pointer-events-none absolute top-3 left-3 h-4 w-4 text-emerald-400" />
-            <select
-              value={sort}
-              onChange={(e) => {
-                setSort(e.target.value);
-                applyFilters({ sort: e.target.value, page: 1 });
-              }}
-              aria-label={t('filters.sort')}
-              className="h-10 w-full cursor-pointer appearance-none rounded-xl border border-emerald-400/30 bg-slate-950/90 pr-8 pl-9 text-xs font-semibold text-white transition hover:border-emerald-400/60 focus:border-emerald-400 focus:outline-none"
-            >
-              <option value="soonest">{t('filters.sortSoonest')}</option>
-              <option value="newest">{t('filters.sortNewest')}</option>
-              <option value="slots">{t('filters.sortSlots')}</option>
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-3 right-2.5 h-4 w-4 text-emerald-300" />
-          </div>
+          <EsportsSelect
+            ariaLabel={t('filters.sort')}
+            value={sort}
+            onChange={(val) => {
+              setSort(val);
+              applyFilters({ sort: val, page: 1 });
+            }}
+            accentClass="border-emerald-400/35 hover:border-emerald-400/70"
+            leadingIcon={<ArrowUpDown className="h-4 w-4 text-emerald-400" />}
+            options={[
+              { value: 'soonest', label: t('filters.sortSoonest'), icon: <ArrowUpDown className="h-4 w-4 text-emerald-400" /> },
+              { value: 'newest', label: t('filters.sortNewest'), icon: <Sparkles className="h-4 w-4 text-cyan-300" /> },
+              { value: 'slots', label: t('filters.sortSlots'), icon: <Flame className="h-4 w-4 text-amber-300" /> },
+            ]}
+          />
         </div>
       </form>
 

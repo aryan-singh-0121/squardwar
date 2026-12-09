@@ -22,7 +22,7 @@
   </g>
   <polygon points="340,0 440,0 260,360 160,360" fill="#ff2e4c" fill-opacity="0.08"/>
   <polygon points="465,0 535,0 355,360 285,360" fill="#ffb800" fill-opacity="0.06"/>
-  <!-- Bermuda Peak & Squad Silhouettes -->
+  <!-- Bermuda Peak &amp; Squad Silhouettes -->
   <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248V360H0V300Z" fill="#080910" fill-opacity="0.92"/>
   <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248" stroke="#ff2e4c" stroke-opacity="0.45" stroke-width="2"/>
   <!-- Stylized Squad Silhouettes on Horizon -->
