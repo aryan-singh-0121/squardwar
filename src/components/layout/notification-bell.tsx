@@ -1,0 +1,63 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Bell } from 'lucide-react';
+import { toast } from 'sonner';
+import { Link } from '@/i18n/navigation';
+import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+import { getSupabasePublicConfig } from '@/lib/supabase/env';
+
+export function LiveNotificationBell({
+  userId,
+  initialUnread = 0,
+}: {
+  userId: string;
+  initialUnread?: number;
+}) {
+  const [unread, setUnread] = useState(initialUnread);
+
+  useEffect(() => {
+    const { configured } = getSupabasePublicConfig();
+    if (!configured) return;
+
+    const supabase = createBrowserSupabaseClient();
+    const channel = supabase
+      .channel(`user-notifications-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          setUnread((c) => c + 1);
+          const row = payload.new as { title_en?: string; message_en?: string };
+          toast.info(row.title_en || 'New Squad War Notification', {
+            description: row.message_en,
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
+  return (
+    <Link
+      href="/dashboard/notifications"
+      aria-label="Notifications"
+      className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-slate-900/80 text-slate-300 transition hover:border-cyan-400/50 hover:text-white"
+    >
+      <Bell className="h-4 w-4 text-cyan-400" />
+      {unread > 0 && (
+        <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 font-mono text-[10px] font-bold text-white tabular-nums">
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </Link>
+  );
+}

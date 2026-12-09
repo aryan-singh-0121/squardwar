@@ -1,0 +1,83 @@
+import type { MetadataRoute } from 'next';
+import { routing } from '@/i18n/routing';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
+import { buildLanguageAlternates, getSiteUrl } from '@/lib/seo/metadata';
+
+export const dynamic = 'force-dynamic';
+
+const PUBLIC_STATIC_PATHS = [
+  '',
+  '/tournaments',
+  '/solo-tournaments',
+  '/duo-tournaments',
+  '/squad-tournaments',
+  '/how-to-join',
+  '/about',
+  '/faq',
+  '/leaderboard',
+  '/winners',
+  '/rules',
+  '/contact',
+  '/privacy-policy',
+  '/terms',
+];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const siteUrl = getSiteUrl();
+  const now = new Date();
+
+  const entries: MetadataRoute.Sitemap = [];
+
+  for (const pathname of PUBLIC_STATIC_PATHS) {
+    const alternates = { languages: buildLanguageAlternates(pathname || '/') };
+    for (const locale of routing.locales) {
+      entries.push({
+        url: `${siteUrl}/${locale}${pathname}`,
+        lastModified: now,
+        changeFrequency: pathname === '' || pathname === '/tournaments' ? 'hourly' : 'daily',
+        priority: pathname === '' ? 1.0 : pathname === '/tournaments' ? 0.9 : 0.7,
+        alternates,
+      });
+    }
+  }
+
+  let tournamentRows: Array<{ slug: string; updated_at?: string | null }> = [];
+  const supabase = await createServerSupabaseClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from('tournaments')
+      .select('slug, updated_at')
+      .neq('status', 'draft')
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    if (data && data.length > 0) {
+      tournamentRows = data;
+    }
+  }
+
+  if (tournamentRows.length === 0) {
+    tournamentRows = CURATED_ARENAX_TOURNAMENTS.map((t) => ({
+      slug: t.slug,
+      updated_at: t.updated_at,
+    }));
+  }
+
+  for (const row of tournamentRows) {
+    const pathname = `/tournaments/${row.slug}`;
+    const lastModified = row.updated_at ? new Date(row.updated_at) : now;
+    const alternates = { languages: buildLanguageAlternates(pathname) };
+
+    for (const locale of routing.locales) {
+      entries.push({
+        url: `${siteUrl}/${locale}${pathname}`,
+        lastModified,
+        changeFrequency: 'hourly',
+        priority: 0.85,
+        alternates,
+      });
+    }
+  }
+
+  return entries;
+}

@@ -1,0 +1,190 @@
+'use client';
+
+import { useState } from 'react';
+import { toast } from 'sonner';
+import { ShieldCheck, Upload } from 'lucide-react';
+import { useRouter } from '@/i18n/navigation';
+import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+import { uploadSecureImage } from '@/lib/utilities/upload-client';
+import type { Profile } from '@/types/database';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+
+export function ProfileForm({
+  profile,
+  verifiedEmail,
+  verifiedPhone,
+  userCode,
+}: {
+  profile: Profile;
+  verifiedEmail?: string;
+  verifiedPhone?: string;
+  userCode?: string;
+}) {
+  const router = useRouter();
+  const [fullName, setFullName] = useState(profile.full_name ?? '');
+  const [username, setUsername] = useState(profile.username ?? '');
+  const [freefireUid, setFreefireUid] = useState(profile.freefire_uid ?? '');
+  const [gameNickname, setGameNickname] = useState(profile.game_nickname ?? '');
+  const [preferredLanguage, setPreferredLanguage] = useState<'en' | 'hi'>(
+    profile.preferred_language ?? 'en'
+  );
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '');
+  const [saving, setSaving] = useState(false);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      toast.error('Avatar must be under 2 MB.');
+      return;
+    }
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      toast.error('Only PNG, JPEG, or WEBP avatars are allowed.');
+      return;
+    }
+
+    const { data, error } = await uploadSecureImage({ bucket: 'avatars', file });
+    if (error || !data) {
+      toast.error(error || 'Avatar upload failed');
+      return;
+    }
+    const supabase = createBrowserSupabaseClient();
+    await supabase.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', profile.id);
+    setAvatarUrl(data.publicUrl);
+    toast.success('Avatar verified & uploaded');
+    router.refresh();
+  };
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const res = await fetch('/api/v1/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username,
+          full_name: fullName,
+          freefire_uid: freefireUid,
+          game_nickname: gameNickname,
+          preferred_language: preferredLanguage,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to save profile');
+        return;
+      }
+      toast.success('Player profile updated');
+      router.refresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Player Profile & Free Fire Identity</CardTitle>
+        <CardDescription className="flex items-center gap-2 text-cyan-300">
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          We never ask for your Free Fire password. Only your public numeric UID & in-game nickname are used.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <div className="flex flex-wrap items-center gap-4">
+          <div className="h-16 w-16 overflow-hidden rounded-full border border-cyan-400/40 bg-slate-900">
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={username} className="h-full w-full object-cover" />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center font-display text-2xl font-bold text-cyan-300">
+                {username.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-cyan-400">
+            <Upload className="h-3.5 w-3.5" />
+            <span>Upload Avatar</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatarUpload} />
+          </label>
+        </div>
+
+        <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs sm:grid-cols-2">
+          <div>
+            <span className="text-slate-400">6-Digit Player Support Code:</span>{' '}
+            <strong className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-300">
+              #{userCode || '------'}
+            </strong>
+          </div>
+          <div>
+            <span className="text-slate-400">Verified Email (Auth):</span>{' '}
+            <strong className="text-white">{verifiedEmail || 'Not linked'}</strong>
+          </div>
+          <div>
+            <span className="text-slate-400">Verified Mobile (Auth):</span>{' '}
+            <strong className="text-white">{verifiedPhone || 'Not linked'}</strong>
+          </div>
+          <div>
+            <span className="text-slate-400">Member Since:</span>{' '}
+            <strong className="text-white">{new Date(profile.created_at).toLocaleDateString()}</strong>
+          </div>
+          <div>
+            <span className="text-slate-400">Account Status:</span>{' '}
+            <strong className="text-emerald-300 uppercase">{profile.account_status}</strong>
+          </div>
+        </div>
+
+        <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="fullName">Full Name</Label>
+            <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="username">ArenaX Username</Label>
+            <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ffUid">Free Fire UID (6-15 digits)</Label>
+            <Input
+              id="ffUid"
+              value={freefireUid}
+              onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+              required
+              placeholder="2194857321"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="ffNick">Free Fire In-Game Nickname</Label>
+            <Input
+              id="ffNick"
+              value={gameNickname}
+              onChange={(e) => setGameNickname(e.target.value)}
+              required
+              placeholder="AX•Shadow"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="prefLang">Preferred Language</Label>
+            <select
+              id="prefLang"
+              value={preferredLanguage}
+              onChange={(e) => setPreferredLanguage(e.target.value as 'en' | 'hi')}
+              className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
+            >
+              <option value="en">English</option>
+              <option value="hi">हिन्दी (Hindi)</option>
+            </select>
+          </div>
+          <div className="flex items-end">
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Saving...' : 'Save Profile'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

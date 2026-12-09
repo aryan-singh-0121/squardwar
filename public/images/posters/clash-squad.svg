@@ -1,0 +1,50 @@
+<svg width="720" height="360" viewBox="0 0 720 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="720" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#210a1a"/>
+      <stop offset="100%" stop-color="#080910"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(540 165) rotate(135) scale(340 240)">
+      <stop stop-color="#ff4500" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#080910" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 220) rotate(25) scale(310 210)">
+      <stop stop-color="#a855f7" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#080910" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="720" height="360" fill="url(#bg)"/>
+  <rect width="720" height="360" fill="url(#g1)"/>
+  <rect width="720" height="360" fill="url(#g2)"/>
+  <g stroke="#ff4500" stroke-opacity="0.09" stroke-width="1">
+    <path d="M0 72H720M0 144H720M0 216H720M0 288H720"/>
+    <path d="M120 0V360M240 0V360M360 0V360M480 0V360M600 0V360"/>
+  </g>
+  <polygon points="340,0 440,0 260,360 160,360" fill="#ff4500" fill-opacity="0.08"/>
+  <polygon points="465,0 535,0 355,360 285,360" fill="#a855f7" fill-opacity="0.06"/>
+  <!-- Bermuda Peak & Squad Silhouettes -->
+  <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248V360H0V300Z" fill="#080910" fill-opacity="0.92"/>
+  <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248" stroke="#ff4500" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Stylized Squad Silhouettes on Horizon -->
+  <path d="M155 274L168 230L184 228L198 276Z" fill="#13101a" stroke="#ff4500" stroke-opacity="0.55" stroke-width="1.2"/>
+  <circle cx="176" cy="218" r="9" fill="#13101a" stroke="#ff4500" stroke-opacity="0.65"/>
+  <path d="M210 270L226 218L244 218L260 272Z" fill="#13101a" stroke="#a855f7" stroke-opacity="0.6" stroke-width="1.2"/>
+  <circle cx="235" cy="206" r="10" fill="#13101a" stroke="#a855f7" stroke-opacity="0.7"/>
+  <path d="M270 272L284 232L299 232L312 276Z" fill="#13101a" stroke="#ff4500" stroke-opacity="0.55" stroke-width="1.2"/>
+  <circle cx="291" cy="220" r="8.5" fill="#13101a" stroke="#ff4500" stroke-opacity="0.65"/>
+  
+      <polygon points="560,74 644,122 644,216 560,264 476,216 476,122" fill="#0d0f18" fill-opacity="0.84" stroke="#a855f7" stroke-width="2.4"/>
+      <path d="M512 216L608 120M608 216L512 120" stroke="#ff4500" stroke-width="7" stroke-linecap="round"/>
+      <path d="M512 216L608 120M608 216L512 120" stroke="#FFF2B2" stroke-width="2.2" stroke-linecap="round"/>
+    
+  <!-- Bottom-left clean title block (leaves top-left clear for UI badges!) -->
+  <rect x="34" y="138" width="4" height="72" rx="2" fill="#ff4500"/>
+  <text x="50" y="156" fill="#ff4500" font-family="monospace" font-weight="800" font-size="13" letter-spacing="3">CS RANK</text>
+  <text x="48" y="194" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="34" letter-spacing="1">4V4 CLASH</text>
+  <text x="50" y="216" fill="#CBD5E1" font-family="monospace" font-weight="700" font-size="11" letter-spacing="1.5">TEAM VS TEAM • KNOCKOUT</text>
+  <!-- Ember Sparks -->
+  <circle cx="120" cy="110" r="2.5" fill="#ff4500" fill-opacity="0.75"/>
+  <circle cx="385" cy="95" r="2" fill="#a855f7" fill-opacity="0.8"/>
+  <circle cx="660" cy="210" r="2.5" fill="#ff4500" fill-opacity="0.7"/>
+  <circle cx="445" cy="290" r="2" fill="#FFF2B2" fill-opacity="0.7"/>
+</svg>

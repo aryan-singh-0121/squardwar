@@ -1,0 +1,28 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="cStBg" cx="0.5" cy="0.45" r="0.6">
+      <stop stop-color="#FF7A00"/>
+      <stop offset="0.65" stop-color="#7C1D13"/>
+      <stop offset="1" stop-color="#0D0F18"/>
+    </radialGradient>
+    <linearGradient id="cStVisor" x1="65" y1="68" x2="135" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFE066"/>
+      <stop offset="1" stop-color="#FF3B30"/>
+    </linearGradient>
+  </defs>
+  <rect width="200" height="200" rx="32" fill="url(#cStBg)"/>
+  <circle cx="100" cy="100" r="88" stroke="#FFB800" stroke-opacity="0.45" stroke-width="3"/>
+  <!-- Tactical Jacket Shoulders -->
+  <path d="M26 196C34 152 60 134 100 134C140 134 166 152 174 196H26Z" fill="#181B28" stroke="#FF7A00" stroke-width="3"/>
+  <path d="M68 138L100 176L132 138" fill="#FF7A00" fill-opacity="0.35" stroke="#FFB800" stroke-width="2.2"/>
+  <!-- Neck & Head -->
+  <rect x="85" y="114" width="30" height="24" rx="8" fill="#D99B78"/>
+  <path d="M64 82C64 56 80 42 100 42C120 42 136 56 136 82V98C136 116 120 128 100 128C80 128 64 116 64 98V82Z" fill="#E8B08E"/>
+  <!-- Spiky Hair & Tactical Headband -->
+  <path d="M58 76L72 34L94 46L108 26L124 46L144 38L140 76Z" fill="#141622"/>
+  <rect x="62" y="64" width="76" height="12" rx="4" fill="#FF2E4C"/>
+  <!-- Glowing Battle Shades -->
+  <path d="M68 78H132L126 92H105L100 86L95 92H74L68 78Z" fill="url(#cStVisor)" stroke="#11131C" stroke-width="2"/>
+  <!-- Crimson Scarf Mask -->
+  <path d="M66 102C80 112 120 112 134 102L128 128C114 136 86 136 72 128L66 102Z" fill="#FF2E4C" stroke="#FFE066" stroke-width="1.8"/>
+</svg>

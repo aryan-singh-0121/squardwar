@@ -1,0 +1,92 @@
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getAuthSessionContext } from '@/features/auth/session';
+import { getDaysAgoIso } from '@/lib/utilities/cn';
+import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
+import { WalletLedgerClient } from '@/components/dashboard/wallet-ledger-client';
+import type { TokenTransaction, TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
+
+export const dynamic = 'force-dynamic';
+
+export default async function DashboardWalletPage() {
+  const session = await getAuthSessionContext();
+  const supabase = await createServerSupabaseClient();
+  if (!session.user || !supabase) return null;
+
+  const since30Days = getDaysAgoIso(30);
+
+  // Idempotently ensure new user wallet exists on backend
+  const { data: claimedWallet } = await supabase.rpc('claim_welcome_and_referral', { p_referral_code: null });
+
+  const [{ data: wallet }, { data: transactions }, { data: withdrawals }, { data: topups }, { data: profile }] =
+    await Promise.all([
+      supabase.from('token_wallets').select('*').eq('user_id', session.user.id).maybeSingle(),
+      supabase
+        .from('token_transactions')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .gte('created_at', since30Days)
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase
+        .from('withdrawal_requests')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase
+        .from('wallet_topup_requests')
+        .select('*')
+        .eq('user_id', session.user.id)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      supabase.from('profiles').select('referral_code').eq('id', session.user.id).maybeSingle(),
+    ]);
+
+  const resolvedWallet: TokenWallet =
+    (wallet as TokenWallet | null) ??
+    (claimedWallet as TokenWallet | null) ?? {
+      user_id: session.user.id,
+      balance: 0,
+      reserved_balance: 0,
+      total_earned: 0,
+      total_spent: 0,
+      total_withdrawn: 0,
+      total_paid_inr: 0,
+      ar_balance: 0,
+      ar_total_earned: 0,
+      welcome_bonus_claimed: false,
+      updated_at: new Date().toISOString(),
+    };
+
+  const typedWithdrawals = (withdrawals ?? []) as WithdrawalRequest[];
+  const legacyPendingHold = typedWithdrawals
+    .filter((w) => w.status === 'pending' || w.status === 'approved')
+    .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+
+  const hasExplicitReserved = typeof resolvedWallet.reserved_balance === 'number';
+  const pendingHold = hasExplicitReserved ? (resolvedWallet.reserved_balance ?? 0) : legacyPendingHold;
+  const availableToWithdraw = hasExplicitReserved
+    ? Math.max(0, resolvedWallet.balance)
+    : Math.max(0, resolvedWallet.balance - legacyPendingHold);
+  const integritySeal = signWalletLedgerReceipt({
+    userId: session.user.id,
+    balance: resolvedWallet.balance,
+    totalEarned: resolvedWallet.total_earned,
+    totalWithdrawn: resolvedWallet.total_withdrawn,
+  });
+
+  return (
+    <WalletLedgerClient
+      wallet={resolvedWallet}
+      availableToWithdraw={availableToWithdraw}
+      pendingHold={pendingHold}
+      integritySeal={integritySeal}
+      transactions={(transactions ?? []) as TokenTransaction[]}
+      withdrawals={typedWithdrawals}
+      topups={(topups ?? []) as WalletTopupRequest[]}
+      defaultPhone={session.user.phone ?? ''}
+      defaultHolderName={session.profile?.full_name ?? ''}
+      referralCode={profile?.referral_code ?? undefined}
+    />
+  );
+}

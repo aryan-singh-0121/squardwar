@@ -1,0 +1,12 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="favFire" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB800"/>
+      <stop offset="60%" stop-color="#FF6B00"/>
+      <stop offset="100%" stop-color="#FF2E4C"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#08090F"/>
+  <polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#131622" stroke="url(#favFire)" stroke-width="3"/>
+  <path d="M19 46L32 16L45 46H38.5L35.8 39.2H28.2L25.5 46H19ZM29.8 34.4H34.2L32 28.4L29.8 34.4Z" fill="url(#favFire)"/>
+</svg>

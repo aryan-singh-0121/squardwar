@@ -1,0 +1,269 @@
+import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
+
+export const FFADMIN_COOKIE_NAME = 'arenax_ffadmin_session';
+const LOCK_DURATION_MS = 60 * 60 * 1000; // 1 hour
+const MAX_ATTEMPTS = 5;
+
+interface AttemptRecord {
+  failures: number;
+  blockedUntil: number | null;
+}
+
+// Global singleton across hot-reloads in Node runtime
+const globalForAuth = globalThis as unknown as {
+  __ffadminAttempts?: Map<string, AttemptRecord>;
+  __ffadminUsedCaptchaNonces?: Map<string, number>;
+};
+
+const attemptsMap = globalForAuth.__ffadminAttempts ?? new Map<string, AttemptRecord>();
+globalForAuth.__ffadminAttempts = attemptsMap;
+
+const usedNoncesMap = globalForAuth.__ffadminUsedCaptchaNonces ?? new Map<string, number>();
+globalForAuth.__ffadminUsedCaptchaNonces = usedNoncesMap;
+
+function getSigningSecret(): string {
+  const configured =
+    process.env.FFADMIN_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    '';
+
+  const isPlaceholder =
+    !configured ||
+    configured === 'change-me-ffadmin-secret' ||
+    configured === 'arenax-ffadmin-local-signing-secret-change-in-prod';
+
+  if (process.env.NODE_ENV === 'production' && isPlaceholder) {
+    throw new Error('FFADMIN_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY must be configured in production.');
+  }
+
+  return configured || 'arenax-ffadmin-local-signing-secret-change-in-prod';
+}
+
+function getExpectedCredentials(): { username: string; password: string; passcode: string } | null {
+  const envUser = process.env.FFADMIN_USERNAME?.trim();
+  const envPass = process.env.FFADMIN_PASSWORD?.trim();
+  const envCode = process.env.FFADMIN_PASSCODE?.trim();
+
+  if (process.env.NODE_ENV === 'production' && (!envUser || !envPass || !envCode)) {
+    return null;
+  }
+
+  return {
+    username: envUser || 'Aryan Singh',
+    password: envPass || 'Singh@@1122',
+    passcode: envCode || '922915',
+  };
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+export function verifyFfadminCredentials(username: string, password: string, passcode: string): boolean {
+  const expected = getExpectedCredentials();
+  if (!expected) return false;
+  return (
+    safeEqual(username.trim(), expected.username) &&
+    safeEqual(password, expected.password) &&
+    safeEqual(passcode.trim(), expected.passcode)
+  );
+}
+
+export function getFfadminLockStatus(key: string, now = Date.now()): {
+  blocked: boolean;
+  failures: number;
+  remainingAttempts: number;
+  blockedUntil: number | null;
+  retryAfterSeconds: number;
+} {
+  const rec = attemptsMap.get(key);
+  if (!rec) {
+    return {
+      blocked: false,
+      failures: 0,
+      remainingAttempts: MAX_ATTEMPTS,
+      blockedUntil: null,
+      retryAfterSeconds: 0,
+    };
+  }
+
+  if (rec.blockedUntil && rec.blockedUntil > now) {
+    return {
+      blocked: true,
+      failures: rec.failures,
+      remainingAttempts: 0,
+      blockedUntil: rec.blockedUntil,
+      retryAfterSeconds: Math.ceil((rec.blockedUntil - now) / 1000),
+    };
+  }
+
+  // Lock expired -> reset record cleanly
+  if (rec.blockedUntil && rec.blockedUntil <= now) {
+    attemptsMap.delete(key);
+    return {
+      blocked: false,
+      failures: 0,
+      remainingAttempts: MAX_ATTEMPTS,
+      blockedUntil: null,
+      retryAfterSeconds: 0,
+    };
+  }
+
+  return {
+    blocked: false,
+    failures: rec.failures,
+    remainingAttempts: Math.max(0, MAX_ATTEMPTS - rec.failures),
+    blockedUntil: null,
+    retryAfterSeconds: 0,
+  };
+}
+
+export function recordFfadminFailure(key: string, now = Date.now()) {
+  const current = getFfadminLockStatus(key, now);
+  if (current.blocked) return current;
+
+  const failures = current.failures + 1;
+  const blocked = failures >= MAX_ATTEMPTS;
+  const blockedUntil = blocked ? now + LOCK_DURATION_MS : null;
+
+  attemptsMap.set(key, { failures, blockedUntil });
+
+  return {
+    blocked,
+    failures,
+    remainingAttempts: Math.max(0, MAX_ATTEMPTS - failures),
+    blockedUntil,
+    retryAfterSeconds: blocked ? Math.ceil(LOCK_DURATION_MS / 1000) : 0,
+  };
+}
+
+export function clearFfadminFailures(key: string) {
+  attemptsMap.delete(key);
+}
+
+export function createCaptchaChallenge(): { token: string; svgDataUrl: string } {
+  const isAdd = crypto.randomInt(0, 2) === 0;
+  const a = crypto.randomInt(11, 35);
+  const b = isAdd ? crypto.randomInt(3, 19) : crypto.randomInt(2, Math.min(15, a - 1));
+  const op = isAdd ? '+' : '−';
+  const answer = String(isAdd ? a + b : a - b);
+
+  const nonce = crypto.randomBytes(10).toString('hex');
+  const exp = Date.now() + 5 * 60 * 1000;
+  const answerHash = crypto.createHmac('sha256', getSigningSecret()).update(`${nonce}:${answer}`).digest('hex');
+  const payload = Buffer.from(JSON.stringify({ nonce, exp, answerHash })).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="224" height="58" viewBox="0 0 224 58">
+    <defs>
+      <linearGradient id="capBg" x1="0" y1="0" x2="224" y2="58" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#0B0D14"/>
+        <stop offset="100%" stop-color="#17111C"/>
+      </linearGradient>
+      <linearGradient id="capGold" x1="0" y1="0" x2="224" y2="0" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFB800"/>
+        <stop offset="55%" stop-color="#FF7A00"/>
+        <stop offset="100%" stop-color="#FF2E4C"/>
+      </linearGradient>
+    </defs>
+    <rect width="224" height="58" rx="10" fill="url(#capBg)" stroke="#FFB800" stroke-opacity="0.35" stroke-width="1.2"/>
+    <path d="M0 29H224M56 0V58M112 0V58M168 0V58" stroke="#FFB800" stroke-opacity="0.08" stroke-width="1"/>
+    <circle cx="28" cy="29" r="14" stroke="#FF7A00" stroke-opacity="0.4" stroke-dasharray="4 3" stroke-width="1.5"/>
+    <path d="M28 19V23M28 35V39M18 29H22M34 29H38" stroke="#FFB800" stroke-opacity="0.7" stroke-width="1.4"/>
+    <rect x="48" y="12" width="42" height="34" rx="7" fill="#131622" stroke="#FFB800" stroke-opacity="0.45"/>
+    <text x="69" y="36" text-anchor="middle" fill="#FFF3C4" font-family="monospace" font-weight="900" font-size="21">${a}</text>
+    <text x="105" y="36" text-anchor="middle" fill="#FF2E4C" font-family="monospace" font-weight="900" font-size="22">${op}</text>
+    <rect x="120" y="12" width="42" height="34" rx="7" fill="#131622" stroke="#FF7A00" stroke-opacity="0.45"/>
+    <text x="141" y="36" text-anchor="middle" fill="#FFB800" font-family="monospace" font-weight="900" font-size="21">${b}</text>
+    <text x="176" y="36" text-anchor="middle" fill="#94A3B8" font-family="monospace" font-weight="900" font-size="20">=</text>
+    <rect x="188" y="12" width="26" height="34" rx="7" fill="#1F1624" stroke="url(#capGold)" stroke-dasharray="3 2"/>
+    <text x="201" y="36" text-anchor="middle" fill="#22D3EE" font-family="monospace" font-weight="900" font-size="20">?</text>
+  </svg>`;
+
+  return {
+    token: `${payload}.${sig}`,
+    svgDataUrl: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+  };
+}
+
+export function verifyCaptchaChallenge(token: string, userAnswer: string): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+
+  const expectedSig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  if (!safeEqual(sig, expectedSig)) return false;
+
+  let parsed: { nonce: string; exp: number; answerHash: string };
+  try {
+    parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+  } catch {
+    return false;
+  }
+
+  if (!parsed.nonce || !parsed.exp || Date.now() > parsed.exp) return false;
+
+  // Replay guard: purge expired nonces and reject reused ones
+  for (const [k, exp] of usedNoncesMap.entries()) {
+    if (exp < Date.now()) usedNoncesMap.delete(k);
+  }
+  if (usedNoncesMap.has(parsed.nonce)) return false;
+
+  const candidateHash = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(`${parsed.nonce}:${userAnswer.trim().toUpperCase()}`)
+    .digest('hex');
+
+  const ok = safeEqual(candidateHash, parsed.answerHash);
+  if (ok) {
+    usedNoncesMap.set(parsed.nonce, parsed.exp);
+  }
+  return ok;
+}
+
+export function createFfadminSessionToken(username: string): string {
+  const exp = Date.now() + 8 * 60 * 60 * 1000; // 8 hours
+  const payload = Buffer.from(JSON.stringify({ sub: 'ffadmin', username, exp })).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyFfadminSessionToken(token: string | undefined | null): {
+  valid: boolean;
+  username?: string;
+} {
+  if (!token) return { valid: false };
+  const parts = token.split('.');
+  if (parts.length !== 2) return { valid: false };
+  const [payload, sig] = parts;
+
+  const expectedSig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  if (!safeEqual(sig, expectedSig)) return { valid: false };
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      sub?: string;
+      username?: string;
+      exp?: number;
+    };
+    if (parsed.sub !== 'ffadmin' || !parsed.exp || Date.now() > parsed.exp) {
+      return { valid: false };
+    }
+    return { valid: true, username: parsed.username };
+  } catch {
+    return { valid: false };
+  }
+}
+
+export async function getFfadminSessionFromCookies() {
+  try {
+    const cookieStore = await cookies();
+    const token = cookieStore.get(FFADMIN_COOKIE_NAME)?.value;
+    return verifyFfadminSessionToken(token);
+  } catch {
+    return { valid: false };
+  }
+}

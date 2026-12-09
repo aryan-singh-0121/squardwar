@@ -1,0 +1,15 @@
+<svg width="960" height="480" viewBox="0 0 960 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="b1" x1="0" y1="0" x2="960" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#071124"/>
+      <stop offset="0.5" stop-color="#0E1B38"/>
+      <stop offset="1" stop-color="#1E1038"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="480" fill="url(#b1)"/>
+  <circle cx="760" cy="140" r="210" fill="#00D2FF" fill-opacity="0.14"/>
+  <circle cx="200" cy="360" r="190" fill="#8B5CF6" fill-opacity="0.16"/>
+  <path d="M0 360L210 260L420 330L670 210L960 320V480H0V360Z" fill="#060913" fill-opacity="0.78"/>
+  <polygon points="480,104 584,164 584,284 480,344 376,284 376,164" stroke="#00D2FF" stroke-opacity="0.45" stroke-width="2" fill="#0B1222" fill-opacity="0.5"/>
+  <text x="64" y="96" fill="#00D2FF" font-family="system-ui, sans-serif" font-weight="700" font-size="18" letter-spacing="3">BATTLE ROYALE • BERMUDA</text>
+</svg>

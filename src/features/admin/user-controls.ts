@@ -1,0 +1,235 @@
+import crypto from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+
+const SYSTEM_CONTROLS_MARKER = '__ARENAX_USER_ADMIN_CONTROLS__';
+
+export interface AdminUserReviewNote {
+  id: string;
+  note: string;
+  rating?: number;
+  author: string;
+  created_at: string;
+}
+
+export interface UserAdminControlState {
+  user_id: string;
+  user_code: string;
+  is_paused: boolean;
+  withdraw_paused: boolean;
+  is_frozen: boolean;
+  freeze_reason: string | null;
+  admin_notes: AdminUserReviewNote[];
+  updated_at: string;
+  updated_by?: string | null;
+}
+
+/**
+ * Generates a deterministic 6-digit numeric code (100000 - 999999) for any user UUID.
+ */
+export function computeDeterministic6DigitCode(userId: string): string {
+  const hash = crypto.createHash('sha256').update(`squadwar-uid:${userId}`).digest();
+  const num = hash.readUInt32BE(0) % 900_000;
+  return String(100_000 + num);
+}
+
+/**
+ * Ensures every user in a list receives a strictly unique 6-digit numeric code.
+ */
+export function resolveUniqueCodesForUsers(
+  userIds: string[],
+  existingOverrides: Record<string, UserAdminControlState>
+): Record<string, string> {
+  const used = new Set<string>();
+  const result: Record<string, string> = {};
+
+  for (const id of userIds) {
+    const existing = existingOverrides[id]?.user_code;
+    if (existing && /^\d{6}$/.test(existing) && !used.has(existing)) {
+      used.add(existing);
+      result[id] = existing;
+    }
+  }
+
+  for (const id of userIds) {
+    if (result[id]) continue;
+    let candidateNum = Number(computeDeterministic6DigitCode(id));
+    let attempts = 0;
+    while (used.has(String(candidateNum)) && attempts < 900_000) {
+      candidateNum = candidateNum >= 999_999 ? 100_000 : candidateNum + 1;
+      attempts += 1;
+    }
+    const code = String(candidateNum);
+    used.add(code);
+    result[id] = code;
+  }
+
+  return result;
+}
+
+async function readFallbackControlMap(): Promise<{
+  recordId: string | null;
+  map: Record<string, UserAdminControlState>;
+}> {
+  if (process.env.VITEST) return { recordId: null, map: {} };
+  try {
+    const admin = createServiceRoleSupabaseClient();
+    if (!admin) return { recordId: null, map: {} };
+
+    const { data, error } = await admin
+      .from('announcements')
+      .select('id, body_en')
+      .eq('title_en', SYSTEM_CONTROLS_MARKER)
+      .eq('target_type', 'tournament')
+      .eq('is_published', false)
+      .maybeSingle();
+
+    if (error || !data) return { recordId: null, map: {} };
+    const parsed = JSON.parse(data.body_en || '{}') as Record<string, UserAdminControlState>;
+    return {
+      recordId: data.id,
+      map: typeof parsed === 'object' && parsed !== null ? parsed : {},
+    };
+  } catch {
+    return { recordId: null, map: {} };
+  }
+}
+
+async function writeFallbackControlMap(
+  recordId: string | null,
+  map: Record<string, UserAdminControlState>
+): Promise<boolean> {
+  if (process.env.VITEST) return false;
+  try {
+    const admin = createServiceRoleSupabaseClient();
+    if (!admin) return false;
+
+    const payload = JSON.stringify(map);
+    if (recordId) {
+      const { error } = await admin
+        .from('announcements')
+        .update({ body_en: payload })
+        .eq('id', recordId);
+      return !error;
+    }
+
+    const { error } = await admin.from('announcements').insert({
+      title_en: SYSTEM_CONTROLS_MARKER,
+      title_hi: SYSTEM_CONTROLS_MARKER,
+      body_en: payload,
+      body_hi: '{}',
+      target_type: 'tournament',
+      is_published: false,
+    });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+export async function getAllUserAdminControls(
+  client?: SupabaseClient | null
+): Promise<Record<string, UserAdminControlState>> {
+  if (process.env.VITEST) return {};
+  const db = client ?? createServiceRoleSupabaseClient();
+  const map: Record<string, UserAdminControlState> = {};
+
+  if (db) {
+    try {
+      const { data, error } = await db
+        .from('user_admin_controls')
+        .select('*')
+        .limit(1000);
+      if (!error && Array.isArray(data)) {
+        for (const row of data) {
+          map[String(row.user_id)] = {
+            user_id: String(row.user_id),
+            user_code: String(row.user_code),
+            is_paused: Boolean(row.is_paused),
+            withdraw_paused: Boolean(row.withdraw_paused),
+            is_frozen: Boolean(row.is_frozen),
+            freeze_reason: row.freeze_reason ? String(row.freeze_reason) : null,
+            admin_notes: Array.isArray(row.admin_notes) ? (row.admin_notes as AdminUserReviewNote[]) : [],
+            updated_at: String(row.updated_at ?? new Date().toISOString()),
+            updated_by: row.updated_by ? String(row.updated_by) : null,
+          };
+        }
+        return map;
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const fb = await readFallbackControlMap();
+  return fb.map;
+}
+
+export async function getUserAdminControl(
+  userId: string,
+  client?: SupabaseClient | null
+): Promise<UserAdminControlState> {
+  const all = await getAllUserAdminControls(client);
+  return (
+    all[userId] ?? {
+      user_id: userId,
+      user_code: computeDeterministic6DigitCode(userId),
+      is_paused: false,
+      withdraw_paused: false,
+      is_frozen: false,
+      freeze_reason: null,
+      admin_notes: [],
+      updated_at: new Date().toISOString(),
+    }
+  );
+}
+
+export async function upsertUserAdminControl(
+  userId: string,
+  patch: Partial<
+    Pick<
+      UserAdminControlState,
+      'user_code' | 'is_paused' | 'withdraw_paused' | 'is_frozen' | 'freeze_reason' | 'admin_notes' | 'updated_by'
+    >
+  >,
+  client?: SupabaseClient | null
+): Promise<UserAdminControlState> {
+  const existing = await getUserAdminControl(userId, client);
+  const nextState: UserAdminControlState = {
+    ...existing,
+    ...patch,
+    user_id: userId,
+    user_code: patch.user_code ?? existing.user_code ?? computeDeterministic6DigitCode(userId),
+    updated_at: new Date().toISOString(),
+  };
+
+  if (process.env.VITEST) return nextState;
+
+  const db = client ?? createServiceRoleSupabaseClient();
+  if (db) {
+    try {
+      const { error } = await db.from('user_admin_controls').upsert(
+        {
+          user_id: nextState.user_id,
+          user_code: nextState.user_code,
+          is_paused: nextState.is_paused,
+          withdraw_paused: nextState.withdraw_paused,
+          is_frozen: nextState.is_frozen,
+          freeze_reason: nextState.freeze_reason,
+          admin_notes: nextState.admin_notes,
+          updated_by: nextState.updated_by ?? null,
+          updated_at: nextState.updated_at,
+        },
+        { onConflict: 'user_id' }
+      );
+      if (!error) return nextState;
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const fb = await readFallbackControlMap();
+  fb.map[userId] = nextState;
+  await writeFallbackControlMap(fb.recordId, fb.map);
+  return nextState;
+}

@@ -1,0 +1,175 @@
+export interface PosterPreset {
+  id: string;
+  label: string;
+  url: string;
+  characterUrl: string;
+  modeLabel: string;
+  modeFilter: 'solo' | 'duo' | 'squad' | 'custom';
+  gameModeFilter: 'custom' | 'cs_rank' | 'br_rank' | 'battle_royale' | 'clash_squad';
+  href: string;
+  mapMatch?: string;
+}
+
+export const ARENAX_CHARACTERS = {
+  striker: '/images/characters/char-striker.webp',
+  sniper: '/images/characters/char-sniper.webp',
+  rusher: '/images/characters/char-rusher.webp',
+  captain: '/images/characters/char-captain.webp',
+  queen: '/images/characters/char-booyah-queen.webp',
+  samurai: '/images/characters/char-samurai-ghost.webp',
+} as const;
+
+const WEBP_ASSET_MAP: Record<string, string> = {
+  '/images/hero-arena-bg.jpg': '/images/hero-arena-bg.webp',
+  '/images/arena-page-bg.jpg': '/images/arena-page-bg.webp',
+  '/images/characters/char-striker.jpg': '/images/characters/char-striker.webp',
+  '/images/characters/char-sniper.jpg': '/images/characters/char-sniper.webp',
+  '/images/characters/char-rusher.jpg': '/images/characters/char-rusher.webp',
+  '/images/characters/char-captain.jpg': '/images/characters/char-captain.webp',
+  '/images/characters/char-booyah-queen.jpg': '/images/characters/char-booyah-queen.webp',
+  '/images/characters/char-samurai-ghost.jpg': '/images/characters/char-samurai-ghost.webp',
+};
+
+export function optimizeStaticAssetPath(url: string | null | undefined): string {
+  if (!url) return '';
+  return WEBP_ASSET_MAP[url] ?? url;
+}
+
+export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
+  {
+    id: 'booyah-grand-finals',
+    label: 'Booyah! Grand Finals',
+    url: '/images/posters/booyah-grand-finals.svg',
+    characterUrl: ARENAX_CHARACTERS.queen,
+    modeLabel: 'BR RANK • GRAND FINALS',
+    modeFilter: 'squad',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?gameMode=br_rank',
+    mapMatch: 'bermuda',
+  },
+  {
+    id: 'bermuda-royale',
+    label: 'Bermuda Inferno Cup',
+    url: '/images/posters/bermuda-royale.svg',
+    characterUrl: ARENAX_CHARACTERS.captain,
+    modeLabel: 'BR RANK • SQUAD',
+    modeFilter: 'squad',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?gameMode=br_rank',
+    mapMatch: 'bermuda',
+  },
+  {
+    id: 'clash-squad',
+    label: 'Clash Squad 4v4 Redzone',
+    url: '/images/posters/clash-squad.svg',
+    characterUrl: ARENAX_CHARACTERS.striker,
+    modeLabel: 'CS RANK • 4V4',
+    modeFilter: 'squad',
+    gameModeFilter: 'cs_rank',
+    href: '/tournaments?gameMode=cs_rank',
+    mapMatch: 'clash',
+  },
+  {
+    id: 'lone-wolf-1v1',
+    label: 'Lone Wolf Iron Cage 1v1',
+    url: '/images/posters/lone-wolf-1v1.svg',
+    characterUrl: ARENAX_CHARACTERS.samurai,
+    modeLabel: 'SOLO VS SOLO • 1V1',
+    modeFilter: 'solo',
+    gameModeFilter: 'custom',
+    href: '/tournaments?mode=solo',
+    mapMatch: 'lone',
+  },
+  {
+    id: 'purgatory-showdown',
+    label: 'Purgatory Headshot Masters',
+    url: '/images/posters/purgatory-showdown.svg',
+    characterUrl: ARENAX_CHARACTERS.sniper,
+    modeLabel: 'SOLO VS SOLO • PURGATORY',
+    modeFilter: 'solo',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?mode=solo',
+    mapMatch: 'purgatory',
+  },
+  {
+    id: 'kalahari-blitz',
+    label: 'Kalahari Gold Rush',
+    url: '/images/posters/kalahari-blitz.svg',
+    characterUrl: ARENAX_CHARACTERS.captain,
+    modeLabel: 'DUO • SURVIVAL',
+    modeFilter: 'duo',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?mode=duo',
+    mapMatch: 'kalahari',
+  },
+  {
+    id: 'factory-roof-fist',
+    label: 'Factory Roof Survivor Brawl',
+    url: '/images/posters/factory-roof-fist.svg',
+    characterUrl: ARENAX_CHARACTERS.samurai,
+    modeLabel: 'CUSTOM • FIST BRAWL',
+    modeFilter: 'custom',
+    gameModeFilter: 'custom',
+    href: '/tournaments?gameMode=custom',
+    mapMatch: 'factory',
+  },
+  {
+    id: 'peak-sniper-royale',
+    label: 'Peak Ridge Sniper Royale',
+    url: '/images/posters/peak-sniper-royale.svg',
+    characterUrl: ARENAX_CHARACTERS.sniper,
+    modeLabel: 'DUO • AWM ONLY',
+    modeFilter: 'duo',
+    gameModeFilter: 'custom',
+    href: '/tournaments?mode=duo',
+    mapMatch: 'peak',
+  },
+  {
+    id: 'nexterra-cyber',
+    label: 'Nexterra Anti-Gravity Cup',
+    url: '/images/posters/nexterra-cyber.svg',
+    characterUrl: ARENAX_CHARACTERS.rusher,
+    modeLabel: 'CUSTOM • NEXTERRA',
+    modeFilter: 'custom',
+    gameModeFilter: 'custom',
+    href: '/tournaments?gameMode=custom',
+    mapMatch: 'nexterra',
+  },
+  {
+    id: 'alpine-frost',
+    label: 'Alpine Frostbite Showdown',
+    url: '/images/posters/alpine-frost.svg',
+    characterUrl: ARENAX_CHARACTERS.queen,
+    modeLabel: 'SQUAD • ALPINE',
+    modeFilter: 'squad',
+    gameModeFilter: 'battle_royale',
+    href: '/tournaments?mode=squad',
+    mapMatch: 'alpine',
+  },
+];
+
+export function resolveTournamentPoster(
+  bannerUrl: string | null | undefined,
+  gameMode: string,
+  map: string
+): string {
+  if (bannerUrl && bannerUrl.trim().length > 0) return bannerUrl;
+  const lowerMap = map.toLowerCase();
+  if (gameMode === 'clash_squad' || gameMode === 'cs_rank') return '/images/posters/clash-squad.svg';
+  if (lowerMap.includes('purgatory')) return '/images/posters/purgatory-showdown.svg';
+  if (lowerMap.includes('kalahari')) return '/images/posters/kalahari-blitz.svg';
+  if (lowerMap.includes('nexterra')) return '/images/posters/nexterra-cyber.svg';
+  if (lowerMap.includes('alpine')) return '/images/posters/alpine-frost.svg';
+  if (lowerMap.includes('factory')) return '/images/posters/factory-roof-fist.svg';
+  if (lowerMap.includes('peak')) return '/images/posters/peak-sniper-royale.svg';
+  if (lowerMap.includes('lone')) return '/images/posters/lone-wolf-1v1.svg';
+  return '/images/posters/bermuda-royale.svg';
+}
+
+export function resolveCharacterForMode(mode: string, gameMode?: string): string {
+  if (gameMode === 'cs_rank' || gameMode === 'clash_squad') return ARENAX_CHARACTERS.striker;
+  if (gameMode === 'custom') return ARENAX_CHARACTERS.samurai;
+  if (mode === 'solo') return ARENAX_CHARACTERS.sniper;
+  if (mode === 'duo') return ARENAX_CHARACTERS.rusher;
+  return ARENAX_CHARACTERS.queen;
+}

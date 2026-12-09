@@ -1,0 +1,172 @@
+'use client';
+
+import { Calendar, Clock } from 'lucide-react';
+import { Label } from '@/components/ui/label';
+
+export interface DateTimePreset {
+  label: string;
+  getValue: () => string;
+}
+
+export function formatLocalInput(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export function buildClockPreset(daysAhead: number, hour24: number, minute = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(hour24, minute, 0, 0);
+  return formatLocalInput(d.getTime());
+}
+
+function parseParts(value: string) {
+  const parsed = value ? new Date(value) : new Date();
+  const safe = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const dateStr = `${safe.getFullYear()}-${pad(safe.getMonth() + 1)}-${pad(safe.getDate())}`;
+  const h24 = safe.getHours();
+  const min = safe.getMinutes();
+  const period: 'AM' | 'PM' = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return { dateStr, h12, min, period };
+}
+
+function combineParts(dateStr: string, h12: number, min: number, period: 'AM' | 'PM'): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return formatLocalInput(Date.now());
+  let h24 = h12 % 12;
+  if (period === 'PM') h24 += 12;
+  const dt = new Date(y, m - 1, d, h24, min, 0, 0);
+  return formatLocalInput(dt.getTime());
+}
+
+export function QuickDateTimePicker({
+  label,
+  value,
+  onChange,
+  presets = [],
+  accent = 'amber',
+  helperText,
+}: {
+  label: string;
+  value: string;
+  onChange: (nextValue: string) => void;
+  presets?: DateTimePreset[];
+  accent?: 'amber' | 'cyan' | 'violet';
+  helperText?: string;
+}) {
+  const parts = parseParts(value);
+  const borderCls =
+    accent === 'cyan'
+      ? 'border-cyan-400/30'
+      : accent === 'violet'
+        ? 'border-violet-400/30'
+        : 'border-amber-400/30';
+  const labelCls =
+    accent === 'cyan'
+      ? 'text-cyan-200'
+      : accent === 'violet'
+        ? 'text-violet-200'
+        : 'text-amber-200';
+  const pillCls =
+    accent === 'cyan'
+      ? 'border-cyan-400/35 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+      : accent === 'violet'
+        ? 'border-violet-400/35 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
+        : 'border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25';
+
+  const friendlyTime = new Date(value).toLocaleString([], {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  return (
+    <div className={`space-y-2.5 rounded-xl border ${borderCls} bg-slate-950/85 p-3.5`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Label className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide ${labelCls}`}>
+          <Clock className="h-3.5 w-3.5" />
+          <span>{label}</span>
+        </Label>
+        <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
+          {friendlyTime}
+        </span>
+      </div>
+
+      {presets.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {presets.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => onChange(p.getValue())}
+              className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[10px] font-bold transition ${pillCls}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Easy Separate Controls: Date + Hour + Minute + AM/PM */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="relative col-span-2 sm:col-span-1">
+          <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <input
+            type="date"
+            value={parts.dateStr}
+            onChange={(e) => {
+              if (e.target.value) {
+                onChange(combineParts(e.target.value, parts.h12, parts.min, parts.period));
+              }
+            }}
+            className="h-9 w-full rounded-lg border border-slate-700 bg-slate-900 pl-8 pr-2 font-mono text-xs text-white [color-scheme:dark]"
+          />
+        </div>
+
+        <select
+          aria-label={`${label} Hour`}
+          value={parts.h12}
+          onChange={(e) => onChange(combineParts(parts.dateStr, Number(e.target.value), parts.min, parts.period))}
+          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-white"
+        >
+          {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((hr) => (
+            <option key={hr} value={hr}>
+              {String(hr).padStart(2, '0')} hr
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label={`${label} Minute`}
+          value={parts.min}
+          onChange={(e) => onChange(combineParts(parts.dateStr, parts.h12, Number(e.target.value), parts.period))}
+          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-white"
+        >
+          {Array.from({ length: 60 }, (_, i) => i).map((m) => (
+            <option key={m} value={m}>
+              {String(m).padStart(2, '0')} min
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label={`${label} AM or PM`}
+          value={parts.period}
+          onChange={(e) =>
+            onChange(combineParts(parts.dateStr, parts.h12, parts.min, e.target.value === 'PM' ? 'PM' : 'AM'))
+          }
+          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs font-bold text-amber-300"
+        >
+          <option value="AM">AM</option>
+          <option value="PM">PM</option>
+        </select>
+      </div>
+
+      {helperText && <p className="text-[11px] text-slate-400">{helperText}</p>}
+    </div>
+  );
+}

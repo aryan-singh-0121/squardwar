@@ -1,0 +1,123 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { quickTournamentEntrySchema } from '@/lib/validation/schemas';
+import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { resolveClientIp } from '@/lib/utilities/turnstile';
+import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
+import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
+import { getUserAdminControl } from '@/features/admin/user-controls';
+import {
+  DIRECT_QR_MATCH_DISABLED_MESSAGE,
+  isDirectQrMatchEntryAllowed,
+  TOKEN_ENTRY_REQUIRED_CODE,
+} from '@/lib/utilities/payment-policy';
+
+export async function POST(request: NextRequest) {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
+
+  const [{ data: profileRow }, userCtrl] = await Promise.all([
+    supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
+    getUserAdminControl(auth.user.id),
+  ]);
+  if (profileRow && profileRow.account_status !== 'active') {
+    return NextResponse.json(
+      { error: `Account is ${profileRow.account_status}. Match joining is disabled.` },
+      { status: 403 }
+    );
+  }
+  if (userCtrl.is_frozen || userCtrl.is_paused) {
+    return NextResponse.json(
+      {
+        error: userCtrl.is_frozen
+          ? `Account is frozen by Admin${userCtrl.freeze_reason ? `: ${userCtrl.freeze_reason}` : ''}.`
+          : 'Your account is temporarily paused by Admin. Match entry is restricted.',
+      },
+      { status: 403 }
+    );
+  }
+
+  const ip = resolveClientIp(request.headers);
+  const rl = checkRateLimit(`quick_entry:${auth.user.id}:${ip}`, 8, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many submission attempts. Retry in ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = quickTournamentEntrySchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid entry submission' },
+      { status: 400 }
+    );
+  }
+
+  if (parsed.data.tokenCurrency) {
+    const aalCheck = await checkSensitiveOperationAal2(supabase, auth.user.id);
+    if (!aalCheck.allowed) {
+      return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
+    }
+  }
+
+  const cleanUtr = (parsed.data.paymentReference || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (!parsed.data.tokenCurrency && (cleanUtr.length > 0 || parsed.data.paymentProofPath)) {
+    if (!isDirectQrMatchEntryAllowed()) {
+      return NextResponse.json(
+        { error: DIRECT_QR_MATCH_DISABLED_MESSAGE, code: TOKEN_ENTRY_REQUIRED_CODE },
+        { status: 400 }
+      );
+    }
+    if (cleanUtr && cleanUtr.length < 8) {
+      return NextResponse.json(
+        { error: 'Enter a valid 8+ digit UPI UTR number for Email Reader verification.' },
+        { status: 400 }
+      );
+    }
+  }
+
+  if (parsed.data.seatNumber) {
+    const adminAssigned = await getAdminAssignedRoomSeats(parsed.data.tournamentId);
+    if (adminAssigned.some((s) => s.seat_number === parsed.data.seatNumber)) {
+      return NextResponse.json(
+        { error: `Seat #${parsed.data.seatNumber} is already filled in this match room. Choose an open seat.` },
+        { status: 400 }
+      );
+    }
+  }
+
+  const { data, error } = await supabase.rpc('submit_quick_tournament_entry', {
+    p_tournament_id: parsed.data.tournamentId,
+    p_ff_ign: parsed.data.freefireIgn,
+    p_ff_uid: parsed.data.freefireUid,
+    p_payment_reference: cleanUtr || null,
+    p_payment_proof_path: parsed.data.paymentProofPath || null,
+    p_team_name: parsed.data.teamName || null,
+    p_token_currency: parsed.data.tokenCurrency ?? null,
+    p_idempotency_key: parsed.data.idempotencyKey ?? null,
+    p_roster_players: parsed.data.rosterPlayers ?? [],
+    p_seat_number: parsed.data.seatNumber ?? null,
+  });
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+
+  return NextResponse.json(
+    {
+      registration: data,
+      message: parsed.data.tokenCurrency
+        ? `Entry submitted using ${parsed.data.tokenCurrency} Tokens! Free Fire UID verification takes under 10 minutes.`
+        : 'Your payment is under review. We will confirm within 10 minutes.',
+    },
+    { status: 201 }
+  );
+}

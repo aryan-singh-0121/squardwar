@@ -1,0 +1,42 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { verifyOtpSchema } from '@/lib/validation/schemas';
+import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { resolveClientIp } from '@/lib/utilities/turnstile';
+
+export async function POST(request: NextRequest) {
+  const ip = resolveClientIp(request.headers);
+  const rl = checkRateLimit(`otp_verify:${ip}`, 8, 300_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many verification attempts. Retry in ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
+  const body = await request.json().catch(() => null);
+  const parsed = verifyOtpSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid OTP' },
+      { status: 400 }
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });
+  }
+
+  const { data, error } = await supabase.auth.verifyOtp({
+    phone: parsed.data.phone,
+    token: parsed.data.token,
+    type: 'sms',
+  });
+
+  if (error || !data.user) {
+    return NextResponse.json({ error: error?.message ?? 'OTP verification failed' }, { status: 400 });
+  }
+
+  return NextResponse.json({ authenticated: true, userId: data.user.id });
+}

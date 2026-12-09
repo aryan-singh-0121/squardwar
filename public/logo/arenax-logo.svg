@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none">
+  <defs>
+    <linearGradient id="swLogoGrad" x1="0" y1="0" x2="220" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF2B2" />
+      <stop offset="45%" stop-color="#FFB800" />
+      <stop offset="80%" stop-color="#FF6B00" />
+      <stop offset="100%" stop-color="#FF2E4C" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0F111A" stroke="url(#swLogoGrad)" stroke-width="1.6" />
+  <path d="M10 34L34 10M34 34L10 10" stroke="#FF7A00" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" />
+  <path d="M22 7L33 11.8V21.8C33 28.2 28.2 33.4 22 36C15.8 33.4 11 28.2 11 21.8V11.8L22 7Z" fill="#0B0D14" stroke="url(#swLogoGrad)" stroke-width="2.2" />
+  <path d="M22 12L26 17.8H24L27 24L22 29L17 24L20 17.8H18L22 12Z" fill="url(#swLogoGrad)" />
+  <text x="52" y="24" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="900" letter-spacing="1.5">SQUAD <tspan fill="url(#swLogoGrad)">WAR</tspan></text>
+  <text x="52" y="36" fill="#FBBF24" font-family="monospace" font-size="8.5" font-weight="700" letter-spacing="2.2">FF TOURNAMENT ARENA</text>
+</svg>

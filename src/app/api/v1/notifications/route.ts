@@ -1,0 +1,47 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+
+export async function GET() {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('user_id', auth.user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  return NextResponse.json({ notifications: data ?? [] });
+}
+
+export async function PATCH(request: NextRequest) {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const body = (await request.json().catch(() => null)) as { notificationId?: string; markAll?: boolean } | null;
+  const now = new Date().toISOString();
+
+  if (body?.markAll) {
+    await supabase.from('notifications').update({ read_at: now }).eq('user_id', auth.user.id).is('read_at', null);
+    return NextResponse.json({ updated: true });
+  }
+
+  if (body?.notificationId) {
+    await supabase
+      .from('notifications')
+      .update({ read_at: now })
+      .eq('id', body.notificationId)
+      .eq('user_id', auth.user.id);
+    return NextResponse.json({ updated: true });
+  }
+
+  return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+}

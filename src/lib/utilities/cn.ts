@@ -1,0 +1,84 @@
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+import type { Locale } from '@/types/database';
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+export function pickLocalized(
+  locale: Locale | string,
+  enValue: string | null | undefined,
+  hiValue: string | null | undefined
+): string {
+  if (locale === 'hi' && hiValue && hiValue.trim().length > 0) {
+    return hiValue;
+  }
+  return enValue ?? '';
+}
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 80);
+}
+
+export function formatDateTime(dateIso: string, locale: Locale | string = 'en', timeZone = 'Asia/Kolkata'): string {
+  try {
+    const formatted = new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    }).format(new Date(dateIso));
+    // Normalize Node vs browser ICU casing differences (am/pm -> AM/PM) to prevent SSR hydration mismatch
+    return formatted.replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
+  } catch {
+    return dateIso;
+  }
+}
+
+export function getDaysAgoIso(days = 30): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString();
+}
+
+export function teamSizeForMode(mode: 'solo' | 'duo' | 'squad' | 'custom', customSize = 4): number {
+  switch (mode) {
+    case 'solo':
+      return 1;
+    case 'duo':
+      return 2;
+    case 'squad':
+      return 4;
+    case 'custom':
+      return Math.max(1, Math.min(12, customSize));
+  }
+}
+
+/**
+ * Sorts matches/tournaments so the nearest upcoming/live event (smallest time until start_at)
+ * appears first (e.g., 5 min -> 1st, 20 min -> 2nd), while completed/cancelled/past events go last.
+ */
+export function sortTournamentsBySoonest<
+  T extends { start_at: string; status?: string },
+>(items: T[], nowMs = Date.now()): T[] {
+  const activeGraceMs = 15 * 60_000;
+  return [...items].sort((a, b) => {
+    const aTime = new Date(a.start_at).getTime();
+    const bTime = new Date(b.start_at).getTime();
+    const aFinished = a.status === 'completed' || a.status === 'cancelled';
+    const bFinished = b.status === 'completed' || b.status === 'cancelled';
+    const aUpcoming = !aFinished && aTime >= nowMs - activeGraceMs;
+    const bUpcoming = !bFinished && bTime >= nowMs - activeGraceMs;
+
+    if (aUpcoming !== bUpcoming) return aUpcoming ? -1 : 1;
+    if (aUpcoming && bUpcoming) {
+      return Math.abs(aTime - nowMs) - Math.abs(bTime - nowMs) || aTime - bTime;
+    }
+    return bTime - aTime;
+  });
+}

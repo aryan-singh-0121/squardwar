@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  isValidIpAddress,
+  resolveCloudflareContext,
+  resolveEdgeClientIp,
+  verifyCloudflareOriginRequest,
+} from '@/lib/security/cloudflare';
+import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { verifyTurnstileDetailed } from '@/lib/utilities/turnstile';
+
+describe('Cloudflare security & rate limiting', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('validates IPv4/IPv6 addresses and prevents header injection in cf-connecting-ip', () => {
+    expect(isValidIpAddress('203.0.113.42')).toBe(true);
+    expect(isValidIpAddress('2001:db8::1')).toBe(true);
+    expect(isValidIpAddress("127.0.0.1' OR '1=1")).toBe(false);
+
+    const headers = new Headers({
+      'cf-connecting-ip': 'malicious-payload',
+      'x-real-ip': '198.51.100.7',
+    });
+    expect(resolveEdgeClientIp(headers)).toBe('198.51.100.7');
+
+    const cfHeaders = new Headers({
+      'cf-connecting-ip': '203.0.113.9',
+      'cf-ray': '8abc1234-BOM',
+      'cf-ipcountry': 'IN',
+    });
+    const ctx = resolveCloudflareContext(cfHeaders);
+    expect(ctx.ip).toBe('203.0.113.9');
+    expect(ctx.cfRay).toBe('8abc1234-BOM');
+    expect(ctx.country).toBe('IN');
+    expect(ctx.isProxiedByCloudflare).toBe(true);
+  });
+
+  it('enforces Cloudflare origin guard and threat score policy', () => {
+    vi.stubEnv('CLOUDFLARE_ORIGIN_GUARD', 'true');
+    vi.stubEnv('CLOUDFLARE_ORIGIN_SECRET', 'super-secret-origin-token');
+
+    const directHit = verifyCloudflareOriginRequest(new Headers({ host: 'squadwar.in' }), 'squadwar.in');
+    expect(directHit.allowed).toBe(false);
+
+    const badSecret = verifyCloudflareOriginRequest(
+      new Headers({
+        host: 'squadwar.in',
+        'cf-ray': '8abc-DEL',
+        'x-cf-origin-secret': 'wrong',
+      }),
+      'squadwar.in'
+    );
+    expect(badSecret.allowed).toBe(false);
+
+    const highThreat = verifyCloudflareOriginRequest(
+      new Headers({
+        host: 'squadwar.in',
+        'cf-ray': '8abc-DEL',
+        'cf-threat-score': '75',
+        'x-cf-origin-secret': 'super-secret-origin-token',
+      }),
+      'squadwar.in'
+    );
+    expect(highThreat.allowed).toBe(false);
+
+    const validCf = verifyCloudflareOriginRequest(
+      new Headers({
+        host: 'squadwar.in',
+        'cf-ray': '8abc-DEL',
+        'cf-threat-score': '0',
+        'x-cf-origin-secret': 'super-secret-origin-token',
+      }),
+      'squadwar.in'
+    );
+    expect(validCf.allowed).toBe(true);
+  });
+
+  it('enforces Turnstile fail-closed mode and rejects replayed tokens', async () => {
+    vi.stubEnv('REQUIRE_CLOUDFLARE_TURNSTILE', 'true');
+    vi.stubEnv('TURNSTILE_SECRET_KEY', '');
+    const failClosed = await verifyTurnstileDetailed('dummy-token-123456', '203.0.113.1', 'player_login');
+    expect(failClosed.success).toBe(false);
+    expect(failClosed.errorCodes).toContain('turnstile-required-unconfigured');
+
+    vi.stubEnv('TURNSTILE_SECRET_KEY', 'test-cf-secret');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ success: true, action: 'player_login' }), { status: 200 })
+    );
+
+    const first = await verifyTurnstileDetailed('cf-turnstile-token-unique-001', '203.0.113.1', 'player_login');
+    expect(first.success).toBe(true);
+
+    const replay = await verifyTurnstileDetailed('cf-turnstile-token-unique-001', '203.0.113.1', 'player_login');
+    expect(replay.success).toBe(false);
+    expect(replay.errorCodes).toContain('timeout-or-duplicate');
+  });
+
+  it('enforces sliding-window API rate limits cleanly', () => {
+    const key = `test-bucket-${Date.now()}`;
+    expect(checkRateLimit(key, 2, 60_000).allowed).toBe(true);
+    expect(checkRateLimit(key, 2, 60_000).allowed).toBe(true);
+    const third = checkRateLimit(key, 2, 60_000);
+    expect(third.allowed).toBe(false);
+    expect(third.retryAfterSeconds).toBeGreaterThan(0);
+  });
+});

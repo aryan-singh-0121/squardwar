@@ -1,0 +1,80 @@
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { getAuthSessionContext } from '@/features/auth/session';
+import { getAllUserAdminControls, resolveUniqueCodesForUsers, type UserAdminControlState } from '@/features/admin/user-controls';
+import { AdminPlayerManager } from '@/components/admin/player-manager';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AdminPlayersPage() {
+  const [session, serverClient] = await Promise.all([
+    getAuthSessionContext(),
+    createServerSupabaseClient(),
+  ]);
+  const serviceClient = createServiceRoleSupabaseClient();
+  const db = serviceClient ?? serverClient;
+
+  const [{ data: profileRows }, { data: walletRows }, { data: disputeRows }, controlsMap, authUsersList] = db
+    ? await Promise.all([
+        db.from('profiles').select('*, user_roles(role)').order('created_at', { ascending: false }).limit(250),
+        db.from('token_wallets').select('user_id, balance, ar_balance, total_earned, total_withdrawn').limit(300),
+        db.from('result_disputes').select('submitted_by, status').limit(300),
+        getAllUserAdminControls(db),
+        serviceClient
+          ? serviceClient.auth.admin.listUsers({ page: 1, perPage: 250 }).catch(() => null)
+          : Promise.resolve(null),
+      ])
+    : [
+        { data: [] },
+        { data: [] },
+        { data: [] },
+        {} as Record<string, UserAdminControlState>,
+        null,
+      ];
+
+  const profiles = profileRows ?? [];
+  const codeMap = resolveUniqueCodesForUsers(
+    profiles.map((p) => String(p.id)),
+    controlsMap
+  );
+
+  const walletByUser = new Map(
+    (walletRows ?? []).map((w) => [String(w.user_id), w])
+  );
+  const disputesCountByUser = new Map<string, number>();
+  for (const d of disputeRows ?? []) {
+    const uid = String(d.submitted_by);
+    disputesCountByUser.set(uid, (disputesCountByUser.get(uid) ?? 0) + 1);
+  }
+  const authByUser = new Map<string, { email?: string; phone?: string }>(
+    (authUsersList?.data?.users ?? []).map((u) => [u.id, { email: u.email, phone: u.phone }])
+  );
+
+  const enrichedPlayers = profiles.map((p) => {
+    const id = String(p.id);
+    const w = walletByUser.get(id);
+    const ctrl = controlsMap[id];
+    const authMeta = authByUser.get(id);
+    return {
+      ...p,
+      user_code: codeMap[id] ?? ctrl?.user_code ?? '000000',
+      email: authMeta?.email ?? null,
+      phone: authMeta?.phone ?? null,
+      is_paused: Boolean(ctrl?.is_paused),
+      withdraw_paused: Boolean(ctrl?.withdraw_paused),
+      is_frozen: Boolean(ctrl?.is_frozen),
+      freeze_reason: ctrl?.freeze_reason ?? null,
+      admin_notes_count: ctrl?.admin_notes?.length ?? 0,
+      balance: Number(w?.balance ?? 0),
+      ar_balance: Number(w?.ar_balance ?? 0),
+      dispute_count: disputesCountByUser.get(id) ?? 0,
+    };
+  });
+
+  return (
+    <AdminPlayerManager
+      players={enrichedPlayers as never[]}
+      isSuperAdmin={session.roles.includes('super_admin')}
+    />
+  );
+}

@@ -1,0 +1,94 @@
+import type { Metadata, Viewport } from 'next';
+import {
+  Oxanium,
+  Orbitron,
+  Outfit,
+  Chakra_Petch,
+  Space_Grotesk,
+  JetBrains_Mono,
+} from 'next/font/google';
+import './globals.css';
+
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-outfit',
+  display: 'swap',
+});
+
+const oxanium = Oxanium({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-oxanium',
+  display: 'swap',
+});
+
+const orbitron = Orbitron({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-orbitron',
+  display: 'swap',
+});
+
+const chakraPetch = Chakra_Petch({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-chakra',
+  display: 'swap',
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-space',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['500', '700'],
+  variable: '--font-mono',
+  display: 'swap',
+});
+
+const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION_TOKEN?.trim();
+
+export const metadata: Metadata = {
+  title: {
+    default: 'Squad War — Free Fire Custom Tournament Arena',
+    template: '%s | Squad War',
+  },
+  description:
+    'Squad War is an independent Free Fire custom tournament management platform for Solo, Duo, and Squad competitions.',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/icons/favicon.svg',
+    apple: '/icons/icon-192.png',
+  },
+  ...(gscVerification ? { verification: { google: gscVerification } } : {}),
+};
+
+export const viewport: Viewport = {
+  themeColor: '#08090F',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${outfit.variable} ${oxanium.variable} ${orbitron.variable} ${chakraPetch.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
+    >
+      <body className="min-h-screen bg-[var(--ax-bg)] text-[var(--ax-text,#f8fafc)] antialiased selection:bg-amber-400/30 selection:text-white">
+        {children}
+      </body>
+    </html>
+  );
+}

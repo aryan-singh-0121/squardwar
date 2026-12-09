@@ -1,0 +1,216 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { listPublicTournaments } from '@/features/tournaments/service';
+import { tournamentUpsertSchema } from '@/lib/validation/schemas';
+import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
+import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { isUuid } from '@/lib/utilities/upload-security';
+import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
+
+const VALID_STATUSES: TournamentStatus[] = [
+  'draft',
+  'published',
+  'registration_open',
+  'registration_closed',
+  'live',
+  'completed',
+  'cancelled',
+];
+
+export async function GET(request: NextRequest) {
+  const sp = request.nextUrl.searchParams;
+  const data = await listPublicTournaments({
+    search: sp.get('search') ?? undefined,
+    mode: (sp.get('mode') as TournamentMode | 'all') ?? 'all',
+    gameMode: (sp.get('gameMode') as GameMode | 'all') ?? 'all',
+    status: (sp.get('status') as TournamentStatus | 'all') ?? 'all',
+    sort: (sp.get('sort') as 'soonest' | 'newest' | 'slots') ?? 'soonest',
+    page: Number(sp.get('page') ?? '1') || 1,
+    pageSize: Number(sp.get('pageSize') ?? '12') || 12,
+  });
+  return NextResponse.json(data);
+}
+
+export async function POST(request: NextRequest) {
+  const ctx = await getAuthorizedAdminContext('manage_tournaments');
+  if (!ctx.authorized) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const body = await request.json().catch(() => null);
+  const autoCreateMatch = body?.autoCreateMatch !== false;
+  const roomIdInput = typeof body?.room_id === 'string' ? body.room_id.trim() : '';
+  const roomPasswordInput = typeof body?.room_password === 'string' ? body.room_password.trim() : '';
+  const parsed = tournamentUpsertSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid payload' }, { status: 400 });
+  }
+
+  const payload = parsed.data;
+  if (payload.id) {
+    const { data, error } = await ctx.client
+      .from('tournaments')
+      .update({ ...payload })
+      .eq('id', payload.id)
+      .select()
+      .single();
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    let roomSaved = false;
+    if (roomIdInput && roomPasswordInput) {
+      const startMs = new Date(data.start_at).getTime();
+      const releaseIso = new Date(startMs - 20 * 60_000).toISOString();
+      const { data: existingMatch } = await ctx.client
+        .from('matches')
+        .select('id, room_release_at')
+        .eq('tournament_id', data.id)
+        .order('match_number', { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+      let targetMatchId = existingMatch?.id ?? null;
+      let targetRelease = existingMatch?.room_release_at ?? releaseIso;
+
+      if (!targetMatchId) {
+        const { data: newMatch } = await ctx.client
+          .from('matches')
+          .insert({
+            tournament_id: data.id,
+            match_number: 1,
+            map: data.map,
+            is_team_vs_team: Boolean(data.is_team_vs_team),
+            scheduled_at: data.start_at,
+            room_release_at: releaseIso,
+            status: 'scheduled',
+          })
+          .select('id, room_release_at')
+          .maybeSingle();
+        targetMatchId = newMatch?.id ?? null;
+        targetRelease = newMatch?.room_release_at ?? releaseIso;
+      }
+
+      if (targetMatchId) {
+        const secretRes = await upsertMatchRoomCredentials(ctx.client, {
+          matchId: targetMatchId,
+          roomId: roomIdInput,
+          roomPassword: roomPasswordInput,
+          releaseAt: targetRelease,
+        });
+        roomSaved = !secretRes.error;
+      }
+    }
+
+    revalidatePublicTag(CACHE_TAGS.tournaments);
+    return NextResponse.json({ tournament: data, roomSaved });
+  }
+
+  const { data, error } = await ctx.client
+    .from('tournaments')
+    .insert({ ...payload, created_by: ctx.adminId })
+    .select()
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  let createdMatchId: string | null = null;
+  let roomSaved = false;
+  if (autoCreateMatch) {
+    const startMs = new Date(data.start_at).getTime();
+    const roomReleaseIso = new Date(startMs - 20 * 60_000).toISOString();
+    const { data: matchRow } = await ctx.client
+      .from('matches')
+      .insert({
+        tournament_id: data.id,
+        match_number: 1,
+        map: data.map,
+        is_team_vs_team: Boolean(data.is_team_vs_team),
+        scheduled_at: data.start_at,
+        room_release_at: roomReleaseIso,
+        status: 'scheduled',
+      })
+      .select('id')
+      .maybeSingle();
+    createdMatchId = matchRow?.id ?? null;
+
+    if (createdMatchId && roomIdInput && roomPasswordInput) {
+      const secretRes = await upsertMatchRoomCredentials(ctx.client, {
+        matchId: createdMatchId,
+        roomId: roomIdInput,
+        roomPassword: roomPasswordInput,
+        releaseAt: roomReleaseIso,
+      });
+      roomSaved = !secretRes.error;
+    }
+
+    await ctx.client.from('scoring_rules').upsert(
+      {
+        tournament_id: data.id,
+        kill_point_value: 1,
+        placement_points: { '1': 12, '2': 9, '3': 8, '4': 7, '5': 6, '6': 5, '7': 4, '8': 3 },
+      },
+      { onConflict: 'tournament_id' }
+    );
+  }
+
+  await ctx.client.from('admin_activity_logs').insert({
+    admin_id: ctx.adminId,
+    action: 'create_tournament',
+    target_type: 'tournament',
+    target_id: data.id,
+    new_data: { ...data, autoCreatedMatchId: createdMatchId, roomSaved },
+  });
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+  return NextResponse.json(
+    { tournament: data, matchCreated: Boolean(createdMatchId), roomSaved },
+    { status: 201 }
+  );
+}
+
+export async function PATCH(request: NextRequest) {
+  const ctx = await getAuthorizedAdminContext('manage_tournaments');
+  if (!ctx.authorized) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const body = (await request.json().catch(() => null)) as { id?: string; status?: TournamentStatus } | null;
+  if (!body?.id || !isUuid(body.id) || !body.status || !VALID_STATUSES.includes(body.status)) {
+    return NextResponse.json({ error: 'Valid tournament UUID and status required' }, { status: 400 });
+  }
+
+  const { data, error } = await ctx.client
+    .from('tournaments')
+    .update({ status: body.status })
+    .eq('id', body.id)
+    .select()
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  await ctx.client.from('admin_activity_logs').insert({
+    admin_id: ctx.adminId,
+    action: 'update_tournament_status',
+    target_type: 'tournament',
+    target_id: data.id,
+    new_data: { status: body.status },
+  });
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+  return NextResponse.json({ tournament: data });
+}
+
+export async function DELETE(request: NextRequest) {
+  const ctx = await getAuthorizedAdminContext('manage_tournaments');
+  if (!ctx.authorized) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const id = request.nextUrl.searchParams.get('id');
+  if (!id || !isUuid(id)) {
+    return NextResponse.json({ error: 'Valid tournament UUID required' }, { status: 400 });
+  }
+
+  const { error } = await ctx.client.from('tournaments').delete().eq('id', id).eq('status', 'draft');
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+  return NextResponse.json({ deleted: true, id });
+}

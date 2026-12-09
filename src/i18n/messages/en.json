@@ -1,0 +1,223 @@
+{
+  "common": {
+    "brand": "Squad War",
+    "tagline": "Compete. Dominate. Become a Legend.",
+    "loading": "Loading...",
+    "save": "Save Changes",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "submit": "Submit",
+    "search": "Search",
+    "filter": "Filter",
+    "all": "All",
+    "viewDetails": "View Details",
+    "back": "Back",
+    "close": "Close",
+    "language": "Language",
+    "english": "English",
+    "hindi": "हिन्दी",
+    "freeEntry": "Free Entry (v1)",
+    "noResults": "No records found.",
+    "setupRequiredTitle": "Supabase Configuration Required",
+    "setupRequiredBody": "Connect your Supabase project credentials in .env.local to activate live authentication, tournaments, and database storage."
+  },
+  "nav": {
+    "home": "Home",
+    "tournaments": "Tournaments",
+    "leaderboard": "Leaderboard",
+    "winners": "Champions",
+    "rules": "Rules & Fair Play",
+    "contact": "Contact",
+    "login": "Login",
+    "register": "Register",
+    "dashboard": "Player Dashboard",
+    "admin": "Admin Console",
+    "logout": "Sign Out"
+  },
+  "home": {
+    "stats": {
+      "title": "Platform Telemetry",
+      "players": "Registered Players",
+      "tournaments": "Total Tournaments",
+      "liveMatches": "Live Matches",
+      "teams": "Verified Teams"
+    },
+    "sections": {
+      "registrationOpen": "Registration Open",
+      "registrationOpenSub": "Lock your slot before the roster deadline closes.",
+      "liveMatches": "Live Custom Matches",
+      "liveMatchesSub": "Ongoing Free Fire custom rooms happening right now.",
+      "upcoming": "Upcoming Tournaments",
+      "upcomingSub": "Prepare your Solo, Duo, or Squad lineup.",
+      "featured": "Featured Competitions",
+      "featuredSub": "High-stakes community showdowns curated by Squad War.",
+      "topPlayers": "Top Ranked Players",
+      "topPlayersSub": "Verified standings across custom lobbies.",
+      "champions": "Recent Champions",
+      "championsSub": "Squads and players who dominated recent seasons.",
+      "howItWorks": "How Squad War Works",
+      "announcements": "Latest Announcements",
+      "faq": "Frequently Asked Questions",
+      "contact": "Need Support or Have a Grievance?"
+    },
+    "steps": {
+      "step1Title": "Create Verified Profile",
+      "step1Desc": "Sign in with Email or Mobile OTP (+91) and add your Free Fire UID & in-game nickname.",
+      "step2Title": "Build Solo, Duo or Squad",
+      "step2Desc": "Form your lineup with verified teammates. One team per player per tournament.",
+      "step3Title": "Lock Slot & Join Room",
+      "step3Desc": "Submit atomic registration and unlock private Room ID & Password right before match time.",
+      "step4Title": "Climb Leaderboards",
+      "step4Desc": "Admins verify kills and placements with immutable audit logs and dispute protection."
+    }
+  },
+  "tournaments": {
+    "title": "Tournament Directory",
+    "subtitle": "Browse Free Fire custom lobbies across Solo, Duo, and Squad formats.",
+    "searchPlaceholder": "Search tournaments by title or map...",
+    "filters": {
+      "mode": "Team Format",
+      "gameMode": "Game Mode",
+      "status": "Status",
+      "sort": "Sort By",
+      "sortSoonest": "Starting Soonest",
+      "sortNewest": "Newest Added",
+      "sortSlots": "Most Slots Left"
+    },
+    "modes": {
+      "solo": "Solo vs Solo",
+      "duo": "Duo",
+      "squad": "Squad",
+      "custom": "Custom"
+    },
+    "gameModes": {
+      "battle_royale": "Battle Royale",
+      "clash_squad": "Clash Squad",
+      "custom": "Custom Room",
+      "cs_rank": "CS Rank",
+      "br_rank": "BR Rank"
+    },
+    "statuses": {
+      "draft": "Draft",
+      "published": "Upcoming",
+      "registration_open": "Registration Open",
+      "registration_closed": "Registration Closed",
+      "live": "Live",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "labels": {
+      "map": "Map",
+      "slots": "Slots",
+      "slotsRemaining": "{remaining} of {total} slots left",
+      "slotsFull": "Slots Full",
+      "regDeadline": "Registration Closes",
+      "startsAt": "Tournament Starts",
+      "reward": "Recognition & Rewards",
+      "rules": "Tournament Rules",
+      "scoring": "Scoring Matrix",
+      "participants": "Registered Teams",
+      "schedule": "Match Schedule",
+      "results": "Match Results",
+      "registerAction": "Register Team",
+      "loginToRegister": "Sign in to Register"
+    }
+  },
+  "auth": {
+    "welcomeBack": "Welcome Back to Squad War",
+    "createAccount": "Create Your Squad War Account",
+    "emailTab": "Email & Password",
+    "phoneTab": "Mobile OTP (+91)",
+    "email": "Email Address",
+    "password": "Password",
+    "username": "Squad War Username",
+    "fullName": "Full Name",
+    "countryCode": "Country Code",
+    "phone": "Mobile Number",
+    "sendOtp": "Send 6-Digit OTP",
+    "resendOtp": "Resend OTP",
+    "resendIn": "Resend in {seconds}s",
+    "otpLabel": "6-Digit Verification Code",
+    "verifyOtp": "Verify & Sign In",
+    "forgotPassword": "Forgot Password?",
+    "resetPasswordTitle": "Reset Password",
+    "sendResetLink": "Send Reset Email",
+    "resendVerification": "Resend Verification Email",
+    "linkAccountsTitle": "Account Identity Linking",
+    "linkAccountsDesc": "Link both a verified Email and verified Mobile number to secure one unified Squad War profile.",
+    "errors": {
+      "invalidCredentials": "Invalid email or password.",
+      "otpFailed": "Unable to send OTP. Ensure SMS provider is configured.",
+      "rateLimited": "Too many attempts. Please wait before trying again.",
+      "uidNotice": "We never ask for your Free Fire password. Only your public UID is needed."
+    }
+  },
+  "dashboard": {
+    "title": "Player Command Center",
+    "nav": {
+      "overview": "Overview",
+      "profile": "Profile",
+      "tickets": "Match Tickets",
+      "wallet": "Tokens & History",
+      "teams": "Teams",
+      "registrations": "Registrations",
+      "matches": "Upcoming Matches",
+      "results": "Match Results",
+      "leaderboard": "Leaderboard",
+      "notifications": "Notifications",
+      "support": "Support & Disputes",
+      "settings": "Account Settings"
+    },
+    "stats": {
+      "tournaments": "Total Tournaments",
+      "matches": "Matches Played",
+      "wins": "Wins (Booyahs)",
+      "kills": "Total Kills",
+      "ranking": "Global Rank"
+    },
+    "room": {
+      "title": "Private Room Credentials",
+      "locked": "Room credentials unlock at {time}",
+      "reveal": "Reveal Room Credentials",
+      "roomId": "Room ID",
+      "roomPassword": "Room Password",
+      "securityNotice": "Never share private room IDs or passwords outside your approved team."
+    },
+    "teams": {
+      "createTeam": "Create Tournament Team",
+      "teamName": "Team Name",
+      "teamTag": "Team Tag (Optional)",
+      "addMember": "Add Player by Username or Free Fire UID",
+      "rosterLocked": "Roster is locked after deadline or active registration."
+    }
+  },
+  "admin": {
+    "title": "Squad War Admin Operations",
+    "nav": {
+      "overview": "Overview",
+      "tournaments": "Tournaments",
+      "players": "Players & Roles",
+      "registrations": "Registrations",
+      "matches": "Matches & Rooms",
+      "results": "Results & Scoring",
+      "disputes": "Disputes",
+      "announcements": "Announcements",
+      "cms": "Website Editor (CMS)",
+      "media": "Media Library",
+      "logs": "Audit Logs"
+    }
+  },
+  "pwa": {
+    "installTitle": "Install Squad War App",
+    "installDesc": "Add Squad War to your home screen for instant match alerts and fast lobby access.",
+    "installButton": "Install App",
+    "offlineTitle": "You are Offline",
+    "offlineDesc": "Live match schedules, leaderboards, and private room credentials require an active internet connection."
+  },
+  "legal": {
+    "disclaimer": "Squad War is an independent community tournament platform and is not affiliated with, endorsed, or sponsored by Garena or Free Fire.",
+    "freeVersion": "Squad War uses a Dual-Token Economy (A Tokens & play-only AR Tokens). Real ₹ deposits and INR withdrawals remain disabled until a licensed payment provider and compliance rules are active."
+  }
+}

@@ -1,0 +1,355 @@
+-- Squad War Migration 0015:
+-- 1. Fix literal \n escapes in seeded tournament rules
+-- 2. Fixed 1-time Match Room Seat selection (seat_number) + atomic concurrency lock
+-- 3. Public safe lobby reader RPC (get_tournament_room_seats) showing player IGN & FF UID per seat
+
+-- 1. Clean any literal '\n' strings in rules_en / rules_hi
+UPDATE public.tournaments
+SET rules_en = replace(rules_en, '\n', E'\n'),
+    rules_hi = replace(rules_hi, '\n', E'\n')
+WHERE rules_en LIKE '%\n%' OR rules_hi LIKE '%\n%';
+
+-- 2. Add seat_number to registrations with 1-seat-per-player concurrency constraint
+ALTER TABLE public.registrations
+  ADD COLUMN IF NOT EXISTS seat_number INTEGER CHECK (seat_number IS NULL OR seat_number >= 1);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_registrations_unique_seat
+  ON public.registrations (tournament_id, seat_number)
+  WHERE status IN ('pending', 'approved') AND seat_number IS NOT NULL;
+
+-- 3. Safe lobby reader RPC: exposes ONLY seat_number, team_name, team_tag, FF IGN, FF UID, roster_players, status
+--    Never exposes email, phone, payment_reference, or wallet balances.
+CREATE OR REPLACE FUNCTION public.get_tournament_room_seats(p_tournament_id UUID)
+RETURNS TABLE (
+  seat_number INTEGER,
+  registration_id UUID,
+  team_name TEXT,
+  team_tag TEXT,
+  player_ign TEXT,
+  player_uid TEXT,
+  roster_players JSONB,
+  status TEXT,
+  captain_id UUID
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+  SELECT
+    r.seat_number,
+    r.id AS registration_id,
+    t.team_name,
+    t.team_tag,
+    COALESCE(NULLIF(trim(r.submitted_ff_ign), ''), tm.game_nickname_snapshot, p.game_nickname, 'Player') AS player_ign,
+    COALESCE(NULLIF(trim(r.submitted_ff_uid), ''), tm.freefire_uid_snapshot, p.freefire_uid, '') AS player_uid,
+    COALESCE(r.roster_players, '[]'::jsonb) AS roster_players,
+    r.status,
+    t.captain_id
+  FROM public.registrations r
+  JOIN public.teams t ON t.id = r.team_id
+  LEFT JOIN public.team_members tm ON tm.team_id = t.id AND tm.user_id = t.captain_id
+  LEFT JOIN public.profiles p ON p.id = t.captain_id
+  WHERE r.tournament_id = p_tournament_id
+    AND r.status IN ('pending', 'approved')
+  ORDER BY COALESCE(r.seat_number, 999999) ASC, r.submitted_at ASC;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_tournament_room_seats(UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_tournament_room_seats(UUID) TO anon, authenticated, service_role;
+
+-- 4. Upgrade submit_quick_tournament_entry to enforce 1-time fixed seat selection
+DROP FUNCTION IF EXISTS public.submit_quick_tournament_entry(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB);
+
+CREATE OR REPLACE FUNCTION public.submit_quick_tournament_entry(
+  p_tournament_id UUID,
+  p_ff_ign TEXT,
+  p_ff_uid TEXT,
+  p_payment_reference TEXT DEFAULT NULL,
+  p_payment_proof_path TEXT DEFAULT NULL,
+  p_team_name TEXT DEFAULT NULL,
+  p_token_currency TEXT DEFAULT NULL,
+  p_idempotency_key TEXT DEFAULT NULL,
+  p_roster_players JSONB DEFAULT '[]'::jsonb,
+  p_seat_number INTEGER DEFAULT NULL
+)
+RETURNS public.registrations
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_user_id UUID;
+  v_tournament public.tournaments%ROWTYPE;
+  v_team public.teams%ROWTYPE;
+  v_wallet public.token_wallets%ROWTYPE;
+  v_existing_reg public.registrations%ROWTYPE;
+  v_registration public.registrations%ROWTYPE;
+  v_reserved_slots INTEGER;
+  v_clean_ign TEXT;
+  v_clean_uid TEXT;
+  v_clean_utr TEXT;
+  v_clean_idem TEXT;
+  v_team_label TEXT;
+  v_paid_by_tokens BOOLEAN := false;
+  v_pay_status TEXT := 'not_required';
+  v_reg_status TEXT := 'pending';
+  v_pay_ref TEXT;
+  v_bal_before INTEGER := 0;
+  v_tx_idem TEXT;
+  v_roster JSONB := COALESCE(p_roster_players, '[]'::jsonb);
+  v_seat INTEGER := p_seat_number;
+  v_candidate INTEGER;
+BEGIN
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'UNAUTHENTICATED: Login required';
+  END IF;
+
+  IF NOT public.is_account_active(v_user_id) THEN
+    RAISE EXCEPTION 'ACCOUNT_RESTRICTED: Your account is suspended or banned';
+  END IF;
+
+  v_clean_ign := trim(COALESCE(p_ff_ign, ''));
+  v_clean_uid := trim(COALESCE(p_ff_uid, ''));
+  v_clean_idem := NULLIF(trim(COALESCE(p_idempotency_key, '')), '');
+
+  IF char_length(v_clean_ign) < 2 OR char_length(v_clean_ign) > 40 THEN
+    RAISE EXCEPTION 'INVALID_IGN: Enter your valid Free Fire In-Game Name (2-40 chars)';
+  END IF;
+
+  IF v_clean_uid !~ '^[0-9]{6,15}$' THEN
+    RAISE EXCEPTION 'INVALID_UID: Enter a valid 6-15 digit Free Fire UID / ID Code';
+  END IF;
+
+  IF v_clean_idem IS NOT NULL THEN
+    SELECT r.* INTO v_existing_reg
+    FROM public.token_transactions tx
+    JOIN public.registrations r ON r.id = tx.registration_id
+    WHERE tx.idempotency_key = ('join_' || v_clean_idem) AND tx.user_id = v_user_id
+    LIMIT 1;
+    IF FOUND THEN
+      RETURN v_existing_reg;
+    END IF;
+  END IF;
+
+  SELECT * INTO v_tournament FROM public.tournaments WHERE id = p_tournament_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'TOURNAMENT_NOT_FOUND';
+  END IF;
+
+  IF v_tournament.status <> 'registration_open' THEN
+    RAISE EXCEPTION 'REGISTRATION_CLOSED: Tournament registration is not open';
+  END IF;
+
+  IF v_tournament.is_team_vs_team AND char_length(trim(COALESCE(p_team_name, ''))) < 2 THEN
+    RAISE EXCEPTION 'TEAM_NAME_REQUIRED: Enter your Team Name to book a full Team vs Team slot';
+  END IF;
+
+  SELECT r.* INTO v_existing_reg
+  FROM public.registrations r
+  JOIN public.team_members tm ON tm.team_id = r.team_id
+  WHERE r.tournament_id = p_tournament_id
+    AND tm.user_id = v_user_id
+    AND r.status IN ('pending', 'approved')
+  LIMIT 1;
+
+  IF FOUND THEN
+    RAISE EXCEPTION 'ALREADY_JOINED: You already locked Seat #% in this match room. Seat selection is fixed after entry.', COALESCE(v_existing_reg.seat_number, 1);
+  END IF;
+
+  SELECT COUNT(*) INTO v_reserved_slots
+  FROM public.registrations r
+  WHERE r.tournament_id = p_tournament_id AND r.status IN ('pending', 'approved');
+
+  IF v_reserved_slots >= v_tournament.maximum_slots THEN
+    RAISE EXCEPTION 'TOURNAMENT_FULL: All slots are filled';
+  END IF;
+
+  -- Validate requested seat or allocate lowest open seat (fixed once booked)
+  IF v_seat IS NOT NULL THEN
+    IF v_seat < 1 OR v_seat > v_tournament.maximum_slots THEN
+      RAISE EXCEPTION 'INVALID_SEAT: Choose a valid seat between 1 and %', v_tournament.maximum_slots;
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM public.registrations r
+      WHERE r.tournament_id = p_tournament_id
+        AND r.status IN ('pending', 'approved')
+        AND r.seat_number = v_seat
+    ) THEN
+      RAISE EXCEPTION 'SEAT_TAKEN: Seat #% is already locked by another player. Choose an open seat.', v_seat;
+    END IF;
+  ELSE
+    SELECT s INTO v_candidate
+    FROM generate_series(1, v_tournament.maximum_slots) AS s
+    WHERE NOT EXISTS (
+      SELECT 1 FROM public.registrations r
+      WHERE r.tournament_id = p_tournament_id
+        AND r.status IN ('pending', 'approved')
+        AND r.seat_number = s
+    )
+    ORDER BY s ASC
+    LIMIT 1;
+    v_seat := COALESCE(v_candidate, v_reserved_slots + 1);
+  END IF;
+
+  IF v_tournament.entry_fee > 0 AND p_token_currency IN ('AR', 'A') THEN
+    IF NOT public.has_verified_mfa_aal2() THEN
+      RAISE EXCEPTION 'MFA_AAL2_REQUIRED: Verify Google Authenticator code before spending Wallet Tokens';
+    END IF;
+
+    SELECT * INTO v_wallet FROM public.token_wallets WHERE user_id = v_user_id FOR UPDATE;
+    IF p_token_currency = 'AR' THEN
+      IF NOT FOUND OR v_wallet.ar_balance < v_tournament.entry_fee THEN
+        RAISE EXCEPTION 'INSUFFICIENT_AR_TOKENS: Need % AR Tokens (Available: %)', v_tournament.entry_fee, COALESCE(v_wallet.ar_balance, 0);
+      END IF;
+      v_bal_before := v_wallet.ar_balance;
+      UPDATE public.token_wallets
+      SET ar_balance = ar_balance - v_tournament.entry_fee,
+          total_spent = total_spent + v_tournament.entry_fee,
+          updated_at = now()
+      WHERE user_id = v_user_id AND ar_balance >= v_tournament.entry_fee
+      RETURNING * INTO v_wallet;
+      v_pay_ref := 'AR-TOKEN-ENTRY';
+    ELSE
+      IF NOT FOUND OR v_wallet.balance < v_tournament.entry_fee THEN
+        RAISE EXCEPTION 'INSUFFICIENT_A_TOKENS: Need % A Tokens (Available: %)', v_tournament.entry_fee, COALESCE(v_wallet.balance, 0);
+      END IF;
+      v_bal_before := v_wallet.balance;
+      UPDATE public.token_wallets
+      SET balance = balance - v_tournament.entry_fee,
+          total_spent = total_spent + v_tournament.entry_fee,
+          updated_at = now()
+      WHERE user_id = v_user_id AND balance >= v_tournament.entry_fee
+      RETURNING * INTO v_wallet;
+      v_pay_ref := 'A-TOKEN-ENTRY';
+    END IF;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'CONCURRENT_BALANCE_ERROR: Could not debit tokens atomically';
+    END IF;
+
+    v_paid_by_tokens := true;
+    v_pay_status := 'verified';
+  ELSIF v_tournament.entry_fee > 0 THEN
+    v_clean_utr := regexp_replace(trim(COALESCE(p_payment_reference, '')), '\D', '', 'g');
+    IF v_clean_utr !~ '^[0-9]{12}$' THEN
+      RAISE EXCEPTION 'UTR_REQUIRED: Enter a valid 12-digit UPI UTR or join using A/AR Tokens';
+    END IF;
+    v_pay_status := 'pending_verification';
+    v_pay_ref := v_clean_utr;
+  END IF;
+
+  UPDATE public.profiles
+  SET freefire_uid = v_clean_uid,
+      game_nickname = v_clean_ign,
+      updated_at = now()
+  WHERE id = v_user_id;
+
+  SELECT * INTO v_team
+  FROM public.teams
+  WHERE tournament_id = p_tournament_id AND captain_id = v_user_id
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    v_team_label := COALESCE(NULLIF(trim(COALESCE(p_team_name, '')), ''), format('Squad %s', v_clean_ign));
+    INSERT INTO public.teams (tournament_id, team_name, team_tag, captain_id)
+    VALUES (p_tournament_id, left(v_team_label, 48), upper(left(regexp_replace(v_clean_ign, '[^A-Za-z0-9]', '', 'g'), 4)), v_user_id)
+    RETURNING * INTO v_team;
+
+    INSERT INTO public.team_members (
+      tournament_id, team_id, user_id, role, freefire_uid_snapshot, game_nickname_snapshot
+    )
+    VALUES (p_tournament_id, v_team.id, v_user_id, 'captain', v_clean_uid, v_clean_ign)
+    ON CONFLICT DO NOTHING;
+  ELSE
+    UPDATE public.team_members
+    SET freefire_uid_snapshot = v_clean_uid,
+        game_nickname_snapshot = v_clean_ign
+    WHERE team_id = v_team.id AND user_id = v_user_id;
+  END IF;
+
+  INSERT INTO public.registrations (
+    tournament_id, team_id, status, payment_status, payment_amount,
+    payment_reference, payment_proof_path, submitted_ff_ign, submitted_ff_uid, bot_check_status, roster_players, seat_number
+  )
+  VALUES (
+    p_tournament_id, v_team.id, v_reg_status, v_pay_status, v_tournament.entry_fee,
+    NULLIF(v_pay_ref, ''), NULLIF(trim(COALESCE(p_payment_proof_path, '')), ''),
+    v_clean_ign, v_clean_uid, 'pending', v_roster, v_seat
+  )
+  ON CONFLICT (tournament_id, team_id) DO UPDATE
+  SET status = v_reg_status,
+      submitted_at = now(),
+      rejection_reason = NULL,
+      payment_status = v_pay_status,
+      payment_amount = v_tournament.entry_fee,
+      payment_reference = NULLIF(v_pay_ref, ''),
+      payment_proof_path = COALESCE(NULLIF(trim(COALESCE(p_payment_proof_path, '')), ''), public.registrations.payment_proof_path),
+      submitted_ff_ign = v_clean_ign,
+      submitted_ff_uid = v_clean_uid,
+      bot_check_status = 'pending',
+      roster_players = v_roster,
+      seat_number = COALESCE(public.registrations.seat_number, v_seat)
+  RETURNING * INTO v_registration;
+
+  IF v_paid_by_tokens THEN
+    v_tx_idem := COALESCE(CASE WHEN v_clean_idem IS NOT NULL THEN 'join_' || v_clean_idem END, 'join_reg_' || v_registration.id::text || '_' || extract(epoch FROM now())::bigint);
+
+    INSERT INTO public.token_transactions (
+      user_id, tx_type, token_currency, direction, amount, balance_after,
+      reference_code, tournament_id, registration_id, idempotency_key, status, note
+    )
+    VALUES (
+      v_user_id,
+      CASE WHEN p_token_currency = 'AR' THEN 'ar_entry_fee_spent' ELSE 'match_entry' END,
+      p_token_currency,
+      'debit',
+      v_tournament.entry_fee,
+      CASE WHEN p_token_currency = 'AR' THEN v_wallet.ar_balance ELSE v_wallet.balance END,
+      v_pay_ref,
+      p_tournament_id,
+      v_registration.id,
+      v_tx_idem,
+      'completed',
+      CASE
+        WHEN v_tournament.is_team_vs_team THEN format('Team vs Team Seat #%s: %s (%s %s Tokens • 1-Pay)', v_seat, v_tournament.title_en, v_tournament.entry_fee, p_token_currency)
+        ELSE format('Match Seat #%s: %s (%s %s Tokens)', v_seat, v_tournament.title_en, v_tournament.entry_fee, p_token_currency)
+      END
+    );
+
+    INSERT INTO public.wallet_audit_logs (
+      user_id, actor_id, actor_label, action, token_currency, amount,
+      balance_before, balance_after, reserved_before, reserved_after,
+      reference_id, reason
+    )
+    VALUES (
+      v_user_id, v_user_id, 'player', 'match_entry_debit', p_token_currency, v_tournament.entry_fee,
+      v_bal_before, CASE WHEN p_token_currency = 'AR' THEN v_wallet.ar_balance ELSE v_wallet.balance END,
+      COALESCE(v_wallet.reserved_balance, 0), COALESCE(v_wallet.reserved_balance, 0),
+      v_registration.id::text,
+      format('Locked Seat #%s in tournament %s', v_seat, v_tournament.title_en)
+    );
+  END IF;
+
+  INSERT INTO public.notifications (
+    user_id, type, title_en, title_hi, message_en, message_hi, reference_id, dedupe_key
+  )
+  VALUES (
+    v_user_id,
+    'registration_received',
+    format('Seat #%s Locked — %s', v_seat, v_tournament.title_en),
+    format('सीट #%s लॉक — %s', v_seat, v_tournament.title_hi),
+    format('Your Seat #%s in %s (FF IGN: %s • UID: %s) is fixed! Watch the Match Room for Room ID 20 mins before start.', v_seat, v_tournament.title_en, v_clean_ign, v_clean_uid),
+    format('%s में आपकी सीट #%s (FF ID: %s) लॉक हो गई है।', v_tournament.title_hi, v_seat, v_clean_ign),
+    v_registration.id,
+    format('quick_entry_%s_%s', v_registration.id, extract(epoch FROM now())::bigint)
+  )
+  ON CONFLICT (dedupe_key) DO NOTHING;
+
+  RETURN v_registration;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.submit_quick_tournament_entry(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB, INTEGER) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_quick_tournament_entry(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, JSONB, INTEGER) TO authenticated, service_role;

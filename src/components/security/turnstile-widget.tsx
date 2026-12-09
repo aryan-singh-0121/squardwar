@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useId, useRef } from 'react';
+import { ShieldCheck } from 'lucide-react';
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement | string,
+        options: {
+          sitekey: string;
+          theme?: 'light' | 'dark' | 'auto';
+          action?: string;
+          callback?: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId?: string) => void;
+    };
+  }
+}
+
+const SCRIPT_ID = 'cf-turnstile-api-script';
+
+export function TurnstileWidget({
+  action = 'submit',
+  resetKey = 0,
+  onToken,
+}: {
+  action?: string;
+  resetKey?: number;
+  onToken: (token: string) => void;
+}) {
+  const siteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY?.trim() ||
+    '';
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const widgetIdRef = useRef<string | null>(null);
+  const onTokenRef = useRef(onToken);
+
+  const reactId = useId();
+
+  useEffect(() => {
+    onTokenRef.current = onToken;
+  }, [onToken]);
+
+  useEffect(() => {
+    if (!siteKey) return;
+
+    const mountWidget = () => {
+      if (!containerRef.current || !window.turnstile) return;
+      if (widgetIdRef.current) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // Ignore stale widget handle
+        }
+        widgetIdRef.current = null;
+      }
+      widgetIdRef.current = window.turnstile.render(containerRef.current, {
+        sitekey: siteKey,
+        theme: 'dark',
+        action,
+        callback: (token: string) => onTokenRef.current(token),
+        'expired-callback': () => onTokenRef.current(''),
+        'error-callback': () => onTokenRef.current(''),
+      });
+    };
+
+    if (window.turnstile) {
+      mountWidget();
+      return () => {
+        if (widgetIdRef.current && window.turnstile) {
+          try {
+            window.turnstile.remove(widgetIdRef.current);
+          } catch {
+            // Ignore unmount cleanup
+          }
+          widgetIdRef.current = null;
+        }
+      };
+    }
+
+    const existing = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
+    if (existing) {
+      existing.addEventListener('load', mountWidget);
+      return () => {
+        existing.removeEventListener('load', mountWidget);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.id = SCRIPT_ID;
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.addEventListener('load', mountWidget);
+    document.head.appendChild(script);
+    return () => {
+      script.removeEventListener('load', mountWidget);
+      if (widgetIdRef.current && window.turnstile) {
+        try {
+          window.turnstile.remove(widgetIdRef.current);
+        } catch {
+          // Ignore unmount cleanup
+        }
+        widgetIdRef.current = null;
+      }
+    };
+  }, [siteKey, action]);
+
+  useEffect(() => {
+    if (!siteKey || !resetKey || !widgetIdRef.current || !window.turnstile) return;
+    try {
+      window.turnstile.reset(widgetIdRef.current);
+      onTokenRef.current('');
+    } catch {
+      // Ignore widget reset errors
+    }
+  }, [siteKey, resetKey]);
+
+  if (!siteKey) {
+    return null;
+  }
+
+  return (
+    <div className="mb-3 space-y-1">
+      <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
+      <p className="flex items-center gap-1 text-[10px] text-slate-400">
+        <ShieldCheck className="h-3 w-3 text-emerald-400" />
+        Protected by Cloudflare Turnstile anti-bot verification
+      </p>
+    </div>
+  );
+}

@@ -1,0 +1,52 @@
+<svg width="720" height="360" viewBox="0 0 720 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="720" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1f1008"/>
+      <stop offset="100%" stop-color="#080910"/>
+    </linearGradient>
+    <radialGradient id="g1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(540 165) rotate(135) scale(340 240)">
+      <stop stop-color="#ff7a00" stop-opacity="0.48"/>
+      <stop offset="1" stop-color="#080910" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="g2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 220) rotate(25) scale(310 210)">
+      <stop stop-color="#ffb800" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#080910" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="720" height="360" fill="url(#bg)"/>
+  <rect width="720" height="360" fill="url(#g1)"/>
+  <rect width="720" height="360" fill="url(#g2)"/>
+  <g stroke="#ff7a00" stroke-opacity="0.09" stroke-width="1">
+    <path d="M0 72H720M0 144H720M0 216H720M0 288H720"/>
+    <path d="M120 0V360M240 0V360M360 0V360M480 0V360M600 0V360"/>
+  </g>
+  <polygon points="340,0 440,0 260,360 160,360" fill="#ff7a00" fill-opacity="0.08"/>
+  <polygon points="465,0 535,0 355,360 285,360" fill="#ffb800" fill-opacity="0.06"/>
+  <!-- Bermuda Peak & Squad Silhouettes -->
+  <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248V360H0V300Z" fill="#080910" fill-opacity="0.92"/>
+  <path d="M0 300L95 256L190 278L295 232L415 280L530 242L640 274L720 248" stroke="#ff7a00" stroke-opacity="0.45" stroke-width="2"/>
+  <!-- Stylized Squad Silhouettes on Horizon -->
+  <path d="M155 274L168 230L184 228L198 276Z" fill="#13101a" stroke="#ff7a00" stroke-opacity="0.55" stroke-width="1.2"/>
+  <circle cx="176" cy="218" r="9" fill="#13101a" stroke="#ff7a00" stroke-opacity="0.65"/>
+  <path d="M210 270L226 218L244 218L260 272Z" fill="#13101a" stroke="#ffb800" stroke-opacity="0.6" stroke-width="1.2"/>
+  <circle cx="235" cy="206" r="10" fill="#13101a" stroke="#ffb800" stroke-opacity="0.7"/>
+  <path d="M270 272L284 232L299 232L312 276Z" fill="#13101a" stroke="#ff7a00" stroke-opacity="0.55" stroke-width="1.2"/>
+  <circle cx="291" cy="220" r="8.5" fill="#13101a" stroke="#ff7a00" stroke-opacity="0.65"/>
+  
+    <rect x="534" y="0" width="52" height="150" fill="#ff7a00" fill-opacity="0.16"/>
+    <path d="M500 92C528 54 592 54 620 92L588 144H532L500 92Z" fill="#ff7a00" fill-opacity="0.32" stroke="#ffb800" stroke-width="2"/>
+    <path d="M532 144L544 176M588 144L576 176" stroke="#ffb800" stroke-width="1.8"/>
+    <rect x="528" y="176" width="64" height="52" rx="8" fill="#17121b" stroke="#ff7a00" stroke-width="2.8"/>
+    <path d="M542 202H578M560 184V220" stroke="#ffb800" stroke-width="2.6"/>
+  
+  <!-- Bottom-left clean title block (leaves top-left clear for UI badges!) -->
+  <rect x="34" y="138" width="4" height="72" rx="2" fill="#ff7a00"/>
+  <text x="50" y="156" fill="#ff7a00" font-family="monospace" font-weight="800" font-size="13" letter-spacing="3">BR RANK</text>
+  <text x="48" y="194" fill="#FFFFFF" font-family="system-ui, sans-serif" font-weight="900" font-size="34" letter-spacing="1">BERMUDA</text>
+  <text x="50" y="216" fill="#CBD5E1" font-family="monospace" font-weight="700" font-size="11" letter-spacing="1.5">SQUAD SURVIVAL • AIRDROP</text>
+  <!-- Ember Sparks -->
+  <circle cx="120" cy="110" r="2.5" fill="#ff7a00" fill-opacity="0.75"/>
+  <circle cx="385" cy="95" r="2" fill="#ffb800" fill-opacity="0.8"/>
+  <circle cx="660" cy="210" r="2.5" fill="#ff7a00" fill-opacity="0.7"/>
+  <circle cx="445" cy="290" r="2" fill="#FFF2B2" fill-opacity="0.7"/>
+</svg>

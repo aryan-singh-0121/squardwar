@@ -1,0 +1,18 @@
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="cSgBg" cx="0.5" cy="0.45" r="0.6">
+      <stop stop-color="#FF6B00"/>
+      <stop offset="0.65" stop-color="#2B1410"/>
+      <stop offset="1" stop-color="#090A10"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" rx="32" fill="url(#cSgBg)"/>
+  <circle cx="100" cy="100" r="88" stroke="#FF7A00" stroke-opacity="0.6" stroke-width="3"/>
+  <path d="M24 196C34 150 62 134 100 134C138 134 166 150 176 196H24Z" fill="#12131C" stroke="#FF7A00" stroke-width="3"/>
+  <!-- Oni Samurai Helmet & Horns -->
+  <path d="M58 58L44 28L76 48H124L156 28L142 58V110C142 126 122 136 100 136C78 136 58 126 58 110V58Z" fill="#181A26" stroke="#FFB800" stroke-width="2.6"/>
+  <!-- Glowing Eyes & Mask Fangs -->
+  <path d="M74 82L92 88L78 94Z" fill="#FF2E4C"/>
+  <path d="M126 82L108 88L122 94Z" fill="#FF2E4C"/>
+  <path d="M74 112L86 104L100 114L114 104L126 112L118 128H82L74 112Z" fill="#FF2E4C" stroke="#FFE066" stroke-width="1.8"/>
+</svg>

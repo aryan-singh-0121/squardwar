@@ -1,0 +1,102 @@
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { CACHE_TAGS } from '@/lib/cache/tags';
+import type { SiteSettings } from '@/types/database';
+import { DEFAULT_SITE_SETTINGS } from './defaults';
+
+function mergeSettings(base: SiteSettings, override: Partial<SiteSettings>): SiteSettings {
+  return {
+    ...base,
+    ...override,
+    theme_config: { ...base.theme_config, ...(override.theme_config ?? {}) },
+    homepage_config: {
+      ...base.homepage_config,
+      ...(override.homepage_config ?? {}),
+      hero: { ...base.homepage_config.hero, ...(override.homepage_config?.hero ?? {}) },
+      sections: override.homepage_config?.sections?.length
+        ? override.homepage_config.sections
+        : base.homepage_config.sections,
+      steps: override.homepage_config?.steps?.length
+        ? override.homepage_config.steps
+        : base.homepage_config.steps,
+      faqs: override.homepage_config?.faqs?.length
+        ? override.homepage_config.faqs
+        : base.homepage_config.faqs,
+    },
+    footer_config: { ...base.footer_config, ...(override.footer_config ?? {}) },
+    contact_config: { ...base.contact_config, ...(override.contact_config ?? {}) },
+    social_config: { ...base.social_config, ...(override.social_config ?? {}) },
+  };
+}
+
+async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
+  const supabase = createPublicSupabaseClient();
+  if (!supabase) return DEFAULT_SITE_SETTINGS;
+
+  const { data } = await supabase
+    .from('site_settings')
+    .select('*')
+    .eq('singleton_key', 'default')
+    .maybeSingle();
+
+  if (!data) return DEFAULT_SITE_SETTINGS;
+
+  return mergeSettings(DEFAULT_SITE_SETTINGS, {
+    id: data.id,
+    site_name: data.site_name ?? DEFAULT_SITE_SETTINGS.site_name,
+    logo_url: data.logo_url ?? DEFAULT_SITE_SETTINGS.logo_url,
+    favicon_url: data.favicon_url ?? DEFAULT_SITE_SETTINGS.favicon_url,
+    theme_config: data.theme_config ?? DEFAULT_SITE_SETTINGS.theme_config,
+    homepage_config: data.homepage_config ?? DEFAULT_SITE_SETTINGS.homepage_config,
+    footer_config: data.footer_config ?? DEFAULT_SITE_SETTINGS.footer_config,
+    contact_config: data.contact_config ?? DEFAULT_SITE_SETTINGS.contact_config,
+    social_config: data.social_config ?? DEFAULT_SITE_SETTINGS.social_config,
+    draft_config: data.draft_config ?? null,
+    updated_at: data.updated_at,
+  });
+}
+
+const getCachedPublishedSettings = unstable_cache(
+  fetchPublishedSettingsRaw,
+  ['arenax-published-site-settings'],
+  { revalidate: 60, tags: [CACHE_TAGS.siteSettings] }
+);
+
+export const getPublishedSiteSettings = cache(async (previewDraft = false): Promise<SiteSettings> => {
+  if (!previewDraft) {
+    return process.env.VITEST ? fetchPublishedSettingsRaw() : getCachedPublishedSettings();
+  }
+
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) return DEFAULT_SITE_SETTINGS;
+
+  const { data } = await supabase
+    .from('site_settings')
+    .select('*')
+    .eq('singleton_key', 'default')
+    .maybeSingle();
+
+  if (!data) return DEFAULT_SITE_SETTINGS;
+
+  const base = mergeSettings(DEFAULT_SITE_SETTINGS, {
+    id: data.id,
+    site_name: data.site_name ?? DEFAULT_SITE_SETTINGS.site_name,
+    logo_url: data.logo_url ?? DEFAULT_SITE_SETTINGS.logo_url,
+    favicon_url: data.favicon_url ?? DEFAULT_SITE_SETTINGS.favicon_url,
+    theme_config: data.theme_config ?? DEFAULT_SITE_SETTINGS.theme_config,
+    homepage_config: data.homepage_config ?? DEFAULT_SITE_SETTINGS.homepage_config,
+    footer_config: data.footer_config ?? DEFAULT_SITE_SETTINGS.footer_config,
+    contact_config: data.contact_config ?? DEFAULT_SITE_SETTINGS.contact_config,
+    social_config: data.social_config ?? DEFAULT_SITE_SETTINGS.social_config,
+    draft_config: data.draft_config ?? null,
+    updated_at: data.updated_at,
+  });
+
+  if (data.draft_config) {
+    return mergeSettings(base, data.draft_config as Partial<SiteSettings>);
+  }
+
+  return base;
+});

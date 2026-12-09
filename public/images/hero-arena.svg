@@ -1,0 +1,91 @@
+<svg width="1600" height="840" viewBox="0 0 1600 840" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="1600" y2="840" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#07080E"/>
+      <stop offset="0.52" stop-color="#120B12"/>
+      <stop offset="1" stop-color="#070910"/>
+    </linearGradient>
+    <radialGradient id="fireFlareLeft" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 210) rotate(22) scale(860 520)">
+      <stop stop-color="#FF7A00" stop-opacity="0.46"/>
+      <stop offset="0.55" stop-color="#FF2E4C" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#07080E" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="fireFlareRight" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1280 420) rotate(150) scale(820 520)">
+      <stop stop-color="#FFB800" stop-opacity="0.34"/>
+      <stop offset="0.5" stop-color="#FF4500" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#07080E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldEmber" x1="920" y1="120" x2="1420" y2="680" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF2B2"/>
+      <stop offset="0.35" stop-color="#FFB800"/>
+      <stop offset="0.7" stop-color="#FF6B00"/>
+      <stop offset="1" stop-color="#FF2E4C"/>
+    </linearGradient>
+    <linearGradient id="airdropBeam" x1="1220" y1="0" x2="1220" y2="540" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF2E4C" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#FF7A00" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFB800" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="terrainGrad" x1="0" y1="540" x2="0" y2="840" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#19131B" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#06070B"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1600" height="840" fill="url(#skyGrad)"/>
+  <rect width="1600" height="840" fill="url(#fireFlareLeft)"/>
+  <rect width="1600" height="840" fill="url(#fireFlareRight)"/>
+
+  <!-- Tactical HUD Grid -->
+  <g stroke="#FFB800" stroke-opacity="0.08" stroke-width="1">
+    <path d="M0 105H1600M0 210H1600M0 315H1600M0 420H1600M0 525H1600M0 630H1600M0 735H1600"/>
+    <path d="M160 0V840M320 0V840M480 0V840M640 0V840M800 0V840M960 0V840M1120 0V840M1280 0V840M1440 0V840"/>
+  </g>
+
+  <!-- Diagonal Broadcast Fire Beams -->
+  <polygon points="780,0 980,0 560,840 360,840" fill="#FF7A00" fill-opacity="0.06"/>
+  <polygon points="1040,0 1200,0 780,840 620,840" fill="#FFB800" fill-opacity="0.045"/>
+  <polygon points="1310,0 1440,0 1020,840 890,840" fill="#FF2E4C" fill-opacity="0.05"/>
+
+  <!-- Supply Drop Flare Beam & Parachute -->
+  <rect x="1150" y="0" width="140" height="560" fill="url(#airdropBeam)"/>
+  <path d="M1130 135C1178 72 1262 72 1310 135L1256 218H1184L1130 135Z" fill="#FF7A00" fill-opacity="0.22" stroke="#FFB800" stroke-opacity="0.7" stroke-width="2"/>
+  <path d="M1184 218L1204 272M1256 218L1236 272M1220 218V272" stroke="#FFB800" stroke-opacity="0.6" stroke-width="1.5"/>
+  <rect x="1192" y="272" width="56" height="46" rx="6" fill="#18131A" stroke="url(#goldEmber)" stroke-width="2.5"/>
+  <path d="M1202 295H1238M1220 278V312" stroke="#FF2E4C" stroke-width="2" stroke-opacity="0.8"/>
+
+  <!-- Sniper Scope Reticle & Safe-Zone Ring -->
+  <circle cx="1220" cy="435" r="295" stroke="#FF7A00" stroke-opacity="0.24" stroke-dasharray="16 10" stroke-width="2"/>
+  <circle cx="1220" cy="435" r="235" stroke="#FFB800" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M1220 110V170M1220 700V760M895 435H955M1485 435H1545" stroke="#FFB800" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- Booyah Championship Hex Shield -->
+  <polygon points="1220,215 1410,325 1410,545 1220,655 1030,545 1030,325" fill="#10121C" fill-opacity="0.78" stroke="url(#goldEmber)" stroke-width="3"/>
+  <polygon points="1220,242 1386,338 1386,532 1220,628 1054,532 1054,338" stroke="#FF7A00" stroke-opacity="0.32" stroke-width="1.2"/>
+  <path d="M1138 518L1220 315L1302 518H1260L1242 472H1198L1180 518H1138ZM1208 438H1232L1220 398L1208 438Z" fill="url(#goldEmber)" fill-opacity="0.5"/>
+
+  <!-- Bermuda Peak & Factory Silhouette Horizon -->
+  <path d="M0 690L140 620L270 660L420 575L580 650L730 595L880 655L1030 610L1170 670L1330 585L1480 645L1600 605V840H0V690Z" fill="url(#terrainGrad)"/>
+  <path d="M0 690L140 620L270 660L420 575L580 650L730 595L880 655L1030 610L1170 670L1330 585L1480 645L1600 605" stroke="#FF7A00" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Rising Fire Embers & Sparks -->
+  <g fill="#FFB800">
+    <circle cx="180" cy="640" r="3" fill-opacity="0.75"/>
+    <circle cx="310" cy="540" r="2.5" fill-opacity="0.8"/>
+    <circle cx="470" cy="610" r="3.5" fill-opacity="0.65"/>
+    <circle cx="660" cy="520" r="2" fill-opacity="0.7"/>
+    <circle cx="840" cy="670" r="3" fill-opacity="0.75"/>
+    <circle cx="990" cy="490" r="2.5" fill-opacity="0.65"/>
+    <circle cx="1360" cy="615" r="3" fill-opacity="0.8"/>
+    <circle cx="1470" cy="280" r="2.5" fill-opacity="0.65"/>
+  </g>
+  <g fill="#FF2E4C">
+    <circle cx="240" cy="470" r="2.5" fill-opacity="0.75"/>
+    <circle cx="530" cy="430" r="2" fill-opacity="0.6"/>
+    <circle cx="910" cy="360" r="3" fill-opacity="0.65"/>
+    <circle cx="1410" cy="510" r="2.5" fill-opacity="0.7"/>
+  </g>
+
+  <!-- Corner Tactical Brackets -->
+  <path d="M40 84V40H84M1560 84V40H1516M40 756V800H84M1560 756V800H1516" stroke="#FFB800" stroke-opacity="0.65" stroke-width="2.5"/>
+</svg>
