@@ -7,6 +7,7 @@ import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import { Badge } from '@/components/ui/badge';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,6 +52,7 @@ export default async function DashboardLayout({
 
   const userControl = await getUserAdminControl(session.user.id);
   const displayUserId = session.profile?.username || session.user.id.slice(0, 8);
+  const isProfileVerified = Boolean(session.profile?.identity_verified);
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
@@ -63,13 +65,22 @@ export default async function DashboardLayout({
             Account ID: <strong className="text-amber-300">#{userControl.user_code}</strong>
           </span>
         </div>
-        {(userControl.is_frozen || userControl.is_paused || userControl.withdraw_paused) && (
-          <div className="flex flex-wrap gap-1.5">
-            {userControl.is_frozen && <Badge variant="danger">Account Frozen</Badge>}
-            {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
-            {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
-          </div>
-        )}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {isProfileVerified ? (
+            <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verified • Locked
+            </Badge>
+          ) : (
+            <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/15 text-rose-300">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Unverified Profile
+            </Badge>
+          )}
+          {userControl.is_frozen && <Badge variant="danger">Account Frozen</Badge>}
+          {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
+          {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
+        </div>
       </div>
 
       <div className="min-w-0 space-y-6">{children}</div>

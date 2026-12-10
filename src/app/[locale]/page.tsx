@@ -455,55 +455,64 @@ export default async function HomePage({
       }
 
       case 'top_players': {
-        if (telemetry.topPlayers.length === 0) return null;
         const heading = sectionTitle(sec, tHome('sections.topPlayers'), tHome('sections.topPlayersSub'));
         return (
-          <section key="top_players" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <section key="top_players" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
+                <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
                   {heading.title}
                 </h2>
-                <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
+                <p className="mt-1 text-sm text-slate-400 sm:text-base">{heading.subtitle}</p>
               </div>
               <Button variant="outline" size="sm" asChild>
                 <Link href="/leaderboard">{tCommon('viewDetails')}</Link>
               </Button>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {telemetry.topPlayers.map((p, idx) => {
-                const rankBadge =
-                  idx === 0
-                    ? 'border-amber-400/50 bg-amber-400/20 text-amber-300'
-                    : idx === 1
-                      ? 'border-slate-300/40 bg-slate-300/15 text-slate-200'
-                      : idx === 2
-                        ? 'border-orange-400/40 bg-orange-500/15 text-orange-300'
-                        : 'border-cyan-400/25 bg-cyan-500/15 text-cyan-300';
-                return (
-                  <div
-                    key={p.player_id}
-                    className="ax-glass-card ax-spotlight-card flex items-center justify-between rounded-2xl p-5"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <span
-                        className={`flex h-11 w-11 items-center justify-center rounded-xl border font-display text-xl font-bold ${rankBadge}`}
-                      >
-                        #{idx + 1}
-                      </span>
-                      <div>
-                        <p className="text-base font-bold text-white">{p.game_nickname || p.username}</p>
-                        <p className="text-xs text-slate-400">@{p.username}</p>
+            {telemetry.topPlayers.length === 0 ? (
+              <div className="ax-glass-card rounded-2xl border border-slate-800/80 p-6 text-center text-sm text-slate-400">
+                {locale === 'hi'
+                  ? 'आज अभी कोई सत्यापित मैच विजेता दर्ज नहीं हुआ है — आज का #1 विजेता बनने के लिए कस्टम लॉबी जीतें!'
+                  : 'No verified match winners recorded today yet — win a custom lobby today to claim #1!'}
+              </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-3">
+                {telemetry.topPlayers.slice(0, 3).map((p, idx) => {
+                  const rankBadge =
+                    idx === 0
+                      ? 'border-amber-400/60 bg-amber-400/20 text-amber-300'
+                      : idx === 1
+                        ? 'border-slate-300/45 bg-slate-300/15 text-slate-200'
+                        : 'border-orange-400/45 bg-orange-500/15 text-orange-300';
+                  return (
+                    <div
+                      key={p.player_id}
+                      className="ax-glass-card ax-spotlight-card flex items-center justify-between rounded-2xl p-4 sm:p-5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-display text-xl font-bold ${rankBadge}`}
+                        >
+                          #{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-base font-bold text-white">
+                            {p.game_nickname || p.username}
+                          </p>
+                          <p className="truncate text-xs text-slate-400">@{p.username}</p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right tabular-nums">
+                        <p className="font-display text-xl font-bold text-emerald-300">
+                          {p.wins} {p.wins === 1 ? 'win' : 'wins'}
+                        </p>
+                        <p className="text-xs text-cyan-300">{p.total_points} pts</p>
                       </div>
                     </div>
-                    <div className="text-right tabular-nums">
-                      <p className="font-display text-xl font-bold text-cyan-300">{p.total_points} pts</p>
-                      <p className="text-xs text-slate-400">{p.wins} wins</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
         );
       }
@@ -730,7 +739,12 @@ export default async function HomePage({
               <ModeCharacterButtonsBar />
             </>
           )}
-          {sec.id === 'featured' && <GamePostersShowcase />}
+          {sec.id === 'featured' && (
+            <GamePostersShowcase
+              title="Quick Map Filters"
+              subtitle="Jump straight into a map format."
+            />
+          )}
         </div>
       ))}
     </div>

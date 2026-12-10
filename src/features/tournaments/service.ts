@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournaments/room-seats';
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
@@ -377,8 +378,184 @@ export const getTournamentDetailBySlug = cache(async (slug: string) => {
   };
 });
 
+export interface DailyTopWinner {
+  player_id: string;
+  username: string;
+  game_nickname: string | null;
+  avatar_url: string | null;
+  wins: number;
+  team_kills: number;
+  total_points: number;
+}
+
+export function getIstTodayUtcRange(nowMs = Date.now()): { startIso: string; endIso: string } {
+  const istOffsetMs = 330 * 60_000;
+  const istNow = new Date(nowMs + istOffsetMs);
+  const startUtcMs =
+    Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()) - istOffsetMs;
+  return {
+    startIso: new Date(startUtcMs).toISOString(),
+    endIso: new Date(startUtcMs + 86_400_000).toISOString(),
+  };
+}
+
+export function computeDailyTopWinners(
+  events: Array<{
+    userId: string;
+    scopeKey: string;
+    wins: number;
+    kills: number;
+    points: number;
+  }>,
+  profileMap: Map<string, { username: string; game_nickname: string | null; avatar_url: string | null }>,
+  limit = 3
+): DailyTopWinner[] {
+  const stats = new Map<
+    string,
+    { winScopes: Set<string>; wins: number; kills: number; points: number }
+  >();
+
+  for (const ev of events) {
+    if (!ev.userId || ev.wins <= 0) continue;
+    const prof = profileMap.get(ev.userId);
+    if (!prof) continue;
+
+    let entry = stats.get(ev.userId);
+    if (!entry) {
+      entry = { winScopes: new Set(), wins: 0, kills: 0, points: 0 };
+      stats.set(ev.userId, entry);
+    }
+
+    if (!entry.winScopes.has(ev.scopeKey)) {
+      entry.winScopes.add(ev.scopeKey);
+      entry.wins += ev.wins;
+      entry.kills += Math.max(0, ev.kills);
+      entry.points += Math.max(0, ev.points);
+    }
+  }
+
+  return Array.from(stats.entries())
+    .filter(([, v]) => v.wins > 0)
+    .map(([playerId, v]) => {
+      const prof = profileMap.get(playerId)!;
+      return {
+        player_id: playerId,
+        username: prof.username,
+        game_nickname: prof.game_nickname,
+        avatar_url: prof.avatar_url,
+        wins: v.wins,
+        team_kills: v.kills,
+        total_points: Math.round(v.points * 100) / 100,
+      };
+    })
+    .sort((a, b) => b.wins - a.wins || b.total_points - a.total_points || b.team_kills - a.team_kills)
+    .slice(0, limit);
+}
+
+async function fetchTodayTop3Winners(
+  readClient: NonNullable<ReturnType<typeof createPublicSupabaseClient>>
+): Promise<DailyTopWinner[]> {
+  const { startIso, endIso } = getIstTodayUtcRange();
+  const events: Array<{
+    userId: string;
+    scopeKey: string;
+    wins: number;
+    kills: number;
+    points: number;
+  }> = [];
+
+  const [{ data: todayResults }, { data: todayWinTxs }] = await Promise.all([
+    readClient
+      .from('match_results')
+      .select('match_id, team_id, placement, kills, total_points, verification_status, verified_at, created_at')
+      .eq('placement', 1)
+      .in('verification_status', ['verified', 'corrected'])
+      .gte('created_at', new Date(Date.parse(startIso) - 48 * 3_600_000).toISOString())
+      .limit(120),
+    readClient
+      .from('token_transactions')
+      .select('user_id, tournament_id, match_id, amount, note, created_at')
+      .eq('tx_type', 'win_reward_credited')
+      .gte('created_at', startIso)
+      .lt('created_at', endIso)
+      .limit(120),
+  ]);
+
+  const validResults = (todayResults ?? []).filter((r) => {
+    const stamp = r.verified_at ?? r.created_at;
+    return typeof stamp === 'string' && stamp >= startIso && stamp < endIso;
+  });
+
+  const candidateTeamIds = Array.from(new Set(validResults.map((r) => String(r.team_id))));
+  const teamMembersByTeam = new Map<string, string[]>();
+  if (candidateTeamIds.length > 0) {
+    const { data: members } = await readClient
+      .from('team_members')
+      .select('team_id, user_id')
+      .in('team_id', candidateTeamIds);
+    for (const m of members ?? []) {
+      const tid = String(m.team_id);
+      const list = teamMembersByTeam.get(tid) ?? [];
+      list.push(String(m.user_id));
+      teamMembersByTeam.set(tid, list);
+    }
+  }
+
+  for (const res of validResults) {
+    const userIds = teamMembersByTeam.get(String(res.team_id)) ?? [];
+    for (const uid of userIds) {
+      events.push({
+        userId: uid,
+        scopeKey: `match_${res.match_id}`,
+        wins: 1,
+        kills: Number(res.kills) || 0,
+        points: Number(res.total_points) || 0,
+      });
+    }
+  }
+
+  for (const tx of todayWinTxs ?? []) {
+    const note = String(tx.note ?? '');
+    const isTopRank = /rank\s*#?1\b/i.test(note) || !/rank\s*#?[2-9]/i.test(note);
+    if (!isTopRank) continue;
+    const scope = tx.match_id
+      ? `match_${tx.match_id}`
+      : tx.tournament_id
+        ? `tourney_${tx.tournament_id}`
+        : `tx_${tx.created_at}`;
+    events.push({
+      userId: String(tx.user_id),
+      scopeKey: scope,
+      wins: 1,
+      kills: 0,
+      points: Number(tx.amount) || 0,
+    });
+  }
+
+  const uniqueUserIds = Array.from(new Set(events.map((e) => e.userId)));
+  if (uniqueUserIds.length === 0) return [];
+
+  const { data: profiles } = await readClient
+    .from('profiles')
+    .select('id, username, game_nickname, avatar_url, account_status')
+    .in('id', uniqueUserIds)
+    .eq('account_status', 'active');
+
+  const profileMap = new Map<string, { username: string; game_nickname: string | null; avatar_url: string | null }>();
+  for (const p of profiles ?? []) {
+    profileMap.set(String(p.id), {
+      username: String(p.username),
+      game_nickname: p.game_nickname ? String(p.game_nickname) : null,
+      avatar_url: p.avatar_url ? String(p.avatar_url) : null,
+    });
+  }
+
+  return computeDailyTopWinners(events, profileMap, 3);
+}
+
 async function fetchPlatformPublicTelemetryRaw() {
   const supabase = createPublicSupabaseClient();
+  const serviceClient = createServiceRoleSupabaseClient();
   if (!supabase) {
     return {
       totalPlayers: 0,
@@ -386,15 +563,7 @@ async function fetchPlatformPublicTelemetryRaw() {
       liveMatches: 0,
       verifiedTeams: 0,
       announcements: [] as Announcement[],
-      topPlayers: [] as Array<{
-        player_id: string;
-        username: string;
-        game_nickname: string | null;
-        avatar_url: string | null;
-        wins: number;
-        team_kills: number;
-        total_points: number;
-      }>,
+      topPlayers: [] as DailyTopWinner[],
       champions: [] as Array<{
         tournament_id: string;
         team_id: string;
@@ -412,7 +581,7 @@ async function fetchPlatformPublicTelemetryRaw() {
     { count: liveMatches },
     { count: verifiedTeams },
     { data: announcements },
-    { data: topPlayers },
+    topPlayers,
     { data: champions },
   ] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('account_status', 'active'),
@@ -427,11 +596,7 @@ async function fetchPlatformPublicTelemetryRaw() {
       .lte('publish_at', new Date().toISOString())
       .order('publish_at', { ascending: false })
       .limit(4),
-    supabase
-      .from('leaderboard_player_view')
-      .select('player_id, username, game_nickname, avatar_url, wins, team_kills, total_points')
-      .order('total_points', { ascending: false })
-      .limit(6),
+    fetchTodayTop3Winners(serviceClient ?? supabase),
     supabase
       .from('leaderboard_tournament_view')
       .select('tournament_id, team_id, team_name, team_tag, total_points, booyahs')
@@ -446,7 +611,7 @@ async function fetchPlatformPublicTelemetryRaw() {
     liveMatches: liveMatches ?? 0,
     verifiedTeams: verifiedTeams ?? 0,
     announcements: (announcements ?? []) as Announcement[],
-    topPlayers: topPlayers ?? [],
+    topPlayers,
     champions: champions ?? [],
   };
 }

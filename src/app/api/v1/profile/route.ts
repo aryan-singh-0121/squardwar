@@ -33,9 +33,44 @@ export async function PATCH(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null);
+  if (body && ('email' in body || 'phone' in body)) {
+    return NextResponse.json(
+      { error: 'Gmail and phone number cannot be changed from player profile settings.', code: 'CONTACT_LOCKED' },
+      { status: 403 }
+    );
+  }
+
   const parsed = profileUpdateSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid profile' }, { status: 400 });
+  }
+
+  const { data: existingProfile, error: existingErr } = await supabase
+    .from('profiles')
+    .select('username, full_name, freefire_uid, game_nickname, identity_verified, identity_locked')
+    .eq('id', auth.user.id)
+    .single();
+
+  if (existingErr || !existingProfile) {
+    return NextResponse.json({ error: existingErr?.message ?? 'Profile not found' }, { status: 404 });
+  }
+
+  if (existingProfile.identity_locked) {
+    const lockedMutation =
+      parsed.data.username !== existingProfile.username ||
+      (Boolean(existingProfile.full_name?.trim()) && parsed.data.full_name !== existingProfile.full_name) ||
+      (Boolean(existingProfile.freefire_uid?.trim()) && parsed.data.freefire_uid !== existingProfile.freefire_uid) ||
+      (Boolean(existingProfile.game_nickname?.trim()) && parsed.data.game_nickname !== existingProfile.game_nickname);
+
+    if (lockedMutation) {
+      return NextResponse.json(
+        {
+          error: 'Your profile is OTP-verified and permanently fixed. No further data changes are allowed.',
+          code: 'PROFILE_LOCKED',
+        },
+        { status: 403 }
+      );
+    }
   }
 
   const { data, error } = await supabase

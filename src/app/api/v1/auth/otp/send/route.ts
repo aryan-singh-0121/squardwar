@@ -11,6 +11,7 @@ import {
   resolveClientIp,
   verifyTurnstileToken,
 } from '@/lib/utilities/turnstile';
+import { isAllowedOtpPurpose } from '@/lib/auth/profile-lock';
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
@@ -24,6 +25,13 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => null);
+  const rawPurpose = typeof body?.purpose === 'string' ? body.purpose : 'forgot_password';
+  if (!isAllowedOtpPurpose(rawPurpose)) {
+    return NextResponse.json(
+      { error: 'OTP verification is only permitted during Withdrawal or Forgot Password.' },
+      { status: 403 }
+    );
+  }
   const parsed = sendOtpSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

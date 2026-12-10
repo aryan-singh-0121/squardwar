@@ -117,6 +117,7 @@ export default function ForgotPasswordPage() {
           body: JSON.stringify({
             countryCode,
             phoneNumber: cleanPhone,
+            purpose: 'forgot_password',
             captchaToken: turnstileToken || undefined,
           }),
         });
@@ -271,8 +272,11 @@ export default function ForgotPasswordPage() {
         return;
       }
 
+      // Permanently lock verified profile data after OTP verification
+      await fetch('/api/v1/profile/verify-lock', { method: 'POST' }).catch(() => null);
+
       setStep('done');
-      toast.success('Password updated! Signed in cleanly.');
+      toast.success('Password updated & account verified (data permanently locked).');
       setTimeout(() => {
         window.location.href = `/${locale}/dashboard`;
       }, 900);

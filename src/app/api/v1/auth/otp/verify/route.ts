@@ -4,6 +4,7 @@ import { verifyOtpSchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
+import { lockVerifiedProfileIdentity } from '@/lib/auth/profile-lock';
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
@@ -40,5 +41,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error?.message ?? 'OTP verification failed' }, { status: 400 });
   }
 
-  return NextResponse.json({ authenticated: true, userId: data.user.id });
+  await lockVerifiedProfileIdentity(data.user.id, 'phone_otp');
+
+  return NextResponse.json({ authenticated: true, userId: data.user.id, profileLocked: true });
 }

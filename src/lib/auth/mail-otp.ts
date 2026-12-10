@@ -15,7 +15,7 @@ export async function sendSquadWarOtpEmail({
 }: {
   toEmail: string;
   otpCode: string;
-  purpose: 'login' | 'recovery';
+  purpose: 'login' | 'recovery' | 'withdraw';
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const appPassword = process.env.GMAIL_APP_PASSWORD?.trim();
   if (!appPassword) {
@@ -23,13 +23,22 @@ export async function sendSquadWarOtpEmail({
   }
 
   const isRecovery = purpose === 'recovery';
+  const isWithdraw = purpose === 'withdraw';
   const subject = isRecovery
     ? `${otpCode} is your Squad War password reset OTP`
-    : `${otpCode} is your Squad War login code`;
-  const heading = isRecovery ? 'Password Reset 6-Digit OTP' : 'Your Verification Code';
+    : isWithdraw
+      ? `${otpCode} is your Squad War withdrawal verification OTP`
+      : `${otpCode} is your Squad War verification code`;
+  const heading = isRecovery
+    ? 'Password Reset 6-Digit OTP'
+    : isWithdraw
+      ? 'Withdrawal Verification 6-Digit OTP'
+      : 'Your Verification Code';
   const bodyCopy = isRecovery
-    ? 'Enter the 6-digit password recovery code below in Squad War to set a new password:'
-    : 'Enter the one-time numeric code below in Squad War to sign in securely:';
+    ? 'Enter the 6-digit password recovery code below in Squad War to set a new password and verify your account:'
+    : isWithdraw
+      ? 'Enter the 6-digit OTP below to verify your Squad War profile and authorize your token withdrawal:'
+      : 'Enter the one-time numeric code below in Squad War to verify securely:';
 
   try {
     const transporter = nodemailer.createTransport({

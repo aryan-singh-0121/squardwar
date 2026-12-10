@@ -229,6 +229,7 @@ export const withdrawalRequestSchema = z.object({
     .max(80, 'Account holder name is too long')
     .transform(stripUnsafeHtml),
   upi_id: z.string().trim().min(5).max(80).regex(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/, 'Enter a valid UPI ID (e.g. player@upi)'),
+  otp_code: z.string().trim().regex(/^[0-9]{6}$/, 'Enter valid 6-digit OTP').optional(),
   idempotency_key: z.string().trim().max(80).optional(),
 });
 

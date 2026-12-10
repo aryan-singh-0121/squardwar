@@ -1,24 +1,27 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  Link2,
   Mail,
   Smartphone,
   KeyRound,
-  CheckCircle2,
   Globe,
   Camera,
   Trash2,
   Sparkles,
   ShieldCheck,
-  HardDrive,
+  ShieldAlert,
+  Lock,
   Gamepad2,
+  ChevronDown,
+  ChevronUp,
+  Gift,
+  Headphones,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
-import { usePathname, useRouter } from '@/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -28,12 +31,16 @@ import { Badge } from '@/components/ui/badge';
 import { MfaPanel } from '@/components/auth/mfa-panel';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 
+type SettingsAccordionKey = 'profile' | 'security' | 'refer' | 'support' | null;
+
 export function AccountLinkingPanel({
   userId,
   username,
   currentFullName = '',
   currentGameNickname = '',
   currentFreefireUid = '',
+  identityVerified = false,
+  identityLocked = false,
   referralCode,
   currentEmail,
   currentPhone,
@@ -45,6 +52,8 @@ export function AccountLinkingPanel({
   currentFullName?: string;
   currentGameNickname?: string;
   currentFreefireUid?: string;
+  identityVerified?: boolean;
+  identityLocked?: boolean;
   referralCode?: string;
   currentEmail?: string;
   currentPhone?: string;
@@ -53,36 +62,57 @@ export function AccountLinkingPanel({
 }) {
   const locale = useLocale();
   const pathname = usePathname();
-  const t = useTranslations('auth');
   const router = useRouter();
 
   const avatarStorageKey = userId ? `arenax_local_avatar_${userId}` : 'arenax_local_avatar_guest';
 
+  const [openSection, setOpenSection] = useState<SettingsAccordionKey>(null);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
-  const [newEmail, setNewEmail] = useState(currentEmail ?? '');
-  const [newPhone, setNewPhone] = useState(currentPhone ?? '+91');
-  const [phoneOtp, setPhoneOtp] = useState('');
-  const [awaitingPhoneOtp, setAwaitingPhoneOtp] = useState(false);
-
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [freeCodeInfo, setFreeCodeInfo] = useState<{ code: string; expires_at: string } | null>(null);
   const [fullName, setFullName] = useState(currentFullName);
   const [gameNickname, setGameNickname] = useState(currentGameNickname);
   const [freefireUid, setFreefireUid] = useState(currentFreefireUid);
   const [busy, setBusy] = useState(false);
 
+  const lockFullName = identityLocked && Boolean(currentFullName.trim());
+  const lockGameNick = identityLocked && Boolean(currentGameNickname.trim());
+  const lockFfUid = identityLocked && Boolean(currentFreefireUid.trim());
+  const allGameFieldsLocked = lockFullName && lockGameNick && lockFfUid;
+
+  const toggleSection = (key: Exclude<SettingsAccordionKey, null>) => {
+    setOpenSection((prev) => (prev === key ? null : key));
+  };
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const stored = localStorage.getItem(avatarStorageKey);
+        if (stored) setLocalAvatar(stored);
+      } catch {
+        // Ignore storage errors
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [avatarStorageKey]);
+
   const handleSaveGameProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (allGameFieldsLocked) {
+      toast.info('Your OTP-verified profile details are permanently fixed.');
+      return;
+    }
     setBusy(true);
     try {
       const res = await fetch('/api/v1/profile', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          full_name: fullName.trim() || undefined,
-          game_nickname: gameNickname.trim() || undefined,
-          freefire_uid: freefireUid.trim() || undefined,
+          username: username || 'player',
+          full_name: fullName.trim(),
+          game_nickname: gameNickname.trim(),
+          freefire_uid: freefireUid.trim(),
+          preferred_language: locale === 'hi' ? 'hi' : 'en',
         }),
       });
       const data = await res.json();
@@ -97,26 +127,14 @@ export function AccountLinkingPanel({
     }
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      try {
-        const stored = localStorage.getItem(avatarStorageKey);
-        if (stored) setLocalAvatar(stored);
-      } catch {
-        // Ignore storage access errors
-      }
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [avatarStorageKey]);
-
   const saveLocalAvatar = (dataUrl: string) => {
     try {
       localStorage.setItem(avatarStorageKey, dataUrl);
       setLocalAvatar(dataUrl);
       window.dispatchEvent(new Event('arenax-avatar-updated'));
-      toast.success('Profile picture saved locally on this device (₹0 cloud storage cost)!');
+      toast.success('Profile picture saved locally on this device!');
     } catch {
-      toast.error('Image is too large for browser local storage. Try a smaller photo.');
+      toast.error('Image is too large for browser local storage.');
     }
   };
 
@@ -137,8 +155,7 @@ export function AccountLinkingPanel({
         const sx = (img.width - minSide) / 2;
         const sy = (img.height - minSide) / 2;
         ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-        const compressed = canvas.toDataURL('image/jpeg', 0.82);
-        saveLocalAvatar(compressed);
+        saveLocalAvatar(canvas.toDataURL('image/jpeg', 0.82));
       };
       img.src = String(reader.result);
     };
@@ -150,60 +167,6 @@ export function AccountLinkingPanel({
     setLocalAvatar(null);
     window.dispatchEvent(new Event('arenax-avatar-updated'));
     toast.success('Local profile photo removed.');
-  };
-
-  const handleLinkEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetEmail =
-      newEmail.trim() && !newEmail.includes('@') ? `${newEmail.trim()}@gmail.com` : newEmail.trim();
-    setNewEmail(targetEmail);
-    setBusy(true);
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const { error } = await supabase.auth.updateUser({ email: targetEmail });
-      if (error) toast.error(error.message);
-      else toast.success('Verification email sent. Confirm via inbox link to complete email linking.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleRequestPhoneLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const { error } = await supabase.auth.updateUser({ phone: newPhone });
-      if (error) toast.error(error.message);
-      else {
-        setAwaitingPhoneOtp(true);
-        toast.success(`Verification OTP sent to ${newPhone}`);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleVerifyPhoneLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const { error } = await supabase.auth.verifyOtp({
-        phone: newPhone,
-        token: phoneOtp,
-        type: 'phone_change',
-      });
-      if (error) toast.error(error.message);
-      else {
-        setAwaitingPhoneOtp(false);
-        setPhoneOtp('');
-        toast.success('Mobile number verified and linked to your account.');
-        router.refresh();
-      }
-    } finally {
-      setBusy(false);
-    }
   };
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
@@ -242,244 +205,222 @@ export function AccountLinkingPanel({
     }
   };
 
-  const generateFreeDbCode = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch('/api/v1/auth/free-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'generate', purpose: 'account_verify' }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not generate free DB code');
-        return;
-      }
-      setFreeCodeInfo(data.generated);
-      toast.success('6-digit PostgreSQL verification code generated free!');
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Player Game Profile & Free Fire UID Settings */}
-      <Card className="ax-ff-frame border-amber-400/35">
+    <div className="space-y-4">
+      {/* Compact Verification & Read-Only Contact Card */}
+      <Card
+        className={`border ${
+          identityVerified
+            ? 'border-emerald-500/45 bg-emerald-950/15'
+            : 'border-rose-500/45 bg-rose-950/15'
+        }`}
+      >
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-2xl">
-              <Gamepad2 className="h-5 w-5 text-amber-400" />
-              <span className="ax-booyah-text uppercase">Player Account &amp; Game Settings</span>
-            </CardTitle>
-            <Badge variant="muted">@{username}</Badge>
-          </div>
-          <CardDescription className="text-slate-300">
-            Keep your Free Fire In-Game Name (IGN) and numeric UID updated for instant custom room verification.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSaveGameProfile} className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor="settingsFullName" className="text-xs text-slate-300">Full Name</Label>
-              <Input
-                id="settingsFullName"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Your full name"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="settingsIgn" className="text-xs text-slate-300">Free Fire IGN</Label>
-              <Input
-                id="settingsIgn"
-                value={gameNickname}
-                onChange={(e) => setGameNickname(e.target.value)}
-                placeholder="e.g. ARYAN_PRO"
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="settingsUid" className="text-xs text-slate-300">Free Fire UID</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="settingsUid"
-                  value={freefireUid}
-                  onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
-                  placeholder="123456789"
-                  className="font-mono"
-                />
-                <Button type="submit" disabled={busy} className="ax-ff-btn-gold shrink-0 border-0">
-                  Save
-                </Button>
-              </div>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* Referral & Rewards Hub Inside Settings */}
-      <ReferralRewardsPanel initialReferralCode={referralCode} />
-
-      {/* Free Google Authenticator TOTP 2FA Management */}
-      <MfaPanel mode="settings" isAdmin={isAdmin} nextUrl={`/${locale}/dashboard/settings`} />
-
-      {/* Local-First Profile Photo Card (Saved ONLY in browser localStorage) */}
-      <Card className="ax-ff-frame ax-ff-ember-glow">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-2xl">
-              <Camera className="h-5 w-5 text-amber-400" />
-              <span className="ax-booyah-text uppercase">Local Device Profile Picture</span>
-            </CardTitle>
-            <Badge variant="success">
-              <HardDrive className="mr-1 h-3 w-3" /> Saved Locally on Device
-            </Badge>
-          </div>
-          <CardDescription className="text-slate-300">
-            Upload your custom avatar or choose a Free Fire warrior portrait. Stored locally inside this device&apos;s browser storage for instant load and zero server upload cost.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-5">
-          <img
-            src={localAvatar || ARENAX_CHARACTERS.queen}
-            alt={username || 'Player Avatar'}
-            className="h-24 w-24 rounded-2xl border-2 border-amber-400 bg-slate-950 object-cover shadow-xl"
-          />
-          <div className="min-w-0 flex-1 space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <label className="ax-ff-btn-gold inline-flex cursor-pointer items-center gap-2 px-4 py-2 text-xs">
-                <Camera className="h-4 w-4" />
-                <span>Upload Local Photo</span>
-                <input type="file" accept="image/*" className="hidden" onChange={handleLocalPhotoPick} />
-              </label>
-              {localAvatar && (
-                <Button type="button" size="sm" variant="outline" onClick={clearLocalAvatar}>
-                  <Trash2 className="h-3.5 w-3.5 text-rose-400" /> Remove
-                </Button>
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+              {identityVerified ? (
+                <ShieldCheck className="h-5 w-5 text-emerald-400" />
+              ) : (
+                <ShieldAlert className="h-5 w-5 text-rose-400" />
               )}
-            </div>
-            <div>
-              <p className="mb-1.5 text-xs font-semibold text-slate-400">Or tap a Free Fire Character:</p>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(ARENAX_CHARACTERS).map(([key, src]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => saveLocalAvatar(src)}
-                    className={`cursor-pointer overflow-hidden rounded-lg border-2 transition hover:scale-105 ${
-                      localAvatar === src ? 'border-amber-400 shadow-md' : 'border-slate-800'
-                    }`}
-                  >
-                    <img src={src} alt={key} className="h-10 w-10 object-cover" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Account Linking (Gmail + Mobile) */}
-      <Card className="ax-glow-border">
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-2xl">
-              <Link2 className="h-5 w-5 text-cyan-400" />
-              <span>{t('linkAccountsTitle')}</span>
+              <span>Account Settings &amp; Identity</span>
             </CardTitle>
-            <div className="flex flex-wrap gap-2">
-              {currentEmail && (
-                <Badge variant="success">
-                  <CheckCircle2 className="h-3 w-3" /> Email Verified
-                </Badge>
-              )}
-              {currentPhone && (
-                <Badge variant="success">
-                  <CheckCircle2 className="h-3 w-3" /> Mobile Verified
-                </Badge>
-              )}
-              {identities.map((id, idx) => (
-                <Badge key={id.identity_id ?? idx} variant="muted">
-                  Provider: {id.provider ?? 'auth'}
-                </Badge>
-              ))}
-            </div>
-          </div>
-          <CardDescription>{t('linkAccountsDesc')}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-6 md:grid-cols-2">
-          <form onSubmit={handleLinkEmail} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-5">
-            <Label className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-cyan-400" /> Verified Gmail / Email Address
-            </Label>
-            <Input
-              type="text"
-              inputMode="email"
-              value={newEmail}
-              onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="name@gmail.com"
-              required
-            />
-            <Button type="submit" size="sm" disabled={busy}>
-              {currentEmail ? 'Update & Verify Email' : 'Link Verified Email'}
-            </Button>
-          </form>
-
-          <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-5">
-            <Label className="flex items-center gap-2">
-              <Smartphone className="h-4 w-4 text-violet-400" /> Verified Mobile (+91)
-            </Label>
-            {!awaitingPhoneOtp ? (
-              <form onSubmit={handleRequestPhoneLink} className="space-y-3">
-                <Input
-                  type="tel"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="+919876543210"
-                  required
-                />
-                <Button type="submit" size="sm" disabled={busy}>
-                  {currentPhone ? 'Update Mobile via OTP' : 'Link Mobile via OTP'}
-                </Button>
-              </form>
+            {identityVerified ? (
+              <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/20 text-emerald-300">
+                <Lock className="h-3 w-3" /> Verified • Permanently Fixed
+              </Badge>
             ) : (
-              <form onSubmit={handleVerifyPhoneLink} className="space-y-3">
-                <Input
-                  value={phoneOtp}
-                  onChange={(e) => setPhoneOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  placeholder="6-digit OTP"
-                  maxLength={6}
-                  required
-                  className="font-mono tracking-[0.4em]"
-                />
-                <div className="flex gap-2">
-                  <Button type="submit" size="sm" disabled={busy}>
-                    Verify OTP
-                  </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setAwaitingPhoneOtp(false)}>
-                    Cancel
-                  </Button>
-                </div>
-              </form>
+              <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/20 text-rose-300">
+                <ShieldAlert className="h-3 w-3" /> Unverified Profile
+              </Badge>
             )}
           </div>
+          <CardDescription className="text-xs text-slate-300">
+            {identityVerified
+              ? 'Your profile passed OTP verification and is permanently locked against unauthorized edits.'
+              : 'Gmail and mobile number cannot be changed manually. Verification completes via 6-digit OTP on Withdrawal or Forgot Password.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-2">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/75 px-3.5 py-2.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <Mail className="h-4 w-4 shrink-0 text-cyan-400" />
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase text-slate-400">Registered Gmail</p>
+                <p className="truncate font-semibold text-white">{currentEmail || 'Not linked'}</p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+              <Lock className="h-3 w-3" /> Fixed
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/75 px-3.5 py-2.5 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              <Smartphone className="h-4 w-4 shrink-0 text-violet-400" />
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase text-slate-400">Registered Phone</p>
+                <p className="truncate font-semibold text-white">{currentPhone || 'Not linked'}</p>
+              </div>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+              <Lock className="h-3 w-3" /> Fixed
+            </span>
+          </div>
+
+          {!identityVerified && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs sm:col-span-2">
+              <span className="text-rose-200">
+                Ready to verify &amp; lock your profile via Gmail/Phone OTP?
+              </span>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" asChild>
+                  <Link href="/dashboard/wallet?tab=withdraw">Verify via Withdraw OTP</Link>
+                </Button>
+                <Button size="sm" variant="ghost" asChild>
+                  <Link href="/forgot-password">Forgot Password OTP</Link>
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Change Password + Free DB Security Code + Language */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card className="ax-ff-frame">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-xl">
-              <KeyRound className="h-5 w-5 text-emerald-400" />
-              <span>Change / Set Password</span>
-            </CardTitle>
-            <CardDescription>
-              Update your ArenaX account password directly from settings (also supports Forgot Password recovery).
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleUpdatePassword} className="space-y-3">
+      {/* Accordion 1: Free Fire Profile & Avatar */}
+      <Card className="overflow-hidden border-slate-800/90">
+        <button
+          type="button"
+          onClick={() => toggleSection('profile')}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="flex items-center gap-3">
+            <Gamepad2 className="h-5 w-5 text-amber-400" />
+            <div>
+              <p className="font-display text-base font-bold text-white">Free Fire ID &amp; Profile Photo</p>
+              <p className="text-xs text-slate-400">
+                IGN: {currentGameNickname || 'Unset'} &bull; UID: {currentFreefireUid || 'Unset'}
+                {identities[0]?.provider ? ` • Login: ${identities[0].provider}` : ''}
+              </p>
+            </div>
+          </div>
+          {openSection === 'profile' ? (
+            <ChevronUp className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+        {openSection === 'profile' && (
+          <CardContent className="space-y-5 border-t border-slate-800/80 pt-5">
+            <form onSubmit={handleSaveGameProfile} className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label htmlFor="settingsFullName" className="flex items-center justify-between text-xs text-slate-300">
+                  <span>Full Name</span>
+                  {lockFullName && <Lock className="h-3 w-3 text-emerald-400" />}
+                </Label>
+                <Input
+                  id="settingsFullName"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  disabled={lockFullName}
+                  placeholder="Your full name"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="settingsIgn" className="flex items-center justify-between text-xs text-slate-300">
+                  <span>Free Fire IGN</span>
+                  {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
+                </Label>
+                <Input
+                  id="settingsIgn"
+                  value={gameNickname}
+                  onChange={(e) => setGameNickname(e.target.value)}
+                  disabled={lockGameNick}
+                  placeholder="e.g. ARYAN_PRO"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="settingsUid" className="flex items-center justify-between text-xs text-slate-300">
+                  <span>Free Fire UID</span>
+                  {lockFfUid && <Lock className="h-3 w-3 text-emerald-400" />}
+                </Label>
+                <div className="flex gap-2">
+                  <Input
+                    id="settingsUid"
+                    value={freefireUid}
+                    onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+                    disabled={lockFfUid}
+                    placeholder="123456789"
+                    className="font-mono"
+                  />
+                  <Button type="submit" disabled={busy || allGameFieldsLocked} className="ax-ff-btn-gold shrink-0 border-0">
+                    {allGameFieldsLocked ? 'Locked' : 'Save'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <img
+                src={localAvatar || ARENAX_CHARACTERS.queen}
+                alt={username || 'Avatar'}
+                className="h-16 w-16 rounded-xl border border-amber-400/60 bg-slate-950 object-cover"
+              />
+              <div className="min-w-0 flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="ax-ff-btn-gold inline-flex cursor-pointer items-center gap-1.5 px-3 py-1.5 text-xs">
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>Upload Photo</span>
+                    <input type="file" accept="image/*" className="hidden" onChange={handleLocalPhotoPick} />
+                  </label>
+                  {localAvatar && (
+                    <Button type="button" size="sm" variant="outline" onClick={clearLocalAvatar}>
+                      <Trash2 className="h-3.5 w-3.5 text-rose-400" /> Remove
+                    </Button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(ARENAX_CHARACTERS).map(([key, src]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => saveLocalAvatar(src)}
+                      className={`cursor-pointer overflow-hidden rounded-lg border-2 ${
+                        localAvatar === src ? 'border-amber-400' : 'border-slate-800'
+                      }`}
+                    >
+                      <img src={src} alt={key} className="h-8 w-8 object-cover" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Accordion 2: Password & Authenticator Security */}
+      <Card className="overflow-hidden border-slate-800/90">
+        <button
+          type="button"
+          onClick={() => toggleSection('security')}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="flex items-center gap-3">
+            <KeyRound className="h-5 w-5 text-emerald-400" />
+            <div>
+              <p className="font-display text-base font-bold text-white">Password &amp; 2FA Authenticator</p>
+              <p className="text-xs text-slate-400">Change password or manage Google Authenticator protection</p>
+            </div>
+          </div>
+          {openSection === 'security' ? (
+            <ChevronUp className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+        {openSection === 'security' && (
+          <CardContent className="space-y-5 border-t border-slate-800/80 pt-5">
+            <form onSubmit={handleUpdatePassword} className="grid gap-3 sm:grid-cols-3">
               <Input
                 type="password"
                 minLength={8}
@@ -496,95 +437,102 @@ export function AccountLinkingPanel({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
               />
-              <Button type="submit" disabled={busy} className="w-full">
+              <Button type="submit" disabled={busy}>
                 Change Password
               </Button>
             </form>
+            <MfaPanel mode="settings" isAdmin={isAdmin} nextUrl={`/${locale}/dashboard/settings`} />
           </CardContent>
-        </Card>
+        )}
+      </Card>
 
-        <div className="space-y-6">
-          <Card className="ax-ff-frame">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <ShieldCheck className="h-5 w-5 text-amber-400" />
-                <span>Free Database Security Code (₹0)</span>
-              </CardTitle>
-              <CardDescription>
-                Generate a 6-digit verification code directly from Supabase PostgreSQL without any paid SMS gateway.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <Button type="button" variant="outline" onClick={generateFreeDbCode} disabled={busy} className="w-full">
-                <Sparkles className="h-4 w-4 text-amber-400" />
-                <span>Generate Free 6-Digit DB Code</span>
-              </Button>
-              {freeCodeInfo && (
-                <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-3 text-center">
-                  <p className="text-[11px] text-emerald-300">YOUR POSTGRES CODE (VALID 10 MIN)</p>
-                  <p className="font-mono text-2xl font-black tracking-[0.35em] text-white">
-                    {freeCodeInfo.code}
-                  </p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card className="ax-ff-frame border-cyan-400/35">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Sparkles className="h-5 w-5 text-cyan-400" />
-                <span>Customer Support &amp; Help Desk</span>
-              </CardTitle>
-              <CardDescription>
-                Need help with match rooms, tournament disputes, wallet requests, or account issues? Chat directly with Squad War Support.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3 sm:flex-row">
-              <Button
-                type="button"
-                onClick={() => router.push('/dashboard/support')}
-                className="flex-1"
-              >
-                Open Customer Support Chat
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => router.push('/contact')}
-                className="sm:w-auto"
-              >
-                Grievance &amp; Contact
-              </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Globe className="h-5 w-5 text-cyan-400" />
+      {/* Accordion 3: Referrals & Language */}
+      <Card className="overflow-hidden border-slate-800/90">
+        <button
+          type="button"
+          onClick={() => toggleSection('refer')}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="flex items-center gap-3">
+            <Gift className="h-5 w-5 text-cyan-400" />
+            <div>
+              <p className="font-display text-base font-bold text-white">Refer &amp; Earn + App Language</p>
+              <p className="text-xs text-slate-400">
+                Code: {referralCode || 'Auto'} &bull; Language: {locale === 'hi' ? 'हिन्दी' : 'English'}
+              </p>
+            </div>
+          </div>
+          {openSection === 'refer' ? (
+            <ChevronUp className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+        {openSection === 'refer' && (
+          <CardContent className="space-y-5 border-t border-slate-800/80 pt-5">
+            <ReferralRewardsPanel initialReferralCode={referralCode} />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <div className="flex items-center gap-2 text-sm font-semibold text-white">
+                <Globe className="h-4 w-4 text-cyan-400" />
                 <span>Interface Language</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex gap-3">
-              <Button
-                type="button"
-                variant={locale === 'en' ? 'default' : 'outline'}
-                onClick={() => router.replace(pathname, { locale: 'en' })}
-              >
-                English (Default)
-              </Button>
-              <Button
-                type="button"
-                variant={locale === 'hi' ? 'default' : 'outline'}
-                onClick={() => router.replace(pathname, { locale: 'hi' })}
-              >
-                हिन्दी (Hindi)
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={locale === 'en' ? 'default' : 'outline'}
+                  onClick={() => router.replace(pathname, { locale: 'en' })}
+                >
+                  English
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={locale === 'hi' ? 'default' : 'outline'}
+                  onClick={() => router.replace(pathname, { locale: 'hi' })}
+                >
+                  हिन्दी (Hindi)
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Accordion 4: Customer Support & Help */}
+      <Card className="overflow-hidden border-slate-800/90">
+        <button
+          type="button"
+          onClick={() => toggleSection('support')}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="flex items-center gap-3">
+            <Headphones className="h-5 w-5 text-violet-400" />
+            <div>
+              <p className="font-display text-base font-bold text-white">Customer Support &amp; Help</p>
+              <p className="text-xs text-slate-400">Live support chat, match disputes, and grievance portal</p>
+            </div>
+          </div>
+          {openSection === 'support' ? (
+            <ChevronUp className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+        {openSection === 'support' && (
+          <CardContent className="flex flex-col gap-3 border-t border-slate-800/80 pt-5 sm:flex-row">
+            <Button type="button" onClick={() => router.push('/dashboard/support')} className="flex-1">
+              Open Customer Support Chat
+            </Button>
+            <Button type="button" variant="outline" onClick={() => router.push('/dashboard/history')}>
+              View Full Match History
+            </Button>
+            <Button type="button" variant="outline" onClick={() => router.push('/contact')}>
+              Grievance &amp; Contact
+            </Button>
+          </CardContent>
+        )}
+      </Card>
     </div>
   );
 }

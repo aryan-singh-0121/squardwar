@@ -25,6 +25,8 @@ export default async function DashboardSettingsPage() {
       currentFullName={session.profile?.full_name ?? ''}
       currentGameNickname={session.profile?.game_nickname ?? ''}
       currentFreefireUid={session.profile?.freefire_uid ?? ''}
+      identityVerified={Boolean(session.profile?.identity_verified)}
+      identityLocked={Boolean(session.profile?.identity_locked)}
       referralCode={profileExtra?.referral_code ?? undefined}
       currentEmail={session.user.email}
       currentPhone={session.user.phone}

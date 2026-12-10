@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { SearchCheck, ShieldCheck, Upload } from 'lucide-react';
+import { Lock, SearchCheck, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
@@ -105,8 +105,20 @@ export function ProfileForm({
     router.refresh();
   };
 
+  const isVerified = Boolean(profile.identity_verified);
+  const isLocked = Boolean(profile.identity_locked);
+  const lockFullName = isLocked && Boolean(profile.full_name?.trim());
+  const lockUsername = isLocked;
+  const lockFfUid = isLocked && Boolean(profile.freefire_uid?.trim());
+  const lockFfNick = isLocked && Boolean(profile.game_nickname?.trim());
+  const allCoreLocked = lockFullName && lockUsername && lockFfUid && lockFfNick;
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (allCoreLocked) {
+      toast.info('Your OTP-verified profile data is permanently locked.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/v1/profile', {
@@ -134,16 +146,59 @@ export function ProfileForm({
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Player Profile & Free Fire Identity</CardTitle>
-        <CardDescription className="flex items-center gap-2 text-cyan-300">
-          <ShieldCheck className="h-4 w-4 shrink-0" />
-          We never ask for your Free Fire password. Only your public numeric UID & in-game nickname are used.
-        </CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div>
+          <CardTitle>Player Profile &amp; Free Fire Identity</CardTitle>
+          <CardDescription className="mt-1 flex items-center gap-2 text-cyan-300">
+            <ShieldCheck className="h-4 w-4 shrink-0" />
+            Only your public Free Fire UID &amp; nickname are used. Contact email &amp; phone are strictly read-only.
+          </CardDescription>
+        </div>
+        {isVerified ? (
+          <Badge variant="success" className="gap-1.5 border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-emerald-300">
+            <ShieldCheck className="h-4 w-4" />
+            Verified &bull; Data Locked
+          </Badge>
+        ) : (
+          <Badge variant="danger" className="gap-1.5 border-rose-500/50 bg-rose-500/15 px-3 py-1 text-rose-300">
+            <ShieldAlert className="h-4 w-4" />
+            Unverified Profile
+          </Badge>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
+        <div
+          className={`flex items-start gap-2.5 rounded-xl border p-3.5 text-xs ${
+            isVerified
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+              : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+          }`}
+        >
+          {isVerified ? (
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+          ) : (
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+          )}
+          <div className="space-y-0.5">
+            <p className="font-bold">
+              {isVerified
+                ? 'OTP Verified Profile — Permanent Lock Active'
+                : 'Profile Unverified — OTP Required on Withdrawal or Forgot Password'}
+            </p>
+            <p className="opacity-90">
+              {isVerified
+                ? 'Your verified identity fields, Gmail, and mobile number are permanently fixed and cannot be changed.'
+                : 'Neither verified nor unverified players can edit registered Gmail or mobile number. Verification happens automatically via 6-digit OTP on Withdrawal or Forgot Password.'}
+            </p>
+          </div>
+        </div>
+
         <div className="flex flex-wrap items-center gap-4">
-          <div className="h-16 w-16 overflow-hidden rounded-full border border-cyan-400/40 bg-slate-900">
+          <div
+            className={`h-16 w-16 overflow-hidden rounded-full border-2 bg-slate-900 ${
+              isVerified ? 'border-emerald-400/70' : 'border-rose-500/70'
+            }`}
+          >
             {avatarUrl ? (
               <img src={avatarUrl} alt={username} className="h-full w-full object-cover" />
             ) : (
@@ -159,71 +214,100 @@ export function ProfileForm({
           </label>
         </div>
 
-        <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 text-xs sm:grid-cols-3">
           <div>
-            <span className="text-slate-400">6-Digit Player Support Code:</span>{' '}
+            <span className="text-slate-400">Account Code:</span>{' '}
             <strong className="rounded border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 font-mono text-amber-300">
               #{userCode || '------'}
             </strong>
           </div>
-          <div>
-            <span className="text-slate-400">Verified Email (Auth):</span>{' '}
-            <strong className="text-white">{verifiedEmail || 'Not linked'}</strong>
+          <div className="flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="truncate text-slate-400">
+              Gmail: <strong className={isVerified ? 'text-emerald-300' : 'text-rose-200'}>{verifiedEmail || 'Not linked'}</strong>
+            </span>
           </div>
-          <div>
-            <span className="text-slate-400">Verified Mobile (Auth):</span>{' '}
-            <strong className="text-white">{verifiedPhone || 'Not linked'}</strong>
-          </div>
-          <div>
-            <span className="text-slate-400">Member Since:</span>{' '}
-            <strong className="text-white">{new Date(profile.created_at).toLocaleDateString()}</strong>
-          </div>
-          <div>
-            <span className="text-slate-400">Account Status:</span>{' '}
-            <strong className="text-emerald-300 uppercase">{profile.account_status}</strong>
+          <div className="flex items-center gap-1.5">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <span className="truncate text-slate-400">
+              Mobile: <strong className={isVerified ? 'text-emerald-300' : 'text-rose-200'}>{verifiedPhone || 'Not linked'}</strong>
+            </span>
           </div>
         </div>
 
         <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="fullName">Full Name</Label>
-            <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
+            <div className="flex items-center justify-between">
+              <Label htmlFor="fullName">Full Name</Label>
+              {lockFullName && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                  <Lock className="h-3 w-3" /> Fixed
+                </span>
+              )}
+            </div>
+            <Input
+              id="fullName"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              disabled={lockFullName}
+              required
+            />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="username">ArenaX Username</Label>
-            <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            <div className="flex items-center justify-between">
+              <Label htmlFor="username">ArenaX Username</Label>
+              {lockUsername && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                  <Lock className="h-3 w-3" /> Fixed
+                </span>
+              )}
+            </div>
+            <Input
+              id="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={lockUsername}
+              required
+            />
           </div>
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <Label htmlFor="ffUid">Free Fire UID (6-15 digits)</Label>
-              <div className="flex items-center gap-1.5">
-                <select
-                  aria-label="Free Fire Region"
-                  value={ffRegion}
-                  onChange={(e) => setFfRegion(e.target.value)}
-                  className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
-                >
-                  <option value="IND">IND</option>
-                  <option value="BD">BD</option>
-                  <option value="SG">SG</option>
-                  <option value="BR">BR</option>
-                  <option value="ID">ID</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={handleVerifyFreeFireUid}
-                  disabled={lookingUpUid}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
-                >
-                  <SearchCheck className="h-3 w-3" />
-                  {lookingUpUid ? 'Checking...' : 'Check UID'}
-                </button>
-              </div>
+              {lockFfUid ? (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                  <Lock className="h-3 w-3" /> Fixed
+                </span>
+              ) : (
+                <div className="flex items-center gap-1.5">
+                  <select
+                    aria-label="Free Fire Region"
+                    value={ffRegion}
+                    onChange={(e) => setFfRegion(e.target.value)}
+                    className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
+                  >
+                    <option value="IND">IND</option>
+                    <option value="BD">BD</option>
+                    <option value="SG">SG</option>
+                    <option value="BR">BR</option>
+                    <option value="ID">ID</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleVerifyFreeFireUid}
+                    disabled={lookingUpUid}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                  >
+                    <SearchCheck className="h-3 w-3" />
+                    {lookingUpUid ? 'Checking...' : 'Check UID'}
+                  </button>
+                </div>
+              )}
             </div>
             <Input
               id="ffUid"
               value={freefireUid}
               onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+              disabled={lockFfUid}
               required
               placeholder="2194857321"
             />
@@ -239,11 +323,19 @@ export function ProfileForm({
             )}
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ffNick">Free Fire In-Game Nickname</Label>
+            <div className="flex items-center justify-between">
+              <Label htmlFor="ffNick">Free Fire In-Game Nickname</Label>
+              {lockFfNick && (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+                  <Lock className="h-3 w-3" /> Fixed
+                </span>
+              )}
+            </div>
             <Input
               id="ffNick"
               value={gameNickname}
               onChange={(e) => setGameNickname(e.target.value)}
+              disabled={lockFfNick}
               required
               placeholder="AX•Shadow"
             />
@@ -261,8 +353,8 @@ export function ProfileForm({
             </select>
           </div>
           <div className="flex items-end">
-            <Button type="submit" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Profile'}
+            <Button type="submit" disabled={saving || allCoreLocked}>
+              {allCoreLocked ? 'Profile Locked (Verified)' : saving ? 'Saving...' : 'Save Profile'}
             </Button>
           </div>
         </form>

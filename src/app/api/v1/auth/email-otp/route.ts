@@ -14,6 +14,7 @@ import {
   attachTrustedTurnstileCookie,
   sendSquadWarOtpEmail,
 } from '@/lib/auth/mail-otp';
+import { isAllowedOtpPurpose } from '@/lib/auth/profile-lock';
 
 const emailOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
 
@@ -22,7 +23,15 @@ export async function POST(request: NextRequest) {
   const body = (await request.json().catch(() => null)) as {
     email?: string;
     captchaToken?: string;
+    purpose?: string;
   } | null;
+
+  if (!isAllowedOtpPurpose(body?.purpose)) {
+    return NextResponse.json(
+      { error: 'Email OTP verification is strictly reserved for Withdrawal and Forgot Password actions.' },
+      { status: 403 }
+    );
+  }
 
   const parsedEmail = emailOtpRequestSchema.safeParse(body?.email ?? '');
   if (!parsedEmail.success) {

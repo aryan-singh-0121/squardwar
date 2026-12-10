@@ -28,6 +28,16 @@ const WEBP_ASSET_MAP: Record<string, string> = {
   '/images/characters/char-captain.jpg': '/images/characters/char-captain.webp',
   '/images/characters/char-booyah-queen.jpg': '/images/characters/char-booyah-queen.webp',
   '/images/characters/char-samurai-ghost.jpg': '/images/characters/char-samurai-ghost.webp',
+  '/images/posters/booyah-grand-finals.svg': '/images/posters/booyah-grand-finals.webp',
+  '/images/posters/bermuda-royale.svg': '/images/posters/bermuda-royale.webp',
+  '/images/posters/clash-squad.svg': '/images/posters/clash-squad.webp',
+  '/images/posters/lone-wolf-1v1.svg': '/images/posters/lone-wolf-1v1.webp',
+  '/images/posters/purgatory-showdown.svg': '/images/posters/purgatory-showdown.webp',
+  '/images/posters/kalahari-blitz.svg': '/images/posters/kalahari-blitz.webp',
+  '/images/posters/factory-roof-fist.svg': '/images/posters/factory-roof-fist.webp',
+  '/images/posters/peak-sniper-royale.svg': '/images/posters/peak-sniper-royale.webp',
+  '/images/posters/nexterra-cyber.svg': '/images/posters/nexterra-cyber.webp',
+  '/images/posters/alpine-frost.svg': '/images/posters/alpine-frost.webp',
 };
 
 export function optimizeStaticAssetPath(url: string | null | undefined): string {
@@ -39,7 +49,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'booyah-grand-finals',
     label: 'Booyah! Grand Finals',
-    url: '/images/posters/booyah-grand-finals.svg',
+    url: '/images/posters/booyah-grand-finals.webp',
     characterUrl: ARENAX_CHARACTERS.queen,
     modeLabel: 'BR RANK • GRAND FINALS',
     modeFilter: 'squad',
@@ -50,7 +60,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'bermuda-royale',
     label: 'Bermuda Inferno Cup',
-    url: '/images/posters/bermuda-royale.svg',
+    url: '/images/posters/bermuda-royale.webp',
     characterUrl: ARENAX_CHARACTERS.captain,
     modeLabel: 'BR RANK • SQUAD',
     modeFilter: 'squad',
@@ -61,7 +71,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'clash-squad',
     label: 'Clash Squad 4v4 Redzone',
-    url: '/images/posters/clash-squad.svg',
+    url: '/images/posters/clash-squad.webp',
     characterUrl: ARENAX_CHARACTERS.striker,
     modeLabel: 'CS RANK • 4V4',
     modeFilter: 'squad',
@@ -72,7 +82,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'lone-wolf-1v1',
     label: 'Lone Wolf Iron Cage 1v1',
-    url: '/images/posters/lone-wolf-1v1.svg',
+    url: '/images/posters/lone-wolf-1v1.webp',
     characterUrl: ARENAX_CHARACTERS.samurai,
     modeLabel: 'SOLO VS SOLO • 1V1',
     modeFilter: 'solo',
@@ -83,7 +93,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'purgatory-showdown',
     label: 'Purgatory Headshot Masters',
-    url: '/images/posters/purgatory-showdown.svg',
+    url: '/images/posters/purgatory-showdown.webp',
     characterUrl: ARENAX_CHARACTERS.sniper,
     modeLabel: 'SOLO VS SOLO • PURGATORY',
     modeFilter: 'solo',
@@ -94,7 +104,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'kalahari-blitz',
     label: 'Kalahari Gold Rush',
-    url: '/images/posters/kalahari-blitz.svg',
+    url: '/images/posters/kalahari-blitz.webp',
     characterUrl: ARENAX_CHARACTERS.captain,
     modeLabel: 'DUO • SURVIVAL',
     modeFilter: 'duo',
@@ -105,7 +115,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'factory-roof-fist',
     label: 'Factory Roof Survivor Brawl',
-    url: '/images/posters/factory-roof-fist.svg',
+    url: '/images/posters/factory-roof-fist.webp',
     characterUrl: ARENAX_CHARACTERS.samurai,
     modeLabel: 'CUSTOM • FIST BRAWL',
     modeFilter: 'custom',
@@ -116,7 +126,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'peak-sniper-royale',
     label: 'Peak Ridge Sniper Royale',
-    url: '/images/posters/peak-sniper-royale.svg',
+    url: '/images/posters/peak-sniper-royale.webp',
     characterUrl: ARENAX_CHARACTERS.sniper,
     modeLabel: 'DUO • AWM ONLY',
     modeFilter: 'duo',
@@ -127,7 +137,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'nexterra-cyber',
     label: 'Nexterra Anti-Gravity Cup',
-    url: '/images/posters/nexterra-cyber.svg',
+    url: '/images/posters/nexterra-cyber.webp',
     characterUrl: ARENAX_CHARACTERS.rusher,
     modeLabel: 'CUSTOM • NEXTERRA',
     modeFilter: 'custom',
@@ -138,7 +148,7 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
   {
     id: 'alpine-frost',
     label: 'Alpine Frostbite Showdown',
-    url: '/images/posters/alpine-frost.svg',
+    url: '/images/posters/alpine-frost.webp',
     characterUrl: ARENAX_CHARACTERS.queen,
     modeLabel: 'SQUAD • ALPINE',
     modeFilter: 'squad',

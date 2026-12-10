@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { withdrawalRequestSchema } from '@/lib/validation/schemas';
+import { clearWithdrawOtpGrantCookie, hasValidWithdrawOtpGrant } from '@/lib/auth/profile-lock';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
@@ -144,6 +146,29 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  let otpVerified = hasValidWithdrawOtpGrant(request.headers, auth.user.id);
+  if (!otpVerified && parsed.data.otp_code) {
+    const serviceDb = createServiceRoleSupabaseClient();
+    if (serviceDb) {
+      const { data: verifiedOk } = await serviceDb.rpc('verify_server_withdrawal_otp', {
+        p_user_id: auth.user.id,
+        p_code: parsed.data.otp_code,
+        p_purpose: 'withdrawal_otp',
+      });
+      otpVerified = Boolean(verifiedOk);
+    }
+  }
+
+  if (!otpVerified) {
+    return NextResponse.json(
+      {
+        error: 'Verify 6-digit OTP sent to your registered Gmail or Phone before requesting a withdrawal.',
+        code: 'WITHDRAW_OTP_REQUIRED',
+      },
+      { status: 403 }
+    );
+  }
+
   const { data, error } = await supabase.rpc('request_token_withdrawal', {
     p_amount: parsed.data.amount,
     p_upi_id: parsed.data.upi_id,
@@ -153,5 +178,7 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ withdrawal: data }, { status: 201 });
+  const res = NextResponse.json({ withdrawal: data }, { status: 201 });
+  clearWithdrawOtpGrantCookie(res);
+  return res;
 }
