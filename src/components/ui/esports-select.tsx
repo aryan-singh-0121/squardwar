@@ -17,6 +17,7 @@ export function EsportsSelect({
   options,
   leadingIcon,
   accentClass = 'border-white/15 hover:border-amber-400/60',
+  compact = false,
 }: {
   ariaLabel: string;
   value: string;
@@ -24,6 +25,7 @@ export function EsportsSelect({
   options: EsportsSelectOption[];
   leadingIcon?: ReactNode;
   accentClass?: string;
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -56,14 +58,16 @@ export function EsportsSelect({
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border bg-slate-950/90 px-3 text-left text-xs font-semibold text-white transition ${accentClass}`}
+        className={`flex w-full cursor-pointer items-center justify-between border bg-slate-950/90 text-left font-semibold text-white transition ${
+          compact ? 'h-8 gap-1.5 rounded-lg px-2.5 text-[11px]' : 'h-10 gap-2 rounded-xl px-3 text-xs'
+        } ${accentClass}`}
       >
-        <span className="flex min-w-0 items-center gap-2">
+        <span className={`flex min-w-0 items-center ${compact ? 'gap-1.5' : 'gap-2'}`}>
           <span className="shrink-0">{current?.icon ?? leadingIcon}</span>
           <span className="truncate">{current?.label ?? value}</span>
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${open ? 'rotate-180 text-amber-300' : ''}`}
+          className={`shrink-0 text-slate-400 transition-transform duration-200 ${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${open ? 'rotate-180 text-amber-300' : ''}`}
         />
       </button>
 
