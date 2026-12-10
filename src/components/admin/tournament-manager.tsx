@@ -411,16 +411,31 @@ export function AdminTournamentManager({
   };
 
   const quickStatus = async (t: Tournament, nextStatus: Tournament['status']) => {
-    const res = await fetch('/api/v1/tournaments', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: t.id, status: nextStatus }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) toast.error(data.error || 'Could not update status');
-    else {
-      toast.success(`Status changed to ${nextStatus}`);
-      router.refresh();
+    setBusy(true);
+    try {
+      const res = await fetch('/api/v1/tournaments', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: t.id, status: nextStatus }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not update status');
+        if (res.status === 404) {
+          router.refresh();
+        }
+      } else {
+        toast.success(
+          nextStatus === 'registration_open'
+            ? 'Registration opened!'
+            : nextStatus === 'registration_closed'
+              ? 'Registration closed!'
+              : `Status changed to ${nextStatus}`
+        );
+        router.refresh();
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -1142,7 +1157,7 @@ export function AdminTournamentManager({
                   <Copy className="h-4 w-4" />
                 </Button>
                 {t.status !== 'registration_open' && !isPaused && (
-                  <Button size="sm" variant="secondary" onClick={() => quickStatus(t, 'registration_open')}>
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => quickStatus(t, 'registration_open')}>
                     Open Reg
                   </Button>
                 )}
@@ -1150,6 +1165,7 @@ export function AdminTournamentManager({
                   <Button
                     size="sm"
                     variant="secondary"
+                    disabled={busy}
                     onClick={() =>
                       setConfirmState({
                         title: `Close Registration for "${t.title_en}"?`,

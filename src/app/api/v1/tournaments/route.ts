@@ -52,9 +52,15 @@ export async function POST(request: NextRequest) {
       .update({ ...payload })
       .eq('id', payload.id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (!data) {
+      return NextResponse.json(
+        { error: 'Tournament not found (it may have been deleted). Please refresh.' },
+        { status: 404 }
+      );
+    }
 
     let roomSaved = false;
     if (roomIdInput && roomPasswordInput) {
@@ -177,22 +183,62 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Valid tournament UUID and status required' }, { status: 400 });
   }
 
+  const { data: existing, error: fetchErr } = await ctx.client
+    .from('tournaments')
+    .select('id, status, registration_end, start_at')
+    .eq('id', body.id)
+    .maybeSingle();
+
+  if (fetchErr) return NextResponse.json({ error: fetchErr.message }, { status: 400 });
+  if (!existing) {
+    return NextResponse.json(
+      { error: 'Tournament not found or already deleted. Refreshing list.' },
+      { status: 404 }
+    );
+  }
+
+  const updateFields: Record<string, unknown> = { status: body.status };
+  if (body.status === 'registration_open') {
+    const nowMs = Date.now();
+    const regEndMs = Date.parse(existing.registration_end);
+    const startMs = Date.parse(existing.start_at);
+    if (!Number.isFinite(regEndMs) || regEndMs <= nowMs) {
+      // If reopening registration after its deadline passed, extend registration_end cleanly
+      const futureCap = Number.isFinite(startMs) && startMs > nowMs + 10 * 60_000
+        ? startMs - 5 * 60_000
+        : nowMs + 24 * 3_600_000;
+      updateFields.registration_end = new Date(Math.max(nowMs + 15 * 60_000, futureCap)).toISOString();
+      if (!Number.isFinite(startMs) || startMs <= nowMs) {
+        updateFields.start_at = new Date(nowMs + 25 * 3_600_000).toISOString();
+      }
+    }
+  }
+
   const { data, error } = await ctx.client
     .from('tournaments')
-    .update({ status: body.status })
+    .update(updateFields)
     .eq('id', body.id)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!data) {
+    return NextResponse.json(
+      { error: 'Could not update tournament status (permission or missing record).' },
+      { status: 404 }
+    );
+  }
 
-  await ctx.client.from('admin_activity_logs').insert({
-    admin_id: ctx.adminId,
-    action: 'update_tournament_status',
-    target_type: 'tournament',
-    target_id: data.id,
-    new_data: { status: body.status },
-  });
+  await ctx.client
+    .from('admin_activity_logs')
+    .insert({
+      admin_id: ctx.adminId,
+      action: 'update_tournament_status',
+      target_type: 'tournament',
+      target_id: data.id,
+      new_data: updateFields,
+    })
+    .then(() => undefined, () => undefined);
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
   return NextResponse.json({ tournament: data });
