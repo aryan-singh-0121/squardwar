@@ -18,7 +18,12 @@ import {
 import { Link } from '@/i18n/navigation';
 import { getTournamentDetailBySlug } from '@/features/tournaments/service';
 import { getAuthSessionContext } from '@/features/auth/session';
-import { formatDateTime, pickLocalized, teamSizeForMode } from '@/lib/utilities/cn';
+import {
+  formatDateTime,
+  pickLocalized,
+  resolveEffectiveTournamentStatus,
+  teamSizeForMode,
+} from '@/lib/utilities/cn';
 import { optimizeStaticAssetPath, resolveTournamentPoster } from '@/lib/utilities/posters';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -113,11 +118,11 @@ export default async function TournamentDetailPage({
   const siteUrl = getSiteUrl();
 
   const isPaused = Boolean(pauseState?.isPaused);
+  const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
   const canRegister =
     !isPaused &&
-    tournament.status === 'registration_open' &&
-    tournament.remaining_slots > 0 &&
-    new Date(tournament.registration_end) > new Date();
+    effectiveStatus === 'registration_open' &&
+    tournament.remaining_slots > 0;
 
   const statusMap: Record<string, string> = {
     cancelled: 'https://schema.org/EventCancelled',
@@ -187,7 +192,7 @@ export default async function TournamentDetailPage({
         <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/65 to-transparent" />
         <div className="relative -mt-36 p-6 sm:p-8">
           <div className="flex flex-wrap gap-2">
-            <Badge>{t(`statuses.${tournament.status}`)}</Badge>
+            <Badge>{t(`statuses.${effectiveStatus}`)}</Badge>
             <Badge variant="purple">{t(`modes.${tournament.mode}`)}</Badge>
             <Badge variant="muted">{t(`gameModes.${tournament.game_mode}`)}</Badge>
             {tournament.is_team_vs_team && (
@@ -560,10 +565,13 @@ export default async function TournamentDetailPage({
               {(tournament.winning_prize_tokens ?? 0) > 0 && (
                 <div className="rounded-xl border border-amber-400/40 bg-gradient-to-r from-amber-500/20 via-orange-500/15 to-transparent p-3.5">
                   <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-200">
-                    Withdrawable Winner Pool
+                    Tournament Winner Pool
                   </p>
                   <p className="ax-booyah-text mt-0.5 font-display text-3xl font-black text-amber-300">
                     {tournament.winning_prize_tokens} A Tokens
+                  </p>
+                  <p className="mt-1 text-[11px] text-amber-100/80">
+                    Credited to winner wallet ledger; real ₹ cashouts activate only after payment compliance.
                   </p>
                 </div>
               )}

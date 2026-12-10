@@ -7,7 +7,7 @@ import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournament
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
 import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
 import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
-import { sortTournamentsBySoonest } from '@/lib/utilities/cn';
+import { resolveEffectiveTournamentStatus, sortTournamentsBySoonest } from '@/lib/utilities/cn';
 import type {
   Announcement,
   GameMode,
@@ -27,7 +27,10 @@ function filterAndPaginateTournaments(
 } {
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(60, Math.max(1, params.pageSize ?? 9));
-  let filtered = [...source];
+  let filtered = source.map((t) => ({
+    ...t,
+    status: resolveEffectiveTournamentStatus(t),
+  }));
 
   if (params.mode && params.mode !== 'all') {
     filtered = filtered.filter((t) => t.mode === params.mode);
@@ -125,10 +128,18 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 
   const merged: TournamentWithSlots[] = list.map((t) => {
     const counts = slotMap.get(t.id);
+    const reserved = counts?.reserved_slots ?? 0;
+    const remaining = counts?.remaining_slots ?? t.maximum_slots;
     return {
       ...t,
-      reserved_slots: counts?.reserved_slots ?? 0,
-      remaining_slots: counts?.remaining_slots ?? t.maximum_slots,
+      reserved_slots: reserved,
+      remaining_slots: remaining,
+      status: resolveEffectiveTournamentStatus({
+        status: t.status,
+        registration_end: t.registration_end,
+        start_at: t.start_at,
+        remaining_slots: remaining,
+      }),
     };
   });
 
@@ -237,10 +248,18 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
 
   const merged: TournamentWithSlots[] = list.map((t) => {
     const counts = slotMap.get(t.id);
+    const reserved = counts?.reserved_slots ?? 0;
+    const remaining = counts?.remaining_slots ?? t.maximum_slots;
     return {
       ...t,
-      reserved_slots: counts?.reserved_slots ?? 0,
-      remaining_slots: counts?.remaining_slots ?? t.maximum_slots,
+      reserved_slots: reserved,
+      remaining_slots: remaining,
+      status: resolveEffectiveTournamentStatus({
+        status: t.status,
+        registration_end: t.registration_end,
+        start_at: t.start_at,
+        remaining_slots: remaining,
+      }),
     };
   });
 
@@ -375,6 +394,12 @@ export const getTournamentDetailBySlug = cache(async (slug: string) => {
       ...tournament,
       reserved_slots: reservedSlots,
       remaining_slots: remainingSlots,
+      status: resolveEffectiveTournamentStatus({
+        status: tournament.status,
+        registration_end: tournament.registration_end,
+        start_at: tournament.start_at,
+        remaining_slots: remainingSlots,
+      }),
     } as TournamentWithSlots,
     matches: (matches ?? []) as Match[],
     scoringRules: (scoringRules as ScoringRules | null) ?? null,

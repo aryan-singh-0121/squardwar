@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cmsSettingsSchema } from '@/lib/validation/schemas';
 import { DEFAULT_SITE_SETTINGS } from '@/features/website-editor/defaults';
+import { resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
 
 describe('Maintenance mode & realtime stability', () => {
   it('validates maintenance configuration in cmsSettingsSchema', () => {
@@ -43,5 +44,44 @@ describe('Maintenance mode & realtime stability', () => {
     expect(bellSrc).toContain('instanceId');
     expect(popupSrc).toContain('useId()');
     expect(lbSrc).toContain('useId()');
+  });
+
+  it('closes expired open tournaments automatically when registration_end or start_at has passed', () => {
+    const nowMs = Date.parse('2026-12-10T10:00:00.000Z');
+    expect(
+      resolveEffectiveTournamentStatus(
+        {
+          status: 'registration_open',
+          registration_end: '2026-12-09T10:00:00.000Z',
+          start_at: '2026-12-10T12:00:00.000Z',
+          remaining_slots: 10,
+        },
+        nowMs
+      )
+    ).toBe('registration_closed');
+
+    expect(
+      resolveEffectiveTournamentStatus(
+        {
+          status: 'registration_open',
+          registration_end: '2026-12-08T10:00:00.000Z',
+          start_at: '2026-12-08T12:00:00.000Z',
+          remaining_slots: 10,
+        },
+        nowMs
+      )
+    ).toBe('completed');
+
+    expect(
+      resolveEffectiveTournamentStatus(
+        {
+          status: 'registration_open',
+          registration_end: '2026-12-11T10:00:00.000Z',
+          start_at: '2026-12-11T14:00:00.000Z',
+          remaining_slots: 5,
+        },
+        nowMs
+      )
+    ).toBe('registration_open');
   });
 });

@@ -82,3 +82,50 @@ export function sortTournamentsBySoonest<
     return bTime - aTime;
   });
 }
+
+export type EffectiveTournamentStatus =
+  | 'draft'
+  | 'published'
+  | 'registration_open'
+  | 'registration_closed'
+  | 'live'
+  | 'completed'
+  | 'cancelled';
+
+/**
+ * Computes the single source-of-truth match status from database status + schedule dates + slot capacity
+ * so expired matches never show "Registration Open" alongside a closed countdown or join button.
+ */
+export function resolveEffectiveTournamentStatus(
+  tournament: {
+    status: string;
+    registration_end: string;
+    start_at: string;
+    remaining_slots?: number | null;
+  },
+  nowMs = Date.now()
+): EffectiveTournamentStatus {
+  const status = (tournament.status || 'published') as EffectiveTournamentStatus;
+  if (status === 'draft' || status === 'cancelled' || status === 'completed') {
+    return status;
+  }
+
+  const regEndMs = Date.parse(tournament.registration_end);
+  const startMs = Date.parse(tournament.start_at);
+  const completedCutoffMs = Number.isFinite(startMs) ? startMs + 4 * 3_600_000 : NaN;
+
+  if (Number.isFinite(completedCutoffMs) && nowMs >= completedCutoffMs) {
+    return 'completed';
+  }
+
+  if (status === 'registration_open') {
+    if (Number.isFinite(regEndMs) && nowMs >= regEndMs) {
+      return 'registration_closed';
+    }
+    if (typeof tournament.remaining_slots === 'number' && tournament.remaining_slots <= 0) {
+      return 'registration_closed';
+    }
+  }
+
+  return status;
+}

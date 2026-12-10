@@ -77,10 +77,10 @@ export default async function RulesAndLegalPage({
         <CardContent className="space-y-3 text-sm leading-relaxed text-slate-300">
           <p>{tLegal('freeVersion')}</p>
           <p>
-            <strong>1. A Tokens (Withdrawable):</strong> Primary tournament tokens (1 A Token = ₹1 target value when INR rails are enabled). Used to join matches and awarded for tournament wins. Eligible for withdrawal starting at 50 A Tokens in multiples of 50 (50, 100, 150, 200...) once real ₹ payouts are enabled.
+            <strong>1. A Tokens (Tournament Reward Balance):</strong> Primary tournament ledger tokens used to enter Token-Entry matches and awarded for tournament wins. Real ₹ deposits and ₹ withdrawals remain disabled until licensed payment compliance is activated.
           </p>
           <p>
-            <strong>2. AR Tokens (Play-Only):</strong> Kept separate from A Tokens. Earned from referral win bonuses (5% of referred players&apos; win rewards) and promotions. AR Tokens cannot be withdrawn directly, but can be used to join tournaments—winning a match awards withdrawable A Tokens.
+            <strong>2. AR Tokens (Play-Only Bonus):</strong> Kept separate from A Tokens. Earned from welcome gifts (+9 AR) and referral bonuses. AR Tokens cannot be withdrawn as cash, and are used strictly for entering eligible tournaments.
           </p>
           <p>
             <strong>3. Refunds &amp; Cancellations:</strong> Captains may cancel a registration before roster lock to receive an automatic refund of the exact A or AR Tokens spent. If an admin cancels a match, verified token entries are refunded once to the original token balance.

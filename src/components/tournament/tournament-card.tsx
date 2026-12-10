@@ -5,7 +5,7 @@ import { motion } from 'framer-motion';
 import { Calendar, MapPin, Trophy, Users, Clock, ArrowRight, Coins, Sparkles } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
-import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { formatDateTime, pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
 import {
   optimizeStaticAssetPath,
   resolveCharacterForMode,
@@ -63,6 +63,8 @@ export function TournamentCard({
 
   const entryFee = tournament.entry_fee ?? 0;
   const prizeTokens = tournament.winning_prize_tokens ?? 0;
+  const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
+  const canJoinNow = effectiveStatus === 'registration_open' && tournament.remaining_slots > 0;
 
   return (
     <EsportsCardMotion
@@ -127,9 +129,9 @@ export function TournamentCard({
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="mb-2.5 flex flex-wrap items-center gap-2">
-          <Badge variant={STATUS_BADGE_VARIANT[tournament.status] ?? 'default'}>
-            {tournament.status === 'live' && <LivePulseBeacon color="bg-rose-400" />}
-            <span>{t(`statuses.${tournament.status}`)}</span>
+          <Badge variant={STATUS_BADGE_VARIANT[effectiveStatus] ?? 'default'}>
+            {effectiveStatus === 'live' && <LivePulseBeacon color="bg-rose-400" />}
+            <span>{t(`statuses.${effectiveStatus}`)}</span>
           </Badge>
           <Badge variant="purple">{t(`modes.${tournament.mode}`)}</Badge>
           {tournament.is_team_vs_team && (
@@ -143,11 +145,11 @@ export function TournamentCard({
           {title}
         </h3>
 
-        {['registration_open', 'published'].includes(tournament.status) && (
+        {canJoinNow || effectiveStatus === 'published' ? (
           <div className="mt-3">
             <TournamentCountdown targetIso={countdownTarget} />
           </div>
-        )}
+        ) : null}
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-slate-300">
           <div className="flex items-center gap-2">
@@ -202,14 +204,14 @@ export function TournamentCard({
               <Sparkles className="h-4 w-4 text-amber-400" />
             </motion.span>
             <span className="line-clamp-2 text-xs leading-relaxed sm:text-sm">
-              {prizeTokens > 0 ? `${prizeTokens} Withdrawable A Tokens • ` : ''}
+              {prizeTokens > 0 ? `${prizeTokens} A Token Prize Pool • ` : ''}
               {reward}
             </span>
           </div>
         )}
 
         <div className="mt-auto pt-5">
-          <Button className="w-full justify-between" size="lg" asChild>
+          <Button className="w-full justify-between" size="lg" variant={canJoinNow ? 'default' : 'outline'} asChild>
             <Link href={`/tournaments/${tournament.slug}`}>
               <span className="flex items-center gap-2.5">
                 <img
@@ -222,9 +224,11 @@ export function TournamentCard({
                   className="h-7 w-7 rounded-md border border-slate-950/30 object-cover"
                 />
                 <span>
-                  {tournament.status === 'registration_open' && tournament.remaining_slots > 0
+                  {canJoinNow
                     ? 'Pick Seat & Join'
-                    : tCommon('viewDetails')}
+                    : effectiveStatus === 'registration_closed'
+                      ? 'Registration Closed'
+                      : tCommon('viewDetails')}
                 </span>
               </span>
               <ArrowRight className="h-4 w-4" />

@@ -180,7 +180,7 @@ export function WalletLedgerClient({
         >
           <div className="flex items-center justify-between text-xs font-bold uppercase text-amber-300">
             <span className="flex items-center gap-1.5">
-              <Wallet className="h-4 w-4" /> A Tokens (Withdrawable)
+              <Wallet className="h-4 w-4" /> A Tokens (Reward Balance)
             </span>
             <Badge variant="success" className="font-mono text-[10px]">
               <Lock className="mr-1 h-3 w-3" />
@@ -191,7 +191,7 @@ export function WalletLedgerClient({
             {availableToWithdraw} A
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            Withdrawable &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
+            Available Balance &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
           </p>
         </motion.div>
 
@@ -712,7 +712,7 @@ export function WalletLedgerClient({
                         variant={(tx.token_currency ?? 'A') === 'AR' ? 'purple' : 'warning'}
                         className="text-[10px]"
                       >
-                        {tx.token_currency === 'AR' ? 'AR Play-Only' : 'A Withdrawable'}
+                        {tx.token_currency === 'AR' ? 'AR Play-Only' : 'A Token'}
                       </Badge>
                       <Badge
                         variant={

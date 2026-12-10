@@ -18,7 +18,7 @@
     "language": "Language",
     "english": "English",
     "hindi": "हिन्दी",
-    "freeEntry": "Free Entry (v1)",
+    "freeEntry": "Free Entry",
     "noResults": "No records found.",
     "setupRequiredTitle": "Supabase Configuration Required",
     "setupRequiredBody": "Connect your Supabase project credentials in .env.local to activate live authentication, tournaments, and database storage."

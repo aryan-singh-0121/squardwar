@@ -18,7 +18,7 @@
     "language": "भाषा",
     "english": "English",
     "hindi": "हिन्दी",
-    "freeEntry": "निःशुल्क प्रवेश (v1)",
+    "freeEntry": "निःशुल्क प्रवेश",
     "noResults": "कोई रिकॉर्ड नहीं मिला।",
     "setupRequiredTitle": "Supabase कॉन्फ़िगरेशन आवश्यक है",
     "setupRequiredBody": "लाइव लॉगिन, टूर्नामेंट और डेटाबेस स्टोरेज सक्रिय करने के लिए .env.local में अपने Supabase प्रोजेक्ट क्रेडेंशियल जोड़ें।"

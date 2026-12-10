@@ -22,8 +22,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   },
   homepage_config: {
     showTicker: true,
-    tickerTextEn: 'SEASON 1 CUSTOM LOBBIES OPEN • 100% FREE ENTRY • PRIVATE ROOM SECURITY ACTIVE',
-    tickerTextHi: 'सीज़न 1 कस्टम लॉबी खुली है • 100% निःशुल्क प्रवेश • सुरक्षित रूम क्रेडेंशियल सक्रिय',
+    tickerTextEn: 'SEASON 1 CUSTOM LOBBIES OPEN • FREE & TOKEN-ENTRY ROOMS • VERIFIED FF UID SECURITY',
+    tickerTextHi: 'सीज़न 1 कस्टम लॉबी खुली है • फ्री और टोकन-एंट्री रूम • सत्यापित FF UID सुरक्षा',
     heroLayout: 'split-spotlight',
     featuredTournamentSlug: '',
     maintenance: {
@@ -95,12 +95,20 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     ],
     faqs: [
       {
-        questionEn: 'Is there any entry fee to participate in Squad War tournaments?',
-        questionHi: 'क्या Squad War टूर्नामेंट में भाग लेने के लिए कोई प्रवेश शुल्क है?',
+        questionEn: 'Are tournaments Free Entry or Token-Entry on Squad War?',
+        questionHi: 'क्या Squad War टूर्नामेंट फ्री एंट्री हैं या टोकन एंट्री?',
         answerEn:
-          'No. Version 1 tournaments on Squad War are 100% free to enter. We do not collect payments, deposits, or operate wallets.',
+          'Squad War hosts both Free-Entry lobbies (0 Tokens) and Token-Entry lobbies (clearly labeled per match card, e.g., 20–100 Tokens). New players receive +9 Free AR Play Tokens on signup.',
         answerHi:
-          'नहीं। Squad War के वर्जन 1 टूर्नामेंट में प्रवेश 100% निःशुल्क है। हम कोई भुगतान या जमा राशि एकत्र नहीं करते।',
+          'Squad War पर फ्री-एंट्री (0 टोकन) और टोकन-एंट्री (जैसे 20–100 टोकन, हर कार्ड पर स्पष्ट) दोनों प्रकार की लॉबी होती हैं। नए खिलाड़ियों को साइनअप पर +9 फ्री AR प्ले टोकन मिलते हैं।',
+      },
+      {
+        questionEn: 'What is the difference between A Tokens and AR Tokens?',
+        questionHi: 'A टोकन और AR टोकन में क्या अंतर है?',
+        answerEn:
+          'AR Tokens are play-only promotional & referral tokens usable for tournament entry (never withdrawable as cash). A Tokens are tournament reward & wallet balance tokens tracked in your ledger; real ₹ deposits and withdrawals remain disabled unless licensed payment gateways are activated.',
+        answerHi:
+          'AR टोकन केवल खेलने के लिए बोनस व रेफरल टोकन हैं (निकासी योग्य नहीं)। A टोकन टूर्नामेंट पुरस्कार और वॉलेट बैलेंस टोकन हैं; वास्तविक ₹ जमा और निकासी लाइसेंस प्राप्त पेमेंट गेटवे सक्रिय होने तक बंद रहेंगे।',
       },
       {
         questionEn: 'When and where do we receive Custom Room ID and Password?',
@@ -133,16 +141,16 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       'Squad War ड्यूल-टोकन सिस्टम (A टोकन और केवल-खेलने योग्य AR टोकन) का उपयोग करता है। लाइसेंस प्राप्त पेमेंट प्रोवाइडर और रिफंड/अनुपालन नियम सक्रिय होने तक वास्तविक ₹ जमा और निकासी बंद रहेंगे।',
   },
   contact_config: {
-    supportEmail: 'support@squadwar.gg',
+    supportEmail: 'squardsupport@gmail.com',
     grievanceOfficer: 'Squad War Fair Play & Grievance Desk',
-    grievanceEmail: 'grievance@squadwar.gg',
+    grievanceEmail: 'squardsupport@gmail.com',
     responseHours: '24-48 hours',
   },
   social_config: {
-    discord: 'https://discord.gg/arenax',
-    youtube: 'https://youtube.com/@arenax',
-    instagram: 'https://instagram.com/arenax',
-    x: 'https://x.com/arenax',
+    discord: 'https://discord.gg/squadwar',
+    youtube: 'https://youtube.com/@squadwar',
+    instagram: 'https://instagram.com/squadwar',
+    x: 'https://x.com/squadwar',
     telegram: '',
   },
 };

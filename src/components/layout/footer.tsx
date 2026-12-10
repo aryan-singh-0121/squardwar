@@ -101,7 +101,10 @@ export async function Footer({ settings }: { settings: SiteSettings }) {
               <p>
                 Grievance: <span className="text-slate-200">{settings.contact_config.grievanceEmail}</span>
               </p>
-              <div className="flex flex-wrap gap-2 pt-2">
+              <p className="pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                Official Squad War Channels
+              </p>
+              <div className="flex flex-wrap gap-2">
                 {Object.entries(settings.social_config).map(([name, url]) =>
                   url ? (
                     <a

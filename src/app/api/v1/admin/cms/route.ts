@@ -19,11 +19,22 @@ export async function POST(request: NextRequest) {
   if (mode === 'draft') {
     const { data, error } = await ctx.client
       .from('site_settings')
-      .update({
-        draft_config: parsed.data,
-        updated_by: ctx.adminId,
-      })
-      .eq('singleton_key', 'default')
+      .upsert(
+        {
+          singleton_key: 'default',
+          site_name: parsed.data.site_name,
+          logo_url: parsed.data.logo_url ?? null,
+          favicon_url: parsed.data.favicon_url ?? null,
+          theme_config: parsed.data.theme_config,
+          homepage_config: parsed.data.homepage_config,
+          footer_config: parsed.data.footer_config,
+          contact_config: parsed.data.contact_config,
+          social_config: parsed.data.social_config,
+          draft_config: parsed.data,
+          updated_by: ctx.adminId,
+        },
+        { onConflict: 'singleton_key' }
+      )
       .select()
       .single();
 
@@ -33,12 +44,15 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await ctx.client
     .from('site_settings')
-    .update({
-      ...parsed.data,
-      draft_config: null,
-      updated_by: ctx.adminId,
-    })
-    .eq('singleton_key', 'default')
+    .upsert(
+      {
+        singleton_key: 'default',
+        ...parsed.data,
+        draft_config: null,
+        updated_by: ctx.adminId,
+      },
+      { onConflict: 'singleton_key' }
+    )
     .select()
     .single();
 

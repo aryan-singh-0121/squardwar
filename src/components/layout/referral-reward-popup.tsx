@@ -13,19 +13,31 @@ import { Button } from '@/components/ui/button';
 const POPUP_COOLDOWN_MS = 18 * 60 * 60 * 1000;
 const STORAGE_KEY = 'arenax_ref_reward_popup_at';
 
+const SUPPRESSED_ROUTES = [
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/ffadmin',
+  '/admin',
+  '/mfa',
+  '/maintenance',
+];
+
 export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
   const locale = useLocale();
   const pathname = usePathname();
-  const suppressedRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/ffadmin', '/admin'].some(
-    (p) => pathname.startsWith(p)
-  );
+  const suppressedRoute = SUPPRESSED_ROUTES.some((p) => pathname.startsWith(p));
   const [open, setOpen] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [aBalance, setABalance] = useState(0);
   const [arBalance, setArBalance] = useState(9);
 
   useEffect(() => {
-    if (suppressedRoute) return;
+    if (suppressedRoute) {
+      setOpen(false);
+      return;
+    }
     const last = Number(localStorage.getItem(STORAGE_KEY) ?? '0');
     if (Date.now() - last < POPUP_COOLDOWN_MS) return;
 
@@ -66,6 +78,8 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
     toast.success('Referral link copied! Earn +9 AR per signup + 5% AR on wins.');
   };
 
+  if (suppressedRoute) return null;
+
   return (
     <AnimatePresence>
       {open && (
@@ -74,7 +88,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 36, scale: 0.92 }}
           transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-          className="fixed right-4 bottom-20 z-40 w-[calc(100%-2rem)] max-w-sm lg:bottom-6"
+          className="fixed right-3 bottom-20 z-40 w-[calc(100%-1.5rem)] max-w-xs sm:right-4 sm:max-w-sm lg:bottom-6"
         >
           <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-br from-[#191220] via-[#100d18] to-[#08090f] p-5 shadow-[0_24px_60px_-15px_rgba(255,122,0,0.55)]">
             {/* Animated ember sweep shimmer */}
@@ -142,7 +156,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
               <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-2">
                 <Trophy className="mx-auto mb-0.5 h-3.5 w-3.5 text-emerald-300" />
                 <p className="font-bold text-emerald-200">A Tokens</p>
-                <p className="text-[9px] text-slate-400">Win &rarr; Withdraw</p>
+                <p className="text-[9px] text-slate-400">Win Rewards</p>
               </div>
             </div>
 
@@ -151,7 +165,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
                 <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/85 px-3 py-2 font-mono text-[11px]">
                   <span className="text-emerald-300">
                     <Coins className="mr-1 inline h-3.5 w-3.5 text-amber-400" />
-                    {aBalance} A (Cash)
+                    {aBalance} A (Reward)
                   </span>
                   <span className="text-cyan-300">{arBalance} AR (Play)</span>
                 </div>
@@ -177,7 +191,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
             ) : (
               <div className="mt-3.5 space-y-2.5 text-xs text-slate-200">
                 <p className="leading-relaxed text-slate-300">
-                  Play matches using free <strong className="text-cyan-300">AR Tokens</strong> and convert every victory into withdrawable <strong className="text-emerald-300">A Tokens</strong>!
+                  Play matches using free <strong className="text-cyan-300">AR Tokens</strong> and win tournament <strong className="text-emerald-300">A Token</strong> rewards!
                 </p>
                 <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                   <Button size="sm" asChild className="ax-ff-btn-gold w-full border-0 text-xs">

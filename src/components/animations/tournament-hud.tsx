@@ -39,7 +39,7 @@ export function TournamentCountdown({
         {diff === null
           ? '--d : --h : --m : --s'
           : diff === 0
-            ? 'LIVE / CLOSED'
+            ? 'CLOSED'
             : `${days}d : ${pad(hours)}h : ${pad(minutes)}m : ${pad(seconds)}s`}
       </span>
     </div>

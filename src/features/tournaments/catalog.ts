@@ -13,7 +13,7 @@ export const CURATED_ARENAX_TOURNAMENTS: TournamentWithSlots[] = [
     title_en: 'Booyah! Grand Finals Season 1',
     title_hi: 'बूयाह! ग्रैंड फ़ाइनल्स सीज़न 1',
     description_en:
-      'Flagship 48-player Bermuda Squad BR Rank championship (12 Full Squads) with verified Free Fire UID screening and 576 A Token winner pool (4% platform margin).',
+      'Flagship 48-player Bermuda Squad BR Rank championship (12 Full Squads) with verified Free Fire UID screening and a 576 A Token winner pool.',
     description_hi:
       'सत्यापित फ्री फायर UID स्क्रीनिंग और 576 A टोकन पुरस्कार के साथ प्रमुख बरमूडा चैंपियनशिप।',
     mode: 'squad',
@@ -53,7 +53,7 @@ export const CURATED_ARENAX_TOURNAMENTS: TournamentWithSlots[] = [
     title_en: 'Lone Wolf Iron Cage 1v1',
     title_hi: 'लोन वुल्फ आयरन केज 1v1',
     description_en:
-      'Pure 1v1 Solo vs Solo Iron Cage knockout duel (2 players total: Seat #1 vs Seat #2). Winner takes 96 A Tokens (4% platform fee).',
+      'Pure 1v1 Solo vs Solo Iron Cage knockout duel (2 players total: Seat #1 vs Seat #2). Winner takes 96 A Tokens.',
     description_hi: 'रोमांचक 1v1 सोलो बनाम सोलो (कुल 2 खिलाड़ी) मुकाबला। विजेता को 96 A टोकन।',
     mode: 'solo',
     game_mode: 'custom',
@@ -91,7 +91,7 @@ export const CURATED_ARENAX_TOURNAMENTS: TournamentWithSlots[] = [
     title_en: 'Clash Squad 4v4 Redzone',
     title_hi: 'क्लैश स्क्वाड 4v4 रेडज़ोन',
     description_en:
-      'Authentic CS Rank 4v4 room (8 players total: Seats #1-4 Ally vs Seats #5-8 Enemy) with 768 A Token prize pool (4% platform margin).',
+      'Authentic CS Rank 4v4 room (8 players total: Seats #1-4 Ally vs Seats #5-8 Enemy) with a 768 A Token prize pool.',
     description_hi: 'बरमूडा क्लैश पर तेज़ गति वाले 4v4 (कुल 8 खिलाड़ी) सीएस रैंक मुकाबले।',
     mode: 'squad',
     game_mode: 'cs_rank',
@@ -344,7 +344,7 @@ export const CURATED_ARENAX_TOURNAMENTS: TournamentWithSlots[] = [
       '1. Each of the 2 slots represents 1 complete 4-player Squad.\n2. Captain enters all 4 teammates IGN/UIDs and pays 1 single full-slot entry fee.\n3. Room ID & Password release automatically 20 minutes before match start.',
     rules_hi:
       '1. दोनों स्लॉट में एक-एक पूरी 4-खिलाड़ी स्क्वाड होगी।\n2. कप्तान 1 पेमेंट में पूरी टीम बुक करेगा।\n3. मैच से 20 मिनट पहले रूम आईडी और पासवर्ड अपने-आप जारी होंगे।',
-    reward_description_en: '180 Withdrawable A Tokens to Winning Squad',
+    reward_description_en: '190 A Token Prize Pool to Winning Squad',
     reward_description_hi: 'विजेता टीम को 180 A टोकन',
     is_featured: true,
     created_by: null,
