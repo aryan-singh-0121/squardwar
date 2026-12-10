@@ -13,7 +13,7 @@ function forbiddenAdminResponse(ctx: { mfaRequired?: boolean; enrollRequired?: b
   return NextResponse.json(
     {
       error: ctx.mfaRequired
-        ? 'Google Authenticator (AAL2) verification required for admin token actions.'
+        ? 'Google Authenticator / Vault TOTP (AAL2) verification required for admin token actions.'
         : 'Forbidden',
       code: ctx.mfaRequired
         ? ctx.enrollRequired
@@ -25,8 +25,39 @@ function forbiddenAdminResponse(ctx: { mfaRequired?: boolean; enrollRequired?: b
   );
 }
 
+function getActorIdentifier(ctx: { adminId: string | null; ffadminUsername?: string | null }): string {
+  return ctx.adminId ?? (ctx.ffadminUsername ? `ffadmin:${ctx.ffadminUsername}` : 'super_admin');
+}
+
+export async function GET(request: NextRequest) {
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
+  if (!ctx.authorized) return forbiddenAdminResponse(ctx);
+  if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+
+  const runRecon = request.nextUrl.searchParams.get('reconcile') === '1';
+  const reconResult = runRecon
+    ? await ctx.client.rpc('reconcile_wallets_with_ledger').then((r) => r.data ?? null, () => null)
+    : null;
+
+  const [{ data: approvals }, { data: reports }] = await Promise.all([
+    ctx.client.from('token_action_approvals').select('*').order('created_at', { ascending: false }).limit(50),
+    ctx.client.from('wallet_reconciliation_reports').select('*').order('created_at', { ascending: false }).limit(10),
+  ]);
+
+  return NextResponse.json({
+    approvals: approvals ?? [],
+    reconciliationReports: reports ?? [],
+    latestReconciliation: reconResult,
+    dualApprovalRequired: process.env.REQUIRE_DUAL_TOKEN_APPROVAL === 'true',
+  });
+}
+
 export async function POST(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -34,6 +65,47 @@ export async function POST(request: NextRequest) {
   const parsed = winRewardSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid token reward' }, { status: 400 });
+  }
+
+  const requireDual = process.env.REQUIRE_DUAL_TOKEN_APPROVAL === 'true' || Boolean(body?.queueForApproval);
+  const actor = getActorIdentifier(ctx);
+  if (requireDual && !body?.approvalId) {
+    const idem = parsed.data.idempotency_key ?? `queue_win_${crypto.randomUUID()}`;
+    const { data: queued, error: queueErr } = await ctx.client
+      .from('token_action_approvals')
+      .insert({
+        action_type: 'win_reward',
+        target_user_id: parsed.data.user_id,
+        token_currency: 'A',
+        direction: 'credit',
+        amount: parsed.data.tokens,
+        reason: parsed.data.note,
+        payload: { tournament_id: parsed.data.tournament_id, match_id: parsed.data.match_id ?? null },
+        idempotency_key: idem,
+        requested_by: actor,
+        status: 'pending',
+      })
+      .select()
+      .single();
+    if (queueErr) return NextResponse.json({ error: queueErr.message }, { status: 400 });
+    return NextResponse.json({ queuedForSecondApproval: true, approval: queued }, { status: 202 });
+  }
+
+  if (body?.approvalId) {
+    const { data: appRow } = await ctx.client
+      .from('token_action_approvals')
+      .select('*')
+      .eq('id', body.approvalId)
+      .maybeSingle();
+    if (!appRow || appRow.status !== 'pending') {
+      return NextResponse.json({ error: 'Approval request not found or already decided.' }, { status: 404 });
+    }
+    if (appRow.requested_by.toLowerCase() === actor.toLowerCase()) {
+      return NextResponse.json(
+        { error: 'Second-person approval required: requester cannot approve their own token mint.', code: 'DUAL_CONTROL_SELF_APPROVAL_FORBIDDEN' },
+        { status: 403 }
+      );
+    }
   }
 
   const treasuryCheck = await assertTreasuryCanIssue(ctx.client, 'A', parsed.data.tokens);
@@ -55,6 +127,13 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  if (body?.approvalId) {
+    await ctx.client
+      .from('token_action_approvals')
+      .update({ status: 'executed', approved_by: actor, decided_at: new Date().toISOString() })
+      .eq('id', body.approvalId);
+  }
+
   await sendWebPushToUsers([parsed.data.user_id], {
     title: `+${parsed.data.tokens} A Tokens Won (Withdrawable)!`,
     body: parsed.data.note,
@@ -66,7 +145,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -107,7 +188,9 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -115,6 +198,47 @@ export async function PUT(request: NextRequest) {
   const parsed = adminWalletAdjustSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid wallet adjustment' }, { status: 400 });
+  }
+
+  const requireDual = process.env.REQUIRE_DUAL_TOKEN_APPROVAL === 'true' || Boolean(body?.queueForApproval);
+  const actor = getActorIdentifier(ctx);
+  if (requireDual && !body?.approvalId) {
+    const idem = parsed.data.idempotency_key ?? `queue_adj_${crypto.randomUUID()}`;
+    const { data: queued, error: queueErr } = await ctx.client
+      .from('token_action_approvals')
+      .insert({
+        action_type: 'wallet_adjust',
+        target_user_id: parsed.data.user_id,
+        token_currency: parsed.data.token_currency,
+        direction: parsed.data.direction,
+        amount: parsed.data.amount,
+        reason: parsed.data.reason,
+        payload: {},
+        idempotency_key: idem,
+        requested_by: actor,
+        status: 'pending',
+      })
+      .select()
+      .single();
+    if (queueErr) return NextResponse.json({ error: queueErr.message }, { status: 400 });
+    return NextResponse.json({ queuedForSecondApproval: true, approval: queued }, { status: 202 });
+  }
+
+  if (body?.approvalId) {
+    const { data: appRow } = await ctx.client
+      .from('token_action_approvals')
+      .select('*')
+      .eq('id', body.approvalId)
+      .maybeSingle();
+    if (!appRow || appRow.status !== 'pending') {
+      return NextResponse.json({ error: 'Approval request not found or already decided.' }, { status: 404 });
+    }
+    if (appRow.requested_by.toLowerCase() === actor.toLowerCase()) {
+      return NextResponse.json(
+        { error: 'Second-person approval required: requester cannot approve their own wallet adjustment.', code: 'DUAL_CONTROL_SELF_APPROVAL_FORBIDDEN' },
+        { status: 403 }
+      );
+    }
   }
 
   if (parsed.data.direction === 'credit') {
@@ -141,6 +265,13 @@ export async function PUT(request: NextRequest) {
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  if (body?.approvalId) {
+    await ctx.client
+      .from('token_action_approvals')
+      .update({ status: 'executed', approved_by: actor, decided_at: new Date().toISOString() })
+      .eq('id', body.approvalId);
+  }
 
   await sendWebPushToUsers([parsed.data.user_id], {
     title: `Wallet ${parsed.data.direction === 'credit' ? 'Credited' : 'Adjusted'}: ${parsed.data.amount} ${parsed.data.token_currency} Tokens`,

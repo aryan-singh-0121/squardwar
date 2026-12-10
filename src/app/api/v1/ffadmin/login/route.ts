@@ -1,14 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import {
-  FFADMIN_COOKIE_NAME,
-  clearFfadminFailures,
+  clearSharedLoginFailures,
   createFfadminSessionToken,
-  getFfadminLockStatus,
-  recordFfadminFailure,
+  FFADMIN_COOKIE_NAME,
+  getSharedLoginLockStatus,
+  recordSharedLoginFailure,
   verifyCaptchaChallenge,
   verifyFfadminCredentials,
 } from '@/lib/auth/ffadmin';
-import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
   const captchaAnswer = body?.captchaAnswer ?? '';
 
   const ip = resolveClientIp(request.headers);
-  const ipKey = `ip:${ip}`;
-  const userKey = `user:${username.toLowerCase() || 'unknown'}::${ip}`;
+  const ipKey = await hashRateLimitKey('ffadmin_ip', ip);
+  const userKey = await hashRateLimitKey('ffadmin_user', `${username.toLowerCase() || 'unknown'}::${ip}`);
 
   // 1. Cloudflare Turnstile verification (allows 24h HMAC-signed trusted device cookie)
   const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
@@ -45,9 +45,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 2. Fast in-memory lockout guard
-  const ipLock = getFfadminLockStatus(ipKey);
-  const userLock = getFfadminLockStatus(userKey);
+  // 2. Persistent shared lockout guard across all serverless instances
+  const [ipLock, userLock] = await Promise.all([
+    getSharedLoginLockStatus(ipKey),
+    getSharedLoginLockStatus(userKey),
+  ]);
   if (ipLock.blocked || userLock.blocked) {
     const retryAfterSeconds = Math.max(ipLock.retryAfterSeconds, userLock.retryAfterSeconds);
     return NextResponse.json(
@@ -62,11 +64,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3. Verify interactive SVG CAPTCHA before hitting credential store
+  // 3. Verify interactive SVG CAPTCHA before evaluating credentials
   const captchaOk = verifyCaptchaChallenge(captchaToken, captchaAnswer);
   if (!captchaOk) {
-    const uFail = recordFfadminFailure(userKey);
-    const iFail = recordFfadminFailure(ipKey);
+    const [uFail, iFail] = await Promise.all([
+      recordSharedLoginFailure(userKey),
+      recordSharedLoginFailure(ipKey),
+    ]);
     const blocked = uFail.blocked || iFail.blocked;
     return NextResponse.json(
       {
@@ -82,105 +86,36 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 4. Prefer PostgreSQL-verified Vault RPC (`verify_ffadmin_db_login`) when Supabase Service Role is configured
-  const serviceClient = createServiceRoleSupabaseClient();
-  let verifiedUsername = username;
-
-  if (serviceClient) {
-    const { data: dbRes, error: dbErr } = await serviceClient.rpc('verify_ffadmin_db_login', {
-      p_username: username,
-      p_password: password,
-      p_passcode: passcode,
-      p_ip_key: ipKey,
-    });
-
-    if (!dbErr && dbRes && typeof dbRes === 'object') {
-      const result = dbRes as {
-        ok?: boolean;
-        blocked?: boolean;
-        remaining_attempts?: number;
-        retry_after_seconds?: number;
-        username?: string;
-      };
-
-      if (result.blocked) {
-        return NextResponse.json(
-          {
-            error: '5 wrong attempts detected in database security log. ID blocked for 1 hour.',
-            blocked: true,
-            retryAfterSeconds: result.retry_after_seconds ?? 3600,
-            remainingAttempts: 0,
-          },
-          { status: 429 }
-        );
-      }
-
-      if (!result.ok) {
-        if (verifyFfadminCredentials(username, password, passcode)) {
-          verifiedUsername = username.trim();
-        } else {
-          recordFfadminFailure(userKey);
-          recordFfadminFailure(ipKey);
-          return NextResponse.json(
-            {
-              error: `Invalid admin username, password, or passcode. ${result.remaining_attempts ?? 0} attempt(s) remaining before 1-hour lock.`,
-              blocked: false,
-              remainingAttempts: result.remaining_attempts ?? 0,
-            },
-            { status: 401 }
-          );
-        }
-      } else {
-        verifiedUsername = result.username || username;
-      }
-    } else {
-      // Fallback only if migration 0007 RPC is not yet pushed
-      const credsOk = verifyFfadminCredentials(username, password, passcode);
-      if (!credsOk) {
-        const uFail = recordFfadminFailure(userKey);
-        const iFail = recordFfadminFailure(ipKey);
-        const blocked = uFail.blocked || iFail.blocked;
-        return NextResponse.json(
-          {
-            error: blocked
-              ? '5 wrong attempts detected. Your ID has been blocked for 1 hour.'
-              : `Invalid username, password, or passcode. ${Math.min(uFail.remainingAttempts, iFail.remainingAttempts)} attempt(s) remaining.`,
-            blocked,
-            remainingAttempts: Math.min(uFail.remainingAttempts, iFail.remainingAttempts),
-          },
-          { status: blocked ? 429 : 401 }
-        );
-      }
-    }
-  } else {
-    const credsOk = verifyFfadminCredentials(username, password, passcode);
-    if (!credsOk) {
-      const uFail = recordFfadminFailure(userKey);
-      const iFail = recordFfadminFailure(ipKey);
-      const blocked = uFail.blocked || iFail.blocked;
-      return NextResponse.json(
-        {
-          error: blocked
-            ? '5 wrong attempts detected. Your ID has been blocked for 1 hour.'
-            : `Invalid username, password, or passcode. ${Math.min(uFail.remainingAttempts, iFail.remainingAttempts)} attempt(s) remaining.`,
-          blocked,
-          blockedUntil: uFail.blockedUntil ?? iFail.blockedUntil,
-          retryAfterSeconds: Math.max(uFail.retryAfterSeconds, iFail.retryAfterSeconds),
-          remainingAttempts: Math.min(uFail.remainingAttempts, iFail.remainingAttempts),
-        },
-        { status: blocked ? 429 : 401 }
-      );
-    }
+  // 4. Strictly verify explicitly configured env credentials (legacy 0007 DB seed disabled by 0021)
+  const credsOk = verifyFfadminCredentials(username, password, passcode);
+  if (!credsOk) {
+    const [uFail, iFail] = await Promise.all([
+      recordSharedLoginFailure(userKey),
+      recordSharedLoginFailure(ipKey),
+    ]);
+    const blocked = uFail.blocked || iFail.blocked;
+    const remaining = Math.min(uFail.remainingAttempts, iFail.remainingAttempts);
+    return NextResponse.json(
+      {
+        error: blocked
+          ? '5 wrong attempts detected. Your ID has been blocked for 1 hour.'
+          : `Invalid admin username, password, or passcode. ${remaining} attempt(s) remaining.`,
+        blocked,
+        blockedUntil: uFail.blockedUntil ?? iFail.blockedUntil,
+        retryAfterSeconds: Math.max(uFail.retryAfterSeconds, iFail.retryAfterSeconds),
+        remainingAttempts: remaining,
+      },
+      { status: blocked ? 429 : 401 }
+    );
   }
 
-  clearFfadminFailures(userKey);
-  clearFfadminFailures(ipKey);
+  await clearSharedLoginFailures([userKey, ipKey]);
 
-  const sessionToken = createFfadminSessionToken(verifiedUsername);
+  const sessionToken = createFfadminSessionToken(username, { role: 'super_admin' });
   const response = NextResponse.json({
     authenticated: true,
-    username: verifiedUsername,
-    verifiedVia: serviceClient ? 'database+cloudflare' : 'env+hmac',
+    username,
+    verifiedVia: 'env+turnstile+captcha',
   });
 
   response.cookies.set(FFADMIN_COOKIE_NAME, sessionToken, {

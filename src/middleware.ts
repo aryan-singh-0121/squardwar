@@ -3,10 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './i18n/routing';
 import { updateSupabaseSession } from './lib/supabase/middleware';
 import {
+  hashRateLimitKey,
   resolveCloudflareContext,
   verifyCloudflareOriginRequest,
 } from './lib/security/cloudflare';
-import { checkRateLimit } from './lib/utilities/rate-limit';
+import { checkSharedRateLimit } from './lib/utilities/rate-limit';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -145,7 +146,8 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith('/api/')) {
     const policy = getApiRatePolicy(pathname);
     if (policy) {
-      const rl = checkRateLimit(`${policy.bucket}:${cf.ip}`, policy.max, policy.windowMs);
+      const rateKey = await hashRateLimitKey(policy.bucket, cf.ip);
+      const rl = await checkSharedRateLimit(rateKey, policy.max, policy.windowMs);
       if (!rl.allowed) {
         return NextResponse.json(
           { error: `Rate limit exceeded. Retry in ${rl.retryAfterSeconds}s.` },
@@ -154,6 +156,7 @@ export async function middleware(request: NextRequest) {
             headers: {
               'Retry-After': String(rl.retryAfterSeconds),
               'X-RateLimit-Remaining': '0',
+              'X-RateLimit-Store': rl.backend ?? 'shared',
             },
           }
         );

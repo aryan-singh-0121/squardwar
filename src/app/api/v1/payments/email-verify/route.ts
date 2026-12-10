@@ -30,6 +30,42 @@ interface CandidateTopup {
   utr_number: string;
 }
 
+const DEFAULT_BANK_SENDER_DOMAINS = [
+  'hdfcbank.net',
+  'hdfcbank.com',
+  'icicibank.com',
+  'sbi.co.in',
+  'onlinesbi.sbi',
+  'axisbank.com',
+  'kotak.com',
+  'yesbank.in',
+  'okaxis.com',
+  'paytm.com',
+];
+
+export function isTrustedPaymentSenderEmail(senderEmail: string | undefined | null): boolean {
+  const email = (senderEmail ?? '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return false;
+
+  const explicitAllowed = [
+    process.env.BANK_ALERT_GMAIL,
+    process.env.GMAIL_SMTP_USER,
+    ...(process.env.TRUSTED_PAYMENT_SENDER_EMAILS?.split(',') ?? []),
+  ]
+    .map((s) => (s ?? '').trim().toLowerCase())
+    .filter(Boolean);
+
+  if (explicitAllowed.includes(email)) return true;
+
+  const domain = email.split('@')[1] ?? '';
+  return DEFAULT_BANK_SENDER_DOMAINS.some((allowedDomain) => domain === allowedDomain || domain.endsWith(`.${allowedDomain}`));
+}
+
+export function isValidBankUtrReference(utr: string | undefined | null): utr is string {
+  if (!utr) return false;
+  return /^[A-Z0-9]{10,24}$/.test(utr.trim().toUpperCase());
+}
+
 function verifyUpiAgentSignature(rawBody: string, signatureHeader: string | null, secret: string | undefined): boolean {
   if (!signatureHeader || !secret) return false;
   const normalized = signatureHeader.trim().replace(/^sha256=/i, '');
@@ -102,7 +138,7 @@ export async function POST(request: NextRequest) {
     if (!extracted.amountInr && Number(upiAgentData.amount) > 0) {
       extracted.amountInr = Math.round(Number(upiAgentData.amount));
     }
-    if (!extracted.utrReference && typeof upiAgentData.utr === 'string' && upiAgentData.utr.trim().length >= 8) {
+    if (!extracted.utrReference && typeof upiAgentData.utr === 'string' && upiAgentData.utr.trim().length >= 10) {
       extracted.utrReference = upiAgentData.utr.trim().toUpperCase();
     }
   }
@@ -111,8 +147,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       dryRun: true,
       extracted,
+      trustedSender: isTrustedPaymentSenderEmail(parsed.data.senderEmail),
+      validUtr: isValidBankUtrReference(extracted.utrReference),
       realInrEnabled: isRealInrMovementEnabled(),
-      valid: Boolean(extracted.utrReference || extracted.amountInr),
+      valid: Boolean(
+        isTrustedPaymentSenderEmail(parsed.data.senderEmail) &&
+          isValidBankUtrReference(extracted.utrReference) &&
+          extracted.amountInr &&
+          extracted.amountInr > 0
+      ),
     });
   }
 
@@ -128,40 +171,60 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
   }
 
-  if (!extracted.utrReference && !extracted.amountInr) {
+  // Strictly enforce: Trusted Sender + Bank UTR + Exact Positive Amount + Unique Event ID
+  if (!isTrustedPaymentSenderEmail(parsed.data.senderEmail)) {
+    return NextResponse.json(
+      { error: 'Untrusted email sender. Auto-credit requires a verified bank/alert sender address.' },
+      { status: 403 }
+    );
+  }
+
+  if (!isValidBankUtrReference(extracted.utrReference) || !extracted.amountInr || extracted.amountInr <= 0) {
     return NextResponse.json(
       {
-        error: 'Could not extract a valid ₹ amount or 12-digit UTR reference from the email text.',
+        error: 'Strict payment verification requires both a valid bank UTR (10-24 chars) and exact INR amount. Sent to manual review.',
+        requiresManualReview: true,
         extracted,
       },
       { status: 422 }
     );
   }
 
-  const webhookEventId =
+  const normalizedUtr = extracted.utrReference.trim().toUpperCase();
+  const explicitEventId =
     request.headers.get('x-webhook-event-id')?.trim() ||
-    (extracted.utrReference
-      ? `utr_${extracted.utrReference}`
-      : crypto
-          .createHash('sha256')
-          .update(`${parsed.data.senderEmail}|${parsed.data.subject}|${parsed.data.bodyText}`)
-          .digest('hex'));
+    (typeof upiAgentData?.eventId === 'string' ? upiAgentData.eventId.trim() : '') ||
+    (typeof bodyJson?.eventId === 'string' ? bodyJson.eventId.trim() : '');
 
-  if (webhookEventId) {
-    const { data: existingEventTopup } = await supabase
+  const webhookEventId =
+    explicitEventId ||
+    crypto
+      .createHash('sha256')
+      .update(`${parsed.data.senderEmail.toLowerCase()}|${normalizedUtr}|${extracted.amountInr}|${parsed.data.subject}`)
+      .digest('hex');
+
+  // Atomic Event-ID replay check across BOTH email_payment_logs and wallet_topup_requests
+  const [{ data: existingEventLog }, { data: existingEventTopup }] = await Promise.all([
+    supabase
+      .from('email_payment_logs')
+      .select('id, match_status')
+      .eq('webhook_event_id', webhookEventId)
+      .maybeSingle(),
+    supabase
       .from('wallet_topup_requests')
       .select('id, status')
       .eq('webhook_event_id', webhookEventId)
-      .maybeSingle();
+      .maybeSingle(),
+  ]);
 
-    if (existingEventTopup) {
-      return NextResponse.json({
-        matched: true,
-        duplicate: true,
-        topupId: existingEventTopup.id,
-        status: existingEventTopup.status,
-      });
-    }
+  if (existingEventLog || existingEventTopup) {
+    return NextResponse.json({
+      matched: true,
+      duplicate: true,
+      eventId: webhookEventId,
+      topupId: existingEventTopup?.id ?? null,
+      status: existingEventTopup?.status ?? existingEventLog?.match_status,
+    });
   }
 
   const [{ data: candidates }, { data: pendingTopups }] = await Promise.all([
@@ -184,63 +247,66 @@ export async function POST(request: NextRequest) {
   const pendingList = (candidates ?? []) as CandidateRegistration[];
   const topupList = (pendingTopups ?? []) as CandidateTopup[];
 
-  const exactUtrReg = extracted.utrReference
-    ? pendingList.find(
-        (r) =>
-          r.payment_reference &&
-          r.payment_reference.trim().toUpperCase() === extracted.utrReference
-      )
-    : undefined;
+  // NEVER auto-match on amount alone: match strictly by bank-generated UTR first, then verify exact INR amount
+  const utrRegCandidates = pendingList.filter(
+    (r) => r.payment_reference && r.payment_reference.trim().toUpperCase() === normalizedUtr
+  );
+  const utrTopupCandidates = topupList.filter(
+    (t) => t.utr_number && t.utr_number.trim().toUpperCase() === normalizedUtr
+  );
 
-  const exactUtrTopup = !exactUtrReg && extracted.utrReference
-    ? topupList.find(
-        (t) => t.utr_number && t.utr_number.trim().toUpperCase() === extracted.utrReference
-      )
-    : undefined;
-
-  const amountRegCandidates = extracted.amountInr
-    ? pendingList.filter((r) => Number(r.payment_amount) === extracted.amountInr)
-    : [];
-  const amountTopupCandidates = extracted.amountInr
-    ? topupList.filter((t) => Number(t.amount_inr) === extracted.amountInr)
-    : [];
-
-  const matchedReg =
-    exactUtrReg ??
-    (!exactUtrTopup && amountRegCandidates.length === 1 && amountTopupCandidates.length === 0
-      ? amountRegCandidates[0]
-      : undefined);
-
-  const matchedTopup =
-    exactUtrTopup ??
-    (!matchedReg && amountTopupCandidates.length === 1 && amountRegCandidates.length === 0
-      ? amountTopupCandidates[0]
-      : undefined);
-
-  await supabase.from('email_payment_logs').insert({
-    sender_email: parsed.data.senderEmail || '',
-    subject: parsed.data.subject || 'Email Payment Alert',
-    parsed_amount: extracted.amountInr,
-    parsed_utr: extracted.utrReference,
-    raw_excerpt: parsed.data.bodyText.slice(0, 800),
-    matched_registration_id: matchedReg?.id ?? null,
-    matched_topup_id: matchedTopup?.id ?? null,
-    match_status: matchedReg || matchedTopup ? 'matched' : 'unmatched',
-    processed_by: adminCtx?.adminId ?? null,
-  });
-
-  if (matchedTopup) {
-    if (extracted.amountInr && extracted.amountInr !== matchedTopup.amount_inr) {
+  if (utrTopupCandidates.length === 1 && utrRegCandidates.length === 0) {
+    const candidateTopup = utrTopupCandidates[0];
+    if (Number(candidateTopup.amount_inr) !== extracted.amountInr) {
+      await supabase.from('email_payment_logs').insert({
+        sender_email: parsed.data.senderEmail || '',
+        subject: parsed.data.subject || 'Email Payment Alert',
+        parsed_amount: extracted.amountInr,
+        parsed_utr: normalizedUtr,
+        raw_excerpt: parsed.data.bodyText.slice(0, 800),
+        matched_topup_id: candidateTopup.id,
+        match_status: 'manual_review',
+        webhook_event_id: webhookEventId,
+        processed_by: adminCtx?.adminId ?? null,
+      });
       return NextResponse.json(
         {
-          error: `Amount mismatch: payment order is ₹${matchedTopup.amount_inr} but email alert reported ₹${extracted.amountInr}.`,
+          error: `Amount mismatch: payment order is ₹${candidateTopup.amount_inr} but bank alert reported ₹${extracted.amountInr}.`,
           matched: false,
+          requiresManualReview: true,
           extracted,
         },
         { status: 422 }
       );
     }
+  }
 
+  const utrRegMatches = utrRegCandidates.filter((r) => Number(r.payment_amount ?? 0) === extracted.amountInr);
+  const utrTopupMatches = utrTopupCandidates.filter((t) => Number(t.amount_inr) === extracted.amountInr);
+
+  const totalMatches = utrRegMatches.length + utrTopupMatches.length;
+  const isAmbiguous = totalMatches > 1;
+  const matchedTopup = totalMatches === 1 && utrTopupMatches.length === 1 ? utrTopupMatches[0] : undefined;
+  const matchedReg = totalMatches === 1 && utrRegMatches.length === 1 ? utrRegMatches[0] : undefined;
+
+  const { error: logErr } = await supabase.from('email_payment_logs').insert({
+    sender_email: parsed.data.senderEmail || '',
+    subject: parsed.data.subject || 'Email Payment Alert',
+    parsed_amount: extracted.amountInr,
+    parsed_utr: normalizedUtr,
+    raw_excerpt: parsed.data.bodyText.slice(0, 800),
+    matched_registration_id: matchedReg?.id ?? null,
+    matched_topup_id: matchedTopup?.id ?? null,
+    match_status: matchedReg || matchedTopup ? 'matched' : isAmbiguous ? 'manual_review' : 'unmatched',
+    webhook_event_id: webhookEventId,
+    processed_by: adminCtx?.adminId ?? null,
+  });
+
+  if (logErr && logErr.code === '23505') {
+    return NextResponse.json({ matched: true, duplicate: true, eventId: webhookEventId });
+  }
+
+  if (matchedTopup) {
     const treasuryCheck = await assertTreasuryCanIssue(supabase, 'A', matchedTopup.amount_inr);
     if (!treasuryCheck.allowed) {
       return NextResponse.json(
@@ -252,24 +318,22 @@ export async function POST(request: NextRequest) {
     const { error: topupErr } = await supabase.rpc('process_wallet_topup_request', {
       p_topup_id: matchedTopup.id,
       p_status: 'approved',
-      p_admin_note: `Auto-verified via Email Reader (UTR: ${extracted.utrReference || matchedTopup.utr_number})`,
+      p_admin_note: `Auto-verified via Email Reader (UTR: ${normalizedUtr}, Event: ${webhookEventId.slice(0, 12)})`,
       p_email_verified: true,
-      p_verified_amount_inr: extracted.amountInr ?? matchedTopup.amount_inr,
+      p_verified_amount_inr: extracted.amountInr,
     });
     if (topupErr) {
       return NextResponse.json({ error: topupErr.message }, { status: 400 });
     }
 
-    if (webhookEventId) {
-      await supabase
-        .from('wallet_topup_requests')
-        .update({ webhook_event_id: webhookEventId })
-        .eq('id', matchedTopup.id);
-    }
+    await supabase
+      .from('wallet_topup_requests')
+      .update({ webhook_event_id: webhookEventId })
+      .eq('id', matchedTopup.id);
 
     await sendWebPushToUsers([matchedTopup.user_id], {
       title: `+${matchedTopup.amount_inr} A Tokens Credited!`,
-      body: `Add Cash payment ₹${matchedTopup.amount_inr} confirmed automatically via Email Reader.`,
+      body: `Add Cash payment ₹${matchedTopup.amount_inr} (UTR ${normalizedUtr}) confirmed automatically.`,
       url: '/en/dashboard/wallet',
       tag: `topup-${matchedTopup.id}`,
     });
@@ -277,6 +341,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       matched: true,
       matchType: 'wallet_topup',
+      eventId: webhookEventId,
       extracted,
       topupId: matchedTopup.id,
       amountInr: matchedTopup.amount_inr,
@@ -286,11 +351,11 @@ export async function POST(request: NextRequest) {
   if (!matchedReg) {
     return NextResponse.json({
       matched: false,
+      requiresManualReview: isAmbiguous || totalMatches === 0,
       extracted,
-      message:
-        amountRegCandidates.length + amountTopupCandidates.length > 1
-          ? 'Multiple pending payments match that ₹ amount. Include exact 12-digit UTR to auto-approve.'
-          : 'No matching pending registration or wallet Add Cash request found for this email payment alert.',
+      message: isAmbiguous
+        ? 'Ambiguous match: multiple pending orders match this UTR & amount. Flagged for manual review.'
+        : 'No exact UTR + amount + trusted sender match found. Held for manual review.',
     });
   }
 
@@ -325,7 +390,7 @@ export async function POST(request: NextRequest) {
         type: 'registration_approved',
         title_en: 'Payment Confirmed & Ticket Issued!',
         title_hi: 'भुगतान सत्यापित और टिकट जारी!',
-        message_en: `Auto-verified payment (Ref: ${extracted.utrReference || `₹${extracted.amountInr}`}) for ${tournament?.title_en ?? 'tournament'}. Open Match Tickets!`,
+        message_en: `Auto-verified payment (UTR: ${normalizedUtr}, ₹${extracted.amountInr}) for ${tournament?.title_en ?? 'tournament'}. Open Match Tickets!`,
         message_hi: `${tournament?.title_hi ?? 'टूर्नामेंट'} के लिए भुगतान सत्यापित हो गया है। अपने मैच टिकट देखें!`,
         reference_id: matchedReg.id,
         dedupe_key: `email_verified_${matchedReg.id}`,
@@ -344,6 +409,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({
     matched: true,
     matchType: 'registration',
+    eventId: webhookEventId,
     extracted,
     registrationId: matchedReg.id,
     teamName: team?.team_name ?? 'Player',

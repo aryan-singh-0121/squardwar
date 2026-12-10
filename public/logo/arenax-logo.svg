@@ -1,16 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none">
   <defs>
-    <linearGradient id="swLogoGrad" x1="0" y1="0" x2="220" y2="44" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF2B2" />
-      <stop offset="45%" stop-color="#FFB800" />
+    <linearGradient id="swCrownGold" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6C4" />
+      <stop offset="45%" stop-color="#FFC107" />
       <stop offset="80%" stop-color="#FF6B00" />
-      <stop offset="100%" stop-color="#FF2E4C" />
+      <stop offset="100%" stop-color="#FF244C" />
+    </linearGradient>
+    <linearGradient id="swTextGrad" x1="52" y1="8" x2="210" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF6C4" />
+      <stop offset="50%" stop-color="#FFC107" />
+      <stop offset="100%" stop-color="#FF5500" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0F111A" stroke="url(#swLogoGrad)" stroke-width="1.6" />
-  <path d="M10 34L34 10M34 34L10 10" stroke="#FF7A00" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" />
-  <path d="M22 7L33 11.8V21.8C33 28.2 28.2 33.4 22 36C15.8 33.4 11 28.2 11 21.8V11.8L22 7Z" fill="#0B0D14" stroke="url(#swLogoGrad)" stroke-width="2.2" />
-  <path d="M22 12L26 17.8H24L27 24L22 29L17 24L20 17.8H18L22 12Z" fill="url(#swLogoGrad)" />
-  <text x="52" y="24" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="900" letter-spacing="1.5">SQUAD <tspan fill="url(#swLogoGrad)">WAR</tspan></text>
+  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0B0E1A" stroke="url(#swCrownGold)" stroke-width="1.8" />
+  <path d="M14 10.5L17.5 7L22 10L26.5 7L30 10.5" stroke="url(#swCrownGold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M22 10L35 14.8V25C35 31.1 29.3 35.8 22 38.5C14.7 35.8 9 31.1 9 25V14.8L22 10Z" fill="#0E1220" stroke="url(#swCrownGold)" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M20 17.5H15.6C14.4 17.5 13.7 18.3 13.7 19.3C13.7 20.4 14.5 21 15.6 21.2L18.4 21.6C19.5 21.8 20.1 22.5 20.1 23.6C20.1 24.8 19.2 25.6 17.9 25.6H13.7" stroke="url(#swCrownGold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M22.4 17.5L24.2 25.6L26.6 20.4L29 25.6L30.8 17.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="52" y="24" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="900" letter-spacing="1.5">SQUAD <tspan fill="url(#swTextGrad)">WAR</tspan></text>
   <text x="52" y="36" fill="#FBBF24" font-family="monospace" font-size="8.5" font-weight="700" letter-spacing="2.2">FF TOURNAMENT ARENA</text>
 </svg>

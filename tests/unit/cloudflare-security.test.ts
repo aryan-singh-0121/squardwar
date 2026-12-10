@@ -35,11 +35,23 @@ describe('Cloudflare security & rate limiting', () => {
       'cf-ray': '8abc1234-BOM',
       'cf-ipcountry': 'IN',
     });
-    const ctx = resolveCloudflareContext(cfHeaders);
+    // Without verified Cloudflare origin secret, untrusted cf-connecting-ip must not override IP
+    expect(resolveCloudflareContext(cfHeaders).ip).toBe('local');
+
+    vi.stubEnv('CLOUDFLARE_ORIGIN_GUARD', 'true');
+    vi.stubEnv('CLOUDFLARE_ORIGIN_SECRET', 'test-origin-secret');
+    const verifiedCfHeaders = new Headers({
+      'cf-connecting-ip': '203.0.113.9',
+      'cf-ray': '8abc1234-BOM',
+      'cf-ipcountry': 'IN',
+      'x-cf-origin-secret': 'test-origin-secret',
+    });
+    const ctx = resolveCloudflareContext(verifiedCfHeaders);
     expect(ctx.ip).toBe('203.0.113.9');
     expect(ctx.cfRay).toBe('8abc1234-BOM');
     expect(ctx.country).toBe('IN');
     expect(ctx.isProxiedByCloudflare).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it('enforces Cloudflare origin guard and threat score policy', () => {

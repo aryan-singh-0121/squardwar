@@ -16,6 +16,7 @@ export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
+  backend?: 'upstash' | 'supabase' | 'memory';
 }
 
 function pruneStore(now: number) {
@@ -33,8 +34,7 @@ function pruneStore(now: number) {
 }
 
 /**
- * Edge-compatible sliding-window rate limiter for auth, OTP, and sensitive API routes.
- * For multi-instance deployments, back with Redis/Upstash or Cloudflare Rate Limiting rules.
+ * Fast synchronous in-memory fallback (used in tests and when shared backend is unreachable).
  */
 export function checkRateLimit(key: string, maxRequests = 10, windowMs = 60_000): RateLimitResult {
   const now = Date.now();
@@ -43,7 +43,7 @@ export function checkRateLimit(key: string, maxRequests = 10, windowMs = 60_000)
   if (!existing || existing.resetAt <= now) {
     pruneStore(now);
     store.set(key, { count: 1, resetAt: now + windowMs });
-    return { allowed: true, remaining: Math.max(0, maxRequests - 1), retryAfterSeconds: 0 };
+    return { allowed: true, remaining: Math.max(0, maxRequests - 1), retryAfterSeconds: 0, backend: 'memory' };
   }
 
   if (existing.count >= maxRequests) {
@@ -51,6 +51,7 @@ export function checkRateLimit(key: string, maxRequests = 10, windowMs = 60_000)
       allowed: false,
       remaining: 0,
       retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
+      backend: 'memory',
     };
   }
 
@@ -60,5 +61,106 @@ export function checkRateLimit(key: string, maxRequests = 10, windowMs = 60_000)
     allowed: true,
     remaining: Math.max(0, maxRequests - existing.count),
     retryAfterSeconds: 0,
+    backend: 'memory',
   };
+}
+
+/**
+ * Shared distributed rate limiter across all serverless / edge instances:
+ * 1) Prefers Upstash Redis REST (`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`) when configured.
+ * 2) Otherwise uses Postgres UNLOGGED `shared_rate_limits` via `consume_rate_limit` RPC over Edge fetch.
+ * 3) Falls back cleanly to in-memory limiter if external stores are unconfigured or timing out.
+ */
+export async function checkSharedRateLimit(
+  key: string,
+  maxRequests = 10,
+  windowMs = 60_000
+): Promise<RateLimitResult> {
+  if (process.env.VITEST) {
+    return checkRateLimit(key, maxRequests, windowMs);
+  }
+
+  const upstashUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const upstashToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+
+  if (upstashUrl && upstashToken) {
+    try {
+      const redisKey = `rl:${key}`;
+      const res = await fetch(`${upstashUrl.replace(/\/+$/, '')}/pipeline`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${upstashToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify([
+          ['INCR', redisKey],
+          ['PEXPIRE', redisKey, windowMs, 'NX'],
+          ['PTTL', redisKey],
+        ]),
+        signal: AbortSignal.timeout(1200),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as Array<{ result?: number }>;
+        const hits = Number(data?.[0]?.result ?? 1);
+        const pttl = Math.max(1000, Number(data?.[2]?.result ?? windowMs));
+        if (hits > maxRequests) {
+          return {
+            allowed: false,
+            remaining: 0,
+            retryAfterSeconds: Math.max(1, Math.ceil(pttl / 1000)),
+            backend: 'upstash',
+          };
+        }
+        return {
+          allowed: true,
+          remaining: Math.max(0, maxRequests - hits),
+          retryAfterSeconds: 0,
+          backend: 'upstash',
+        };
+      }
+    } catch {
+      // Fall through to Supabase or memory fallback
+    }
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (supabaseUrl && serviceKey) {
+    try {
+      const res = await fetch(`${supabaseUrl.replace(/\/+$/, '')}/rest/v1/rpc/consume_rate_limit`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey,
+          Authorization: `Bearer ${serviceKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          p_key: key,
+          p_max: maxRequests,
+          p_window_ms: windowMs,
+        }),
+        signal: AbortSignal.timeout(1400),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          allowed?: boolean;
+          remaining?: number;
+          retry_after_seconds?: number;
+        };
+        if (typeof data?.allowed === 'boolean') {
+          return {
+            allowed: data.allowed,
+            remaining: Number(data.remaining ?? 0),
+            retryAfterSeconds: Number(data.retry_after_seconds ?? 0),
+            backend: 'supabase',
+          };
+        }
+      }
+    } catch {
+      // Fall through to memory fallback
+    }
+  }
+
+  return checkRateLimit(key, maxRequests, windowMs);
 }

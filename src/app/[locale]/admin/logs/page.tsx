@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { runTenDayCacheCleanup } from '@/lib/cache/retention';
+import { getDatabaseStorageTelemetry, runTenDayCacheCleanup } from '@/lib/cache/retention';
 import { CacheCleanupCard } from '@/components/admin/cache-cleanup-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,7 @@ export default async function AdminLogsPage({
     redirect(`/${locale}/admin?restricted=staff`);
   }
   const db = createServiceRoleSupabaseClient() ?? (await createServerSupabaseClient());
-  const [{ data: logs }, retentionSummary] = await Promise.all([
+  const [{ data: logs }, retentionSummary, storageTelemetry] = await Promise.all([
     db
       ? db
           .from('admin_activity_logs')
@@ -28,11 +28,12 @@ export default async function AdminLogsPage({
           .limit(100)
       : Promise.resolve({ data: [] }),
     runTenDayCacheCleanup(),
+    getDatabaseStorageTelemetry(),
   ]);
 
   return (
     <div className="space-y-6">
-      <CacheCleanupCard initialSummary={retentionSummary} />
+      <CacheCleanupCard initialSummary={retentionSummary} initialTelemetry={storageTelemetry} />
 
       <Card>
         <CardHeader>

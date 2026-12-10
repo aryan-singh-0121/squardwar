@@ -18,16 +18,44 @@ export function isValidIpAddress(candidate: string | null | undefined): candidat
 }
 
 /**
- * Resolves the real client IP cleanly, trusting Cloudflare headers (`cf-connecting-ip`)
- * first while rejecting malformed or header-injected strings.
+ * Checks whether Cloudflare origin secret header is verified against env.
+ */
+export function isVerifiedCloudflareProxyRequest(headers: Headers): boolean {
+  if (process.env.CLOUDFLARE_ORIGIN_GUARD !== 'true') return false;
+  const originSecret = process.env.CLOUDFLARE_ORIGIN_SECRET?.trim();
+  const cfRay = headers.get('cf-ray')?.trim();
+  if (!cfRay) return false;
+  if (!originSecret) return false;
+  const provided = headers.get('x-cf-origin-secret')?.trim() ?? '';
+  return Boolean(provided) && timingSafeStringMatch(provided, originSecret);
+}
+
+/**
+ * Resolves client IP without trusting spoofable client headers:
+ * - Only honors `cf-connecting-ip` / `true-client-ip` when Cloudflare origin secret is verified.
+ * - Otherwise prefers platform-injected headers (`x-vercel-forwarded-for`, `x-real-ip`)
+ *   and takes the rightmost proxy-appended entry of `x-forwarded-for`.
  */
 export function resolveEdgeClientIp(headers: Headers): string {
-  const candidates = [
-    headers.get('cf-connecting-ip'),
-    headers.get('true-client-ip'),
-    headers.get('x-real-ip'),
-    headers.get('x-forwarded-for')?.split(',')[0],
-  ];
+  const candidates: Array<string | null | undefined> = [];
+
+  if (isVerifiedCloudflareProxyRequest(headers)) {
+    candidates.push(headers.get('cf-connecting-ip'), headers.get('true-client-ip'));
+  }
+
+  const vercelFwd = headers.get('x-vercel-forwarded-for');
+  if (vercelFwd) {
+    const parts = vercelFwd.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) candidates.push(parts[parts.length - 1]);
+  }
+
+  candidates.push(headers.get('x-real-ip'));
+
+  const xff = headers.get('x-forwarded-for');
+  if (xff) {
+    const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) candidates.push(parts[parts.length - 1]);
+  }
 
   for (const raw of candidates) {
     const trimmed = raw?.trim();
@@ -36,6 +64,21 @@ export function resolveEdgeClientIp(headers: Headers): string {
     }
   }
   return 'local';
+}
+
+export async function hashRateLimitKey(bucket: string, ip: string): Promise<string> {
+  const salt = process.env.RATE_LIMIT_SALT?.trim() || 'squadwar-rate-salt';
+  try {
+    const bytes = new TextEncoder().encode(`${salt}:${bucket}:${ip}`);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const hex = Array.from(new Uint8Array(digest))
+      .slice(0, 12)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+    return `${bucket}:${hex}`;
+  } catch {
+    return `${bucket}:${ip}`;
+  }
 }
 
 export function resolveCloudflareContext(headers: Headers): CloudflareRequestContext {

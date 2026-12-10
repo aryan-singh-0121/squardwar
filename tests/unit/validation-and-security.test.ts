@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   matchUpsertSchema,
   adminCancelMatchSchema,
@@ -349,9 +349,13 @@ describe('ArenaX Validation & Security Primitives', () => {
   });
 
   it('verifies ffadmin credentials, signed session tokens, and 5-attempt 1-hour lockout', () => {
-    expect(verifyFfadminCredentials('Aryan Singh', 'Singh@@1122', '922915')).toBe(true);
-    expect(verifyFfadminCredentials('Aryan Singh', 'wrong', '922915')).toBe(false);
-    expect(verifyFfadminCredentials('Aryan Singh', 'Singh@@1122', '000000')).toBe(false);
+    vi.stubEnv('FFADMIN_USERNAME', 'TestMasterAdmin');
+    vi.stubEnv('FFADMIN_PASSWORD', 'TestMasterPass#99');
+    vi.stubEnv('FFADMIN_PASSCODE', '774411');
+    expect(verifyFfadminCredentials('TestMasterAdmin', 'TestMasterPass#99', '774411')).toBe(true);
+    expect(verifyFfadminCredentials('TestMasterAdmin', 'wrong', '774411')).toBe(false);
+    expect(verifyFfadminCredentials('TestMasterAdmin', 'TestMasterPass#99', '000000')).toBe(false);
+    vi.unstubAllEnvs();
 
     const token = createFfadminSessionToken('Aryan Singh');
     const verified = verifyFfadminSessionToken(token);
@@ -461,10 +465,13 @@ describe('ArenaX Validation & Security Primitives', () => {
   });
 
   it('resolves Cloudflare client IP and proxy context headers safely', () => {
+    vi.stubEnv('CLOUDFLARE_ORIGIN_GUARD', 'true');
+    vi.stubEnv('CLOUDFLARE_ORIGIN_SECRET', 'test-origin-secret');
     const headers = new Headers({
       'cf-connecting-ip': '203.0.113.45',
       'cf-ray': '89abc123def-BOM',
       'cf-ipcountry': 'IN',
+      'x-cf-origin-secret': 'test-origin-secret',
       'x-forwarded-for': '10.0.0.1',
     });
     expect(resolveClientIp(headers)).toBe('203.0.113.45');
@@ -472,6 +479,7 @@ describe('ArenaX Validation & Security Primitives', () => {
     expect(ctx.isProxiedByCloudflare).toBe(true);
     expect(ctx.country).toBe('IN');
     expect(ctx.cfRay).toBe('89abc123def-BOM');
+    vi.unstubAllEnvs();
   });
 
   it('enforces wallet withdrawal, admin adjustment, and match refund schema security', () => {

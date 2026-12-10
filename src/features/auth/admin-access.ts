@@ -2,10 +2,20 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getFfadminSessionFromCookies } from '@/lib/auth/ffadmin';
 import { getServerMfaState } from '@/lib/auth/mfa';
+import { hasValidVaultMfaStepupCookie, verifyBase32TotpCode } from '@/lib/auth/totp';
 import { hasCapability, type AdminCapability } from '@/lib/permissions/roles';
 import type { AdminRole } from '@/types/database';
 
-export async function getAuthorizedAdminContext(capability: AdminCapability) {
+const SENSITIVE_ADMIN_CAPABILITIES: ReadonlySet<AdminCapability> = new Set([
+  'manage_wallet_payouts',
+  'manage_staff_admins',
+  'manage_roles',
+]);
+
+export async function getAuthorizedAdminContext(
+  capability: AdminCapability,
+  options?: { inlineTotpCode?: string | null }
+) {
   const [supabase, ffSession] = await Promise.all([
     createServerSupabaseClient(),
     getFfadminSessionFromCookies(),
@@ -31,6 +41,30 @@ export async function getAuthorizedAdminContext(capability: AdminCapability) {
         serviceConfigured: Boolean(serviceClient),
       };
     }
+
+    // Never silently bypass MFA on sensitive token/payout/role actions when Vault TOTP is enabled or enforced
+    const isSensitive = SENSITIVE_ADMIN_CAPABILITIES.has(capability);
+    const vaultTotpSecret = process.env.FFADMIN_TOTP_SECRET?.trim();
+    const enforceVaultMfa = process.env.ADMIN_ENFORCE_VAULT_TOTP === 'true';
+
+    if (isSensitive && (vaultTotpSecret || enforceVaultMfa)) {
+      const hasCookie = await hasValidVaultMfaStepupCookie(ffSession.username);
+      const inlineOk = verifyBase32TotpCode(vaultTotpSecret, options?.inlineTotpCode);
+      if (!hasCookie && !inlineOk) {
+        return {
+          authorized: false,
+          mfaRequired: true,
+          enrollRequired: !vaultTotpSecret,
+          adminId: null as string | null,
+          ffadminUsername: ffSession.username ?? 'Admin',
+          ffadminRole: ffSession.role ?? 'super_admin',
+          client: null,
+          configured: Boolean(client),
+          serviceConfigured: Boolean(serviceClient),
+        };
+      }
+    }
+
     return {
       authorized: true,
       mfaRequired: false,

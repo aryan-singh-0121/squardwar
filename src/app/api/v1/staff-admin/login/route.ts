@@ -2,13 +2,14 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import {
-  clearFfadminFailures,
+  clearSharedLoginFailures,
   createFfadminSessionToken,
   FFADMIN_COOKIE_NAME,
-  getFfadminLockStatus,
-  recordFfadminFailure,
+  getSharedLoginLockStatus,
+  recordSharedLoginFailure,
   verifyCaptchaChallenge,
 } from '@/lib/auth/ffadmin';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -26,7 +27,6 @@ const staffLoginSchema = z.object({
 
 export async function POST(request: NextRequest) {
   const clientIp = resolveClientIp(request.headers);
-  const ipKey = `staff_ip:${clientIp}`;
 
   const body = await request.json().catch(() => null);
   const parsed = staffLoginSchema.safeParse(body);
@@ -38,11 +38,14 @@ export async function POST(request: NextRequest) {
   }
 
   const { username, fixedEmail, password, captchaToken, captchaAnswer, turnstileToken } = parsed.data;
-  const userKey = `staff_user:${username.toLowerCase()}@${ipKey}`;
+  const ipKey = await hashRateLimitKey('staff_ip', clientIp);
+  const userKey = await hashRateLimitKey('staff_user', `${username.toLowerCase()}@${clientIp}`);
 
-  // 1. Check existing brute-force lockout BEFORE evaluating CAPTCHA/credentials
-  const ipLock = getFfadminLockStatus(ipKey);
-  const userLock = getFfadminLockStatus(userKey);
+  // 1. Check existing shared brute-force lockout BEFORE evaluating CAPTCHA/credentials
+  const [ipLock, userLock] = await Promise.all([
+    getSharedLoginLockStatus(ipKey),
+    getSharedLoginLockStatus(userKey),
+  ]);
   if (ipLock.blocked || userLock.blocked) {
     const blockedUntil = Math.max(ipLock.blockedUntil ?? 0, userLock.blockedUntil ?? 0);
     const retryAfter = Math.max(ipLock.retryAfterSeconds, userLock.retryAfterSeconds);
@@ -74,8 +77,10 @@ export async function POST(request: NextRequest) {
   // 3. Verify SVG math CAPTCHA
   const captchaValid = verifyCaptchaChallenge(captchaToken, captchaAnswer);
   if (!captchaValid) {
-    const uFail = recordFfadminFailure(userKey);
-    const iFail = recordFfadminFailure(ipKey);
+    const [uFail, iFail] = await Promise.all([
+      recordSharedLoginFailure(userKey),
+      recordSharedLoginFailure(ipKey),
+    ]);
     const blocked = uFail.blocked || iFail.blocked;
     return NextResponse.json(
       {
@@ -137,8 +142,10 @@ export async function POST(request: NextRequest) {
   }
 
   if (!result.ok) {
-    recordFfadminFailure(userKey);
-    recordFfadminFailure(ipKey);
+    await Promise.all([
+      recordSharedLoginFailure(userKey),
+      recordSharedLoginFailure(ipKey),
+    ]);
     return NextResponse.json(
       {
         error: `Invalid Staff username, fixed Gmail, or password. ${result.remaining_attempts ?? 0} attempt(s) remaining before 1-hour lock.`,
@@ -149,8 +156,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  clearFfadminFailures(userKey);
-  clearFfadminFailures(ipKey);
+  await clearSharedLoginFailures([userKey, ipKey]);
 
   const sessionToken = createFfadminSessionToken(result.username || username, {
     role: 'staff_admin',

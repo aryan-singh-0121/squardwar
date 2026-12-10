@@ -451,6 +451,7 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     state.ffadminValid = true;
     const mismatchVerify = await postEmailVerify(
       jsonReq('http://localhost/api/v1/payments/email-verify', 'POST', {
+        senderEmail: 'alerts@hdfcbank.net',
         subject: 'UPI Alert',
         bodyText: 'Credited INR 500.00 via UPI UTR 432198765432',
       })
@@ -458,9 +459,10 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(mismatchVerify.status).toBe(422);
     expect(state.wallet.balance).toBe(500);
 
-    // 4. Exact amount email verify credits once; replay/double approval fails
+    // 4. Exact amount + trusted sender + UTR credits once; replay/double approval fails
     const exactVerify = await postEmailVerify(
       jsonReq('http://localhost/api/v1/payments/email-verify', 'POST', {
+        senderEmail: 'alerts@hdfcbank.net',
         subject: 'UPI Alert',
         bodyText: 'Credited INR 100.00 via UPI UTR 432198765432',
       })

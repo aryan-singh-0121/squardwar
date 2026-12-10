@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 
 export const FFADMIN_COOKIE_NAME = 'arenax_ffadmin_session';
 const LOCK_DURATION_MS = 60 * 60 * 1000; // 1 hour
@@ -45,14 +46,15 @@ function getExpectedCredentials(): { username: string; password: string; passcod
   const envPass = process.env.FFADMIN_PASSWORD?.trim();
   const envCode = process.env.FFADMIN_PASSCODE?.trim();
 
-  if (process.env.NODE_ENV === 'production' && (!envUser || !envPass || !envCode)) {
+  // Security: strictly require explicitly configured env credentials in ALL environments.
+  if (!envUser || !envPass || !envCode) {
     return null;
   }
 
   return {
-    username: envUser || 'Aryan Singh',
-    password: envPass || 'Singh@@1122',
-    passcode: envCode || '922915',
+    username: envUser,
+    password: envPass,
+    passcode: envCode,
   };
 }
 
@@ -295,5 +297,76 @@ export async function getFfadminSessionFromCookies() {
     return verifyFfadminSessionToken(token);
   } catch {
     return { valid: false };
+  }
+}
+
+export async function getSharedLoginLockStatus(key: string) {
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      const { data, error } = await serviceClient.rpc('get_login_lock_status', { p_key: key });
+      if (!error && data && typeof data === 'object') {
+        const res = data as {
+          blocked?: boolean;
+          failures?: number;
+          remaining_attempts?: number;
+          retry_after_seconds?: number;
+        };
+        const retrySecs = Number(res.retry_after_seconds ?? 0);
+        return {
+          blocked: Boolean(res.blocked),
+          failures: Number(res.failures ?? 0),
+          remainingAttempts: Number(res.remaining_attempts ?? MAX_ATTEMPTS),
+          blockedUntil: res.blocked ? Date.now() + retrySecs * 1000 : null,
+          retryAfterSeconds: retrySecs,
+        };
+      }
+    } catch {
+      // Fall back to in-memory lock status
+    }
+  }
+  return getFfadminLockStatus(key);
+}
+
+export async function recordSharedLoginFailure(key: string) {
+  const mem = recordFfadminFailure(key);
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      const { data, error } = await serviceClient.rpc('record_login_failure', { p_key: key });
+      if (!error && data && typeof data === 'object') {
+        const res = data as {
+          blocked?: boolean;
+          failures?: number;
+          remaining_attempts?: number;
+          retry_after_seconds?: number;
+        };
+        const retrySecs = Number(res.retry_after_seconds ?? 0);
+        return {
+          blocked: Boolean(res.blocked),
+          failures: Number(res.failures ?? mem.failures),
+          remainingAttempts: Number(res.remaining_attempts ?? mem.remainingAttempts),
+          blockedUntil: res.blocked ? Date.now() + retrySecs * 1000 : null,
+          retryAfterSeconds: retrySecs,
+        };
+      }
+    } catch {
+      // Fall back to memory result
+    }
+  }
+  return mem;
+}
+
+export async function clearSharedLoginFailures(keys: string[]) {
+  for (const key of keys) {
+    clearFfadminFailures(key);
+  }
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      await serviceClient.rpc('clear_login_failures', { p_keys: keys });
+    } catch {
+      // Ignore cleanup errors
+    }
   }
 }
