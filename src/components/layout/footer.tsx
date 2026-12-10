@@ -159,6 +159,9 @@ export async function Footer({ settings }: { settings: SiteSettings }) {
             <Link href="/faq" className="transition hover:text-white">
               FAQs
             </Link>
+            <Link href="/licenses" className="transition hover:text-white">
+              Licenses & Security
+            </Link>
             <Link href="/contact" className="transition hover:text-white">
               Grievance Desk
             </Link>

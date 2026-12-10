@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.squadwar.app",
+      "sha256_cert_fingerprints": [
+        "E2:3E:2C:56:7F:0B:54:E4:D4:15:6E:F2:94:CD:4D:AC:CB:16:82:05:5A:80:A8:7D:44:CE:0D:CE:2E:7A:6E:17"
+      ]
+    }
+  }
+]

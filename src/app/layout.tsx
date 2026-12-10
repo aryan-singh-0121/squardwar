@@ -66,8 +66,13 @@ export const metadata: Metadata = {
     'Squad War is an independent Free Fire custom tournament management platform for Solo, Duo, and Squad competitions.',
   manifest: '/manifest.webmanifest',
   icons: {
-    icon: '/icons/favicon.svg',
-    apple: '/icons/icon-192.png',
+    icon: [
+      { url: '/icons/favicon.svg', type: 'image/svg+xml' },
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/icons/icon-192.png',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   ...(gscVerification ? { verification: { google: gscVerification } } : {}),
 };

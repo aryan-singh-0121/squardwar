@@ -71,6 +71,8 @@ body {
   font-family: var(--ax-font-body);
   overflow-x: hidden;
   line-height: 1.6;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 .font-display {

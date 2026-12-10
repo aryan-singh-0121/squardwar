@@ -13,18 +13,21 @@ OBJ_DIR="$BUILD_DIR/obj"
 RES_ZIP="$BUILD_DIR/res.zip"
 UNALIGNED_APK="$BUILD_DIR/app-unaligned.apk"
 ALIGNED_APK="$BUILD_DIR/app-aligned.apk"
-OUT_APK="$ROOT_DIR/SquadWar-v1.0.0.apk"
+OUT_APK="$ROOT_DIR/SquadWar-v1.1.0.apk"
+LATEST_APK="$ROOT_DIR/SquadWar-latest.apk"
 KEYSTORE="$PWD/squadwar-release.keystore"
 
 rm -rf "$BUILD_DIR"
-mkdir -p "$GEN_DIR" "$OBJ_DIR" "$PWD/res/mipmap-hdpi" "$PWD/res/mipmap-xhdpi" "$PWD/res/mipmap-xxhdpi" "$PWD/res/mipmap-xxxhdpi"
+mkdir -p "$GEN_DIR" "$OBJ_DIR" \
+  "$PWD/res/mipmap-mdpi" \
+  "$PWD/res/mipmap-hdpi" \
+  "$PWD/res/mipmap-xhdpi" \
+  "$PWD/res/mipmap-xxhdpi" \
+  "$PWD/res/mipmap-xxxhdpi" \
+  "$PWD/res/mipmap-anydpi-v26" \
+  "$PWD/res/xml"
 
-cp "$ROOT_DIR/public/icons/icon-192.png" "$PWD/res/mipmap-hdpi/ic_launcher.png"
-cp "$ROOT_DIR/public/icons/icon-192.png" "$PWD/res/mipmap-xhdpi/ic_launcher.png"
-cp "$ROOT_DIR/public/icons/icon-512.png" "$PWD/res/mipmap-xxhdpi/ic_launcher.png"
-cp "$ROOT_DIR/public/icons/icon-512.png" "$PWD/res/mipmap-xxxhdpi/ic_launcher.png"
-
-echo "1/6 Compiling Android resources..."
+echo "1/6 Compiling Android resources (all DPIs + Adaptive Icons v26 + Security XML)..."
 "$BUILD_TOOLS/aapt2" compile --dir "$PWD/res" -o "$RES_ZIP"
 
 echo "2/6 Linking resources & generating R.java..."
@@ -41,10 +44,10 @@ javac --release 11 \
   -d "$OBJ_DIR" \
   $(find "$GEN_DIR" "$PWD/src" -name '*.java')
 
-echo "4/6 Dexing bytecode with d8..."
+echo "4/6 Dexing bytecode with d8 (minApi 23)..."
 "$BUILD_TOOLS/d8" \
   --release \
-  --min-api 24 \
+  --min-api 23 \
   --lib "$PLATFORM_JAR" \
   --output "$BUILD_DIR" \
   $(find "$OBJ_DIR" -name '*.class')
@@ -81,5 +84,7 @@ echo "6/6 Signing & verifying APK..."
   --out "$OUT_APK" \
   "$ALIGNED_APK"
 
-"$BUILD_TOOLS/apksigner" verify --verbose "$OUT_APK"
-ls -lh "$OUT_APK"
+cp "$OUT_APK" "$LATEST_APK"
+rm -f "${OUT_APK}.idsig" "${LATEST_APK}.idsig"
+"$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$OUT_APK"
+ls -lh "$OUT_APK" "$LATEST_APK"

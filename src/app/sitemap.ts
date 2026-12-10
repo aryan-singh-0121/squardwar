@@ -48,6 +48,7 @@ const PUBLIC_STATIC_PATHS = [
   '/contact',
   '/privacy-policy',
   '/terms',
+  '/licenses',
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
