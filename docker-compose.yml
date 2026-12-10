@@ -1,0 +1,25 @@
+services:
+  squadwar:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${NEXT_PUBLIC_VAPID_PUBLIC_KEY}
+        NEXT_PUBLIC_REAL_INR_ENABLED: ${NEXT_PUBLIC_REAL_INR_ENABLED:-false}
+        NEXT_PUBLIC_ALLOW_DIRECT_QR_MATCH_ENTRY: ${NEXT_PUBLIC_ALLOW_DIRECT_QR_MATCH_ENTRY:-false}
+        NEXT_PUBLIC_GSC_VERIFICATION_TOKEN: ${NEXT_PUBLIC_GSC_VERIFICATION_TOKEN:-}
+    container_name: squadwar-web
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    ports:
+      - "127.0.0.1:3000:3000"
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
