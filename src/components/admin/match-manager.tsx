@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Gamepad2, KeyRound, Users, BellRing, QrCode, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus } from 'lucide-react';
+import { Gamepad2, KeyRound, Users, BellRing, QrCode, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus, SearchCheck } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
@@ -133,6 +133,46 @@ export function AdminMatchManager({
   const [seatTeamName, setSeatTeamName] = useState('');
   const [seatUserId, setSeatUserId] = useState<string>('');
   const [loadingSeats, setLoadingSeats] = useState(false);
+  const [lookingUpSeatUid, setLookingUpSeatUid] = useState(false);
+  const [seatUidLookupInfo, setSeatUidLookupInfo] = useState<string | null>(null);
+
+  const handleLookupSeatUid = async () => {
+    const clean = seatPlayerUid.replace(/\D/g, '');
+    if (clean.length < 6) {
+      toast.error('Enter a 6-15 digit Free Fire UID first.');
+      return;
+    }
+    setLookingUpSeatUid(true);
+    setSeatUidLookupInfo(null);
+    try {
+      const res = await fetch(`/api/v1/freefire/player?uid=${encodeURIComponent(clean)}&region=IND`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'UID lookup failed');
+        return;
+      }
+      if (data.found && data.nickname) {
+        setSeatPlayerIgn(data.nickname);
+        const detail = [
+          data.nickname,
+          data.level ? `Lv.${data.level}` : null,
+          data.guildName ? `Guild: ${data.guildName}` : null,
+          data.banStatus ?? null,
+        ]
+          .filter(Boolean)
+          .join(' • ');
+        setSeatUidLookupInfo(detail);
+        toast.success(`Found FF Player: ${data.nickname}`);
+      } else {
+        setSeatUidLookupInfo(data.message || 'UID format valid; manual IGN entry ready.');
+        toast.info(data.message || 'No cached IGN; enter IGN manually.');
+      }
+    } finally {
+      setLookingUpSeatUid(false);
+    }
+  };
 
   const [busy, setBusy] = useState(false);
 
@@ -581,7 +621,18 @@ export function AdminMatchManager({
             </div>
 
             <div className="space-y-1">
-              <Label htmlFor="seat-uid-input">Free Fire UID *</Label>
+              <div className="flex items-center justify-between gap-1">
+                <Label htmlFor="seat-uid-input">Free Fire UID *</Label>
+                <button
+                  type="button"
+                  onClick={handleLookupSeatUid}
+                  disabled={lookingUpSeatUid}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                >
+                  <SearchCheck className="h-2.5 w-2.5" />
+                  {lookingUpSeatUid ? '...' : 'FF API'}
+                </button>
+              </div>
               <Input
                 id="seat-uid-input"
                 value={seatPlayerUid}
@@ -590,6 +641,11 @@ export function AdminMatchManager({
                 required
                 className="font-mono"
               />
+              {seatUidLookupInfo && (
+                <p className="text-[10px] text-cyan-300 truncate" title={seatUidLookupInfo}>
+                  {seatUidLookupInfo}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1">

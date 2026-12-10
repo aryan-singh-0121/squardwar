@@ -23,12 +23,17 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
   return bytes;
 }
 
-async function verifyFfadminCookieEdge(token: string | undefined | null): Promise<boolean> {
-  if (!token) return false;
+import { isStaffAllowedAdminPath } from '@/lib/permissions/roles';
+
+async function verifyFfadminCookieEdge(token: string | undefined | null): Promise<{
+  valid: boolean;
+  role?: 'super_admin' | 'staff_admin';
+}> {
+  if (!token) return { valid: false };
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return { valid: false };
   const [payloadB64, sigB64] = parts;
-  if (!payloadB64 || !sigB64) return false;
+  if (!payloadB64 || !sigB64) return { valid: false };
 
   const rawSecret =
     process.env.FFADMIN_SESSION_SECRET?.trim() ||
@@ -41,7 +46,7 @@ async function verifyFfadminCookieEdge(token: string | undefined | null): Promis
     rawSecret === 'arenax-ffadmin-local-signing-secret-change-in-prod';
 
   if (process.env.NODE_ENV === 'production' && isPlaceholder) {
-    return false;
+    return { valid: false };
   }
 
   const secret = rawSecret || 'arenax-ffadmin-local-signing-secret-change-in-prod';
@@ -63,13 +68,22 @@ async function verifyFfadminCookieEdge(token: string | undefined | null): Promis
       sigBytes.buffer as ArrayBuffer,
       encoder.encode(payloadB64)
     );
-    if (!validSig) return false;
+    if (!validSig) return { valid: false };
 
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadB64));
-    const parsed = JSON.parse(payloadJson) as { sub?: string; exp?: number };
-    return parsed.sub === 'ffadmin' && typeof parsed.exp === 'number' && Date.now() <= parsed.exp;
+    const parsed = JSON.parse(payloadJson) as {
+      sub?: string;
+      role?: 'super_admin' | 'staff_admin';
+      exp?: number;
+    };
+    const valid = parsed.sub === 'ffadmin' && typeof parsed.exp === 'number' && Date.now() <= parsed.exp;
+    if (!valid) return { valid: false };
+    return {
+      valid: true,
+      role: parsed.role === 'staff_admin' ? 'staff_admin' : 'super_admin',
+    };
   } catch {
-    return false;
+    return { valid: false };
   }
 }
 
@@ -83,6 +97,7 @@ function stripLocale(pathname: string): { locale: string; rest: string } {
 
 function getApiRatePolicy(pathname: string): { bucket: string; max: number; windowMs: number } | null {
   if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000 };
@@ -97,6 +112,7 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
   const isPrivateOrAuthRoute =
     pathname.includes('/admin') ||
     pathname.includes('/ffadmin') ||
+    pathname.includes('/staff-admin') ||
     pathname.includes('/dashboard') ||
     pathname.includes('/login') ||
     pathname.includes('/register') ||
@@ -189,7 +205,7 @@ export async function middleware(request: NextRequest) {
   const isPlayerProtected = PROTECTED_PLAYER_PREFIXES.some((p) => rest.startsWith(p));
   const isAdminProtected = PROTECTED_ADMIN_PREFIXES.some((p) => rest.startsWith(p));
   const ffadminCookie = request.cookies.get('arenax_ffadmin_session')?.value;
-  const hasFfadminCookie = isAdminProtected ? await verifyFfadminCookieEdge(ffadminCookie) : false;
+  const ffadminState = isAdminProtected ? await verifyFfadminCookieEdge(ffadminCookie) : { valid: false };
 
   if (isPlayerProtected && !user) {
     const loginUrl = request.nextUrl.clone();
@@ -198,10 +214,20 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAdminProtected && !user && !hasFfadminCookie) {
+  if (isAdminProtected && !user && !ffadminState.valid) {
     const ffadminUrl = request.nextUrl.clone();
     ffadminUrl.pathname = `/${locale}/ffadmin`;
     return NextResponse.redirect(ffadminUrl);
+  }
+
+  if (isAdminProtected && ffadminState.valid && ffadminState.role === 'staff_admin') {
+    const adminSubPath = rest.slice('/admin'.length);
+    if (!isStaffAllowedAdminPath(adminSubPath)) {
+      const staffHome = request.nextUrl.clone();
+      staffHome.pathname = `/${locale}/admin`;
+      staffHome.searchParams.set('restricted', 'staff');
+      return NextResponse.redirect(staffHome);
+    }
   }
 
   applySecurityMetadataHeaders(response, pathname, cf.cfRay);

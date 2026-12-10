@@ -9,7 +9,7 @@ export async function GET(request: NextRequest) {
   const conversationId = request.nextUrl.searchParams.get('conversationId');
 
   if (scope === 'admin') {
-    const ctx = await getAuthorizedAdminContext('manage_disputes');
+    const ctx = await getAuthorizedAdminContext('manage_players_moderate');
     if (!ctx.authorized || !ctx.client) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
   const asAdmin = Boolean(body?.asAdmin);
 
   if (asAdmin) {
-    const ctx = await getAuthorizedAdminContext('manage_disputes');
+    const ctx = await getAuthorizedAdminContext('manage_players_moderate');
     if (!ctx.authorized || !ctx.client) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
@@ -186,7 +186,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_disputes');
+  const ctx = await getAuthorizedAdminContext('manage_players_moderate');
   if (!ctx.authorized || !ctx.client) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

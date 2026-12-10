@@ -8,6 +8,8 @@ import type { AdminRole, Profile } from '@/types/database';
 export interface AuthSessionContext {
   configured: boolean;
   ffadminUsername?: string | null;
+  ffadminRole?: 'super_admin' | 'staff_admin' | null;
+  staffFixedEmail?: string | null;
   user: {
     id: string;
     email?: string;
@@ -28,13 +30,19 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
   ]);
 
   const ffRoles: AdminRole[] = ffSession.valid
-    ? ['super_admin', 'tournament_manager', 'moderator']
+    ? ffSession.role === 'staff_admin'
+      ? ['staff_admin']
+      : ['super_admin', 'tournament_manager', 'moderator']
     : [];
+  const ffadminRole = ffSession.valid ? (ffSession.role ?? 'super_admin') : null;
+  const staffFixedEmail = ffSession.valid ? (ffSession.fixedEmail ?? null) : null;
 
   if (!configured) {
     return {
       configured: false,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
+      ffadminRole,
+      staffFixedEmail,
       user: null,
       profile: null,
       roles: ffRoles,
@@ -46,6 +54,8 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     return {
       configured: true,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
+      ffadminRole,
+      staffFixedEmail,
       user: null,
       profile: null,
       roles: ffRoles,
@@ -57,6 +67,8 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     return {
       configured: false,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
+      ffadminRole,
+      staffFixedEmail,
       user: null,
       profile: null,
       roles: ffRoles,
@@ -71,6 +83,8 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     return {
       configured: true,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
+      ffadminRole,
+      staffFixedEmail,
       user: null,
       profile: null,
       roles: ffRoles,
@@ -89,6 +103,8 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
   return {
     configured: true,
     ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
+    ffadminRole,
+    staffFixedEmail,
     user: {
       id: user.id,
       email: user.email,

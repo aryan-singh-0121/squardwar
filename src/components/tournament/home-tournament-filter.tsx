@@ -4,9 +4,13 @@ import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowUpDown,
+  Award,
+  CheckCircle2,
   ChevronRight,
+  Clock3,
   Coins,
   Crosshair,
+  Crown,
   Filter,
   Flame,
   Radio,
@@ -15,8 +19,10 @@ import {
   Shield,
   Sparkles,
   Swords,
+  Target,
   Ticket,
   Trophy,
+  Zap,
 } from 'lucide-react';
 import { EsportsSelect } from '@/components/ui/esports-select';
 import { Link } from '@/i18n/navigation';
@@ -186,13 +192,13 @@ export function HomeTournamentFilter({
             value={status}
             onChange={setStatus}
             accentClass="border-rose-400/35 hover:border-rose-400/70"
-            leadingIcon={<Radio className="h-4 w-4 text-rose-400" />}
+            leadingIcon={<Zap className="h-4 w-4 text-rose-400" />}
             options={[
-              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
-              { value: 'registration_open', label: t('statuses.registration_open'), hint: 'Seats available now', icon: <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> },
-              { value: 'live', label: t('statuses.live'), hint: 'Matches running live', icon: <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-400" /> },
-              { value: 'published', label: t('statuses.published'), hint: 'Opening soon', icon: <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" /> },
-              { value: 'completed', label: t('statuses.completed'), hint: 'Results declared', icon: <span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> },
+              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Zap className="h-4 w-4 text-rose-400" /> },
+              { value: 'registration_open', label: t('statuses.registration_open'), hint: 'Seats available now', icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" /> },
+              { value: 'live', label: t('statuses.live'), hint: 'Matches running live', icon: <Radio className="h-4 w-4 animate-pulse text-rose-400" /> },
+              { value: 'published', label: t('statuses.published'), hint: 'Opening soon', icon: <Clock3 className="h-4 w-4 text-cyan-400" /> },
+              { value: 'completed', label: t('statuses.completed'), hint: 'Results declared', icon: <Crown className="h-4 w-4 text-violet-400" /> },
             ]}
           />
 
@@ -201,10 +207,10 @@ export function HomeTournamentFilter({
             value={entryType}
             onChange={(v) => setEntryType(v as 'all' | 'free' | 'token')}
             accentClass="border-amber-400/35 hover:border-amber-400/70"
-            leadingIcon={<Ticket className="h-4 w-4 text-amber-400" />}
+            leadingIcon={<Target className="h-4 w-4 text-amber-400" />}
             options={[
-              { value: 'all', label: 'Entry: All Lobbies', hint: 'Free & Paid token rooms', icon: <Ticket className="h-4 w-4 text-amber-400" /> },
-              { value: 'free', label: 'Free Entry (0 Tokens)', hint: 'Zero entry cost lobbies', icon: <Sparkles className="h-4 w-4 text-emerald-400" /> },
+              { value: 'all', label: 'Entry: All Lobbies', hint: 'Free & Paid token rooms', icon: <Target className="h-4 w-4 text-amber-400" /> },
+              { value: 'free', label: 'Free Entry (0 Tokens)', hint: 'Zero entry cost lobbies', icon: <Award className="h-4 w-4 text-emerald-400" /> },
               { value: 'token', label: 'Token Entry (A / AR)', hint: 'Win A Token prize pools', icon: <Coins className="h-4 w-4 text-amber-300" /> },
             ]}
           />

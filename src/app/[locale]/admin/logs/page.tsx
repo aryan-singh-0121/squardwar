@@ -1,3 +1,5 @@
+import { redirect } from 'next/navigation';
+import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { runTenDayCacheCleanup } from '@/lib/cache/retention';
@@ -7,7 +9,15 @@ import { Badge } from '@/components/ui/badge';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminLogsPage() {
+export default async function AdminLogsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const [{ locale }, session] = await Promise.all([params, getAuthSessionContext()]);
+  if (!session.roles.includes('super_admin')) {
+    redirect(`/${locale}/admin?restricted=staff`);
+  }
   const db = createServiceRoleSupabaseClient() ?? (await createServerSupabaseClient());
   const [{ data: logs }, retentionSummary] = await Promise.all([
     db

@@ -224,9 +224,27 @@ export function verifyCaptchaChallenge(token: string, userAnswer: string): boole
   return ok;
 }
 
-export function createFfadminSessionToken(username: string): string {
+export type FfadminSessionRole = 'super_admin' | 'staff_admin';
+
+export interface FfadminSessionOptions {
+  role?: FfadminSessionRole;
+  staffId?: string;
+  fixedEmail?: string;
+}
+
+export function createFfadminSessionToken(username: string, options: FfadminSessionOptions = {}): string {
   const exp = Date.now() + 8 * 60 * 60 * 1000; // 8 hours
-  const payload = Buffer.from(JSON.stringify({ sub: 'ffadmin', username, exp })).toString('base64url');
+  const role: FfadminSessionRole = options.role === 'staff_admin' ? 'staff_admin' : 'super_admin';
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: 'ffadmin',
+      username,
+      role,
+      ...(options.staffId ? { staffId: options.staffId } : {}),
+      ...(options.fixedEmail ? { fixedEmail: options.fixedEmail } : {}),
+      exp,
+    })
+  ).toString('base64url');
   const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -234,6 +252,9 @@ export function createFfadminSessionToken(username: string): string {
 export function verifyFfadminSessionToken(token: string | undefined | null): {
   valid: boolean;
   username?: string;
+  role?: FfadminSessionRole;
+  staffId?: string;
+  fixedEmail?: string;
 } {
   if (!token) return { valid: false };
   const parts = token.split('.');
@@ -247,12 +268,21 @@ export function verifyFfadminSessionToken(token: string | undefined | null): {
     const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
       sub?: string;
       username?: string;
+      role?: FfadminSessionRole;
+      staffId?: string;
+      fixedEmail?: string;
       exp?: number;
     };
     if (parsed.sub !== 'ffadmin' || !parsed.exp || Date.now() > parsed.exp) {
       return { valid: false };
     }
-    return { valid: true, username: parsed.username };
+    return {
+      valid: true,
+      username: parsed.username,
+      role: parsed.role === 'staff_admin' ? 'staff_admin' : 'super_admin',
+      staffId: parsed.staffId,
+      fixedEmail: parsed.fixedEmail,
+    };
   } catch {
     return { valid: false };
   }

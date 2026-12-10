@@ -26,7 +26,7 @@ function forbiddenAdminResponse(ctx: { mfaRequired?: boolean; enrollRequired?: b
 }
 
 export async function POST(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -107,7 +107,7 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
@@ -153,7 +153,7 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_registrations');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 

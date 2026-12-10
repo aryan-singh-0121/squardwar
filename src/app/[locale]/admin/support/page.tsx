@@ -1,10 +1,21 @@
+import { redirect } from 'next/navigation';
+import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { AdminSupportChatManager } from '@/components/admin/support-chat-manager';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminSupportPage() {
-  const supabase = await createServerSupabaseClient();
+export default async function AdminSupportPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const [{ locale }, ctx] = await Promise.all([
+    params,
+    getAuthorizedAdminContext('manage_players_moderate'),
+  ]);
+  if (!ctx.authorized) redirect(`/${locale}/admin?restricted=staff`);
+  const supabase = ctx.client ?? (await createServerSupabaseClient());
   const { data: conversations } = supabase
     ? await supabase
         .from('support_conversations')

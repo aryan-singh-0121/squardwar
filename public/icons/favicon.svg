@@ -1,12 +1,26 @@
-<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">
   <defs>
-    <linearGradient id="favFire" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFB800"/>
-      <stop offset="60%" stop-color="#FF6B00"/>
+    <linearGradient id="swBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1428"/>
+      <stop offset="55%" stop-color="#0C0F1C"/>
+      <stop offset="100%" stop-color="#070912"/>
+    </linearGradient>
+    <linearGradient id="swShieldStroke" x1="12" y1="8" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5C0"/>
+      <stop offset="45%" stop-color="#FFB800"/>
+      <stop offset="85%" stop-color="#FF6B00"/>
       <stop offset="100%" stop-color="#FF2E4C"/>
     </linearGradient>
+    <linearGradient id="swSpearGem" x1="32" y1="15" x2="32" y2="47" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE58F"/>
+      <stop offset="55%" stop-color="#FF9500"/>
+      <stop offset="100%" stop-color="#FF3B30"/>
+    </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="14" fill="#08090F"/>
-  <polygon points="32,6 55,19 55,45 32,58 9,45 9,19" fill="#131622" stroke="url(#favFire)" stroke-width="3"/>
-  <path d="M19 46L32 16L45 46H38.5L35.8 39.2H28.2L25.5 46H19ZM29.8 34.4H34.2L32 28.4L29.8 34.4Z" fill="url(#favFire)"/>
+  <rect width="64" height="64" rx="16" fill="url(#swBg)" stroke="url(#swShieldStroke)" stroke-width="2"/>
+  <path d="M14 50L50 14M50 50L14 14" stroke="#FF8A1E" stroke-opacity="0.45" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 7L51 15.2V32.4C51 43.8 42.8 53 32 57C21.2 53 13 43.8 13 32.4V15.2L32 7Z" fill="#090C16" stroke="url(#swShieldStroke)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M20.5 21.5L32 15.5L43.5 21.5" stroke="#FFE58F" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 17L40.5 28.2H35.6L39.2 38.8L32 46.8L24.8 38.8L28.4 28.2H23.5L32 17Z" fill="url(#swSpearGem)"/>
+  <path d="M32 28.5L35.4 32L32 35.5L28.6 32L32 28.5Z" fill="#090C16"/>
 </svg>

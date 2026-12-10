@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getTreasuryStatus } from '@/features/wallet/treasury';
@@ -6,8 +7,14 @@ import type { TokenTransaction, TokenWallet, Tournament, WalletAuditLog } from '
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPaymentsPage() {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+export default async function AdminPaymentsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  if (!ctx.authorized) redirect(`/${locale}/admin?restricted=staff`);
   const db = createServiceRoleSupabaseClient() ?? ctx.client;
 
   const [

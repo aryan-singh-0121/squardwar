@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!ctx.authorized) {
     return NextResponse.json(
       {

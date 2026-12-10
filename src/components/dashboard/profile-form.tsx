@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { ShieldCheck, Upload } from 'lucide-react';
+import { SearchCheck, ShieldCheck, Upload } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 
 export function ProfileForm({
   profile,
@@ -33,6 +34,52 @@ export function ProfileForm({
   );
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '');
   const [saving, setSaving] = useState(false);
+  const [ffRegion, setFfRegion] = useState('IND');
+  const [lookingUpUid, setLookingUpUid] = useState(false);
+  const [uidPreview, setUidPreview] = useState<{
+    nickname: string | null;
+    level: number | null;
+    likes: number | null;
+    banStatus: string | null;
+    source: string;
+    message?: string;
+  } | null>(null);
+
+  const handleVerifyFreeFireUid = async () => {
+    const cleanUid = freefireUid.replace(/\D/g, '');
+    if (cleanUid.length < 6) {
+      toast.error('Enter a valid 6 to 15 digit Free Fire UID first.');
+      return;
+    }
+    setLookingUpUid(true);
+    try {
+      const res = await fetch(
+        `/api/v1/freefire/player?uid=${encodeURIComponent(cleanUid)}&region=${encodeURIComponent(ffRegion)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'UID lookup failed');
+        return;
+      }
+      setUidPreview({
+        nickname: data.nickname ?? null,
+        level: data.level ?? null,
+        likes: data.likes ?? null,
+        banStatus: data.banStatus ?? null,
+        source: data.source,
+        message: data.message,
+      });
+      if (data.found && data.nickname) {
+        setGameNickname(data.nickname);
+        toast.success(`Verified FF Player: ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
+      } else {
+        toast.info(data.message || 'UID syntax valid (6-15 digits). Save profile to lock it.');
+      }
+    } finally {
+      setLookingUpUid(false);
+    }
+  };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -147,7 +194,32 @@ export function ProfileForm({
             <Input id="username" value={username} onChange={(e) => setUsername(e.target.value)} required />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="ffUid">Free Fire UID (6-15 digits)</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="ffUid">Free Fire UID (6-15 digits)</Label>
+              <div className="flex items-center gap-1.5">
+                <select
+                  aria-label="Free Fire Region"
+                  value={ffRegion}
+                  onChange={(e) => setFfRegion(e.target.value)}
+                  className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
+                >
+                  <option value="IND">IND</option>
+                  <option value="BD">BD</option>
+                  <option value="SG">SG</option>
+                  <option value="BR">BR</option>
+                  <option value="ID">ID</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleVerifyFreeFireUid}
+                  disabled={lookingUpUid}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                >
+                  <SearchCheck className="h-3 w-3" />
+                  {lookingUpUid ? 'Checking...' : 'Check UID'}
+                </button>
+              </div>
+            </div>
             <Input
               id="ffUid"
               value={freefireUid}
@@ -155,6 +227,16 @@ export function ProfileForm({
               required
               placeholder="2194857321"
             />
+            {uidPreview && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+                {uidPreview.nickname && <Badge variant="success">{uidPreview.nickname}</Badge>}
+                {uidPreview.level !== null && <Badge variant="default">Lv.{uidPreview.level}</Badge>}
+                {uidPreview.banStatus && <Badge variant="warning">{uidPreview.banStatus}</Badge>}
+                {!uidPreview.nickname && uidPreview.message && (
+                  <span className="text-slate-400">{uidPreview.message}</span>
+                )}
+              </div>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="ffNick">Free Fire In-Game Nickname</Label>

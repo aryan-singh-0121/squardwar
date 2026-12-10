@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 import { redirect } from 'next/navigation';
 import { ShieldCheck, AlertTriangle } from 'lucide-react';
@@ -7,7 +8,7 @@ import { getAuthSessionContext } from '@/features/auth/session';
 import { getSupabaseServiceConfig } from '@/lib/supabase/env';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getServerMfaState } from '@/lib/auth/mfa';
-import { isAnyAdmin } from '@/lib/permissions/roles';
+import { isAnyAdmin, isStaffAllowedAdminPath } from '@/lib/permissions/roles';
 import { Badge } from '@/components/ui/badge';
 import { FfadminLogoutButton } from '@/components/admin/ffadmin-logout-button';
 import { AdminSidebarNav } from '@/components/admin/admin-sidebar-nav';
@@ -33,6 +34,19 @@ export default async function AdminLayout({
 
   if (!isAnyAdmin(session.roles)) {
     redirect(`/${locale}/ffadmin`);
+  }
+
+  const isSuperAdmin = session.roles.includes('super_admin');
+  const isStaffOnly = !isSuperAdmin && session.roles.includes('staff_admin');
+
+  if (isStaffOnly) {
+    const headerStore = await headers();
+    const rawPathname = headerStore.get('x-ax-pathname') ?? '';
+    const adminMatch = rawPathname.match(/^\/(?:en|hi)\/admin(.*)$/);
+    const adminSubPath = adminMatch?.[1] ?? '';
+    if (adminSubPath && !isStaffAllowedAdminPath(adminSubPath)) {
+      redirect(`/${locale}/admin?restricted=staff`);
+    }
   }
 
   // Enforce compulsory Google Authenticator TOTP MFA (AAL2) for Supabase-authenticated admin accounts
@@ -62,20 +76,27 @@ export default async function AdminLayout({
               <span className="font-display text-lg font-bold text-white">{t('title')}</span>
             </div>
             {session.ffadminUsername && (
-              <p className="mt-1 text-xs font-semibold text-cyan-300">
-                Operator: {session.ffadminUsername}
-              </p>
+              <div className="mt-1 space-y-0.5">
+                <p className="text-xs font-semibold text-cyan-300">
+                  Operator: {session.ffadminUsername}
+                </p>
+                {session.staffFixedEmail && (
+                  <p className="truncate font-mono text-[10px] text-slate-400">
+                    {session.staffFixedEmail}
+                  </p>
+                )}
+              </div>
             )}
             <div className="mt-2 flex flex-wrap gap-1">
               {session.roles.map((role) => (
-                <Badge key={role} variant="purple">
-                  {role}
+                <Badge key={role} variant={role === 'staff_admin' ? 'default' : 'purple'}>
+                  {role === 'staff_admin' ? 'staff_admin (Match Ops)' : role}
                 </Badge>
               ))}
             </div>
           </div>
 
-          <AdminSidebarNav />
+          <AdminSidebarNav isSuperAdmin={isSuperAdmin} />
 
           {session.ffadminUsername && (
             <div className="border-t border-slate-800 pt-3">

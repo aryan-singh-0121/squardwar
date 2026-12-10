@@ -1,11 +1,23 @@
+import { redirect } from 'next/navigation';
+import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { AdminResultsManager } from '@/components/admin/results-manager';
 import type { Tournament } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminResultsPage() {
-  const supabase = await createServerSupabaseClient();
+export default async function AdminResultsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const [{ locale }, ctx] = await Promise.all([
+    params,
+    getAuthorizedAdminContext('manage_results'),
+  ]);
+  if (!ctx.authorized) redirect(`/${locale}/admin`);
+  const supabase = createServiceRoleSupabaseClient() ?? ctx.client ?? (await createServerSupabaseClient());
 
   const [{ data: tournaments }, { data: matches }, { data: teams }, { data: results }, { data: history }] =
     supabase

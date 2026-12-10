@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getAuthSessionContext } from '@/features/auth/session';
@@ -6,11 +7,19 @@ import { AdminPlayerManager } from '@/components/admin/player-manager';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminPlayersPage() {
-  const [session, serverClient] = await Promise.all([
+export default async function AdminPlayersPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const [{ locale }, session, serverClient] = await Promise.all([
+    params,
     getAuthSessionContext(),
     createServerSupabaseClient(),
   ]);
+  if (!session.roles.includes('super_admin')) {
+    redirect(`/${locale}/admin?restricted=staff`);
+  }
   const serviceClient = createServiceRoleSupabaseClient();
   const db = serviceClient ?? serverClient;
 

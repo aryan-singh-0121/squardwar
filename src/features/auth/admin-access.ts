@@ -12,14 +12,32 @@ export async function getAuthorizedAdminContext(capability: AdminCapability) {
   ]);
 
   if (ffSession.valid) {
+    const ffRoles: AdminRole[] =
+      ffSession.role === 'staff_admin'
+        ? ['staff_admin']
+        : ['super_admin', 'tournament_manager', 'moderator'];
     const serviceClient = createServiceRoleSupabaseClient();
     const client = serviceClient ?? supabase;
+    if (!hasCapability(ffRoles, capability)) {
+      return {
+        authorized: false,
+        mfaRequired: false,
+        enrollRequired: false,
+        adminId: null as string | null,
+        ffadminUsername: ffSession.username ?? 'Staff',
+        ffadminRole: ffSession.role ?? 'super_admin',
+        client: null,
+        configured: Boolean(client),
+        serviceConfigured: Boolean(serviceClient),
+      };
+    }
     return {
       authorized: true,
       mfaRequired: false,
       enrollRequired: false,
       adminId: null as string | null,
       ffadminUsername: ffSession.username ?? 'Admin',
+      ffadminRole: ffSession.role ?? 'super_admin',
       client,
       configured: Boolean(client),
       serviceConfigured: Boolean(serviceClient),

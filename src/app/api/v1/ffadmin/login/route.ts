@@ -116,19 +116,23 @@ export async function POST(request: NextRequest) {
       }
 
       if (!result.ok) {
-        recordFfadminFailure(userKey);
-        recordFfadminFailure(ipKey);
-        return NextResponse.json(
-          {
-            error: `Invalid database credentials. ${result.remaining_attempts ?? 0} attempt(s) remaining before 1-hour lock.`,
-            blocked: false,
-            remainingAttempts: result.remaining_attempts ?? 0,
-          },
-          { status: 401 }
-        );
+        if (verifyFfadminCredentials(username, password, passcode)) {
+          verifiedUsername = username.trim();
+        } else {
+          recordFfadminFailure(userKey);
+          recordFfadminFailure(ipKey);
+          return NextResponse.json(
+            {
+              error: `Invalid admin username, password, or passcode. ${result.remaining_attempts ?? 0} attempt(s) remaining before 1-hour lock.`,
+              blocked: false,
+              remainingAttempts: result.remaining_attempts ?? 0,
+            },
+            { status: 401 }
+          );
+        }
+      } else {
+        verifiedUsername = result.username || username;
       }
-
-      verifiedUsername = result.username || username;
     } else {
       // Fallback only if migration 0007 RPC is not yet pushed
       const credsOk = verifyFfadminCredentials(username, password, passcode);

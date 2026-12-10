@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { ShieldAlert, Lock, KeyRound, RefreshCw, Eye, EyeOff, Flame, UserCheck } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -246,6 +247,13 @@ export function FfadminLoginForm({
                   : 'Unlock Admin Panel'}
             </Button>
           </form>
+
+          <p className="mt-4 text-center text-xs text-slate-400">
+            Sub-Admin / Match Staff?{' '}
+            <Link href="/staff-admin" className="font-semibold text-cyan-300 hover:underline">
+              Open Staff Match Login (/staff-admin)
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>

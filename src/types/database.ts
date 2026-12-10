@@ -1,7 +1,19 @@
 export type Locale = 'en' | 'hi';
 
 export type AccountStatus = 'active' | 'suspended' | 'banned';
-export type AdminRole = 'super_admin' | 'tournament_manager' | 'moderator';
+export type AdminRole = 'super_admin' | 'tournament_manager' | 'moderator' | 'staff_admin';
+
+export interface StaffAdminAccount {
+  id: string;
+  username: string;
+  fixed_email: string;
+  display_name: string | null;
+  is_active: boolean;
+  created_by: string;
+  last_login_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 export type TournamentMode = 'solo' | 'duo' | 'squad' | 'custom';
 export type GameMode = 'battle_royale' | 'clash_squad' | 'custom' | 'cs_rank' | 'br_rank';

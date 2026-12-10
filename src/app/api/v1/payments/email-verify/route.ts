@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 401 });
   }
 
-  const adminCtx = webhookAuthorized ? null : await getAuthorizedAdminContext('manage_registrations');
+  const adminCtx = webhookAuthorized ? null : await getAuthorizedAdminContext('manage_wallet_payouts');
   if (!webhookAuthorized && !adminCtx?.authorized) {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   }

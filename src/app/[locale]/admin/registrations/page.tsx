@@ -1,10 +1,25 @@
+import { redirect } from 'next/navigation';
+import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
+import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { AdminRegistrationManager } from '@/components/admin/registration-manager';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminRegistrationsPage() {
-  const supabase = await createServerSupabaseClient();
+export default async function AdminRegistrationsPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const [{ locale }, ctx, session] = await Promise.all([
+    params,
+    getAuthorizedAdminContext('manage_registrations'),
+    getAuthSessionContext(),
+  ]);
+  if (!ctx.authorized) redirect(`/${locale}/admin`);
+  const isSuperAdmin = session.roles.includes('super_admin');
+  const supabase = createServiceRoleSupabaseClient() ?? ctx.client ?? (await createServerSupabaseClient());
   const [{ data }, { data: emailLogs }] = supabase
     ? await Promise.all([
         supabase
@@ -14,11 +29,13 @@ export default async function AdminRegistrationsPage() {
           )
           .order('submitted_at', { ascending: false })
           .limit(200),
-        supabase
-          .from('email_payment_logs')
-          .select('id, sender_email, subject, parsed_amount, parsed_utr, match_status, created_at')
-          .order('created_at', { ascending: false })
-          .limit(15),
+        isSuperAdmin
+          ? supabase
+              .from('email_payment_logs')
+              .select('id, sender_email, subject, parsed_amount, parsed_utr, match_status, created_at')
+              .order('created_at', { ascending: false })
+              .limit(15)
+          : Promise.resolve({ data: [] }),
       ])
     : [{ data: [] }, { data: [] }];
 

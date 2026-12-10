@@ -10,9 +10,28 @@ export type AdminCapability =
   | 'manage_disputes'
   | 'manage_players_moderate'
   | 'manage_roles'
+  | 'manage_staff_admins'
+  | 'manage_wallet_payouts'
   | 'manage_site_settings'
   | 'manage_announcements'
   | 'manage_media';
+
+export const STAFF_ALLOWED_ADMIN_SUBPATHS = [
+  '',
+  '/tournaments',
+  '/registrations',
+  '/matches',
+  '/results',
+  '/disputes',
+  '/media',
+] as const;
+
+export function isStaffAllowedAdminPath(adminSubPath: string): boolean {
+  const normalized = adminSubPath.replace(/\/+$/, '');
+  return STAFF_ALLOWED_ADMIN_SUBPATHS.some(
+    (allowed) => normalized === allowed || (allowed !== '' && normalized.startsWith(`${allowed}/`))
+  );
+}
 
 const ROLE_CAPABILITIES: Record<AdminRole, AdminCapability[]> = {
   super_admin: [
@@ -25,6 +44,8 @@ const ROLE_CAPABILITIES: Record<AdminRole, AdminCapability[]> = {
     'manage_disputes',
     'manage_players_moderate',
     'manage_roles',
+    'manage_staff_admins',
+    'manage_wallet_payouts',
     'manage_site_settings',
     'manage_announcements',
     'manage_media',
@@ -38,6 +59,16 @@ const ROLE_CAPABILITIES: Record<AdminRole, AdminCapability[]> = {
     'manage_results',
     'manage_disputes',
     'manage_announcements',
+    'manage_media',
+  ],
+  staff_admin: [
+    'view_admin_overview',
+    'manage_tournaments',
+    'manage_registrations',
+    'manage_matches',
+    'manage_room_credentials',
+    'manage_results',
+    'manage_disputes',
     'manage_media',
   ],
   moderator: [
