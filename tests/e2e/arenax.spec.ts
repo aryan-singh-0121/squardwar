@@ -43,18 +43,19 @@ test.describe('ArenaX Platform E2E Verification', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'You are Offline' })).toBeVisible();
   });
 
-  test('renders email & +91 mobile OTP authentication portal', async ({ page }) => {
+  test('renders direct Google sign-in on login and OTP recovery on forgot-password', async ({ page }) => {
     await page.goto('/en/login');
     await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Email & Password/i })).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Free Code/i })).toBeVisible();
+    await expect(page.locator('#email')).toBeVisible();
+    await expect(page.locator('#password')).toBeVisible();
 
     await page.locator('#email').fill('playerone');
-    await expect(page.getByRole('button', { name: /\+ Add playerone@gmail\.com/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Use\s*playerone@gmail\.com/i })).toBeVisible();
 
-    const phoneTab = page.getByRole('tab', { name: /Mobile OTP/i });
-    await phoneTab.click();
-    await expect(page.locator('#countryCode')).toHaveValue('+91');
+    await page.goto('/en/forgot-password');
+    await expect(page.getByRole('button', { name: /Gmail OTP/i })).toBeVisible();
+    await page.getByRole('button', { name: /\+91 Number OTP/i }).click();
+    await expect(page.locator('#resetCountryCode')).toHaveValue('+91');
   });
 
   test('serves PWA manifest and service worker safely', async ({ request }) => {

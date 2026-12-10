@@ -1,3 +1,5 @@
+import { checkCloudflareD1RateLimit } from '@/lib/cloudflare/edge-client';
+
 interface RateEntry {
   count: number;
   resetAt: number;
@@ -16,7 +18,7 @@ export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
-  backend?: 'upstash' | 'supabase' | 'memory';
+  backend?: 'upstash' | 'cloudflare_d1' | 'supabase' | 'memory';
 }
 
 function pruneStore(now: number) {
@@ -119,8 +121,13 @@ export async function checkSharedRateLimit(
         };
       }
     } catch {
-      // Fall through to Supabase or memory fallback
+      // Fall through to Cloudflare D1 / Supabase / memory fallback
     }
+  }
+
+  const d1Limit = await checkCloudflareD1RateLimit(key, maxRequests, windowMs);
+  if (d1Limit) {
+    return d1Limit;
   }
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

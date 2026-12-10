@@ -79,11 +79,22 @@ export default async function DashboardOverviewPage({
             Free Fire UID: <strong className="text-cyan-300">{session.profile?.freefire_uid || 'Not configured'}</strong>
           </p>
         </div>
-        {!session.profile?.freefire_uid && (
-          <Button asChild>
-            <Link href="/dashboard/profile">Complete Free Fire Profile</Link>
+        <div className="flex flex-wrap gap-2">
+          {!session.profile?.freefire_uid && (
+            <Button size="sm" asChild>
+              <Link href="/dashboard/profile">Complete Free Fire Profile</Link>
+            </Button>
+          )}
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/teams">My Teams</Link>
           </Button>
-        )}
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/history">History</Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/settings">Settings &amp; Support</Link>
+          </Button>
+        </div>
       </div>
 
       <AccountReadinessChecklist

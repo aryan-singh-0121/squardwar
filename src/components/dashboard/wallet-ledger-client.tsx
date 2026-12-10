@@ -34,10 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SlideToConfirmButton } from '@/components/ui/slide-to-confirm';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
-import {
-  isRealInrMovementEnabled,
-  REAL_INR_DISABLED_MESSAGE,
-} from '@/lib/utilities/payment-policy';
+import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
 const TOPUP_PRESETS = [50, 100, 200, 500, 1000];
@@ -329,15 +326,6 @@ export function WalletLedgerClient({
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-7">
-            {!realInrEnabled && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs text-amber-100">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                <div>
-                  <p className="font-bold text-amber-200">Real ₹ Add Cash Paused</p>
-                  <p className="mt-0.5 text-slate-200">{REAL_INR_DISABLED_MESSAGE}</p>
-                </div>
-              </div>
-            )}
             <div className="space-y-2">
               <Label>Quick Amount Select (₹10 – ₹10,000 Fixed Pool Cap)</Label>
               <div className="flex flex-wrap gap-2">
@@ -503,15 +491,6 @@ export function WalletLedgerClient({
           />
         </CardHeader>
         <CardContent>
-          {!realInrEnabled && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 p-3.5 text-xs text-amber-100">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-              <div>
-                <p className="font-bold text-amber-200">Real ₹ Withdrawals Paused</p>
-                <p className="mt-0.5 text-slate-200">{REAL_INR_DISABLED_MESSAGE}</p>
-              </div>
-            </div>
-          )}
           <form onSubmit={handleWithdraw} className="space-y-4">
             <div className="space-y-2">
               <Label>Quick Select Amount (&ge; 50 &bull; Multiple of 50)</Label>

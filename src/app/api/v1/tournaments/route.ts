@@ -6,6 +6,11 @@ import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import {
+  invalidateCloudflareEdgeCache,
+  readCloudflareEdgeCache,
+  writeCloudflareEdgeCache,
+} from '@/lib/cloudflare/edge-client';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
 const VALID_STATUSES: TournamentStatus[] = [
@@ -20,16 +25,54 @@ const VALID_STATUSES: TournamentStatus[] = [
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams;
+  const search = sp.get('search') ?? undefined;
+  const mode = (sp.get('mode') as TournamentMode | 'all') ?? 'all';
+  const gameMode = (sp.get('gameMode') as GameMode | 'all') ?? 'all';
+  const status = (sp.get('status') as TournamentStatus | 'all') ?? 'all';
+  const sort = (sp.get('sort') as 'soonest' | 'newest' | 'slots') ?? 'soonest';
+  const page = Number(sp.get('page') ?? '1') || 1;
+  const pageSize = Number(sp.get('pageSize') ?? '12') || 12;
+  const activeOnly = sp.get('includePast') !== 'true';
+
+  const isDefaultPublicQuery =
+    !search &&
+    mode === 'all' &&
+    gameMode === 'all' &&
+    status === 'all' &&
+    sort === 'soonest' &&
+    page === 1 &&
+    pageSize === 12 &&
+    activeOnly;
+
+  if (isDefaultPublicQuery) {
+    const cached = await readCloudflareEdgeCache<Awaited<ReturnType<typeof listPublicTournaments>>>(
+      'public_tournaments_v1'
+    );
+    if (cached) {
+      return NextResponse.json(cached, {
+        headers: {
+          'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
+          'X-Edge-Cache': 'HIT',
+        },
+      });
+    }
+  }
+
   const data = await listPublicTournaments({
-    search: sp.get('search') ?? undefined,
-    mode: (sp.get('mode') as TournamentMode | 'all') ?? 'all',
-    gameMode: (sp.get('gameMode') as GameMode | 'all') ?? 'all',
-    status: (sp.get('status') as TournamentStatus | 'all') ?? 'all',
-    sort: (sp.get('sort') as 'soonest' | 'newest' | 'slots') ?? 'soonest',
-    page: Number(sp.get('page') ?? '1') || 1,
-    pageSize: Number(sp.get('pageSize') ?? '12') || 12,
-    activeOnly: sp.get('includePast') !== 'true',
+    search,
+    mode,
+    gameMode,
+    status,
+    sort,
+    page,
+    pageSize,
+    activeOnly,
   });
+
+  if (isDefaultPublicQuery) {
+    void writeCloudflareEdgeCache('public_tournaments_v1', data, 30);
+  }
+
   return NextResponse.json(data, {
     headers: {
       'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
@@ -113,6 +156,7 @@ export async function POST(request: NextRequest) {
     }
 
     revalidatePublicTag(CACHE_TAGS.tournaments);
+    void invalidateCloudflareEdgeCache('public_tournaments_v1');
     return NextResponse.json({ tournament: data, roomSaved });
   }
 
@@ -173,6 +217,7 @@ export async function POST(request: NextRequest) {
   });
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
+  void invalidateCloudflareEdgeCache('public_tournaments_v1');
   return NextResponse.json(
     { tournament: data, matchCreated: Boolean(createdMatchId), roomSaved },
     { status: 201 }
@@ -247,6 +292,7 @@ export async function PATCH(request: NextRequest) {
     .then(() => undefined, () => undefined);
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
+  void invalidateCloudflareEdgeCache('public_tournaments_v1');
   return NextResponse.json({ tournament: data });
 }
 
@@ -303,6 +349,7 @@ export async function DELETE(request: NextRequest) {
     .then(() => undefined, () => undefined);
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
+  void invalidateCloudflareEdgeCache('public_tournaments_v1');
   return NextResponse.json({
     deleted: true,
     id,

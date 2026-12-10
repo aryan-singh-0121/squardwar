@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "workers/squadwar-edge/.wrangler/**",
+    "workers/squadwar-edge/worker-configuration.d.ts",
   ]),
 ]);
 

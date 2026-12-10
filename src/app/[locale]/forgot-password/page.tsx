@@ -12,7 +12,9 @@ import {
   Flame,
   KeyRound,
   Lock,
+  Mail,
   ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
@@ -37,7 +39,11 @@ export default function ForgotPasswordPage() {
   const t = useTranslations('auth');
   const router = useRouter();
 
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('email');
   const [email, setEmail] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [sentPhone, setSentPhone] = useState<string | null>(null);
   const [step, setStep] = useState<'request' | 'verify' | 'done'>('request');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -80,6 +86,63 @@ export default function ForgotPasswordPage() {
       const msg = 'Supabase authentication is not configured yet.';
       setErrorMessage(msg);
       toast.error(msg);
+      return;
+    }
+
+    if (otpChannel === 'phone') {
+      const cleanPhone = phoneNumber.replace(/\D/g, '');
+      if (cleanPhone.length < 8 || cleanPhone.length > 14) {
+        const msg = 'Enter a valid mobile number linked to your account.';
+        setErrorMessage(msg);
+        toast.error(msg);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        if (!cfDeviceTrusted) {
+          const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
+          if (!cfCheck.ok) {
+            const msg = cfCheck.error || 'Complete the human verification check.';
+            setErrorMessage(msg);
+            toast.error(msg);
+            return;
+          }
+          setCfDeviceTrusted(true);
+        }
+
+        const res = await fetch('/api/v1/auth/otp/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            countryCode,
+            phoneNumber: cleanPhone,
+            captchaToken: turnstileToken || undefined,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg =
+            data.code === 'TWILIO_TRIAL_UNVERIFIED'
+              ? 'This number is not verified on the SMS trial gateway yet. Use Gmail 6-Digit OTP instead.'
+              : data.error || 'Could not send mobile reset OTP.';
+          setErrorMessage(msg);
+          toast.error(msg);
+          return;
+        }
+        setSentPhone(data.phone || `${countryCode}${cleanPhone}`);
+        setStep('verify');
+        setCooldown(60);
+        toast.success(`6-digit OTP sent to ${data.phone || `${countryCode}${cleanPhone}`}.`);
+      } catch {
+        const msg = 'Network error while requesting mobile OTP.';
+        setErrorMessage(msg);
+        toast.error(msg);
+      } finally {
+        setLoading(false);
+        setTurnstileToken('');
+        setTurnstileResetKey((prev) => prev + 1);
+      }
       return;
     }
 
@@ -162,16 +225,32 @@ export default function ForgotPasswordPage() {
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      const { error: verifyErr } = await supabase.auth.verifyOtp({
-        email: email.trim().toLowerCase(),
-        token: cleanOtp,
-        type: 'recovery',
-      });
-      if (verifyErr) {
-        const msg = verifyErr.message || 'Invalid or expired 6-digit OTP.';
-        setErrorMessage(msg);
-        toast.error(msg);
-        return;
+      if (otpChannel === 'phone') {
+        const phoneToVerify = sentPhone || `${countryCode}${phoneNumber.replace(/\D/g, '')}`;
+        const otpRes = await fetch('/api/v1/auth/otp/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: phoneToVerify, token: cleanOtp }),
+        });
+        const otpData = await otpRes.json().catch(() => ({}));
+        if (!otpRes.ok) {
+          const msg = otpData.error || 'Invalid or expired mobile OTP.';
+          setErrorMessage(msg);
+          toast.error(msg);
+          return;
+        }
+      } else {
+        const { error: verifyErr } = await supabase.auth.verifyOtp({
+          email: email.trim().toLowerCase(),
+          token: cleanOtp,
+          type: 'recovery',
+        });
+        if (verifyErr) {
+          const msg = verifyErr.message || 'Invalid or expired 6-digit OTP.';
+          setErrorMessage(msg);
+          toast.error(msg);
+          return;
+        }
       }
 
       const [{ data: aal }, { data: list }] = await Promise.all([
@@ -216,9 +295,11 @@ export default function ForgotPasswordPage() {
           <CardTitle className="ax-booyah-text mt-2 text-2xl">{t('resetPasswordTitle')}</CardTitle>
           <CardDescription className="text-slate-300">
             {step === 'request'
-              ? 'Enter your Gmail / email to receive a 6-digit reset OTP (no link needed).'
+              ? 'OTP verification is reserved for password recovery and important security actions. Choose Gmail or +91 Mobile OTP.'
               : step === 'verify'
-                ? `Enter the 6-digit OTP sent from squardsupport@gmail.com to ${email} and set a new password.`
+                ? otpChannel === 'phone'
+                  ? `Enter the 6-digit SMS OTP sent to ${sentPhone || phoneNumber} and set a new password.`
+                  : `Enter the 6-digit OTP sent from squardsupport@gmail.com to ${email} and set a new password.`
                 : 'Your password has been updated securely.'}
           </CardDescription>
         </CardHeader>
@@ -237,7 +318,7 @@ export default function ForgotPasswordPage() {
                 <span>Password Updated</span>
               </div>
               <p className="text-xs leading-relaxed">
-                Password updated successfully for <strong>{email}</strong>. Redirecting to your Player Dashboard...
+                Password updated successfully for <strong>{otpChannel === 'phone' ? sentPhone || phoneNumber : email}</strong>. Redirecting to your Player Dashboard...
               </p>
               <Button size="sm" asChild className="w-full">
                 <Link href="/dashboard">Go to Dashboard</Link>
@@ -327,30 +408,89 @@ export default function ForgotPasswordPage() {
             </form>
           ) : (
             <form onSubmit={requestResetOtp} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="resetEmail">{t('email')}</Label>
-                <Input
-                  id="resetEmail"
-                  type="text"
-                  inputMode="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onBlur={() => {
-                    if (email.trim() && !email.includes('@')) setEmail(autoNormalizeGmail(email));
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/30 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpChannel('email');
+                    setErrorMessage(null);
                   }}
-                  placeholder="playername@gmail.com"
-                />
-                {showGmailChip && (
-                  <button
-                    type="button"
-                    onClick={() => setEmail(autoNormalizeGmail(email))}
-                    className="cursor-pointer rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-400/20"
-                  >
-                    + Use {email.trim()}@gmail.com
-                  </button>
-                )}
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    otpChannel === 'email' ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>Gmail OTP</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpChannel('phone');
+                    setErrorMessage(null);
+                  }}
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                    otpChannel === 'phone' ? 'bg-amber-400 text-slate-950' : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  <span>+91 Number OTP</span>
+                </button>
               </div>
+
+              {otpChannel === 'email' ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="resetEmail">{t('email')}</Label>
+                  <Input
+                    id="resetEmail"
+                    type="text"
+                    inputMode="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => {
+                      if (email.trim() && !email.includes('@')) setEmail(autoNormalizeGmail(email));
+                    }}
+                    placeholder="playername@gmail.com"
+                  />
+                  {showGmailChip && (
+                    <button
+                      type="button"
+                      onClick={() => setEmail(autoNormalizeGmail(email))}
+                      className="cursor-pointer rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-amber-400/20"
+                    >
+                      + Use {email.trim()}@gmail.com
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="resetCountryCode">Code</Label>
+                    <select
+                      id="resetCountryCode"
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-2 text-sm text-white"
+                    >
+                      <option value="+91">IN +91</option>
+                      <option value="+977">NP +977</option>
+                      <option value="+880">BD +880</option>
+                      <option value="+971">AE +971</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2 space-y-1.5">
+                    <Label htmlFor="resetPhone">Mobile Number</Label>
+                    <Input
+                      id="resetPhone"
+                      type="tel"
+                      required
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 14))}
+                      placeholder="9876543210"
+                    />
+                  </div>
+                </div>
+              )}
               {cfDeviceTrusted ? (
                 <div className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />

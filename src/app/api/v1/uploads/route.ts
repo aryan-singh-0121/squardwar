@@ -10,6 +10,7 @@ import {
   inspectImageMagicBytes,
   UPLOAD_BUCKET_POLICIES,
 } from '@/lib/utilities/upload-security';
+import { uploadPublicImageToCloudflareR2 } from '@/lib/cloudflare/edge-client';
 import type { AdminCapability } from '@/lib/permissions/roles';
 
 function getRequiredAdminCapability(bucket: string): AdminCapability {
@@ -126,21 +127,39 @@ export async function POST(request: NextRequest) {
     allowedFolders: policy.allowedFolders,
   });
 
-  const { error: uploadError } = await serviceClient.storage
-    .from(bucket)
-    .upload(safePath, bytes, {
-      contentType: detectedMime,
-      cacheControl: '3600',
-      upsert: false,
-    });
+  let publicUrl = safePath;
+  let storageProvider: 'cloudflare_r2' | 'supabase' = 'supabase';
 
-  if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 400 });
+  // Offload public media buckets to Cloudflare R2 (10 GB free storage, zero egress) when configured
+  const r2Result = policy.isPublic
+    ? await uploadPublicImageToCloudflareR2({
+        bucket,
+        path: safePath,
+        bytes,
+        mime: detectedMime,
+      })
+    : null;
+
+  if (r2Result) {
+    publicUrl = r2Result.publicUrl;
+    storageProvider = 'cloudflare_r2';
+  } else {
+    const { error: uploadError } = await serviceClient.storage
+      .from(bucket)
+      .upload(safePath, bytes, {
+        contentType: detectedMime,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      return NextResponse.json({ error: uploadError.message }, { status: 400 });
+    }
+
+    publicUrl = policy.isPublic
+      ? serviceClient.storage.from(bucket).getPublicUrl(safePath).data.publicUrl
+      : safePath;
   }
-
-  const publicUrl = policy.isPublic
-    ? serviceClient.storage.from(bucket).getPublicUrl(safePath).data.publicUrl
-    : safePath;
 
   if (registerAsset && (bucket === 'homepage-media' || bucket === 'tournament-banners')) {
     const cleanFileName = fileEntry.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || safePath;
@@ -157,8 +176,9 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       ok: true,
+      storage: storageProvider,
       bucket,
-      path: safePath,
+      path: r2Result?.key ?? safePath,
       publicUrl,
       mime: detectedMime,
       size: bytes.byteLength,

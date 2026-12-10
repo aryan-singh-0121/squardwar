@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Mail,
-  Smartphone,
   ShieldCheck,
   Eye,
   EyeOff,
@@ -28,22 +27,12 @@ import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { HeroReveal } from '@/components/animations/motion-primitives';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
 import {
   checkTrustedTurnstileDevice,
   verifyClientTurnstile,
 } from '@/lib/utilities/turnstile-client';
-
-const COUNTRY_CODES = [
-  { code: '+91', label: 'IN +91' },
-  { code: '+977', label: 'NP +977' },
-  { code: '+880', label: 'BD +880' },
-  { code: '+971', label: 'AE +971' },
-  { code: '+1', label: 'US +1' },
-  { code: '+44', label: 'UK +44' },
-];
 
 const SQUAD_AVATARS = [
   { name: 'Booyah Queen', src: ARENAX_CHARACTERS.queen },
@@ -73,79 +62,6 @@ function GmailQuickChip({
   );
 }
 
-function OtpDigitBoxes({
-  idPrefix,
-  value,
-  onChange,
-  length = 6,
-}: {
-  idPrefix: string;
-  value: string;
-  onChange: (nextValue: string) => void;
-  length?: 6 | 8;
-}) {
-  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
-  const digits = Array.from({ length }, (_, i) => value[i] ?? '');
-  const maxIndex = length - 1;
-
-  const setDigitAt = (index: number, raw: string) => {
-    const clean = raw.replace(/\D/g, '');
-    if (!clean) {
-      onChange(digits.map((d, i) => (i === index ? '' : d)).join(''));
-      return;
-    }
-
-    if (clean.length > 1) {
-      const pasted = (value.slice(0, index) + clean).replace(/\D/g, '').slice(0, length);
-      onChange(pasted);
-      inputRefs.current[Math.min(pasted.length, maxIndex)]?.focus();
-      return;
-    }
-
-    const nextChars = [...digits];
-    nextChars[index] = clean;
-    onChange(nextChars.join('').slice(0, length));
-    if (index < maxIndex) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  };
-
-  return (
-    <div className={`grid gap-1.5 ${length === 8 ? 'grid-cols-8' : 'grid-cols-6 gap-2'}`}>
-      {digits.map((digit, index) => (
-        <input
-          key={`${idPrefix}-${index}`}
-          ref={(el) => {
-            inputRefs.current[index] = el;
-          }}
-          id={index === 0 ? `${idPrefix}-0` : undefined}
-          type="text"
-          inputMode="numeric"
-          autoComplete={index === 0 ? 'one-time-code' : 'off'}
-          maxLength={length}
-          value={digit}
-          aria-label={`Digit ${index + 1} of ${length}`}
-          onChange={(e) => setDigitAt(index, e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Backspace' && !digits[index] && index > 0) {
-              inputRefs.current[index - 1]?.focus();
-            }
-          }}
-          onPaste={(e) => {
-            const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length);
-            if (pasted) {
-              e.preventDefault();
-              onChange(pasted);
-              inputRefs.current[Math.min(pasted.length, maxIndex)]?.focus();
-            }
-          }}
-          className={`${length === 8 ? 'h-11 text-base' : 'h-12 text-lg'} w-full rounded-xl border border-white/15 bg-black/40 text-center font-mono font-bold text-amber-200 transition-all focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20`}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function AuthPortal({
   mode,
   nextUrl,
@@ -160,7 +76,6 @@ export function AuthPortal({
   const safeNext = sanitizeRedirectPath(nextUrl, `/${locale}/dashboard`);
   const { url: supabaseUrl, anonKey: supabaseAnonKey, configured } = getSupabasePublicConfig();
 
-  const [authTab, setAuthTab] = useState<'email' | 'free_code' | 'phone'>('email');
   const [authCapabilities, setAuthCapabilities] = useState<{
     google: boolean;
     apple: boolean;
@@ -174,21 +89,10 @@ export function AuthPortal({
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const [countryCode, setCountryCode] = useState('+91');
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [otpSentTo, setOtpSentTo] = useState<string | null>(null);
-  const [otpCode, setOtpCode] = useState('');
-  const [cooldown, setCooldown] = useState(0);
   const [referralCode, setReferralCode] = useState('');
-  const [freeOtpEmail, setFreeOtpEmail] = useState('');
-  const [freeOtpSent, setFreeOtpSent] = useState(false);
-  const [freeOtpToken, setFreeOtpToken] = useState('');
-  const [freeOtpCodeLength, setFreeOtpCodeLength] = useState<6 | 8>(6);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [cfDeviceTrusted, setCfDeviceTrusted] = useState(false);
-  const [twilioTrialBlocked, setTwilioTrialBlocked] = useState(false);
   const [rememberHandle, setRememberHandle] = useState(true);
 
   const resetTurnstile = () => {
@@ -238,7 +142,6 @@ export function AuthPortal({
       const savedHandle = localStorage.getItem('arenax_saved_email');
       if (savedHandle) {
         setEmail((prev) => prev || savedHandle);
-        setFreeOtpEmail((prev) => prev || savedHandle);
       }
     }, 0);
 
@@ -261,12 +164,6 @@ export function AuthPortal({
 
     return () => clearTimeout(timer);
   }, [configured, supabaseUrl, supabaseAnonKey]);
-
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [cooldown]);
 
   const normalizeGmail = (raw: string) => {
     const v = raw.trim();
@@ -330,7 +227,7 @@ export function AuthPortal({
     setLoading(true);
     try {
       if (authCapabilities && authCapabilities[provider] === false) {
-        const msg = `${label} Sign-In is temporarily unavailable right now. Please sign in with Password or Free Email OTP below.`;
+        const msg = `${label} Sign-In is temporarily unavailable right now. Please sign in with Password below.`;
         setFormError(msg);
         setLoading(false);
         return;
@@ -354,70 +251,6 @@ export function AuthPortal({
     } catch {
       setFormError(`Could not start ${label} Sign-In. Please check your network and try again.`);
       toast.error(`Could not start ${label} Sign-In.`);
-      setLoading(false);
-    }
-  };
-
-  const handleSendFreeEmailOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!configured) {
-      toast.error('Supabase credentials are not configured in .env.local yet.');
-      return;
-    }
-    const targetEmail = normalizeGmail(freeOtpEmail);
-    setFreeOtpEmail(targetEmail);
-    if (typeof window !== 'undefined' && rememberHandle && targetEmail) {
-      localStorage.setItem('arenax_saved_email', targetEmail);
-    }
-    setLoading(true);
-    const wasTrusted = cfDeviceTrusted;
-    try {
-      const res = await fetch('/api/v1/auth/email-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: targetEmail,
-          captchaToken: turnstileToken || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        const msg = data.error || 'Could not send email verification code.';
-        setFormError(msg);
-        toast.error(msg);
-        return;
-      }
-      setFreeOtpCodeLength(data.codeLength === 8 ? 8 : 6);
-      setFreeOtpSent(true);
-      setCooldown(60);
-      toast.success(`Numeric login code sent to ${targetEmail} from ${data.sender || 'squardsupport@gmail.com'}!`);
-      setCfDeviceTrusted(true);
-    } finally {
-      setLoading(false);
-      if (!wasTrusted) resetTurnstile();
-    }
-  };
-
-  const handleVerifyFreeEmailOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setLoading(true);
-    try {
-      const supabase = createBrowserSupabaseClient();
-      const { error } = await supabase.auth.verifyOtp({
-        email: freeOtpEmail,
-        token: freeOtpToken.trim(),
-        type: 'email',
-      });
-      if (error) {
-        setFormError(error.message);
-        toast.error(error.message);
-        return;
-      }
-      toast.success('Email verified! Welcome to Squad War.');
-      await navigateAfterLogin(safeNext);
-    } finally {
       setLoading(false);
     }
   };
@@ -510,64 +343,6 @@ export function AuthPortal({
         toast.success('Account created! +9 Free AR Tokens added to your wallet!');
         window.location.href = safeNext;
       }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSendOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    setTwilioTrialBlocked(false);
-    if (cooldown > 0) return;
-    setLoading(true);
-    const wasTrusted = cfDeviceTrusted;
-    try {
-      const res = await fetch('/api/v1/auth/otp/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ countryCode, phoneNumber, captchaToken: turnstileToken || undefined }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.code === 'TWILIO_TRIAL_UNVERIFIED' || /21608|verified tester/i.test(String(data.error || ''))) {
-          setTwilioTrialBlocked(true);
-          return;
-        }
-        const err = data.error || t('errors.otpFailed');
-        setFormError(err);
-        toast.error(err);
-        return;
-      }
-      setOtpSentTo(data.phone);
-      setCooldown(60);
-      setCfDeviceTrusted(true);
-      toast.success(`6-digit OTP sent to ${data.phone}`);
-    } finally {
-      setLoading(false);
-      if (!wasTrusted) resetTurnstile();
-    }
-  };
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError(null);
-    if (!otpSentTo) return;
-    setLoading(true);
-    try {
-      const res = await fetch('/api/v1/auth/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ phone: otpSentTo, token: otpCode }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFormError(data.error || 'OTP verification failed');
-        toast.error(data.error || 'OTP verification failed');
-        return;
-      }
-      toast.success('Mobile number verified!');
-      await navigateAfterLogin(safeNext);
     } finally {
       setLoading(false);
     }
@@ -798,7 +573,7 @@ export function AuthPortal({
                 variant="outline"
                 onClick={() => handleOAuthLogin('google')}
                 disabled={loading}
-                className="h-11 w-full justify-center gap-2.5 rounded-xl border-white/12 bg-white/[0.04] text-sm font-semibold text-white transition-colors hover:border-white/25 hover:bg-white/[0.09]"
+                className="h-12 w-full justify-center gap-2.5 rounded-xl border-white/15 bg-white/[0.06] text-sm font-bold text-white shadow-sm transition-colors hover:border-amber-400/45 hover:bg-white/[0.11]"
               >
                 <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path
@@ -820,6 +595,9 @@ export function AuthPortal({
                 </svg>
                 <span>Continue with Google</span>
               </Button>
+              <p className="text-center text-[11px] text-emerald-300/90">
+                Direct Google login — no verification email required. OTP is used only for Forgot Password &amp; security actions.
+              </p>
 
               {authCapabilities?.apple && (
                 <Button
@@ -838,43 +616,11 @@ export function AuthPortal({
 
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-white/10" />
-                <span className="mx-3 text-[11px] font-medium uppercase tracking-widest text-slate-500">or</span>
+                <span className="mx-3 text-[11px] font-medium uppercase tracking-widest text-slate-500">or Email &amp; Password</span>
                 <div className="flex-grow border-t border-white/10" />
               </div>
 
-              <Tabs
-                value={authTab}
-                onValueChange={(next) => {
-                  setAuthTab(next as 'email' | 'free_code' | 'phone');
-                  setFormError(null);
-                  setTwilioTrialBlocked(false);
-                }}
-              >
-                <TabsList className={`grid h-auto w-full gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 ${mode === 'register' ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                  <TabsTrigger
-                    value="email"
-                    className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
-                  >
-                    Password
-                  </TabsTrigger>
-                  {mode === 'login' && (
-                    <TabsTrigger
-                      value="free_code"
-                      className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
-                    >
-                      Email OTP
-                    </TabsTrigger>
-                  )}
-                  <TabsTrigger
-                    value="phone"
-                    className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
-                  >
-                    +91 OTP
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="email" className="mt-4">
-                  <form onSubmit={handleEmailSubmit} className="space-y-3.5">
+              <form onSubmit={handleEmailSubmit} className="space-y-3.5">
                     {mode === 'register' && (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div className="space-y-1.5">
@@ -1048,208 +794,6 @@ export function AuthPortal({
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                   </form>
-                </TabsContent>
-
-                <TabsContent value="free_code" className="mt-4">
-                  {!freeOtpSent ? (
-                    <form onSubmit={handleSendFreeEmailOtp} className="space-y-3.5">
-                      <p className="text-xs leading-relaxed text-slate-300">
-                        Get a free numeric login code sent directly from <strong className="text-amber-300">squardsupport@gmail.com</strong> — no sign-in links, no password required.
-                      </p>
-
-                      <div className="space-y-1.5">
-                        <Label htmlFor="freeOtpEmail" className="text-xs font-medium text-slate-300">
-                          Gmail / Email Address
-                        </Label>
-                        <div className="relative">
-                          <Mail className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-500" />
-                          <Input
-                            id="freeOtpEmail"
-                            type="text"
-                            inputMode="email"
-                            className="h-11 rounded-xl border-white/10 bg-black/35 pl-9 text-sm focus-visible:border-amber-400/70"
-                            value={freeOtpEmail}
-                            onChange={(e) => setFreeOtpEmail(e.target.value)}
-                            onBlur={() => {
-                              if (freeOtpEmail.trim() && !freeOtpEmail.includes('@')) {
-                                setFreeOtpEmail(`${freeOtpEmail.trim()}@gmail.com`);
-                              }
-                            }}
-                            required
-                            placeholder="name@gmail.com"
-                          />
-                        </div>
-                        <GmailQuickChip value={freeOtpEmail} onApply={setFreeOtpEmail} />
-                      </div>
-
-                      {renderTurnstileBlock()}
-
-                      <Button
-                        type="submit"
-                        size="lg"
-                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition-transform hover:brightness-105 active:scale-[0.99]"
-                        disabled={loading || cooldown > 0}
-                      >
-                        <Sparkles className="h-4 w-4" />
-                        <span>{cooldown > 0 ? t('resendIn', { seconds: cooldown }) : 'Send Email Login Code'}</span>
-                      </Button>
-                    </form>
-                  ) : (
-                    <form onSubmit={handleVerifyFreeEmailOtp} className="space-y-4">
-                      <p className="text-xs text-slate-300">
-                        Enter the {freeOtpCodeLength}-digit numeric code sent from <strong className="text-amber-300">squardsupport@gmail.com</strong> to <strong className="text-white">{freeOtpEmail}</strong>
-                      </p>
-                      <OtpDigitBoxes idPrefix="free-otp" value={freeOtpToken} onChange={setFreeOtpToken} length={freeOtpCodeLength} />
-                      <Button
-                        type="submit"
-                        size="lg"
-                        className="h-11 w-full rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950"
-                        disabled={loading || freeOtpToken.length < 6}
-                      >
-                        Verify Email Code
-                      </Button>
-                      <div className="flex items-center justify-between text-xs">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFreeOtpSent(false);
-                            setFreeOtpToken('');
-                          }}
-                          className="cursor-pointer text-slate-400 hover:text-white"
-                        >
-                          Change email
-                        </button>
-                        <button
-                          type="button"
-                          disabled={cooldown > 0 || loading}
-                          onClick={handleSendFreeEmailOtp}
-                          className="cursor-pointer font-medium text-amber-300 disabled:text-slate-500"
-                        >
-                          {cooldown > 0 ? t('resendIn', { seconds: cooldown }) : 'Resend code'}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </TabsContent>
-
-                <TabsContent value="phone" className="mt-4">
-                  {(authCapabilities && !authCapabilities.phone) || twilioTrialBlocked ? (
-                    <div className="space-y-3 rounded-xl border border-amber-400/35 bg-amber-500/10 p-4 text-xs text-amber-100">
-                      <p className="font-bold text-amber-300">
-                        {twilioTrialBlocked
-                          ? 'SMS Temporarily Restricted to Verified Test Numbers'
-                          : 'Mobile SMS OTP Unavailable Right Now'}
-                      </p>
-                      <p className="leading-relaxed text-slate-200">
-                        {twilioTrialBlocked
-                          ? 'This mobile number is not yet added as a verified tester on our SMS trial gateway. Switch to instant 6-Digit Email Code or Email & Password below for immediate login!'
-                          : 'SMS login is temporarily unavailable. Use Email & Password or get an instant 6-Digit Email Code right now.'}
-                      </p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                          setTwilioTrialBlocked(false);
-                          setAuthTab('free_code');
-                        }}
-                        className="w-full bg-gradient-to-r from-amber-400 to-orange-500 font-bold text-slate-950"
-                      >
-                        Switch to Instant Email OTP →
-                      </Button>
-                    </div>
-                  ) : !otpSentTo ? (
-                    <form onSubmit={handleSendOtp} className="space-y-3.5">
-                      <div className="grid grid-cols-3 gap-2.5">
-                        <div className="space-y-1.5">
-                          <Label htmlFor="countryCode" className="text-xs font-medium text-slate-300">
-                            Code
-                          </Label>
-                          <select
-                            id="countryCode"
-                            value={countryCode}
-                            onChange={(e) => setCountryCode(e.target.value)}
-                            className="h-11 w-full rounded-xl border border-white/10 bg-black/35 px-2.5 text-sm text-white focus:border-amber-400/70 focus:outline-none"
-                          >
-                            {COUNTRY_CODES.map((c) => (
-                              <option key={c.code} value={c.code}>
-                                {c.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="col-span-2 space-y-1.5">
-                          <Label htmlFor="phoneNumber" className="text-xs font-medium text-slate-300">
-                            {t('phone')}
-                          </Label>
-                          <div className="relative">
-                            <Smartphone className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-500" />
-                            <Input
-                              id="phoneNumber"
-                              type="tel"
-                              className="h-11 rounded-xl border-white/10 bg-black/35 pl-9 text-sm tabular-nums focus-visible:border-amber-400/70"
-                              value={phoneNumber}
-                              onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, ''))}
-                              required
-                              placeholder="9876543210"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      {renderTurnstileBlock()}
-
-                      <Button
-                        type="submit"
-                        size="lg"
-                        className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950 transition-transform active:scale-[0.99]"
-                        disabled={loading || cooldown > 0}
-                      >
-                        <span>{cooldown > 0 ? t('resendIn', { seconds: cooldown }) : t('sendOtp')}</span>
-                        <ArrowRight className="h-4 w-4" />
-                      </Button>
-                    </form>
-                  ) : (
-                    <form onSubmit={handleVerifyOtp} className="space-y-4">
-                      <p className="text-xs text-slate-300">
-                        Enter the 6-digit verification code sent to <strong className="text-white">{otpSentTo}</strong>
-                      </p>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="mobile-otp-0" className="text-xs font-medium text-slate-300">
-                          {t('otpLabel')}
-                        </Label>
-                        <OtpDigitBoxes idPrefix="mobile-otp" value={otpCode} onChange={setOtpCode} />
-                      </div>
-                      <Button
-                        type="submit"
-                        size="lg"
-                        className="h-11 w-full rounded-xl border-0 bg-gradient-to-r from-amber-400 to-orange-500 text-sm font-bold text-slate-950"
-                        disabled={loading || otpCode.length !== 6}
-                      >
-                        {t('verifyOtp')}
-                      </Button>
-                      <div className="flex items-center justify-between text-xs">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOtpSentTo(null);
-                            setOtpCode('');
-                          }}
-                          className="cursor-pointer text-slate-400 hover:text-white"
-                        >
-                          Change number
-                        </button>
-                        <button
-                          type="button"
-                          disabled={cooldown > 0}
-                          onClick={handleSendOtp}
-                          className="cursor-pointer font-medium text-amber-300 disabled:text-slate-500"
-                        >
-                          {cooldown > 0 ? t('resendIn', { seconds: cooldown }) : t('resendOtp')}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </TabsContent>
-              </Tabs>
             </div>
 
             <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-slate-400">

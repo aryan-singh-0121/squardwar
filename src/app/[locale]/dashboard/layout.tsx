@@ -1,20 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { getTranslations } from 'next-intl/server';
-import {
-  LayoutDashboard,
-  Users,
-  Bell,
-  LifeBuoy,
-  Settings,
-  Ticket,
-  Wallet,
-  History,
-  Download,
-} from 'lucide-react';
-import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { redirect } from 'next/navigation';
-import { Link } from '@/i18n/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getServerMfaState } from '@/lib/auth/mfa';
@@ -63,68 +49,30 @@ export default async function DashboardLayout({
     }
   }
 
-  const [t, userControl] = await Promise.all([
-    getTranslations('dashboard'),
-    getUserAdminControl(session.user.id),
-  ]);
-
-  const navItems = [
-    { href: '/dashboard', label: t('nav.overview'), icon: LayoutDashboard },
-    { href: '/dashboard/wallet', label: 'Wallet & Refer', icon: Wallet },
-    { href: '/dashboard/tickets', label: 'Tickets & Rooms', icon: Ticket },
-    { href: '/dashboard/teams', label: t('nav.teams'), icon: Users },
-    { href: '/dashboard/history', label: 'Match History', icon: History },
-    { href: '/dashboard/notifications', label: t('nav.notifications'), icon: Bell },
-    { href: '/dashboard/settings', label: 'Settings & Support', icon: Settings },
-    { href: '/dashboard/support', label: 'Customer Support', icon: LifeBuoy },
-  ];
+  const userControl = await getUserAdminControl(session.user.id);
+  const displayUserId = session.profile?.username || session.user.id.slice(0, 8);
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
-      <aside className="w-full shrink-0 lg:w-64">
-        <div className="ax-glass-card rounded-2xl p-4">
-          <div className="mb-4 border-b border-slate-800 pb-4">
-            <p className="font-display text-lg font-bold text-white">
-              {session.profile?.game_nickname || session.profile?.username || 'Player'}
-            </p>
-            <p className="text-xs text-slate-400">
-              @{session.profile?.username} • <span className="font-mono text-amber-300">ID #{userControl.user_code}</span>
-            </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <Badge variant={session.profile?.account_status === 'active' ? 'success' : 'danger'}>
-                {session.profile?.account_status ?? 'active'}
-              </Badge>
-              {userControl.is_frozen && <Badge variant="danger">Account Frozen</Badge>}
-              {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
-              {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
-            </div>
-          </div>
-
-          <nav className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800/70 hover:text-cyan-300 sm:text-sm"
-              >
-                <item.icon className="h-4 w-4 text-cyan-400 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </Link>
-            ))}
-            <a
-              href={SQUADWAR_APK_DOWNLOAD_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="col-span-2 mt-1 flex items-center gap-2.5 rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20 sm:col-span-3 sm:text-sm lg:col-span-1"
-            >
-              <Download className="h-4 w-4 text-cyan-300 shrink-0" />
-              <span className="truncate">{locale === 'hi' ? 'Android App (APK)' : 'Download Android APK'}</span>
-            </a>
-          </nav>
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="ax-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
+          <span className="font-mono text-slate-300">
+            User ID: <strong className="text-white">@{displayUserId}</strong>
+          </span>
+          <span className="font-mono text-slate-300">
+            Account ID: <strong className="text-amber-300">#{userControl.user_code}</strong>
+          </span>
         </div>
-      </aside>
+        {(userControl.is_frozen || userControl.is_paused || userControl.withdraw_paused) && (
+          <div className="flex flex-wrap gap-1.5">
+            {userControl.is_frozen && <Badge variant="danger">Account Frozen</Badge>}
+            {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
+            {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
+          </div>
+        )}
+      </div>
 
-      <div className="min-w-0 flex-1 space-y-6">{children}</div>
+      <div className="min-w-0 space-y-6">{children}</div>
     </div>
   );
 }
