@@ -44,6 +44,9 @@ export async function verifyClientTurnstile(
     }
     return { ok: true, trusted: Boolean(data.trusted) };
   } catch {
-    return { ok: true };
+    return {
+      ok: false,
+      error: 'Cloudflare security verification could not reach the server. Please check your connection and retry.',
+    };
   }
 }

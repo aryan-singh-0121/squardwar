@@ -92,7 +92,7 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
       />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6 lg:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-6">
         <div className="flex shrink-0 items-center gap-4 2xl:gap-6">
           <Link href="/" className="flex shrink-0 items-center gap-2 transition-transform hover:scale-[1.01]">
             <SquadWarLogo siteName={siteName} customLogoUrl={logoUrl} />
@@ -204,7 +204,7 @@ export function Navbar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="border-t border-white/10 bg-[#070b17]/95 px-4 py-4 backdrop-blur-2xl lg:hidden"
+            className="max-h-[calc(100vh-3.5rem)] overflow-y-auto border-t border-white/10 bg-[#070b17]/95 px-4 py-4 backdrop-blur-2xl lg:hidden"
           >
             <nav className="flex flex-col gap-1.5">
               {navLinks.map((item) => {

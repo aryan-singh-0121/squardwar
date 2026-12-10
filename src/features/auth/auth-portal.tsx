@@ -277,6 +277,20 @@ export function AuthPortal({
   };
 
   const navigateAfterLogin = async (target: string) => {
+    const pendingRef =
+      referralCode.trim() ||
+      (typeof window !== 'undefined' ? localStorage.getItem('arenax_pending_ref')?.trim() ?? '' : '');
+    if (pendingRef || mode === 'register') {
+      await fetch('/api/v1/referrals', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingRef ? { referralCode: pendingRef } : {}),
+      }).catch(() => {});
+      if (typeof window !== 'undefined') {
+        localStorage.removeItem('arenax_pending_ref');
+      }
+    }
+
     let destination = target;
     try {
       const res = await fetch('/api/v1/auth/mfa-status', { cache: 'no-store' });
@@ -344,7 +358,8 @@ export function AuthPortal({
       }
 
       const supabase = createBrowserSupabaseClient();
-      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+      const refQuery = referralCode.trim() ? `&ref=${encodeURIComponent(referralCode.trim())}` : '';
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}${refQuery}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: { redirectTo },
@@ -374,6 +389,7 @@ export function AuthPortal({
       localStorage.setItem('arenax_saved_email', targetEmail);
     }
     setLoading(true);
+    const wasTrusted = cfDeviceTrusted;
     try {
       const res = await fetch('/api/v1/auth/email-otp', {
         method: 'POST',
@@ -397,7 +413,7 @@ export function AuthPortal({
       setCfDeviceTrusted(true);
     } finally {
       setLoading(false);
-      if (!cfDeviceTrusted) resetTurnstile();
+      if (!wasTrusted) resetTurnstile();
     }
   };
 
@@ -530,6 +546,7 @@ export function AuthPortal({
     setTwilioTrialBlocked(false);
     if (cooldown > 0) return;
     setLoading(true);
+    const wasTrusted = cfDeviceTrusted;
     try {
       const res = await fetch('/api/v1/auth/otp/send', {
         method: 'POST',
@@ -553,7 +570,7 @@ export function AuthPortal({
       toast.success(`6-digit OTP sent to ${data.phone}`);
     } finally {
       setLoading(false);
-      if (!cfDeviceTrusted) resetTurnstile();
+      if (!wasTrusted) resetTurnstile();
     }
   };
 
@@ -741,10 +758,10 @@ export function AuthPortal({
               </div>
 
               {mode === 'register' ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/65 bg-gradient-to-r from-emerald-500/25 via-amber-500/25 to-orange-500/30 px-3 py-1 text-xs font-extrabold tracking-wide text-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.35)]">
-                  <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
-                  <Gift className="h-3.5 w-3.5 text-amber-300" />
-                  <span>+9 Free AR Gift</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-[#101727]/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-200 shadow-[0_0_20px_-4px_rgba(251,191,36,0.45)] ring-1 ring-amber-300/20">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+                  <Gift className="h-3 w-3 text-amber-300" />
+                  <span>+9 Free AR</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300">
@@ -764,9 +781,23 @@ export function AuthPortal({
                   : 'Create your player profile in 15 seconds and enter Free & Token lobbies.'}
               </p>
               {mode === 'register' && (
-                <div className="flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-gradient-to-r from-emerald-500/15 via-amber-500/15 to-orange-500/15 px-3 py-2 text-xs font-bold text-amber-200 shadow-sm">
-                  <Sparkles className="h-4 w-4 shrink-0 text-amber-300" />
-                  <span>WELCOME BONUS: Instant +9 Free AR Tokens credited automatically!</span>
+                <div className="flex items-center justify-between gap-2.5 rounded-xl border border-amber-400/25 bg-gradient-to-r from-[#0D1426] via-[#11192E] to-[#171629] px-3 py-2 shadow-[0_6px_22px_-12px_rgba(251,191,36,0.45)]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-amber-400/30 bg-amber-400/15 text-amber-300">
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0 leading-tight">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-amber-300/90">
+                        Welcome Bonus
+                      </p>
+                      <p className="truncate text-xs font-medium text-slate-200">
+                        Instant <span className="font-bold text-white">+9 Free AR Tokens</span> on signup
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-extrabold text-emerald-300">
+                    +9 AR
+                  </span>
                 </div>
               )}
             </div>

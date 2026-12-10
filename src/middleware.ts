@@ -210,6 +210,22 @@ export async function middleware(request: NextRequest) {
   const ffadminCookie = request.cookies.get('arenax_ffadmin_session')?.value;
   const ffadminState = isAdminProtected ? await verifyFfadminCookieEdge(ffadminCookie) : { valid: false };
 
+  if ((rest === '/login' || rest === '/register') && user && !request.nextUrl.searchParams.get('error')) {
+    const rawNext = request.nextUrl.searchParams.get('next');
+    const safeNext =
+      rawNext &&
+      rawNext.startsWith('/') &&
+      !rawNext.startsWith('//') &&
+      !rawNext.includes('/login') &&
+      !rawNext.includes('/register')
+        ? rawNext
+        : `/${locale}/dashboard`;
+    const dashUrl = request.nextUrl.clone();
+    dashUrl.pathname = safeNext.split('?')[0];
+    dashUrl.search = safeNext.includes('?') ? `?${safeNext.split('?').slice(1).join('?')}` : '';
+    return NextResponse.redirect(dashUrl);
+  }
+
   if (isPlayerProtected && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = `/${locale}/login`;

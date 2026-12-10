@@ -29,6 +29,103 @@ function getActorIdentifier(ctx: { adminId: string | null; ffadminUsername?: str
   return ctx.adminId ?? (ctx.ffadminUsername ? `ffadmin:${ctx.ffadminUsername}` : 'super_admin');
 }
 
+type ExpectedApprovalSpec = {
+  actionType: 'win_reward' | 'wallet_adjust' | 'withdrawal_payout';
+  targetUserId: string;
+  tokenCurrency: 'A' | 'AR';
+  direction: 'credit' | 'debit' | 'payout';
+  amount: number;
+  tournamentId?: string;
+  matchId?: string | null;
+  requestId?: string;
+};
+
+async function verifyAndClaimApproval(
+  client: NonNullable<Awaited<ReturnType<typeof getAuthorizedAdminContext>>['client']>,
+  approvalId: string,
+  actor: string,
+  expected: ExpectedApprovalSpec
+): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+  const { data: appRow } = await client
+    .from('token_action_approvals')
+    .select('*')
+    .eq('id', approvalId)
+    .maybeSingle();
+
+  if (!appRow || appRow.status !== 'pending') {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: 'Approval request not found or already decided.' }, { status: 404 }),
+    };
+  }
+  if (String(appRow.requested_by ?? '').toLowerCase() === actor.toLowerCase()) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: 'Second-person approval required: requester cannot approve their own token action.',
+          code: 'DUAL_CONTROL_SELF_APPROVAL_FORBIDDEN',
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  const payloadObj = (appRow.payload ?? {}) as Record<string, unknown>;
+  const matchesParams =
+    appRow.action_type === expected.actionType &&
+    appRow.target_user_id === expected.targetUserId &&
+    appRow.token_currency === expected.tokenCurrency &&
+    appRow.direction === expected.direction &&
+    Number(appRow.amount) === expected.amount &&
+    (expected.tournamentId === undefined || payloadObj.tournament_id === expected.tournamentId) &&
+    (expected.matchId === undefined || (payloadObj.match_id ?? null) === (expected.matchId ?? null)) &&
+    (expected.requestId === undefined || payloadObj.request_id === expected.requestId);
+
+  if (!matchesParams) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: 'Approval payload mismatch: request parameters do not match the queued dual-control approval.',
+          code: 'DUAL_CONTROL_PAYLOAD_MISMATCH',
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const { data: claimed, error: claimErr } = await client
+    .from('token_action_approvals')
+    .update({ status: 'executed', approved_by: actor, decided_at: new Date().toISOString() })
+    .eq('id', approvalId)
+    .eq('status', 'pending')
+    .select('id')
+    .maybeSingle();
+
+  if (claimErr || !claimed) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: 'Approval already executed or claimed concurrently.', code: 'DUAL_CONTROL_CONFLICT' },
+        { status: 409 }
+      ),
+    };
+  }
+
+  return { ok: true };
+}
+
+async function releaseApprovalClaim(
+  client: NonNullable<Awaited<ReturnType<typeof getAuthorizedAdminContext>>['client']>,
+  approvalId: string
+) {
+  await client
+    .from('token_action_approvals')
+    .update({ status: 'pending', approved_by: null, decided_at: null })
+    .eq('id', approvalId);
+}
+
 export async function GET(request: NextRequest) {
   const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
     inlineTotpCode: request.headers.get('x-admin-totp'),
@@ -92,24 +189,21 @@ export async function POST(request: NextRequest) {
   }
 
   if (body?.approvalId) {
-    const { data: appRow } = await ctx.client
-      .from('token_action_approvals')
-      .select('*')
-      .eq('id', body.approvalId)
-      .maybeSingle();
-    if (!appRow || appRow.status !== 'pending') {
-      return NextResponse.json({ error: 'Approval request not found or already decided.' }, { status: 404 });
-    }
-    if (appRow.requested_by.toLowerCase() === actor.toLowerCase()) {
-      return NextResponse.json(
-        { error: 'Second-person approval required: requester cannot approve their own token mint.', code: 'DUAL_CONTROL_SELF_APPROVAL_FORBIDDEN' },
-        { status: 403 }
-      );
-    }
+    const claim = await verifyAndClaimApproval(ctx.client, String(body.approvalId), actor, {
+      actionType: 'win_reward',
+      targetUserId: parsed.data.user_id,
+      tokenCurrency: 'A',
+      direction: 'credit',
+      amount: parsed.data.tokens,
+      tournamentId: parsed.data.tournament_id,
+      matchId: parsed.data.match_id ?? null,
+    });
+    if (!claim.ok) return claim.response;
   }
 
   const treasuryCheck = await assertTreasuryCanIssue(ctx.client, 'A', parsed.data.tokens);
   if (!treasuryCheck.allowed) {
+    if (body?.approvalId) await releaseApprovalClaim(ctx.client, String(body.approvalId));
     return NextResponse.json(
       { error: treasuryCheck.message, code: treasuryCheck.code, treasury: treasuryCheck.status },
       { status: 400 }
@@ -125,13 +219,9 @@ export async function POST(request: NextRequest) {
     p_idempotency_key: parsed.data.idempotency_key ?? null,
   });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  if (body?.approvalId) {
-    await ctx.client
-      .from('token_action_approvals')
-      .update({ status: 'executed', approved_by: actor, decided_at: new Date().toISOString() })
-      .eq('id', body.approvalId);
+  if (error) {
+    if (body?.approvalId) await releaseApprovalClaim(ctx.client, String(body.approvalId));
+    return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
   await sendWebPushToUsers([parsed.data.user_id], {
@@ -157,6 +247,60 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid payout update' }, { status: 400 });
   }
 
+  const requireDual =
+    parsed.data.status === 'paid' &&
+    (process.env.REQUIRE_DUAL_TOKEN_APPROVAL === 'true' || Boolean(body?.queueForApproval));
+  const actor = getActorIdentifier(ctx);
+
+  if ((requireDual && !body?.approvalId) || body?.approvalId) {
+    const { data: wdRow } = await ctx.client
+      .from('withdrawal_requests')
+      .select('id, user_id, amount, status')
+      .eq('id', parsed.data.request_id)
+      .maybeSingle();
+
+    if (!wdRow) {
+      return NextResponse.json({ error: 'Withdrawal request not found' }, { status: 404 });
+    }
+
+    if (requireDual && !body?.approvalId) {
+      const idem = `queue_wd_${parsed.data.request_id}_${Date.now()}`;
+      const { data: queued, error: queueErr } = await ctx.client
+        .from('token_action_approvals')
+        .insert({
+          action_type: 'withdrawal_payout',
+          target_user_id: wdRow.user_id,
+          token_currency: 'A',
+          direction: 'payout',
+          amount: Number(wdRow.amount),
+          reason: (parsed.data.admin_note || 'Approve withdrawal payout').trim().slice(0, 300),
+          payload: {
+            request_id: parsed.data.request_id,
+            payout_reference: parsed.data.payout_reference ?? null,
+          },
+          idempotency_key: idem,
+          requested_by: actor,
+          status: 'pending',
+        })
+        .select()
+        .single();
+      if (queueErr) return NextResponse.json({ error: queueErr.message }, { status: 400 });
+      return NextResponse.json({ queuedForSecondApproval: true, approval: queued }, { status: 202 });
+    }
+
+    if (body?.approvalId) {
+      const claim = await verifyAndClaimApproval(ctx.client, String(body.approvalId), actor, {
+        actionType: 'withdrawal_payout',
+        targetUserId: wdRow.user_id,
+        tokenCurrency: 'A',
+        direction: 'payout',
+        amount: Number(wdRow.amount),
+        requestId: parsed.data.request_id,
+      });
+      if (!claim.ok) return claim.response;
+    }
+  }
+
   const { data, error } = await ctx.client.rpc('process_withdrawal_request', {
     p_request_id: parsed.data.request_id,
     p_status: parsed.data.status,
@@ -166,7 +310,10 @@ export async function PATCH(request: NextRequest) {
     p_payout_proof_url: parsed.data.payout_proof_url ?? null,
   });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) {
+    if (body?.approvalId) await releaseApprovalClaim(ctx.client, String(body.approvalId));
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
 
   if (data?.user_id && parsed.data.status === 'paid') {
     await sendWebPushToUsers([data.user_id], {
@@ -225,20 +372,14 @@ export async function PUT(request: NextRequest) {
   }
 
   if (body?.approvalId) {
-    const { data: appRow } = await ctx.client
-      .from('token_action_approvals')
-      .select('*')
-      .eq('id', body.approvalId)
-      .maybeSingle();
-    if (!appRow || appRow.status !== 'pending') {
-      return NextResponse.json({ error: 'Approval request not found or already decided.' }, { status: 404 });
-    }
-    if (appRow.requested_by.toLowerCase() === actor.toLowerCase()) {
-      return NextResponse.json(
-        { error: 'Second-person approval required: requester cannot approve their own wallet adjustment.', code: 'DUAL_CONTROL_SELF_APPROVAL_FORBIDDEN' },
-        { status: 403 }
-      );
-    }
+    const claim = await verifyAndClaimApproval(ctx.client, String(body.approvalId), actor, {
+      actionType: 'wallet_adjust',
+      targetUserId: parsed.data.user_id,
+      tokenCurrency: parsed.data.token_currency,
+      direction: parsed.data.direction,
+      amount: parsed.data.amount,
+    });
+    if (!claim.ok) return claim.response;
   }
 
   if (parsed.data.direction === 'credit') {
@@ -248,6 +389,7 @@ export async function PUT(request: NextRequest) {
       parsed.data.amount
     );
     if (!treasuryCheck.allowed) {
+      if (body?.approvalId) await releaseApprovalClaim(ctx.client, String(body.approvalId));
       return NextResponse.json(
         { error: treasuryCheck.message, code: treasuryCheck.code, treasury: treasuryCheck.status },
         { status: 400 }
@@ -264,13 +406,9 @@ export async function PUT(request: NextRequest) {
     p_idempotency_key: parsed.data.idempotency_key ?? null,
   });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  if (body?.approvalId) {
-    await ctx.client
-      .from('token_action_approvals')
-      .update({ status: 'executed', approved_by: actor, decided_at: new Date().toISOString() })
-      .eq('id', body.approvalId);
+  if (error) {
+    if (body?.approvalId) await releaseApprovalClaim(ctx.client, String(body.approvalId));
+    return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
   await sendWebPushToUsers([parsed.data.user_id], {
@@ -284,7 +422,9 @@ export async function PUT(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) return forbiddenAdminResponse(ctx);
   if (!ctx.client) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 

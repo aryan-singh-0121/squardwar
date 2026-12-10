@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
   TURNSTILE_DEVICE_COOKIE,
   createTurnstileDeviceCookieValue,
@@ -32,8 +33,16 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const email = parsedEmail.data;
-  const rl = checkRateLimit(`email_otp_send:${ip}:${email}`, 5, 60_000);
+  const email = parsedEmail.data.toLowerCase();
+  const [ipKey, targetKey] = await Promise.all([
+    hashRateLimitKey('email_otp_ip', ip),
+    hashRateLimitKey('email_otp_target', `${ip}:${email}`),
+  ]);
+  const [ipRl, targetRl] = await Promise.all([
+    checkSharedRateLimit(ipKey, 10, 60_000),
+    checkSharedRateLimit(targetKey, 5, 60_000),
+  ]);
+  const rl = !ipRl.allowed ? ipRl : targetRl;
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
@@ -74,12 +83,26 @@ export async function POST(request: NextRequest) {
         { status: 502 }
       );
     }
-    return NextResponse.json({
+    const res = NextResponse.json({
       sent: true,
       sender: SENDER_EMAIL,
       codeLength: 6,
       via: 'supabase_custom_smtp',
     });
+    if (!trustedDevice && process.env.TURNSTILE_SECRET_KEY?.trim()) {
+      res.cookies.set(
+        TURNSTILE_DEVICE_COOKIE,
+        createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
+        {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          path: '/',
+          maxAge: 60 * 60 * 24,
+        }
+      );
+    }
+    return res;
   }
 
   const serviceDb = createServiceRoleSupabaseClient();

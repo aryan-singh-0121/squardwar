@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
   TURNSTILE_DEVICE_COOKIE,
   createTurnstileDeviceCookieValue,
@@ -40,7 +41,8 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const rl = checkRateLimit(`cf_turnstile:${cf.ip}`, 20, 60_000);
+  const rlKey = await hashRateLimitKey('cf_turnstile', cf.ip);
+  const rl = await checkSharedRateLimit(rlKey, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { ok: false, error: `Too many verification requests. Retry in ${rl.retryAfterSeconds}s.` },

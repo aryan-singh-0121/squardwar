@@ -64,27 +64,43 @@ async function dispatchMatchReminders(targetUserId?: string) {
     .gte('scheduled_at', nowIso)
     .lte('scheduled_at', in65Min);
 
+  const eligibleMatches = (upcomingMatches ?? []).filter((m) => {
+    const minsLeft = Math.ceil((new Date(m.scheduled_at).getTime() - now) / 60_000);
+    return minsLeft > 0 && minsLeft <= 60;
+  });
+
+  if (eligibleMatches.length === 0) {
+    return { configured: true, sent: 0, roomsReleased };
+  }
+
+  // Batch-load active tickets in a single query to avoid N+1 database round-trips
+  let ticketQuery = client
+    .from('match_tickets')
+    .select('match_id, user_id')
+    .in(
+      'match_id',
+      eligibleMatches.map((m) => m.id)
+    )
+    .eq('status', 'active');
+
+  if (targetUserId) {
+    ticketQuery = ticketQuery.eq('user_id', targetUserId);
+  }
+
+  const { data: allTickets } = await ticketQuery;
+  const ticketsByMatch = new Map<string, Set<string>>();
+  for (const row of allTickets ?? []) {
+    const set = ticketsByMatch.get(row.match_id) ?? new Set<string>();
+    set.add(row.user_id);
+    ticketsByMatch.set(row.match_id, set);
+  }
+
   let totalNotified = 0;
 
-  for (const m of upcomingMatches ?? []) {
+  for (const m of eligibleMatches) {
     const minsLeft = Math.ceil((new Date(m.scheduled_at).getTime() - now) / 60_000);
-    if (minsLeft > 60 || minsLeft <= 0) continue;
-
-    // 20-minute interval buckets inside the final 1 hour: 60m (41-60), 40m (21-40), 20m (1-20)
     const milestone = minsLeft > 40 ? '60m' : minsLeft > 20 ? '40m' : '20m';
-
-    let ticketQuery = client
-      .from('match_tickets')
-      .select('user_id')
-      .eq('match_id', m.id)
-      .eq('status', 'active');
-
-    if (targetUserId) {
-      ticketQuery = ticketQuery.eq('user_id', targetUserId);
-    }
-
-    const { data: tickets } = await ticketQuery;
-    const userIds = Array.from(new Set((tickets ?? []).map((t) => t.user_id)));
+    const userIds = Array.from(ticketsByMatch.get(m.id) ?? []);
     if (userIds.length === 0) continue;
 
     const tr = Array.isArray(m.tournaments) ? m.tournaments[0] : m.tournaments;

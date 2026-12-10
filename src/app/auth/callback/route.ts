@@ -37,6 +37,15 @@ export async function GET(request: NextRequest) {
     if (!authRes.error) {
       const { data: auth } = await supabase.auth.getUser();
       if (auth.user) {
+        const callbackRef =
+          searchParams.get('ref')?.trim() ||
+          (typeof auth.user.user_metadata?.referral_code_used === 'string'
+            ? auth.user.user_metadata.referral_code_used.trim()
+            : null);
+        await supabase.rpc('claim_welcome_and_referral', {
+          p_referral_code: callbackRef || null,
+        }).then(() => undefined, () => undefined);
+
         const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', auth.user.id);
         const roles = (roleRows ?? []).map((r) => r.role as AdminRole);
         const isAdmin = isAnyAdmin(roles);

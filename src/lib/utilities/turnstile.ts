@@ -14,12 +14,20 @@ export const TURNSTILE_DEVICE_COOKIE = 'sqw_cf_device';
 const DEVICE_COOKIE_TTL_SECONDS = 60 * 60 * 24;
 
 function getDeviceCookieSecret(): string {
-  return (
+  const configured =
     process.env.FFADMIN_SESSION_SECRET?.trim() ||
     process.env.RATE_LIMIT_SALT?.trim() ||
-    process.env.TURNSTILE_SECRET_KEY?.trim() ||
-    'squadwar-dev-turnstile-cookie-key'
-  );
+    process.env.TURNSTILE_SECRET_KEY?.trim();
+
+  if (configured) {
+    return configured;
+  }
+
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    throw new Error('FFADMIN_SESSION_SECRET, RATE_LIMIT_SALT, or TURNSTILE_SECRET_KEY must be set in production.');
+  }
+
+  return 'squadwar-dev-turnstile-cookie-key';
 }
 
 function parseCookieValue(cookieHeader: string | null, name: string): string | null {

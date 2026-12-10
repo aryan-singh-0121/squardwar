@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { withdrawalRequestSchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
@@ -120,7 +121,8 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`withdraw:${auth.user.id}:${ip}`, 5, 60_000);
+  const rlKey = await hashRateLimitKey('wallet_withdraw', `${auth.user.id}:${ip}`);
+  const rl = await checkSharedRateLimit(rlKey, 5, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many withdrawal attempts. Retry in ${rl.retryAfterSeconds}s.` },

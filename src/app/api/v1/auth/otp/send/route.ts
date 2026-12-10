@@ -1,8 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { sendOtpSchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
+  TURNSTILE_DEVICE_COOKIE,
+  createTurnstileDeviceCookieValue,
   hasTrustedTurnstileDeviceCookie,
   isTurnstileConfigured,
   resolveClientIp,
@@ -11,7 +14,8 @@ import {
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`otp_send:${ip}`, 5, 60_000);
+  const rlKey = await hashRateLimitKey('otp_send', ip);
+  const rl = await checkSharedRateLimit(rlKey, 5, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many OTP requests. Retry in ${rl.retryAfterSeconds}s.` },
@@ -72,5 +76,19 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ sent: true, phone: fullPhone });
+  const res = NextResponse.json({ sent: true, phone: fullPhone });
+  if (!trustedDevice && isTurnstileConfigured()) {
+    res.cookies.set(
+      TURNSTILE_DEVICE_COOKIE,
+      createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: 60 * 60 * 24,
+      }
+    );
+  }
+  return res;
 }

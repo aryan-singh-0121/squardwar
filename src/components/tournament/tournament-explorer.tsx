@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowUpDown,
+  CalendarPlus,
+  ChevronDown,
+  Clock3,
   Crosshair,
   Flame,
   Radio,
@@ -64,6 +67,13 @@ export function TournamentExplorer({
   const [gameMode, setGameMode] = useState(initialGameMode);
   const [status, setStatus] = useState(initialStatus);
   const [sort, setSort] = useState(initialSort);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const activeAdvancedCount =
+    (mode !== 'all' ? 1 : 0) +
+    (gameMode !== 'all' ? 1 : 0) +
+    (status !== 'all' ? 1 : 0) +
+    (sort !== 'soonest' ? 1 : 0);
 
   const applyFilters = (overrides?: Partial<{
     search: string;
@@ -111,7 +121,7 @@ export function TournamentExplorer({
             <SlidersHorizontal className="h-4 w-4 text-amber-400" />
             <span>Filter &amp; Sort Lobbies ({total} Available)</span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {MODE_QUICK_CHIPS.map((chip) => {
               const active = mode === chip.id;
               return (
@@ -122,7 +132,7 @@ export function TournamentExplorer({
                     setMode(chip.id);
                     applyFilters({ mode: chip.id, page: 1 });
                   }}
-                  className={`cursor-pointer rounded-full border px-3 py-1 font-display text-xs font-bold uppercase tracking-wider transition ${
+                  className={`shrink-0 cursor-pointer rounded-full border px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider transition sm:py-1 ${
                     active
                       ? 'border-amber-300 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-[0_0_14px_rgba(255,184,0,0.45)]'
                       : 'border-slate-700/80 bg-slate-950/75 text-slate-300 hover:border-amber-400/50 hover:text-white'
@@ -135,8 +145,32 @@ export function TournamentExplorer({
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-6">
-          <div className="relative flex gap-2 md:col-span-2">
+        <div className="flex items-center gap-2 md:hidden">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-amber-400" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('searchPlaceholder')}
+              className="h-10 border-amber-400/30 bg-slate-950/90 pl-9"
+            />
+          </div>
+          <Button type="submit" size="sm" className="ax-ff-btn-gold h-10 shrink-0 border-0 px-3">
+            Go
+          </Button>
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen((prev) => !prev)}
+            className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-xl border border-amber-400/35 bg-slate-950/90 px-2.5 text-xs font-semibold text-amber-200"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+            <span>{activeAdvancedCount > 0 ? activeAdvancedCount : 'Filter'}</span>
+            <ChevronDown className={`h-3.5 w-3.5 transition-transform ${mobileFiltersOpen ? 'rotate-180' : ''}`} />
+          </button>
+        </div>
+
+        <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} gap-3 md:grid md:grid-cols-6`}>
+          <div className="relative hidden gap-2 md:col-span-2 md:flex">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-amber-400" />
               <Input
@@ -235,9 +269,9 @@ export function TournamentExplorer({
             accentClass="border-emerald-400/35 hover:border-emerald-400/70"
             leadingIcon={<ArrowUpDown className="h-4 w-4 text-emerald-400" />}
             options={[
-              { value: 'soonest', label: t('filters.sortSoonest'), icon: <ArrowUpDown className="h-4 w-4 text-emerald-400" /> },
-              { value: 'newest', label: t('filters.sortNewest'), icon: <Sparkles className="h-4 w-4 text-cyan-300" /> },
-              { value: 'slots', label: t('filters.sortSlots'), icon: <Flame className="h-4 w-4 text-amber-300" /> },
+              { value: 'soonest', label: t('filters.sortSoonest'), hint: 'Earliest kickoff first', icon: <Clock3 className="h-4 w-4 text-emerald-400" /> },
+              { value: 'newest', label: t('filters.sortNewest'), hint: 'Recently created lobbies', icon: <CalendarPlus className="h-4 w-4 text-cyan-300" /> },
+              { value: 'slots', label: t('filters.sortSlots'), hint: 'Most open slots left', icon: <Flame className="h-4 w-4 text-amber-300" /> },
             ]}
           />
         </div>

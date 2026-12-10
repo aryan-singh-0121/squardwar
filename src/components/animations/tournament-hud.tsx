@@ -30,18 +30,44 @@ export function TournamentCountdown({
   const seconds = diff === null ? 0 : Math.floor((diff % 60_000) / 1000);
 
   const pad = (n: number) => String(n).padStart(2, '0');
+  const segments = [
+    { val: diff === null ? '--' : pad(days), unit: 'D' },
+    { val: diff === null ? '--' : pad(hours), unit: 'H' },
+    { val: diff === null ? '--' : pad(minutes), unit: 'M' },
+    { val: diff === null ? '--' : pad(seconds), unit: 'S' },
+  ];
 
   return (
-    <div className="inline-flex items-center gap-2 rounded-lg border border-cyan-400/25 bg-slate-950/85 px-3 py-1.5 text-xs">
-      <Timer className="h-3.5 w-3.5 text-cyan-400 shrink-0" />
-      {label && <span className="text-slate-400">{label}:</span>}
-      <span className="font-mono font-bold tracking-wider text-cyan-200 tabular-nums" suppressHydrationWarning>
-        {diff === null
-          ? '--d : --h : --m : --s'
-          : diff === 0
-            ? 'CLOSED'
-            : `${days}d : ${pad(hours)}h : ${pad(minutes)}m : ${pad(seconds)}s`}
+    <div
+      className="inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-[#050914]/92 px-2.5 py-1.5 text-xs shadow-[0_0_20px_-8px_rgba(34,211,238,0.4)]"
+      suppressHydrationWarning
+    >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-cyan-400/25 bg-cyan-500/10 text-cyan-300">
+        <Timer className="h-3.5 w-3.5" />
       </span>
+      {label && <span className="mr-0.5 text-[11px] font-medium text-slate-400">{label}</span>}
+      {diff === 0 ? (
+        <span className="rounded-md border border-rose-500/35 bg-rose-500/15 px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-rose-300">
+          CLOSED
+        </span>
+      ) : (
+        <div className="flex items-center gap-1" suppressHydrationWarning>
+          {segments.map((seg, idx) => (
+            <span
+              key={seg.unit}
+              className={`inline-flex items-baseline gap-0.5 rounded-md border px-1.5 py-0.5 font-mono tabular-nums ${
+                idx === 3
+                  ? 'border-amber-400/30 bg-amber-500/10 text-amber-200'
+                  : 'border-white/10 bg-white/[0.04] text-cyan-100'
+              }`}
+              suppressHydrationWarning
+            >
+              <span className="text-xs font-extrabold leading-none">{seg.val}</span>
+              <span className="text-[9px] font-bold uppercase text-slate-400">{seg.unit}</span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -194,23 +194,7 @@ export function TournamentCard({
           </div>
         </div>
 
-        {(reward || prizeTokens > 0) && (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-400/25 bg-gradient-to-r from-amber-500/10 via-slate-950/85 to-slate-950/90 p-3 text-sm text-slate-200">
-            <motion.span
-              animate={{ scale: [1, 1.15, 1] }}
-              transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-              className="mt-0.5 shrink-0"
-            >
-              <Sparkles className="h-4 w-4 text-amber-400" />
-            </motion.span>
-            <span className="line-clamp-2 text-xs leading-relaxed sm:text-sm">
-              {prizeTokens > 0 ? `${prizeTokens} A Token Prize Pool • ` : ''}
-              {reward}
-            </span>
-          </div>
-        )}
-
-        <div className="mt-auto pt-5">
+        <div className="mt-auto pt-4">
           <Button className="w-full justify-between" size="lg" variant={canJoinNow ? 'default' : 'outline'} asChild>
             <Link href={`/tournaments/${tournament.slug}`}>
               <span className="flex items-center gap-2.5">

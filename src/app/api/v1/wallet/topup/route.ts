@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { walletTopupProcessSchema, walletTopupRequestSchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { getUserAdminControl } from '@/features/admin/user-controls';
@@ -56,7 +57,8 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`topup:${auth.user.id}:${ip}`, 8, 60_000);
+  const rlKey = await hashRateLimitKey('wallet_topup', `${auth.user.id}:${ip}`);
+  const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Retry in ${rl.retryAfterSeconds}s.` },
@@ -100,7 +102,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+  const ctx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) {
     return NextResponse.json(
       {

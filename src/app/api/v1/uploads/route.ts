@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import {
   buildSafeStoragePath,
@@ -19,7 +20,8 @@ function getRequiredAdminCapability(bucket: string): AdminCapability {
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
-  const ipLimit = checkRateLimit(`upload:ip:${ip}`, 30, 60_000);
+  const ipRateKey = await hashRateLimitKey('upload_ip', ip);
+  const ipLimit = await checkSharedRateLimit(ipRateKey, 30, 60_000);
   if (!ipLimit.allowed) {
     return NextResponse.json(
       { error: `Too many uploads. Retry in ${ipLimit.retryAfterSeconds}s.` },
@@ -80,7 +82,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Authentication required to upload files' }, { status: 401 });
     }
 
-    const userLimit = checkRateLimit(`upload:user:${auth.user.id}`, 15, 60_000);
+    const userRateKey = await hashRateLimitKey('upload_user', auth.user.id);
+    const userLimit = await checkSharedRateLimit(userRateKey, 15, 60_000);
     if (!userLimit.allowed) {
       return NextResponse.json(
         { error: `Upload rate limit exceeded. Retry in ${userLimit.retryAfterSeconds}s.` },

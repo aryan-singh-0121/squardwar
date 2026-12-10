@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { verifyOtpSchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`otp_verify:${ip}`, 8, 300_000);
+  const rlKey = await hashRateLimitKey('otp_verify', ip);
+  const rl = await checkSharedRateLimit(rlKey, 8, 300_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many verification attempts. Retry in ${rl.retryAfterSeconds}s.` },

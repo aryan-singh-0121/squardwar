@@ -33,6 +33,29 @@ export async function getTreasuryStatus(client: SupabaseClient | null | undefine
     };
   }
 
+  if (typeof client.rpc === 'function') {
+    const { data: rpcTotals, error: rpcErr } = await client.rpc('get_treasury_pool_totals');
+    if (!rpcErr && rpcTotals && typeof rpcTotals === 'object') {
+      const t = rpcTotals as Record<string, unknown>;
+      const circulatingA = Math.max(0, Number(t.circulating_a ?? 0));
+      const reservedA = Math.max(0, Number(t.reserved_a ?? 0));
+      const issuedA = circulatingA + reservedA;
+      const issuedAR = Math.max(0, Number(t.issued_ar ?? 0));
+      return {
+        totalCapA: FIXED_A_TOKEN_SUPPLY,
+        circulatingA,
+        reservedA,
+        issuedA,
+        availableVaultA: Math.max(0, FIXED_A_TOKEN_SUPPLY - issuedA),
+        totalCapAR: FIXED_AR_TOKEN_SUPPLY,
+        issuedAR,
+        availableVaultAR: Math.max(0, FIXED_AR_TOKEN_SUPPLY - issuedAR),
+        pendingTopupA: Math.max(0, Number(t.pending_topup_a ?? 0)),
+        walletCount: Math.max(0, Number(t.wallet_count ?? 0)),
+      };
+    }
+  }
+
   const [{ data: walletRows }, { data: pendingTopups }] = await Promise.all([
     client.from('token_wallets').select('balance, reserved_balance, ar_balance').limit(2000),
     client.from('wallet_topup_requests').select('amount_inr').eq('status', 'pending').limit(500),
