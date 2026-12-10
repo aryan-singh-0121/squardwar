@@ -68,7 +68,7 @@ export function verifyFfadminCredentials(username: string, password: string, pas
   const expected = getExpectedCredentials();
   if (!expected) return false;
   return (
-    safeEqual(username.trim(), expected.username) &&
+    safeEqual(username.trim().toLowerCase(), expected.username.toLowerCase()) &&
     safeEqual(password, expected.password) &&
     safeEqual(passcode.trim(), expected.passcode)
   );

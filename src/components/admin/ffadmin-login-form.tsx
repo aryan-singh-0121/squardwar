@@ -34,6 +34,7 @@ export function FfadminLoginForm({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
 
   const loadCaptcha = useCallback(async () => {
     const res = await fetch('/api/v1/ffadmin/captcha', { cache: 'no-store' });
@@ -152,6 +153,10 @@ export function FfadminLoginForm({
                 id="ffadmin-user"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                autoComplete="username"
                 required
                 disabled={isBlocked}
                 placeholder="Enter admin username"
@@ -160,15 +165,29 @@ export function FfadminLoginForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ffadmin-pass" className="flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-amber-400" /> Password
-              </Label>
+              <div className="flex items-center justify-between gap-2">
+                <Label htmlFor="ffadmin-pass" className="flex items-center gap-1.5">
+                  <Lock className="h-3.5 w-3.5 text-amber-400" /> Password
+                </Label>
+                <span className="text-[11px] font-medium text-slate-400">
+                  {capsLockOn ? (
+                    <span className="text-amber-300">Caps Lock is ON (case-sensitive)</span>
+                  ) : (
+                    'Exact upper/lowercase required'
+                  )}
+                </span>
+              </div>
               <div className="relative">
                 <Input
                   id="ffadmin-pass"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  onKeyUp={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  autoComplete="current-password"
                   required
                   disabled={isBlocked}
                   placeholder="••••••••"
@@ -192,6 +211,9 @@ export function FfadminLoginForm({
               <Input
                 id="ffadmin-code"
                 type="password"
+                inputMode="numeric"
+                pattern="[0-9]{6}"
+                autoComplete="one-time-code"
                 value={passcode}
                 onChange={(e) => setPasscode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 required
