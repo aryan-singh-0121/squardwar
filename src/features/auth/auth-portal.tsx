@@ -595,9 +595,6 @@ export function AuthPortal({
                 </svg>
                 <span>Continue with Google</span>
               </Button>
-              <p className="text-center text-[11px] text-emerald-300/90">
-                Direct Google login — no verification email required. OTP is used only for Forgot Password &amp; security actions.
-              </p>
 
               {authCapabilities?.apple && (
                 <Button
