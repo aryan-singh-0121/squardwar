@@ -6,6 +6,7 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { Ticket, Key, Lock, Copy, Sparkles, Clock, Crown, ShieldCheck, Coins } from 'lucide-react';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { Link } from '@/i18n/navigation';
 import { ARENAX_CHARACTERS, resolveTournamentPoster } from '@/lib/utilities/posters';
 import { SegmentedHudCountdown } from '@/components/animations/tournament-hud';
 import { Card, CardContent } from '@/components/ui/card';
@@ -81,6 +82,17 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
             Approved entries unlock golden VIP boarding passes with live 1-hour entry countdowns, 20-minute push alerts,
             and Room ID &amp; Password delivery.
           </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/dashboard/matches">Assigned Rooms</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/dashboard/registrations">My Registrations</Link>
+            </Button>
+            <Button size="sm" variant="outline" asChild>
+              <Link href="/dashboard/history">Past Match History</Link>
+            </Button>
+          </div>
         </div>
         <img
           src={ARENAX_CHARACTERS.queen}

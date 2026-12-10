@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Eye,
   EyeOff,
-  CheckCircle2,
   AlertCircle,
   ArrowRight,
   Sparkles,
@@ -175,7 +174,6 @@ export function AuthPortal({
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [verificationNotice, setVerificationNotice] = useState<string | null>(null);
 
   const [countryCode, setCountryCode] = useState('+91');
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -331,26 +329,7 @@ export function AuthPortal({
     }
     setLoading(true);
     try {
-      let enabled = authCapabilities?.[provider];
-      if (enabled === undefined && supabaseUrl && supabaseAnonKey) {
-        const res = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-          headers: { apikey: supabaseAnonKey },
-        }).catch(() => null);
-        if (res?.ok) {
-          const settings = (await res.json()) as {
-            external?: { google?: boolean; apple?: boolean; phone?: boolean };
-          };
-          const caps = {
-            google: Boolean(settings.external?.google),
-            apple: Boolean(settings.external?.apple),
-            phone: Boolean(settings.external?.phone),
-          };
-          enabled = caps[provider];
-          setAuthCapabilities(caps);
-        }
-      }
-
-      if (enabled === false) {
+      if (authCapabilities && authCapabilities[provider] === false) {
         const msg = `${label} Sign-In is temporarily unavailable right now. Please sign in with Password or Free Email OTP below.`;
         setFormError(msg);
         setLoading(false);
@@ -362,7 +341,10 @@ export function AuthPortal({
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}${refQuery}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: { redirectTo },
+        options: {
+          redirectTo,
+          ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+        },
       });
       if (error) {
         setFormError(error.message);
@@ -443,7 +425,6 @@ export function AuthPortal({
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setVerificationNotice(null);
 
     if (!configured) {
       const msg = 'Supabase credentials are not configured in .env.local yet.';
@@ -487,57 +468,51 @@ export function AuthPortal({
         toast.success('Signed in to Squad War');
         await navigateAfterLogin(safeNext);
       } else {
-        const refSuffix = referralCode ? `?ref=${encodeURIComponent(referralCode)}` : '';
-        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(`${safeNext}${refSuffix}`)}`;
-        const { data, error } = await supabase.auth.signUp({
-          email: finalEmail,
-          password,
-          options: {
-            emailRedirectTo: redirectTo,
-            data: {
-              username,
-              full_name: fullName,
-              preferred_language: locale === 'hi' ? 'hi' : 'en',
-              referral_code_used: referralCode || undefined,
-            },
-          },
+        const regRes = await fetch('/api/v1/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: finalEmail,
+            password,
+            username,
+            fullName,
+            preferredLanguage: locale === 'hi' ? 'hi' : 'en',
+            referralCode: referralCode || undefined,
+            captchaToken: turnstileToken || undefined,
+          }),
         });
-        if (error) {
-          setFormError(error.message);
-          toast.error(error.message);
+        const regData = await regRes.json().catch(() => ({}));
+        if (!regRes.ok) {
+          const msg = regData.error || 'Could not create account.';
+          setFormError(msg);
+          toast.error(msg);
+          resetTurnstile();
           return;
         }
-        if (data.session) {
-          if (referralCode) {
-            await fetch('/api/v1/referrals', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ referralCode }),
-            }).catch(() => {});
-          }
-          toast.success('Account created! 9 Free AR Tokens added to your wallet!');
-          window.location.href = safeNext;
-        } else {
-          setVerificationNotice(
-            `Verification email sent from squardsupport@gmail.com to ${finalEmail}. Confirm via the button or 6-digit code inside to unlock your 9 Free AR Tokens!`
-          );
-          toast.success('Verification email sent!');
+
+        const { error: loginErr } = await supabase.auth.signInWithPassword({
+          email: finalEmail,
+          password,
+        });
+        if (loginErr) {
+          setFormError(loginErr.message);
+          toast.error(loginErr.message);
+          return;
         }
+
+        if (referralCode) {
+          await fetch('/api/v1/referrals', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ referralCode }),
+          }).catch(() => {});
+        }
+        toast.success('Account created! +9 Free AR Tokens added to your wallet!');
+        window.location.href = safeNext;
       }
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleResendVerification = async () => {
-    if (!email || !configured) {
-      toast.error('Enter your email address first.');
-      return;
-    }
-    const supabase = createBrowserSupabaseClient();
-    const { error } = await supabase.auth.resend({ type: 'signup', email });
-    if (error) toast.error(error.message);
-    else toast.success('Verification email resent.');
   };
 
   const handleSendOtp = async (e: React.FormEvent) => {
@@ -677,8 +652,8 @@ export function AuthPortal({
             {[
               {
                 icon: Zap,
-                title: 'Fast Passwordless or Gmail Access',
-                desc: 'Sign in with Gmail password, free 6-digit email code, or Google.',
+                title: 'Instant Google & Password Access',
+                desc: 'Sign in directly with Google or Password — 6-digit email OTP only for password reset.',
               },
               {
                 icon: Trophy,
@@ -816,19 +791,6 @@ export function AuthPortal({
                     <span>{formError}</span>
                   </motion.div>
                 )}
-
-                {verificationNotice && (
-                  <motion.div
-                    key="notice"
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -4 }}
-                    className="flex items-start gap-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200"
-                  >
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>{verificationNotice}</span>
-                  </motion.div>
-                )}
               </AnimatePresence>
 
               <Button
@@ -888,19 +850,21 @@ export function AuthPortal({
                   setTwilioTrialBlocked(false);
                 }}
               >
-                <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1">
+                <TabsList className={`grid h-auto w-full gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1 ${mode === 'register' ? 'grid-cols-2' : 'grid-cols-3'}`}>
                   <TabsTrigger
                     value="email"
                     className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
                   >
                     Password
                   </TabsTrigger>
-                  <TabsTrigger
-                    value="free_code"
-                    className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
-                  >
-                    Email OTP
-                  </TabsTrigger>
+                  {mode === 'login' && (
+                    <TabsTrigger
+                      value="free_code"
+                      className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
+                    >
+                      Email OTP
+                    </TabsTrigger>
+                  )}
                   <TabsTrigger
                     value="phone"
                     className="h-9 min-w-0 rounded-lg px-2 text-xs font-semibold text-slate-400 hover:text-slate-200 data-[state=active]:bg-white/12 data-[state=active]:text-white data-[state=active]:shadow-none"
@@ -1083,16 +1047,6 @@ export function AuthPortal({
                       <span>{loading ? 'Please wait...' : mode === 'login' ? tNav('login') : tNav('register')}</span>
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-
-                    {mode === 'register' && (
-                      <button
-                        type="button"
-                        onClick={handleResendVerification}
-                        className="w-full cursor-pointer text-center text-xs text-slate-400 hover:text-amber-300"
-                      >
-                        {t('resendVerification')}
-                      </button>
-                    )}
                   </form>
                 </TabsContent>
 

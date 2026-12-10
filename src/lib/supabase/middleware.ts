@@ -28,6 +28,23 @@ export async function updateSupabaseSession(request: NextRequest, response: Next
     },
   });
 
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const claims = claimsData?.claims;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (claims?.sub && typeof claims.exp === 'number' && claims.exp - nowSec > 60) {
+      return {
+        response,
+        user: {
+          id: claims.sub,
+          email: typeof claims.email === 'string' ? claims.email : undefined,
+        },
+      };
+    }
+  } catch {
+    // Fall back cleanly to remote session refresh check below
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();

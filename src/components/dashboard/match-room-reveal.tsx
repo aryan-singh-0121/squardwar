@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Key, Lock, ShieldAlert, Copy } from 'lucide-react';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +57,18 @@ export function MatchRoomRevealList({ matches }: { matches: MatchAssignment[] })
 
   return (
     <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+        <span className="text-xs font-semibold text-slate-300">Match Rooms &amp; Registrations</span>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/tickets">VIP Match Tickets</Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/registrations">My Registrations</Link>
+          </Button>
+        </div>
+      </div>
+
       <div className="flex items-center gap-2 rounded-xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-cyan-200">
         <ShieldAlert className="h-4 w-4 shrink-0" />
         <span>{t('securityNotice')}</span>

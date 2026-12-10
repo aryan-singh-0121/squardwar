@@ -68,7 +68,7 @@ export function NotificationPopupManager({ userId }: { userId?: string }) {
       fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
     };
 
-    const initialTimer = setTimeout(triggerReminders, 2000);
+    const initialTimer = setTimeout(triggerReminders, 15_000);
     const interval = setInterval(triggerReminders, 300_000);
 
     const { configured } = getSupabasePublicConfig();

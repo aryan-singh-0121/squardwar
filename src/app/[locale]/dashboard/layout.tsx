@@ -3,20 +3,13 @@ import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
 import {
   LayoutDashboard,
-  User,
   Users,
-  ClipboardCheck,
-  CalendarClock,
-  Award,
-  Trophy,
   Bell,
   LifeBuoy,
   Settings,
   Ticket,
   Wallet,
   History,
-  PlusCircle,
-  ReceiptText,
   Download,
 } from 'lucide-react';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
@@ -77,20 +70,13 @@ export default async function DashboardLayout({
 
   const navItems = [
     { href: '/dashboard', label: t('nav.overview'), icon: LayoutDashboard },
-    { href: '/dashboard/profile', label: t('nav.profile'), icon: User },
-    { href: '/dashboard/tickets', label: t('nav.tickets'), icon: Ticket },
-    { href: '/dashboard/wallet', label: t('nav.wallet'), icon: Wallet },
-    { href: '/dashboard/wallet?tab=buy', label: 'Buy A Tokens', icon: PlusCircle },
-    { href: '/dashboard/wallet?tab=history', label: 'Wallet History', icon: ReceiptText },
+    { href: '/dashboard/wallet', label: 'Wallet & History', icon: Wallet },
+    { href: '/dashboard/tickets', label: 'Tickets & Match Rooms', icon: Ticket },
     { href: '/dashboard/teams', label: t('nav.teams'), icon: Users },
-    { href: '/dashboard/registrations', label: t('nav.registrations'), icon: ClipboardCheck },
-    { href: '/dashboard/matches', label: t('nav.matches'), icon: CalendarClock },
-    { href: '/dashboard/history', label: 'Match History (A-Z)', icon: History },
-    { href: '/dashboard/results', label: t('nav.results'), icon: Award },
-    { href: '/leaderboard', label: t('nav.leaderboard'), icon: Trophy },
+    { href: '/dashboard/history', label: 'Match History & Results', icon: History },
     { href: '/dashboard/notifications', label: t('nav.notifications'), icon: Bell },
     { href: '/dashboard/support', label: t('nav.support'), icon: LifeBuoy },
-    { href: '/dashboard/settings', label: t('nav.settings'), icon: Settings },
+    { href: '/dashboard/settings', label: 'Profile & Settings', icon: Settings },
   ];
 
   return (

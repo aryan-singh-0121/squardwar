@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { NextRequest } from 'next/server';
+import { POST as registerPost } from '@/app/api/v1/auth/register/route';
+import { POST as resetOtpPost } from '@/app/api/v1/auth/password-reset/otp/route';
 import {
   hashRateLimitKey,
   isVerifiedCloudflareProxyRequest,
@@ -90,5 +93,32 @@ describe('Master Admin Env-Only Credentials & Vault TOTP Step-Up', () => {
     const stepupToken = createVaultMfaStepupToken('Aryan Singh');
     expect(verifyVaultMfaStepupToken(stepupToken, 'Aryan Singh')).toBe(true);
     expect(verifyVaultMfaStepupToken(stepupToken, 'SomeoneElse')).toBe(false);
+  });
+});
+
+describe('Direct Registration & 6-Digit Forgot-Password OTP Guards', () => {
+  it('rejects malformed registration payloads before calling auth backend', async () => {
+    const req = new NextRequest('http://localhost:3001/api/v1/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'bad-email',
+        password: '123',
+        username: 'a',
+        fullName: 'X',
+      }),
+    });
+    const res = await registerPost(req);
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects invalid email for password reset 6-digit OTP without crashing', async () => {
+    const req = new NextRequest('http://localhost:3001/api/v1/auth/password-reset/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'not-an-email' }),
+    });
+    const res = await resetOtpPost(req);
+    expect(res.status).toBe(400);
   });
 });

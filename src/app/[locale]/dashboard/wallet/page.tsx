@@ -16,19 +16,16 @@ export default async function DashboardWalletPage({
   searchParams: Promise<{ tab?: string }>;
 }) {
   const sp = await searchParams;
-  const rawTab = sp.tab ?? 'all';
+  const rawTab = sp.tab ?? 'history';
   const initialTab: WalletTab = (VALID_WALLET_TABS as readonly string[]).includes(rawTab)
     ? (rawTab as WalletTab)
-    : 'all';
+    : 'history';
 
   const session = await getAuthSessionContext();
   const supabase = await createServerSupabaseClient();
   if (!session.user || !supabase) return null;
 
   const since30Days = getDaysAgoIso(30);
-
-  // Idempotently ensure new user wallet exists on backend
-  const { data: claimedWallet } = await supabase.rpc('claim_welcome_and_referral', { p_referral_code: null });
 
   const [{ data: wallet }, { data: transactions }, { data: withdrawals }, { data: topups }, { data: profile }] =
     await Promise.all([
@@ -39,25 +36,32 @@ export default async function DashboardWalletPage({
         .eq('user_id', session.user.id)
         .gte('created_at', since30Days)
         .order('created_at', { ascending: false })
-        .limit(200),
+        .limit(100),
       supabase
         .from('withdrawal_requests')
         .select('*')
         .eq('user_id', session.user.id)
         .order('created_at', { ascending: false })
-        .limit(50),
+        .limit(30),
       supabase
         .from('wallet_topup_requests')
         .select('*')
         .eq('user_id', session.user.id)
         .order('created_at', { ascending: false })
-        .limit(50),
+        .limit(30),
       supabase.from('profiles').select('referral_code').eq('id', session.user.id).maybeSingle(),
     ]);
 
+  // Only invoke welcome wallet claim RPC when the wallet row does not exist yet
+  let claimedWallet: TokenWallet | null = null;
+  if (!wallet) {
+    const { data } = await supabase.rpc('claim_welcome_and_referral', { p_referral_code: null });
+    claimedWallet = (data as TokenWallet | null) ?? null;
+  }
+
   const resolvedWallet: TokenWallet =
     (wallet as TokenWallet | null) ??
-    (claimedWallet as TokenWallet | null) ?? {
+    claimedWallet ?? {
       user_id: session.user.id,
       balance: 0,
       reserved_balance: 0,

@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { Bell, CheckCheck, BellRing, Send } from 'lucide-react';
-import { useRouter } from '@/i18n/navigation';
+import { Bell, CheckCheck, BellRing, Send, LifeBuoy } from 'lucide-react';
+import { Link, useRouter } from '@/i18n/navigation';
 import type { NotificationItem } from '@/types/database';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -121,6 +121,12 @@ export function NotificationsClient({ items }: { items: NotificationItem[] }) {
           <Button variant="secondary" size="sm" disabled={busy} onClick={markAllRead}>
             <CheckCheck className="h-4 w-4" />
             <span>Mark All Read</span>
+          </Button>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/dashboard/support">
+              <LifeBuoy className="h-4 w-4 text-amber-400" />
+              <span>Support Chat</span>
+            </Link>
           </Button>
         </div>
       </CardHeader>

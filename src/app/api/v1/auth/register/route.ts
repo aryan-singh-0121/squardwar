@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import { NextResponse, type NextRequest } from 'next/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import {
+  hasTrustedTurnstileDeviceCookie,
+  resolveClientIp,
+  verifyTurnstileToken,
+} from '@/lib/utilities/turnstile';
+import {
+  OTP_SENDER_EMAIL,
+  attachTrustedTurnstileCookie,
+  sendSquadWarOtpEmail,
+} from '@/lib/auth/mail-otp';
+
+const registerSchema = z.object({
+  email: z.string().trim().email('Enter a valid email address.'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long.')
+    .max(128)
+    .refine((v) => /[A-Za-z]/.test(v) && /[0-9]/.test(v), 'Password must include both letters and numbers.'),
+  username: z
+    .string()
+    .trim()
+    .regex(/^[a-zA-Z0-9_]{3,32}$/, 'Username must be 3-32 characters (letters, numbers, underscores).'),
+  fullName: z.string().trim().min(2, 'Enter your full name.').max(80),
+  preferredLanguage: z.enum(['en', 'hi']).optional().default('en'),
+  referralCode: z.string().trim().max(32).optional(),
+  captchaToken: z.string().optional(),
+});
+
+export async function POST(request: NextRequest) {
+  const ip = resolveClientIp(request.headers);
+  const body = await request.json().catch(() => null);
+  const parsed = registerSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid registration details.' },
+      { status: 400 }
+    );
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const [ipKey, targetKey] = await Promise.all([
+    hashRateLimitKey('auth_register_ip', ip),
+    hashRateLimitKey('auth_register_target', `${ip}:${email}`),
+  ]);
+  const [ipRl, targetRl] = await Promise.all([
+    checkSharedRateLimit(ipKey, 10, 60_000),
+    checkSharedRateLimit(targetKey, 5, 60_000),
+  ]);
+  const rl = !ipRl.allowed ? ipRl : targetRl;
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
+      { status: 429 }
+    );
+  }
+
+  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
+  const captchaOk = trustedDevice ? true : await verifyTurnstileToken(parsed.data.captchaToken, ip);
+  if (!captchaOk) {
+    return NextResponse.json({ error: 'Complete the Cloudflare human verification check.' }, { status: 400 });
+  }
+
+  const serviceDb = createServiceRoleSupabaseClient();
+  if (!serviceDb) {
+    return NextResponse.json({ error: 'Supabase Service Role is not configured.' }, { status: 503 });
+  }
+
+  const { data, error } = await serviceDb.auth.admin.createUser({
+    email,
+    password: parsed.data.password,
+    email_confirm: true,
+    user_metadata: {
+      username: parsed.data.username,
+      full_name: parsed.data.fullName,
+      preferred_language: parsed.data.preferredLanguage,
+      referral_code_used: parsed.data.referralCode || undefined,
+    },
+  });
+
+  if (error || !data.user) {
+    const msg = error?.message ?? 'Could not create account.';
+    const alreadyExists = /already been registered|already exists|duplicate/i.test(msg);
+    return NextResponse.json(
+      {
+        error: alreadyExists
+          ? 'This email is already registered. Please sign in with Password or Continue with Google.'
+          : msg,
+      },
+      { status: alreadyExists ? 409 : 400 }
+    );
+  }
+
+  const res = NextResponse.json(
+    {
+      created: true,
+      email,
+    },
+    { status: 201 }
+  );
+  attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
+  return res;
+}
+
+export { OTP_SENDER_EMAIL, sendSquadWarOtpEmail };

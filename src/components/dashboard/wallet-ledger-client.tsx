@@ -47,7 +47,7 @@ const TOPUP_PRESETS = [50, 100, 200, 500, 1000];
 type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
 
 export function WalletLedgerClient({
-  initialTab = 'all',
+  initialTab = 'history',
   wallet,
   availableToWithdraw = wallet.balance,
   pendingHold = 0,
@@ -224,15 +224,15 @@ export function WalletLedgerClient({
 
   return (
     <div className="space-y-6">
-      {/* Quick Section Switcher: Overview / Buy Tokens / Wallet History / Withdraw / Refer */}
+      {/* Focused Wallet & History Navigation Tabs */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-2 sm:flex-wrap sm:overflow-visible">
         {(
           [
-            { id: 'all', label: 'All Wallet', icon: Wallet },
+            { id: 'history', label: `Balance & History (${transactions.length})`, icon: History },
             { id: 'buy', label: 'Buy Tokens', icon: PlusCircle },
-            { id: 'history', label: `Wallet History (${transactions.length})`, icon: History },
             { id: 'withdraw', label: 'Withdraw', icon: Send },
             { id: 'refer', label: 'Refer & Earn', icon: Gift },
+            { id: 'all', label: 'Full View', icon: Wallet },
           ] as const
         ).map((tab) => {
           const active = sectionTab === tab.id;

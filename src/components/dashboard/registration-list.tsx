@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { useRouter } from '@/i18n/navigation';
+import { useRouter, Link } from '@/i18n/navigation';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -44,8 +44,16 @@ export function RegistrationList({ items, userId }: { items: RegItem[]; userId: 
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>Tournament Registrations</CardTitle>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/tickets">VIP Match Tickets</Link>
+          </Button>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/matches">Assigned Rooms</Link>
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {items.length === 0 ? (

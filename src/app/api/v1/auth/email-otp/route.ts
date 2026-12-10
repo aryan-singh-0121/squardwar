@@ -1,22 +1,21 @@
 import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
-import nodemailer from 'nodemailer';
 import { createClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import {
-  TURNSTILE_DEVICE_COOKIE,
-  createTurnstileDeviceCookieValue,
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
   verifyTurnstileToken,
 } from '@/lib/utilities/turnstile';
+import {
+  OTP_SENDER_EMAIL,
+  attachTrustedTurnstileCookie,
+  sendSquadWarOtpEmail,
+} from '@/lib/auth/mail-otp';
 
 const emailOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
-
-const SENDER_EMAIL = process.env.GMAIL_SMTP_USER?.trim() || 'squardsupport@gmail.com';
-const REPLY_TO_EMAIL = process.env.GMAIL_REPLY_TO?.trim() || 'squardsupport@gmail.com';
 
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
@@ -78,30 +77,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           code: 'SUPABASE_SMTP_ERROR',
-          error: `Email OTP via ${SENDER_EMAIL} failed (${otpError.message}). Make sure your Custom SMTP password in Supabase uses a 16-character Google App Password (or set GMAIL_APP_PASSWORD in .env.local).`,
+          error: `Email OTP via ${OTP_SENDER_EMAIL} failed (${otpError.message}). Make sure your Custom SMTP password in Supabase uses a 16-character Google App Password (or set GMAIL_APP_PASSWORD in .env.local).`,
         },
         { status: 502 }
       );
     }
     const res = NextResponse.json({
       sent: true,
-      sender: SENDER_EMAIL,
+      sender: OTP_SENDER_EMAIL,
       codeLength: 6,
       via: 'supabase_custom_smtp',
     });
-    if (!trustedDevice && process.env.TURNSTILE_SECRET_KEY?.trim()) {
-      res.cookies.set(
-        TURNSTILE_DEVICE_COOKIE,
-        createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
-        {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: process.env.NODE_ENV === 'production',
-          path: '/',
-          maxAge: 60 * 60 * 24,
-        }
-      );
-    }
+    attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
     return res;
   }
 
@@ -124,69 +111,21 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: SENDER_EMAIL,
-        pass: appPassword,
-      },
-    });
-
-    await transporter.sendMail({
-      from: `Squad War Support <${SENDER_EMAIL}>`,
-      replyTo: REPLY_TO_EMAIL,
-      to: email,
-      subject: `${otpCode} is your Squad War login code`,
-      text: `Your Squad War verification code is: ${otpCode}\n\nEnter this ${otpCode.length}-digit code on Squad War to sign in. Do not share it with anyone.`,
-      html: `
-        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:460px;margin:0 auto;background:#080c18;color:#f8fafc;padding:28px;border-radius:16px;border:1px solid #334155;">
-          <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Squad War • Free Fire Arena</p>
-          <h2 style="margin:0 0 12px;font-size:20px;color:#ffffff;">Your Verification Code</h2>
-          <p style="margin:0 0 20px;font-size:14px;color:#cbd5e1;line-height:1.5;">
-            Enter the one-time numeric code below in Squad War to sign in securely:
-          </p>
-          <div style="background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:18px;text-align:center;margin:0 0 20px;">
-            <span style="font-family:ui-monospace,monospace;font-size:32px;font-weight:800;letter-spacing:0.28em;color:#fde68a;">${otpCode}</span>
-          </div>
-          <p style="margin:0;font-size:12px;color:#94a3b8;">
-            Sent from <strong>${SENDER_EMAIL}</strong>. Never share this code with anyone.
-          </p>
-        </div>
-      `,
-    });
-  } catch (smtpErr) {
-    return NextResponse.json(
-      {
-        error:
-          smtpErr instanceof Error
-            ? `Gmail SMTP error (${SENDER_EMAIL}): ${smtpErr.message}`
-            : `Failed to send code from ${SENDER_EMAIL}. Check GMAIL_APP_PASSWORD.`,
-      },
-      { status: 502 }
-    );
+  const mailResult = await sendSquadWarOtpEmail({
+    toEmail: email,
+    otpCode,
+    purpose: 'login',
+  });
+  if (!mailResult.ok) {
+    return NextResponse.json({ error: mailResult.error }, { status: 502 });
   }
 
   const res = NextResponse.json({
     sent: true,
-    sender: SENDER_EMAIL,
+    sender: OTP_SENDER_EMAIL,
     codeLength: otpCode.length,
   });
 
-  if (!trustedDevice && process.env.TURNSTILE_SECRET_KEY?.trim()) {
-    res.cookies.set(
-      TURNSTILE_DEVICE_COOKIE,
-      createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
-      {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        path: '/',
-        maxAge: 60 * 60 * 24,
-      }
-    );
-  }
+  attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
   return res;
 }

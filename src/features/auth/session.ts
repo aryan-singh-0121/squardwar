@@ -20,6 +20,7 @@ export interface AuthSessionContext {
   } | null;
   profile: Profile | null;
   roles: AdminRole[];
+  unreadNotifications: number;
 }
 
 export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext> => {
@@ -46,6 +47,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       user: null,
       profile: null,
       roles: ffRoles,
+      unreadNotifications: 0,
     };
   }
 
@@ -59,6 +61,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       user: null,
       profile: null,
       roles: ffRoles,
+      unreadNotifications: 0,
     };
   }
 
@@ -72,6 +75,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       user: null,
       profile: null,
       roles: ffRoles,
+      unreadNotifications: 0,
     };
   }
 
@@ -88,12 +92,18 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       user: null,
       profile: null,
       roles: ffRoles,
+      unreadNotifications: 0,
     };
   }
 
-  const [{ data: profile }, { data: roleRows }] = await Promise.all([
+  const [{ data: profile }, { data: roleRows }, { count: unreadCount }] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase.from('user_roles').select('role').eq('user_id', user.id),
+    supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .is('read_at', null),
   ]);
 
   const combinedRoles = Array.from(
@@ -115,5 +125,6 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     },
     profile: (profile as Profile | null) ?? null,
     roles: combinedRoles,
+    unreadNotifications: unreadCount ?? 0,
   };
 });

@@ -16,6 +16,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { Link } from '@/i18n/navigation';
 import type { MatchHistoryRecord } from '@/features/results/history';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -124,9 +125,17 @@ export function MatchHistoryClient({ records }: { records: MatchHistoryRecord[] 
                 Full match record: Win/Loss outcome, Position (Pose), Kills, Points, Entry Token (A / AR / Free), Prize Won, and Refunds.
               </CardDescription>
             </div>
-            <Badge variant="warning" className="font-mono">
-              {filtered.length} / {records.length} Entries
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/wallet?tab=history">Wallet History</Link>
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <Link href="/dashboard/tickets">My Match Tickets</Link>
+              </Button>
+              <Badge variant="warning" className="font-mono">
+                {filtered.length} / {records.length} Entries
+              </Badge>
+            </div>
           </div>
 
           <div className="grid gap-3 md:grid-cols-4">

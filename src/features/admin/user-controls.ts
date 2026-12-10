@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 
@@ -165,7 +166,7 @@ export async function getAllUserAdminControls(
   return fb.map;
 }
 
-export async function getUserAdminControl(
+export const getUserAdminControl = cache(async function getUserAdminControl(
   userId: string,
   client?: SupabaseClient | null
 ): Promise<UserAdminControlState> {
@@ -221,7 +222,7 @@ export async function getUserAdminControl(
     admin_notes: [],
     updated_at: new Date().toISOString(),
   };
-}
+});
 
 export async function upsertUserAdminControl(
   userId: string,

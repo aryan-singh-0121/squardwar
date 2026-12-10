@@ -7,7 +7,6 @@ import { Toaster } from 'sonner';
 import { routing } from '@/i18n/routing';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { getAuthSessionContext } from '@/features/auth/session';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
@@ -36,11 +35,10 @@ export default async function LocaleLayout({
   }
   setRequestLocale(locale);
 
-  const [messages, settings, session, supabase, reqHeaders] = await Promise.all([
+  const [messages, settings, session, reqHeaders] = await Promise.all([
     getMessages(),
     getPublishedSiteSettings(false),
     getAuthSessionContext(),
-    createServerSupabaseClient(),
     headers(),
   ]);
 
@@ -52,15 +50,7 @@ export default async function LocaleLayout({
     settings.homepage_config.maintenance?.enabled || process.env.MAINTENANCE_MODE === 'true'
   );
 
-  let unreadCount = 0;
-  if (session.user && supabase && (!maintenanceEnabled || isAdminUser || isAdminRoute)) {
-    const { count } = await supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', session.user.id)
-      .is('read_at', null);
-    unreadCount = count ?? 0;
-  }
+  const unreadCount = !maintenanceEnabled || isAdminUser || isAdminRoute ? session.unreadNotifications : 0;
 
   const fontMap = {
     'inter-rajdhani': {
