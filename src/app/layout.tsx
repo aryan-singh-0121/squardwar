@@ -18,16 +18,17 @@ const outfit = Outfit({
 
 const oxanium = Oxanium({
   subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
+  weight: ['600', '700', '800'],
   variable: '--font-oxanium',
   display: 'swap',
 });
 
 const orbitron = Orbitron({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
+  weight: ['700'],
   variable: '--font-orbitron',
   display: 'swap',
+  preload: false,
 });
 
 const chakraPetch = Chakra_Petch({
@@ -35,13 +36,15 @@ const chakraPetch = Chakra_Petch({
   weight: ['600', '700'],
   variable: '--font-chakra',
   display: 'swap',
+  preload: false,
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['500', '600', '700'],
+  weight: ['500', '700'],
   variable: '--font-space',
   display: 'swap',
+  preload: false,
 });
 
 const jetbrainsMono = JetBrains_Mono({
@@ -49,6 +52,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: ['500', '700'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION_TOKEN?.trim();

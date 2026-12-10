@@ -50,7 +50,7 @@ export function calculatePrizeRecommendation({
   entryFee,
   maximumSlots,
   mode,
-  gameMode,
+  gameMode: _gameMode,
   isTeamVsTeam = false,
   customTeamSize = 4,
   marginPercent = 4,

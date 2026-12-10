@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { motion } from 'framer-motion';
-import { Calendar, MapPin, Trophy, Users, Clock, ArrowRight, Coins, Sparkles } from 'lucide-react';
+import { Calendar, MapPin, Trophy, Users, Clock, ArrowRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
 import { formatDateTime, pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
@@ -38,11 +38,6 @@ export function TournamentCard({
   const tCommon = useTranslations('common');
 
   const title = pickLocalized(locale, tournament.title_en, tournament.title_hi);
-  const reward = pickLocalized(
-    locale,
-    tournament.reward_description_en,
-    tournament.reward_description_hi
-  );
 
   const rawPoster =
     tournament.banner_url && tournament.banner_url.trim().length > 0

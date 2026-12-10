@@ -9,7 +9,8 @@ if git ls-files --error-unmatch .env.local >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "2/4 Running TypeScript & Unit Tests..."
+echo "2/4 Running ESLint, TypeScript & Unit Tests..."
+npm run lint -- --quiet
 npm run typecheck
 npm run test
 

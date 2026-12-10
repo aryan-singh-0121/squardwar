@@ -153,7 +153,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 const getCachedPublicTournamentSnapshot = unstable_cache(
   fetchPublicTournamentSnapshotRaw,
   ['arenax-public-tournaments-v1'],
-  { revalidate: 15, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
 );
 
 export interface TournamentFilterParams {
@@ -480,7 +480,7 @@ async function fetchPlatformPublicTelemetryRaw() {
 const getCachedPlatformTelemetry = unstable_cache(
   fetchPlatformPublicTelemetryRaw,
   ['arenax-platform-telemetry-v1'],
-  { revalidate: 20, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getPlatformPublicTelemetry = cache(async () => {

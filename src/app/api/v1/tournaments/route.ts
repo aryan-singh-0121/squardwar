@@ -28,7 +28,11 @@ export async function GET(request: NextRequest) {
     page: Number(sp.get('page') ?? '1') || 1,
     pageSize: Number(sp.get('pageSize') ?? '12') || 12,
   });
-  return NextResponse.json(data);
+  return NextResponse.json(data, {
+    headers: {
+      'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
+    },
+  });
 }
 
 export async function POST(request: NextRequest) {

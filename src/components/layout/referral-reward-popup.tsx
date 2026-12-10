@@ -34,10 +34,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [arBalance, setArBalance] = useState(9);
 
   useEffect(() => {
-    if (suppressedRoute) {
-      setOpen(false);
-      return;
-    }
+    if (suppressedRoute) return;
     const last = Number(localStorage.getItem(STORAGE_KEY) ?? '0');
     if (Date.now() - last < POPUP_COOLDOWN_MS) return;
 
