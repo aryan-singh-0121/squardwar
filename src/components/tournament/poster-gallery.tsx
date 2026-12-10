@@ -289,25 +289,25 @@ export function GamePostersShowcase({
     <section
       className={
         compactContainer
-          ? 'py-10'
-          : 'mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8'
+          ? 'py-6'
+          : 'mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8'
       }
     >
       <FadeInView>
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <div className="mb-1.5 flex items-center gap-2 text-amber-400">
-              <Flame className="h-4 w-4" />
-              <span className="font-mono text-xs font-bold uppercase tracking-widest">
+            <div className="mb-1 flex items-center gap-1.5 text-amber-400">
+              <Flame className="h-3.5 w-3.5" />
+              <span className="font-mono text-[10px] font-bold uppercase tracking-widest">
                 BATTLEGROUND TOURNAMENT POSTERS ({displayPosters.length})
               </span>
             </div>
-            <h2 className="ax-booyah-text font-display text-3xl font-bold sm:text-4xl">
+            <h2 className="ax-booyah-text font-display text-xl font-bold sm:text-2xl">
               {title}
             </h2>
-            <p className="mt-1 text-base text-slate-300">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{subtitle}</p>
             {isFilteredFallback && (
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium text-amber-300">
                 <ShieldAlert className="h-3.5 w-3.5" />
                 No single poster matched that exact filter combination — showing all {ARENAX_POSTER_PRESETS.length} featured Free Fire map posters.
               </p>
@@ -315,74 +315,67 @@ export function GamePostersShowcase({
           </div>
           <Link
             href="/tournaments"
-            className="inline-flex items-center gap-2.5 rounded-xl border border-amber-400/50 bg-gradient-to-r from-[#FF7A00] to-[#FFB800] px-4 py-2 text-sm font-bold text-slate-950 shadow-lg transition hover:brightness-110"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/50 bg-gradient-to-r from-[#FF7A00] to-[#FFB800] px-3 py-1.5 text-xs font-bold text-slate-950 shadow-md transition hover:brightness-110"
           >
             <img
               src={ARENAX_CHARACTERS.queen}
               alt="All Lobbies"
-              width={24}
-              height={24}
+              width={20}
+              height={20}
               loading="lazy"
               decoding="async"
-              className="h-6 w-6 rounded-md border border-slate-950/30 object-cover"
+              className="h-5 w-5 rounded border border-slate-950/30 object-cover"
             />
-            <span>Browse All Lobbies</span>
-            <ArrowRight className="h-4 w-4" />
+            <span>All Lobbies</span>
+            <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 sm:gap-3">
           {displayPosters.map((poster, idx) => (
             <EsportsCardMotion
               key={poster.id}
               index={idx}
-              className="ax-ff-frame group overflow-hidden rounded-2xl transition hover:border-amber-400/65 hover:shadow-[0_18px_40px_-16px_rgba(255,122,0,0.45)]"
+              className="ax-ff-frame group overflow-hidden rounded-xl transition hover:border-amber-400/65 hover:shadow-[0_10px_24px_-12px_rgba(255,122,0,0.45)]"
             >
-              <div className="relative h-52 w-full overflow-hidden">
+              <div className="relative h-24 w-full overflow-hidden sm:h-28">
                 <img
                   src={poster.url}
                   alt={poster.label}
-                  width={640}
-                  height={360}
+                  width={320}
+                  height={180}
                   loading="lazy"
                   decoding="async"
                   className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#08090F] via-[#08090F]/30 to-transparent" />
-                <div className="absolute bottom-3.5 left-3.5">
-                  <Badge variant="warning">{poster.modeLabel}</Badge>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08090F] via-[#08090F]/35 to-transparent" />
+                <div className="absolute bottom-2 left-2">
+                  <Badge variant="warning" className="px-1.5 py-0.5 text-[9px] leading-none">
+                    {poster.modeLabel}
+                  </Badge>
                 </div>
                 <img
                   src={poster.characterUrl}
                   alt={poster.label}
-                  width={56}
-                  height={56}
+                  width={32}
+                  height={32}
                   loading="lazy"
                   decoding="async"
-                  className="absolute right-3.5 bottom-3 h-14 w-14 rounded-xl border-2 border-amber-400/80 bg-slate-950 object-cover shadow-xl transition group-hover:scale-110"
+                  className="absolute right-2 bottom-2 h-8 w-8 rounded-lg border border-amber-400/80 bg-slate-950 object-cover shadow-md transition group-hover:scale-105"
                 />
               </div>
 
-              <div className="p-5">
-                <h3 className="font-display text-2xl font-bold text-white">{poster.label}</h3>
-                <div className="mt-4">
+              <div className="p-2.5 sm:p-3">
+                <h3 className="truncate font-display text-xs font-bold text-white sm:text-sm">
+                  {poster.label}
+                </h3>
+                <div className="mt-2">
                   <Link
                     href={poster.href}
-                    className="flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-[var(--ax-primary)] to-[var(--ax-secondary)] px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110"
+                    className="flex h-7 w-full items-center justify-between rounded-lg bg-gradient-to-r from-[var(--ax-primary)] to-[var(--ax-secondary)] px-2.5 text-[11px] font-bold text-slate-950 transition hover:brightness-110"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <img
-                        src={poster.characterUrl}
-                        alt=""
-                        width={28}
-                        height={28}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-7 w-7 rounded-md border border-slate-950/30 object-cover"
-                      />
-                      <span>Explore &amp; Join Match</span>
-                    </span>
-                    <ArrowRight className="h-4 w-4" />
+                    <span>Explore &amp; Join</span>
+                    <ArrowRight className="h-3 w-3 shrink-0" />
                   </Link>
                 </div>
               </div>
