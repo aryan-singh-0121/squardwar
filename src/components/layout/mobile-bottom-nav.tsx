@@ -25,7 +25,7 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
   return (
     <nav
       aria-label="Mobile App Navigation"
-      className="fixed right-0 bottom-0 left-0 z-40 border-t border-amber-500/25 bg-[#08090F]/95 backdrop-blur-xl lg:hidden"
+      className="fixed right-0 bottom-0 left-0 z-40 border-t border-white/12 bg-[#070b16]/92 shadow-[0_-10px_30px_-10px_rgba(0,0,0,0.8)] backdrop-blur-2xl lg:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
       <div className="mx-auto grid max-w-md grid-cols-5">
@@ -36,11 +36,14 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold transition ${
+              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
                 active ? 'text-amber-300' : 'text-slate-400 hover:text-white'
               }`}
             >
-              <item.icon className={`h-5 w-5 ${active ? 'text-amber-400' : ''}`} />
+              {active && (
+                <span className="absolute top-0 h-0.5 w-7 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 shadow-[0_0_10px_#fbbf24]" />
+              )}
+              <item.icon className={`h-5 w-5 transition-transform ${active ? 'scale-110 text-amber-300' : ''}`} />
               <span className="truncate">{item.label}</span>
             </Link>
           );

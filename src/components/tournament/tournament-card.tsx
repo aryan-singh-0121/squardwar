@@ -69,7 +69,7 @@ export function TournamentCard({
   return (
     <EsportsCardMotion
       index={index}
-      className="ax-ff-frame ax-esports-shine group flex flex-col overflow-hidden rounded-[var(--ax-radius,12px)] transition hover:border-amber-400/75 hover:shadow-[0_22px_48px_-16px_rgba(255,122,0,0.48)]"
+      className="ax-ff-frame ax-spotlight-card ax-esports-shine group flex flex-col overflow-hidden rounded-2xl transition duration-200 hover:border-amber-400/75"
     >
       {/* Clean unobstructed admin-uploaded banner/image container */}
       <div className="relative h-52 w-full overflow-hidden bg-slate-950">
@@ -231,7 +231,7 @@ export function TournamentCard({
                       : tCommon('viewDetails')}
                 </span>
               </span>
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </Button>
         </div>

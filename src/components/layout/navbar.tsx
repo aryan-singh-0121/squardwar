@@ -2,7 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Menu, X, ShieldCheck, LayoutDashboard, LogOut } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Menu,
+  X,
+  ShieldCheck,
+  LayoutDashboard,
+  LogOut,
+  Home,
+  Trophy,
+  BarChart3,
+  Crown,
+  Scale,
+  Mail,
+} from 'lucide-react';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { LanguageSwitcher } from './language-switcher';
 import { Button } from '@/components/ui/button';
@@ -55,12 +68,12 @@ export function Navbar({
   }, [userId]);
 
   const navLinks = [
-    { href: '/', label: t('home') },
-    { href: '/tournaments', label: t('tournaments') },
-    { href: '/leaderboard', label: t('leaderboard') },
-    { href: '/winners', label: t('winners') },
-    { href: '/rules', label: t('rules') },
-    { href: '/contact', label: t('contact') },
+    { href: '/', label: t('home'), icon: Home },
+    { href: '/tournaments', label: t('tournaments'), icon: Trophy },
+    { href: '/leaderboard', label: t('leaderboard'), icon: BarChart3 },
+    { href: '/winners', label: t('winners'), icon: Crown },
+    { href: '/rules', label: t('rules'), icon: Scale },
+    { href: '/contact', label: t('contact'), icon: Mail },
   ];
 
   const handleLogout = async () => {
@@ -74,27 +87,37 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-[#060913]/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/82 shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
+      />
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="flex items-center gap-7">
+          <Link href="/" className="flex items-center gap-2.5 transition-transform hover:scale-[1.01]">
             <SquadWarLogo siteName={siteName} customLogoUrl={logoUrl} />
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1 lg:flex">
             {navLinks.map((item) => {
               const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    active
-                      ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-400/25'
-                      : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active ? 'text-amber-200' : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  {active && (
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-lg border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 shadow-[0_0_16px_-6px_rgba(255,184,0,0.5)]"
+                    />
+                  )}
+                  <item.icon className={`h-3.5 w-3.5 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
@@ -167,48 +190,64 @@ export function Navbar({
         </div>
       </div>
 
-      {mobileOpen && (
-        <div className="border-t border-slate-800 bg-[#080d1b] px-4 py-4 lg:hidden">
-          <nav className="flex flex-col gap-1.5">
-            {navLinks.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 hover:bg-slate-800/70"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <div className="mt-4 flex flex-col gap-2 border-t border-slate-800 pt-4">
-            {isLoggedIn ? (
-              <>
-                <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
-                  <Link href="/dashboard">{t('dashboard')}</Link>
-                </Button>
-                {isAnyAdmin(roles) && (
-                  <Button variant="secondary" asChild onClick={() => setMobileOpen(false)}>
-                    <Link href="/admin">{t('admin')}</Link>
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="border-t border-white/10 bg-[#070b17]/95 px-4 py-4 backdrop-blur-2xl lg:hidden"
+          >
+            <nav className="flex flex-col gap-1.5">
+              {navLinks.map((item) => {
+                const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                      active
+                        ? 'border border-amber-400/30 bg-amber-500/12 text-amber-200'
+                        : 'text-slate-200 hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <item.icon className={`h-4 w-4 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
+              {isLoggedIn ? (
+                <>
+                  <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
+                    <Link href="/dashboard">{t('dashboard')}</Link>
                   </Button>
-                )}
-                <Button variant="ghost" onClick={handleLogout}>
-                  {t('logout')}
-                </Button>
-              </>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
-                  <Link href="/login">{t('login')}</Link>
-                </Button>
-                <Button asChild onClick={() => setMobileOpen(false)}>
-                  <Link href="/register">{t('register')}</Link>
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+                  {isAnyAdmin(roles) && (
+                    <Button variant="secondary" asChild onClick={() => setMobileOpen(false)}>
+                      <Link href="/admin">{t('admin')}</Link>
+                    </Button>
+                  )}
+                  <Button variant="ghost" onClick={handleLogout}>
+                    {t('logout')}
+                  </Button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
+                    <Link href="/login">{t('login')}</Link>
+                  </Button>
+                  <Button asChild onClick={() => setMobileOpen(false)}>
+                    <Link href="/register">{t('register')}</Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

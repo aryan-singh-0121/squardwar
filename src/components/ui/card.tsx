@@ -5,7 +5,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'ax-glass-card rounded-[var(--ax-radius,12px)] text-slate-100 transition-colors',
+        'ax-glass-card rounded-2xl text-slate-100 transition-all duration-200',
         className
       )}
       {...props}

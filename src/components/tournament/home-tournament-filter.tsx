@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { EsportsSelect } from '@/components/ui/esports-select';
 import { Link } from '@/i18n/navigation';
-import { sortTournamentsBySoonest } from '@/lib/utilities/cn';
+import { resolveEffectiveTournamentStatus, sortTournamentsBySoonest } from '@/lib/utilities/cn';
 import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
 import { Input } from '@/components/ui/input';
@@ -70,18 +70,23 @@ export function HomeTournamentFilter({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = tournaments.filter((item) => {
-      if (mode !== 'all' && item.mode !== mode) return false;
-      if (gameMode !== 'all' && item.game_mode !== gameMode) return false;
-      if (status !== 'all' && item.status !== status) return false;
-      if (entryType === 'free' && (item.entry_fee ?? 0) > 0) return false;
-      if (entryType === 'token' && (item.entry_fee ?? 0) <= 0) return false;
-      if (q) {
-        const hay = `${item.title_en} ${item.title_hi} ${item.map} ${item.mode} ${item.game_mode}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    const list = tournaments
+      .map((item) => ({
+        ...item,
+        status: resolveEffectiveTournamentStatus(item),
+      }))
+      .filter((item) => {
+        if (mode !== 'all' && item.mode !== mode) return false;
+        if (gameMode !== 'all' && item.game_mode !== gameMode) return false;
+        if (status !== 'all' && item.status !== status) return false;
+        if (entryType === 'free' && (item.entry_fee ?? 0) > 0) return false;
+        if (entryType === 'token' && (item.entry_fee ?? 0) <= 0) return false;
+        if (q) {
+          const hay = `${item.title_en} ${item.title_hi} ${item.map} ${item.mode} ${item.game_mode}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
 
     const sorted = [...list];
     if (sort === 'newest') {

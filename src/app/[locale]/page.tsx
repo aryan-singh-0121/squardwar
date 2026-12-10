@@ -190,15 +190,15 @@ export default async function HomePage({
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_35%,rgba(255,122,0,0.2),transparent_48%)]" />
             <BroadcastHudSweep />
 
-            <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+            <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-22 lg:px-8">
               <div className={isSplit ? 'grid items-center gap-10 lg:grid-cols-12' : 'mx-auto max-w-4xl text-center'}>
                 <HeroReveal className={isSplit ? 'lg:col-span-7' : ''}>
-                  <Badge className="mb-5 border-cyan-400/40 bg-cyan-500/15 px-3.5 py-1.5 text-xs font-bold tracking-wider text-cyan-200">
-                    <Sparkles className="h-3.5 w-3.5" />
+                  <Badge className="ax-magic-pill mb-5 border-amber-400/40 px-3.5 py-1.5 text-xs font-bold tracking-wider text-amber-200">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                     <span>{pickLocalized(locale, hero.badgeEn, hero.badgeHi)}</span>
                   </Badge>
 
-                  <h1 className="font-display text-4xl font-bold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
+                  <h1 className="font-display text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[4rem]">
                     {pickLocalized(locale, hero.headingEn, hero.headingHi)}
                   </h1>
 
@@ -238,14 +238,14 @@ export default async function HomePage({
                     </Button>
                   </div>
 
-                  <div className={`mt-8 flex flex-wrap gap-3 text-xs sm:text-sm ${isSplit ? '' : 'justify-center'}`}>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-amber-200">
+                  <div className={`mt-8 flex flex-wrap gap-2.5 text-xs sm:text-sm ${isSplit ? '' : 'justify-center'}`}>
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 font-medium text-amber-200 backdrop-blur-md">
                       <ShieldCheck className="h-4 w-4 text-amber-400" /> A &amp; AR Token Lobbies
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 text-cyan-200">
-                      <Smartphone className="h-4 w-4" /> +91 OTP &amp; Email Auth
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 font-medium text-cyan-200 backdrop-blur-md">
+                      <Smartphone className="h-4 w-4 text-cyan-300" /> +91 OTP &amp; Email Auth
                     </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/35 bg-rose-500/15 px-3 py-1.5 text-rose-200">
+                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/12 px-3 py-1.5 font-medium text-rose-200 backdrop-blur-md">
                       <Lock className="h-4 w-4 text-rose-400" /> Private Room Security
                     </span>
                   </div>
@@ -341,24 +341,69 @@ export default async function HomePage({
             <FadeInView>
               <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                 {[
-                  { label: tHome('stats.players'), value: telemetry.totalPlayers, icon: Users, color: 'text-cyan-400' },
-                  { label: tHome('stats.tournaments'), value: telemetry.totalTournaments, icon: Trophy, color: 'text-violet-400' },
-                  { label: tHome('stats.liveMatches'), value: telemetry.liveMatches, icon: Flame, color: 'text-rose-400' },
-                  { label: tHome('stats.teams'), value: telemetry.verifiedTeams, icon: Shield, color: 'text-emerald-400' },
+                  {
+                    label: tHome('stats.players'),
+                    value: telemetry.totalPlayers,
+                    icon: Users,
+                    color: 'text-cyan-300',
+                    iconBox: 'border-cyan-400/30 bg-cyan-500/12',
+                    topBar: 'from-cyan-400/70 via-cyan-300/30 to-transparent',
+                    tag: 'Verified',
+                  },
+                  {
+                    label: tHome('stats.tournaments'),
+                    value: telemetry.totalTournaments,
+                    icon: Trophy,
+                    color: 'text-amber-300',
+                    iconBox: 'border-amber-400/30 bg-amber-500/12',
+                    topBar: 'from-amber-400/70 via-orange-400/30 to-transparent',
+                    tag: 'Active',
+                  },
+                  {
+                    label: tHome('stats.liveMatches'),
+                    value: telemetry.liveMatches,
+                    icon: Flame,
+                    color: 'text-rose-300',
+                    iconBox: 'border-rose-400/30 bg-rose-500/12',
+                    topBar: 'from-rose-400/70 via-rose-300/30 to-transparent',
+                    tag: 'Streaming',
+                  },
+                  {
+                    label: tHome('stats.teams'),
+                    value: telemetry.verifiedTeams,
+                    icon: Shield,
+                    color: 'text-emerald-300',
+                    iconBox: 'border-emerald-400/30 bg-emerald-500/12',
+                    topBar: 'from-emerald-400/70 via-emerald-300/30 to-transparent',
+                    tag: 'Screened',
+                  },
                 ].map((stat) => (
                   <div
                     key={stat.label}
-                    className="ax-glass-card rounded-[var(--ax-radius,12px)] p-5 sm:p-6 transition hover:border-cyan-400/35"
+                    className="ax-glass-card ax-spotlight-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 sm:text-sm">
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${stat.topBar}`}
+                    />
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                         {stat.label}
                       </span>
-                      <stat.icon className={`h-5 w-5 ${stat.color}`} />
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${stat.iconBox}`}
+                      >
+                        <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                      </span>
                     </div>
-                    <p className="mt-3 font-display text-3xl font-bold text-white sm:text-4xl">
-                      <AnimatedTelemetryNumber value={stat.value} />
-                    </p>
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
+                      <p className="font-display text-3xl font-bold text-white tabular-nums sm:text-4xl">
+                        <AnimatedTelemetryNumber value={stat.value} />
+                      </p>
+                      <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium text-slate-300">
+                        {stat.tag}
+                      </span>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -498,7 +543,7 @@ export default async function HomePage({
                 return (
                   <div
                     key={p.player_id}
-                    className="ax-glass-card flex items-center justify-between rounded-xl p-5"
+                    className="ax-glass-card ax-spotlight-card flex items-center justify-between rounded-2xl p-5"
                   >
                     <div className="flex items-center gap-3.5">
                       <span
@@ -571,7 +616,7 @@ export default async function HomePage({
                 {steps.map((step, idx) => (
                   <div
                     key={idx}
-                    className="ax-glass-card relative rounded-2xl p-6 transition hover:border-cyan-400/40"
+                    className="ax-glass-card ax-spotlight-card relative rounded-2xl p-6"
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--ax-primary)] to-[var(--ax-secondary)] font-display text-xl font-bold text-slate-950">

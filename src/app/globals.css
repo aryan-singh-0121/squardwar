@@ -49,20 +49,24 @@ body {
 }
 
 .ax-glass-card {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--ax-surface) 78%, transparent), rgba(7, 11, 24, 0.84));
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  box-shadow: 0 14px 34px -18px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  backdrop-filter: blur(14px);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ax-surface) 84%, rgba(255, 255, 255, 0.03)), rgba(8, 12, 24, 0.90));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 20px 44px -22px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
 }
 
 .ax-solid-card {
   background-color: var(--ax-surface);
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .ax-glow-border {
-  border: 1px solid color-mix(in srgb, var(--ax-primary) 35%, transparent);
-  box-shadow: 0 0 28px -10px color-mix(in srgb, var(--ax-primary) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ax-primary) 34%, rgba(255, 255, 255, 0.08));
+  box-shadow:
+    0 0 32px -12px color-mix(in srgb, var(--ax-primary) 38%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .ax-grid-bg {
@@ -95,19 +99,23 @@ body {
 
 .ax-ff-frame {
   position: relative;
-  border: 1px solid color-mix(in srgb, var(--ax-secondary) 36%, transparent);
-  background: linear-gradient(155deg, rgba(22, 18, 32, 0.80), rgba(10, 11, 18, 0.88));
-  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--ax-secondary) 28%, rgba(255, 255, 255, 0.08));
+  background: linear-gradient(160deg, rgba(16, 19, 32, 0.86), rgba(8, 10, 19, 0.94));
+  box-shadow:
+    0 20px 46px -24px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(18px);
 }
 
 .ax-ff-frame::before,
 .ax-ff-frame::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 11px;
+  height: 11px;
   pointer-events: none;
   z-index: 10;
+  opacity: 0.85;
 }
 
 .ax-ff-frame::before {
@@ -199,4 +207,36 @@ body {
   background: linear-gradient(90deg, rgba(255, 122, 0, 0.22), rgba(255, 46, 76, 0.18));
   border: 1px solid rgba(255, 184, 0, 0.45);
   box-shadow: 0 0 16px -6px rgba(255, 122, 0, 0.55);
+}
+
+@keyframes axShimmerSweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ax-magic-pill {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 184, 0, 0.10) 25%,
+    rgba(255, 245, 200, 0.22) 45%,
+    rgba(255, 122, 0, 0.12) 65%
+  );
+  background-size: 250% 100%;
+  animation: axShimmerSweep 6s linear infinite;
+}
+
+.ax-spotlight-card {
+  position: relative;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.ax-spotlight-card:hover {
+  border-color: rgba(255, 184, 0, 0.42);
+  box-shadow:
+    0 24px 52px -20px rgba(255, 122, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
