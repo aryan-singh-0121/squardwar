@@ -8,11 +8,13 @@ import { LivePulseBeacon } from './motion-primitives';
 export function TournamentCountdown({
   targetIso,
   label,
+  initialNowMs,
 }: {
   targetIso: string;
   label?: string;
+  initialNowMs?: number;
 }) {
-  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
     const init = setTimeout(() => setNowMs(Date.now()), 0);
@@ -23,18 +25,19 @@ export function TournamentCountdown({
     };
   }, []);
 
-  const diff = nowMs === null ? null : Math.max(0, new Date(targetIso).getTime() - nowMs);
-  const days = diff === null ? 0 : Math.floor(diff / 86_400_000);
-  const hours = diff === null ? 0 : Math.floor((diff % 86_400_000) / 3_600_000);
-  const minutes = diff === null ? 0 : Math.floor((diff % 3_600_000) / 60_000);
-  const seconds = diff === null ? 0 : Math.floor((diff % 60_000) / 1000);
+  const targetMs = Date.parse(targetIso);
+  const diff = Number.isFinite(targetMs) ? Math.max(0, targetMs - nowMs) : 0;
+  const days = Math.floor(diff / 86_400_000);
+  const hours = Math.floor((diff % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((diff % 3_600_000) / 60_000);
+  const seconds = Math.floor((diff % 60_000) / 1000);
 
   const pad = (n: number) => String(n).padStart(2, '0');
   const segments = [
-    { val: diff === null ? '--' : pad(days), unit: 'D' },
-    { val: diff === null ? '--' : pad(hours), unit: 'H' },
-    { val: diff === null ? '--' : pad(minutes), unit: 'M' },
-    { val: diff === null ? '--' : pad(seconds), unit: 'S' },
+    { val: pad(days), unit: 'D' },
+    { val: pad(hours), unit: 'H' },
+    { val: pad(minutes), unit: 'M' },
+    { val: pad(seconds), unit: 'S' },
   ];
 
   return (
@@ -62,7 +65,7 @@ export function TournamentCountdown({
               }`}
               suppressHydrationWarning
             >
-              <span className="text-xs font-extrabold leading-none">{seg.val}</span>
+              <span className="text-xs font-extrabold leading-none" suppressHydrationWarning>{seg.val}</span>
               <span className="text-[9px] font-bold uppercase text-slate-400">{seg.unit}</span>
             </span>
           ))}
@@ -205,11 +208,13 @@ export function AnimatedTelemetryNumber({ value }: { value: number }) {
 export function SegmentedHudCountdown({
   targetIso,
   label = 'COUNTDOWN',
+  initialNowMs,
 }: {
   targetIso: string;
   label?: string;
+  initialNowMs?: number;
 }) {
-  const [nowMs, setNowMs] = useState<number | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
     const init = setTimeout(() => setNowMs(Date.now()), 0);
@@ -220,31 +225,32 @@ export function SegmentedHudCountdown({
     };
   }, []);
 
-  const diff = nowMs === null ? 0 : Math.max(0, new Date(targetIso).getTime() - nowMs);
+  const targetMs = Date.parse(targetIso);
+  const diff = Number.isFinite(targetMs) ? Math.max(0, targetMs - nowMs) : 0;
   const totalHours = Math.floor(diff / 3_600_000);
   const minutes = Math.floor((diff % 3_600_000) / 60_000);
   const seconds = Math.floor((diff % 60_000) / 1000);
-  const pad = (n: number) => (nowMs === null ? '--' : String(n).padStart(2, '0'));
+  const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
-    <div className="ax-ff-countdown-segment inline-flex flex-col items-center rounded-xl px-4 py-2.5">
+    <div className="ax-ff-countdown-segment inline-flex flex-col items-center rounded-xl px-4 py-2.5" suppressHydrationWarning>
       <div className="mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
         <Timer className="h-3.5 w-3.5" />
         <span>{label}</span>
       </div>
-      <div className="flex items-center gap-2 font-mono text-white tabular-nums">
+      <div className="flex items-center gap-2 font-mono text-white tabular-nums" suppressHydrationWarning>
         <div className="flex flex-col items-center">
-          <span className="text-xl font-black leading-none sm:text-2xl">{pad(totalHours)}</span>
+          <span className="text-xl font-black leading-none sm:text-2xl" suppressHydrationWarning>{pad(totalHours)}</span>
           <span className="mt-1 text-[9px] font-bold tracking-widest text-slate-400">HOURS</span>
         </div>
         <span className="text-xl font-black text-amber-400">:</span>
         <div className="flex flex-col items-center">
-          <span className="text-xl font-black leading-none sm:text-2xl">{pad(minutes)}</span>
+          <span className="text-xl font-black leading-none sm:text-2xl" suppressHydrationWarning>{pad(minutes)}</span>
           <span className="mt-1 text-[9px] font-bold tracking-widest text-slate-400">MINUTES</span>
         </div>
         <span className="text-xl font-black text-amber-400">:</span>
         <div className="flex flex-col items-center">
-          <span className="text-xl font-black leading-none text-amber-300 sm:text-2xl">{pad(seconds)}</span>
+          <span className="text-xl font-black leading-none text-amber-300 sm:text-2xl" suppressHydrationWarning>{pad(seconds)}</span>
           <span className="mt-1 text-[9px] font-bold tracking-widest text-slate-400">SECONDS</span>
         </div>
       </div>

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('ArenaX Platform E2E Verification', () => {
   test('renders public homepage with ArenaX branding, broadcast ticker, posters, character buttons, and bilingual toggle', async ({ page }) => {
     await page.goto('/en');
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('Compete. Dominate. Become a Legend.');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Free Fire Custom Tournaments — Compete. Dominate.');
     await expect(page.getByText(/SEASON 1 CUSTOM LOBBIES OPEN/i)).toBeVisible();
     await expect(page.getByRole('heading', { name: /Arena Modes & Map Showdowns/i })).toBeVisible();
     await expect(page.getByText(/Solo vs Solo/i).first()).toBeVisible();
@@ -12,7 +12,7 @@ test.describe('ArenaX Platform E2E Verification', () => {
     // Switch to Hindi via visible language switcher link
     await page.locator('a', { hasText: 'हिन्दी' }).locator('visible=true').first().click();
     await expect(page).toHaveURL(/\/hi/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('मुकाबला करें।');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('फ्री फायर कस्टम टूर्नामेंट');
   });
 
   test('navigates tournament directory, leaderboard, rules, and contact pages', async ({ page }) => {

@@ -178,6 +178,15 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  // Permanent redirect root '/' -> '/en' so search engines treat '/en' as canonical home instead of a 307 hop
+  if (pathname === '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/en';
+    const response = NextResponse.redirect(url, { status: 308 });
+    applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+    return response;
+  }
+
   // Redirect bare /ffadmin, /admin, /login, /register to default locale routes
   if (pathname === '/ffadmin' || pathname.startsWith('/ffadmin/')) {
     const url = request.nextUrl.clone();

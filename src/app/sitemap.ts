@@ -51,18 +51,38 @@ const PUBLIC_STATIC_PATHS = [
   '/licenses',
 ];
 
+const STATIC_LAST_MODIFIED: Record<string, string> = {
+  '': '2026-12-10T10:00:00.000Z',
+  '/tournaments': '2026-12-10T10:00:00.000Z',
+  '/solo-tournaments': '2026-12-09T18:00:00.000Z',
+  '/duo-tournaments': '2026-12-09T18:00:00.000Z',
+  '/squad-tournaments': '2026-12-09T18:00:00.000Z',
+  '/how-to-join': '2026-12-09T18:00:00.000Z',
+  '/about': '2026-12-09T18:00:00.000Z',
+  '/faq': '2026-12-09T18:00:00.000Z',
+  '/leaderboard': '2026-12-10T09:00:00.000Z',
+  '/winners': '2026-12-10T09:00:00.000Z',
+  '/rules': '2026-12-09T18:00:00.000Z',
+  '/contact': '2026-12-09T18:00:00.000Z',
+  '/privacy-policy': '2026-12-09T18:00:00.000Z',
+  '/terms': '2026-12-09T18:00:00.000Z',
+  '/licenses': '2026-12-10T09:15:00.000Z',
+};
+
+const FALLBACK_TOURNAMENT_MODIFIED = new Date('2026-12-09T18:00:00.000Z');
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
-  const now = new Date();
 
   const entries: MetadataRoute.Sitemap = [];
 
   for (const pathname of PUBLIC_STATIC_PATHS) {
     const alternates = { languages: buildLanguageAlternates(pathname || '/') };
+    const staticLastMod = new Date(STATIC_LAST_MODIFIED[pathname] ?? '2026-12-09T18:00:00.000Z');
     for (const locale of routing.locales) {
       entries.push({
         url: `${siteUrl}/${locale}${pathname}`,
-        lastModified: now,
+        lastModified: staticLastMod,
         changeFrequency: pathname === '' || pathname === '/tournaments' ? 'hourly' : 'daily',
         priority: pathname === '' ? 1.0 : pathname === '/tournaments' ? 0.9 : 0.7,
         alternates,
@@ -76,7 +96,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   for (const row of tournamentRows) {
     const pathname = `/tournaments/${row.slug}`;
-    const lastModified = row.updated_at ? new Date(row.updated_at) : now;
+    const lastModified = row.updated_at ? new Date(row.updated_at) : FALLBACK_TOURNAMENT_MODIFIED;
     const alternates = { languages: buildLanguageAlternates(pathname) };
 
     for (const locale of routing.locales) {

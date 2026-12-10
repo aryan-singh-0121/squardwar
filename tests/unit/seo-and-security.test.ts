@@ -3,6 +3,7 @@ import { buildLanguageAlternates, buildPageMetadata, getSiteUrl } from '@/lib/se
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
+import { routing } from '@/i18n/routing';
 
 describe('Technical SEO & Production Credential Guards', () => {
   afterEach(() => {
@@ -37,6 +38,27 @@ describe('Technical SEO & Production Credential Guards', () => {
       noindex: true,
     });
     expect(privateMeta.robots).toMatchObject({ index: false, follow: false });
+
+    expect(buildLanguageAlternates('/')).toEqual({
+      en: 'https://squadwar.in/en',
+      hi: 'https://squadwar.in/hi',
+      'x-default': 'https://squadwar.in/en',
+    });
+    expect(routing.alternateLinks).toBe(false);
+  });
+
+  it('produces deterministic sitemap lastModified timestamps instead of current request clock', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://squadwar.in');
+    const firstRun = await sitemap();
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const secondRun = await sitemap();
+
+    const firstHome = firstRun.find((e) => e.url === 'https://squadwar.in/en');
+    const secondHome = secondRun.find((e) => e.url === 'https://squadwar.in/en');
+    expect(firstHome?.lastModified).toBeInstanceOf(Date);
+    expect((firstHome?.lastModified as Date).toISOString()).toBe(
+      (secondHome?.lastModified as Date).toISOString()
+    );
   });
 
   it('excludes admin, ffadmin, dashboard, auth, and API paths from robots.txt and sitemap.xml', async () => {

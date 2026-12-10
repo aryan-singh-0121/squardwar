@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Squad War — Free Fire Custom Tournaments',
     short_name: 'Squad War',
-    description: 'Compete. Dominate. Become a Legend. Independent Free Fire custom tournament platform.',
+    description: 'Free Fire Custom Tournaments — Compete. Dominate. Independent Free Fire custom tournament platform.',
     start_url: '/en',
     display: 'standalone',
     background_color: '#08090F',

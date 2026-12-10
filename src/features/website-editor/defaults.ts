@@ -39,8 +39,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     hero: {
       badgeEn: 'FREE FIRE CUSTOM TOURNAMENTS • SEASON 1',
       badgeHi: 'फ्री फायर कस्टम टूर्नामेंट • सीज़न 1',
-      headingEn: 'Compete. Dominate. Become a Legend.',
-      headingHi: 'मुकाबला करें। दबदबा बनाएं। लेजेंड बनें।',
+      headingEn: 'Free Fire Custom Tournaments — Compete. Dominate.',
+      headingHi: 'फ्री फायर कस्टम टूर्नामेंट — खेलें और जीतें',
       descriptionEn:
         'Squad War is your competitive Free Fire custom tournament arena. Form your squad, lock your slots atomically, receive encrypted room credentials before drop time, and climb verified leaderboards.',
       descriptionHi:
@@ -129,8 +129,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     ],
   },
   footer_config: {
-    taglineEn: 'Compete. Dominate. Become a Legend.',
-    taglineHi: 'मुकाबला करें। दबदबा बनाएं। लेजेंड बनें।',
+    taglineEn: 'Free Fire Custom Tournaments — Compete. Dominate.',
+    taglineHi: 'फ्री फायर कस्टम टूर्नामेंट — खेलें और जीतें',
     disclaimerEn:
       'Squad War is an independent community tournament platform and is not affiliated with, endorsed, or sponsored by Garena or Free Fire.',
     disclaimerHi:

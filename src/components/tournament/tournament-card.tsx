@@ -53,12 +53,12 @@ export function TournamentCard({
     Math.round((tournament.reserved_slots / Math.max(1, tournament.maximum_slots)) * 100)
   );
 
+  const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
   const countdownTarget =
-    tournament.status === 'registration_open' ? tournament.registration_end : tournament.start_at;
+    effectiveStatus === 'registration_open' ? tournament.registration_end : tournament.start_at;
 
   const entryFee = tournament.entry_fee ?? 0;
   const prizeTokens = tournament.winning_prize_tokens ?? 0;
-  const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
   const canJoinNow = effectiveStatus === 'registration_open' && tournament.remaining_slots > 0;
 
   return (

@@ -102,6 +102,7 @@ export default async function HomePage({
   ]);
 
   const hasAllInMemory = allFeatured.total <= allFeatured.items.length;
+
   const [openResult, liveResult, upcomingResult] = hasAllInMemory
     ? [
         { items: allFeatured.items.filter((t) => t.status === 'registration_open').slice(0, 3) },
@@ -117,12 +118,15 @@ export default async function HomePage({
   const tHome = await getTranslations('home');
   const tCommon = await getTranslations('common');
 
+  const activeItems = allFeatured.items.filter(
+    (t) => t.status === 'registration_open' || t.status === 'live' || t.status === 'published'
+  );
   const featuredTournaments = allFeatured.items.filter((t) => t.is_featured).slice(0, 3);
   const spotlightTournament =
-    allFeatured.items.find((t) => t.slug === settings.homepage_config.featuredTournamentSlug) ??
+    activeItems.find((t) => t.slug === settings.homepage_config.featuredTournamentSlug) ??
     openResult.items[0] ??
     liveResult.items[0] ??
-    featuredTournaments[0] ??
+    upcomingResult.items[0] ??
     null;
 
   const hero = settings.homepage_config.hero;
@@ -305,7 +309,14 @@ export default async function HomePage({
                                 {spotlightTournament.map} • {spotlightTournament.remaining_slots}/{spotlightTournament.maximum_slots} slots open
                               </p>
                             </div>
-                            <TournamentCountdown targetIso={spotlightTournament.registration_end} label="Closes" />
+                            <TournamentCountdown
+                              targetIso={
+                                spotlightTournament.status === 'registration_open'
+                                  ? spotlightTournament.registration_end
+                                  : spotlightTournament.start_at
+                              }
+                              label={spotlightTournament.status === 'registration_open' ? 'Closes' : 'Starts'}
+                            />
                             <Button className="w-full" asChild>
                               <Link href={`/tournaments/${spotlightTournament.slug}`}>
                                 <span>{tCommon('viewDetails')}</span>
