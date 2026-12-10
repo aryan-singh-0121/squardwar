@@ -18,14 +18,8 @@ test.describe('ArenaX Platform E2E Verification', () => {
   test('navigates tournament directory, leaderboard, rules, and contact pages', async ({ page }) => {
     await page.goto('/en/tournaments');
     await expect(page.getByRole('heading', { name: /Tournament Directory/i })).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: /Booyah! Grand Finals/i })).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Booyah! Grand Finals Season 1/i })).toBeVisible();
     await expect(page.getByRole('heading', { name: /Free Fire Map & Mode Posters/i })).toBeVisible();
     await expect(page.getByText(/BATTLEGROUND TOURNAMENT POSTERS \(10\)/i)).toBeVisible();
-
-    await page.goto('/en/tournaments/booyah-grand-finals-s1');
-    await expect(page.getByRole('heading', { level: 1, name: /Booyah! Grand Finals Season 1/i })).toBeVisible();
-    await expect(page.getByText(/MATCH COUNTDOWN/i)).toBeVisible();
 
     await page.goto('/en/leaderboard');
     await expect(page.getByRole('heading', { level: 1, name: 'Leaderboard' })).toBeVisible();

@@ -5,8 +5,6 @@ import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournaments/room-seats';
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
-import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
-import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
 import {
   isActiveUserTournamentStatus,
   resolveEffectiveTournamentStatus,
@@ -22,7 +20,9 @@ import type {
   TournamentWithSlots,
 } from '@/types/database';
 
-function filterAndPaginateTournaments(
+import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
+
+export function filterAndPaginateTournaments(
   source: TournamentWithSlots[],
   params: TournamentFilterParams = {}
 ): {
@@ -74,11 +74,11 @@ function filterAndPaginateTournaments(
   };
 }
 
-function filterCuratedTournaments(params: TournamentFilterParams = {}): {
+function emptyTournamentResult(): {
   items: TournamentWithSlots[];
   total: number;
 } {
-  return filterAndPaginateTournaments(CURATED_ARENAX_TOURNAMENTS, params);
+  return { items: [], total: 0 };
 }
 
 async function fetchPublicTournamentSnapshotRaw(): Promise<{
@@ -89,9 +89,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return {
-      items: CURATED_ARENAX_TOURNAMENTS,
-      total: CURATED_ARENAX_TOURNAMENTS.length,
-      fallbackCurated: true,
+      items: [],
+      total: 0,
+      fallbackCurated: false,
     };
   }
 
@@ -104,9 +104,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 
   if (error) {
     return {
-      items: CURATED_ARENAX_TOURNAMENTS,
-      total: CURATED_ARENAX_TOURNAMENTS.length,
-      fallbackCurated: true,
+      items: [],
+      total: 0,
+      fallbackCurated: false,
     };
   }
 
@@ -187,7 +187,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
   }
 
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return filterCuratedTournaments(params);
+  if (!supabase) return emptyTournamentResult();
 
   const page = Math.max(1, params.page ?? 1);
   const pageSize = Math.min(60, Math.max(1, params.pageSize ?? 9));
@@ -226,7 +226,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
 
   const { data: rows, count, error } = await query.range(from, to);
   if (error) {
-    return filterCuratedTournaments(params);
+    return emptyTournamentResult();
   }
 
   const list = rows ?? [];
@@ -299,52 +299,9 @@ export interface RoomSeatEntry {
 }
 
 export const getTournamentDetailBySlug = cache(async (slug: string) => {
-  const curatedMatch = CURATED_ARENAX_TOURNAMENTS.find((c) => c.slug === slug);
-  const curatedResponse = (item: TournamentWithSlots) => ({
-    tournament: item,
-    matches: [
-      {
-        id: `${item.id.slice(0, 24)}000000000001`,
-        tournament_id: item.id,
-        title: `${item.title_en} — Match #1`,
-        mode: item.mode,
-        game_mode: item.game_mode,
-        custom_team_size: item.custom_team_size ?? 4,
-        entry_fee: item.entry_fee ?? 0,
-        winning_prize_tokens: item.winning_prize_tokens ?? 0,
-        payment_qr_url: item.payment_qr_url ?? null,
-        poster_url: item.banner_url,
-        icon_url: item.icon_url ?? null,
-        rules_en: item.rules_en,
-        rules_hi: item.rules_hi,
-        highlights_en: item.highlights_en ?? '',
-        highlights_hi: item.highlights_hi ?? '',
-        match_number: 1,
-        map: item.map,
-        scheduled_at: item.start_at,
-        room_release_at: new Date(new Date(item.start_at).getTime() - 15 * 60_000).toISOString(),
-        status: 'scheduled',
-        created_at: item.created_at,
-      },
-    ] as Match[],
-    scoringRules: {
-      id: `${item.id.slice(0, 24)}000000000002`,
-      tournament_id: item.id,
-      kill_point_value: 2,
-      placement_points: { '1': 12, '2': 9, '3': 8, '4': 7, '5': 6, '6': 5, '7': 4, '8': 3 },
-      tie_break_rules: ['total_points', 'booyahs', 'total_kills', 'best_placement'],
-      created_at: item.created_at,
-      updated_at: item.updated_at,
-    } as ScoringRules,
-    participants: [],
-    roomSeats: [] as RoomSeatEntry[],
-    leaderboard: [],
-    pauseState: null as PauseStateEntry | null,
-  });
-
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return curatedMatch ? curatedResponse(curatedMatch) : null;
+    return null;
   }
 
   const { data: tournament } = await supabase
@@ -424,10 +381,10 @@ async function fetchPlatformPublicTelemetryRaw() {
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return {
-      totalPlayers: 1240,
-      totalTournaments: CURATED_ARENAX_TOURNAMENTS.length,
-      liveMatches: 2,
-      verifiedTeams: 148,
+      totalPlayers: 0,
+      totalTournaments: 0,
+      liveMatches: 0,
+      verifiedTeams: 0,
       announcements: [] as Announcement[],
       topPlayers: [] as Array<{
         player_id: string;

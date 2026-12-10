@@ -325,7 +325,7 @@ export function WalletLedgerClient({
           </div>
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
+          <div className="space-y-4 lg:col-span-6">
             <div className="space-y-2">
               <Label>Quick Amount Select (₹10 – ₹10,000 Fixed Pool Cap)</Label>
               <div className="flex flex-wrap gap-2">
@@ -456,7 +456,41 @@ export function WalletLedgerClient({
             )}
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="space-y-4 lg:col-span-6">
+            {/* Larger Dedicated Side Token Box */}
+            <div className="ax-ff-frame rounded-2xl border border-amber-400/40 bg-gradient-to-br from-[#0D1322] via-[#090D18] to-[#120F1D] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-amber-300">
+                  <Wallet className="h-4 w-4 text-amber-400" /> Token Summary Box
+                </span>
+                <Badge variant="warning" className="font-mono text-[10px]">
+                  LIVE PREVIEW
+                </Badge>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-slate-400">Your A Tokens</p>
+                  <p className="ax-booyah-text mt-1 font-display text-2xl font-black tabular-nums sm:text-3xl">
+                    {availableToWithdraw} A
+                  </p>
+                </div>
+                <div className="rounded-xl border border-cyan-400/30 bg-slate-950/75 p-3">
+                  <p className="text-[11px] font-semibold uppercase text-slate-400">Your AR Tokens</p>
+                  <p className="mt-1 font-display text-2xl font-black text-cyan-300 tabular-nums sm:text-3xl">
+                    {wallet.ar_balance ?? 0} AR
+                  </p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
+                <span className="font-medium text-emerald-200">
+                  Adding Now: <strong className="font-mono text-white">+{Math.max(0, addAmountNum)} A</strong>
+                </span>
+                <span className="font-mono font-bold text-emerald-300">
+                  After Approval: {availableToWithdraw + Math.max(0, addAmountNum)} A
+                </span>
+              </div>
+            </div>
+
             <UpiPaymentQrCard
               amountInr={Math.max(10, addAmountNum || 10)}
               note={`SquadWar Add ₹${Math.max(10, addAmountNum || 10)}`}

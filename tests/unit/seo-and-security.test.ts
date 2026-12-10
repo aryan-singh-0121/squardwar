@@ -6,7 +6,8 @@ import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
 import { routing } from '@/i18n/routing';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { isActiveUserTournamentStatus } from '@/lib/utilities/cn';
-import { listPublicTournaments } from '@/features/tournaments/service';
+import { filterAndPaginateTournaments, listPublicTournaments } from '@/features/tournaments/service';
+import type { TournamentWithSlots } from '@/types/database';
 
 describe('Technical SEO & Production Credential Guards', () => {
   afterEach(() => {
@@ -80,11 +81,61 @@ describe('Technical SEO & Production Credential Guards', () => {
     expect(isActiveUserTournamentStatus('cancelled')).toBe(false);
     expect(isActiveUserTournamentStatus('draft')).toBe(false);
 
+    const future = new Date(Date.now() + 3_600_000).toISOString();
+    const past = new Date(Date.now() - 3_600_000).toISOString();
+    const base: TournamentWithSlots = {
+      id: '00000000-0000-4000-8000-000000000001',
+      slug: 't1',
+      title_en: 'T1',
+      title_hi: 'T1',
+      description_en: 'Desc',
+      description_hi: 'Desc',
+      mode: 'solo',
+      game_mode: 'custom',
+      custom_team_size: 1,
+      entry_fee: 0,
+      winning_prize_tokens: 0,
+      payment_qr_url: null,
+      icon_url: null,
+      highlights_en: undefined,
+      highlights_hi: undefined,
+      map: 'Bermuda',
+      status: 'registration_open',
+      maximum_slots: 2,
+      reserved_slots: 0,
+      remaining_slots: 2,
+      registration_start: past,
+      registration_end: future,
+      roster_lock_at: future,
+      start_at: future,
+      timezone: 'Asia/Kolkata',
+      banner_url: '',
+      rules_en: '',
+      rules_hi: '',
+      reward_description_en: '',
+      reward_description_hi: '',
+      is_featured: false,
+      created_by: null,
+      created_at: past,
+      updated_at: past,
+    };
+
+    const filtered = filterAndPaginateTournaments(
+      [
+        { ...base, id: '1', status: 'registration_open' },
+        { ...base, id: '2', status: 'completed', start_at: past, registration_end: past },
+        { ...base, id: '3', status: 'cancelled' },
+        { ...base, id: '4', status: 'live' },
+      ],
+      { activeOnly: true, pageSize: 20 }
+    );
+    expect(filtered.items.map((i) => i.id)).toEqual(['1', '4']);
+    expect(filtered.items.every((item) => isActiveUserTournamentStatus(item.status))).toBe(true);
+
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
     const res = await listPublicTournaments({ activeOnly: true, pageSize: 20 });
-    expect(res.items.length).toBeGreaterThan(0);
-    expect(res.items.every((item) => isActiveUserTournamentStatus(item.status))).toBe(true);
+    expect(res.items).toEqual([]);
   });
 
   it('excludes admin, ffadmin, dashboard, auth, and API paths from robots.txt and sitemap.xml', async () => {

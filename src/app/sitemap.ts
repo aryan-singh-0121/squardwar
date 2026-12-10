@@ -3,7 +3,6 @@ import { unstable_cache } from 'next/cache';
 import { routing } from '@/i18n/routing';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
-import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
 import { buildLanguageAlternates, getSiteUrl } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
@@ -21,10 +20,7 @@ async function fetchSitemapTournamentsRaw(): Promise<Array<{ slug: string; updat
       return data ?? [];
     }
   }
-  return CURATED_ARENAX_TOURNAMENTS.map((t) => ({
-    slug: t.slug,
-    updated_at: t.updated_at,
-  }));
+  return [];
 }
 
 const getCachedSitemapTournaments = unstable_cache(
