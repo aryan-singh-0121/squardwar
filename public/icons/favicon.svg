@@ -1,25 +1,35 @@
 <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision">
   <defs>
     <linearGradient id="swBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#231420"/>
-      <stop offset="55%" stop-color="#0E111E"/>
-      <stop offset="100%" stop-color="#060810"/>
+      <stop offset="0%" stop-color="#191124"/>
+      <stop offset="55%" stop-color="#0B0E1A"/>
+      <stop offset="100%" stop-color="#05070E"/>
     </linearGradient>
-    <linearGradient id="swCrownGold" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF6C4"/>
-      <stop offset="40%" stop-color="#FFC107"/>
-      <stop offset="78%" stop-color="#FF6B00"/>
+    <linearGradient id="swFlame" x1="32" y1="6" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5BA"/>
+      <stop offset="38%" stop-color="#FFB800"/>
+      <stop offset="75%" stop-color="#FF6B00"/>
       <stop offset="100%" stop-color="#FF244C"/>
     </linearGradient>
-    <linearGradient id="swInnerHex" x1="32" y1="10" x2="32" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1A1328"/>
-      <stop offset="100%" stop-color="#070A14"/>
+    <linearGradient id="swWingL" x1="8" y1="16" x2="26" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0A6"/>
+      <stop offset="60%" stop-color="#FF9500"/>
+      <stop offset="100%" stop-color="#E11D48"/>
+    </linearGradient>
+    <linearGradient id="swWingR" x1="56" y1="16" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0A6"/>
+      <stop offset="60%" stop-color="#FF9500"/>
+      <stop offset="100%" stop-color="#E11D48"/>
     </linearGradient>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#swBg)" stroke="url(#swCrownGold)" stroke-width="2"/>
-  <path d="M21 15L26 9L32 14L38 9L43 15" stroke="url(#swCrownGold)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32 14L52 21.5V37.2C52 46.5 43.2 53.8 32 58C20.8 53.8 12 46.5 12 37.2V21.5L32 14Z" fill="url(#swInnerHex)" stroke="url(#swCrownGold)" stroke-width="2.8" stroke-linejoin="round"/>
-  <path d="M29 25.5H21.8C19.9 25.5 18.8 26.8 18.8 28.4C18.8 30.1 20 31.1 21.8 31.4L26.2 32.1C28 32.4 29 33.4 29 35.1C29 37 27.6 38.2 25.5 38.2H18.8" stroke="url(#swCrownGold)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M32.5 25.5L35.4 38.2L39.1 30L42.8 38.2L45.8 25.5" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M24 46.5L32 43.5L40 46.5L32 51.5L24 46.5Z" fill="url(#swCrownGold)"/>
+  <rect width="64" height="64" rx="16" fill="url(#swBg)" stroke="url(#swFlame)" stroke-width="2"/>
+  <polygon points="32,7 54,19 48,47 32,57 16,47 10,19" fill="#0D111D" fill-opacity="0.9" stroke="#FFB800" stroke-opacity="0.28" stroke-width="1.4"/>
+  <polygon points="8,16 26,22 26,28 12,23" fill="url(#swWingL)"/>
+  <polygon points="11,26 26,30 26,36 16,33" fill="url(#swWingL)" fill-opacity="0.85"/>
+  <polygon points="56,16 38,22 38,28 52,23" fill="url(#swWingR)"/>
+  <polygon points="53,26 38,30 38,36 48,33" fill="url(#swWingR)" fill-opacity="0.85"/>
+  <polygon points="32,6 37,15 32,13 27,15" fill="#FFF5BA"/>
+  <polygon points="32,14 41,28 36,30 39,45 32,56 25,45 28,30 23,28" fill="url(#swFlame)"/>
+  <polygon points="32,25 36.5,31.5 32,38 27.5,31.5" fill="#090C16"/>
+  <circle cx="32" cy="31.5" r="2.1" fill="#FFF3B0"/>
 </svg>

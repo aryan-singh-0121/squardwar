@@ -28,63 +28,43 @@ export function SquadWarLogo({
       transition={{ type: 'spring', stiffness: 320, damping: 20 }}
       className="group flex shrink-0 items-center gap-2 sm:gap-2.5 select-none"
     >
-      {/* Signature Squad War Crowned Hex Crest + Forged SW Emblem */}
-      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/60 bg-gradient-to-br from-[#231420] via-[#0E111E] to-[#060810] shadow-[0_0_24px_-4px_rgba(255,153,0,0.7)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_32px_-2px_rgba(255,184,0,0.9)] sm:h-10 sm:w-10">
+      {/* Pro Esports Winged Flame Crest */}
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/55 bg-gradient-to-br from-[#1d1227] via-[#0c0f1c] to-[#060811] shadow-[0_0_24px_-4px_rgba(255,140,0,0.65)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_32px_-2px_rgba(255,184,0,0.9)] sm:h-10 sm:w-10">
         <svg viewBox="0 0 64 64" className="h-7 w-7 sm:h-8 sm:w-8" fill="none" xmlns="http://www.w3.org/2000/svg" shapeRendering="geometricPrecision">
           <defs>
-            <linearGradient id="swCrownGold" x1="12" y1="6" x2="52" y2="58" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#FFF6C4" />
-              <stop offset="40%" stopColor="#FFC107" />
-              <stop offset="78%" stopColor="#FF6B00" />
+            <linearGradient id="swProFlame" x1="32" y1="6" x2="32" y2="57" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFF5BA" />
+              <stop offset="38%" stopColor="#FFB800" />
+              <stop offset="75%" stopColor="#FF6B00" />
               <stop offset="100%" stopColor="#FF244C" />
             </linearGradient>
-            <linearGradient id="swInnerHex" x1="32" y1="10" x2="32" y2="56" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#1A1328" />
-              <stop offset="100%" stopColor="#070A14" />
+            <linearGradient id="swProWingL" x1="8" y1="16" x2="26" y2="38" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFF0A6" />
+              <stop offset="60%" stopColor="#FF9500" />
+              <stop offset="100%" stopColor="#E11D48" />
+            </linearGradient>
+            <linearGradient id="swProWingR" x1="56" y1="16" x2="38" y2="38" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FFF0A6" />
+              <stop offset="60%" stopColor="#FF9500" />
+              <stop offset="100%" stopColor="#E11D48" />
             </linearGradient>
           </defs>
-
-          {/* Crown Apex Triad */}
-          <path
-            d="M21 15L26 9L32 14L38 9L43 15"
-            stroke="url(#swCrownGold)"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <polygon
+            points="32,7 54,19 48,47 32,57 16,47 10,19"
+            fill="#0D111D"
+            fillOpacity="0.9"
+            stroke="#FFB800"
+            strokeOpacity="0.28"
+            strokeWidth="1.4"
           />
-
-          {/* Armored Hex-Shield Frame */}
-          <path
-            d="M32 14L52 21.5V37.2C52 46.5 43.2 53.8 32 58C20.8 53.8 12 46.5 12 37.2V21.5L32 14Z"
-            fill="url(#swInnerHex)"
-            stroke="url(#swCrownGold)"
-            strokeWidth="2.8"
-            strokeLinejoin="round"
-          />
-
-          {/* Stylized Forged "S" Monogram Left Wing */}
-          <path
-            d="M29 25.5H21.8C19.9 25.5 18.8 26.8 18.8 28.4C18.8 30.1 20 31.1 21.8 31.4L26.2 32.1C28 32.4 29 33.4 29 35.1C29 37 27.6 38.2 25.5 38.2H18.8"
-            stroke="url(#swCrownGold)"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Stylized Razor "W" Right Wing */}
-          <path
-            d="M32.5 25.5L35.4 38.2L39.1 30L42.8 38.2L45.8 25.5"
-            stroke="#FFFFFF"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Tactical Bottom Flame Accent */}
-          <path
-            d="M24 46.5L32 43.5L40 46.5L32 51.5L24 46.5Z"
-            fill="url(#swCrownGold)"
-          />
+          <polygon points="8,16 26,22 26,28 12,23" fill="url(#swProWingL)" />
+          <polygon points="11,26 26,30 26,36 16,33" fill="url(#swProWingL)" fillOpacity="0.85" />
+          <polygon points="56,16 38,22 38,28 52,23" fill="url(#swProWingR)" />
+          <polygon points="53,26 38,30 38,36 48,33" fill="url(#swProWingR)" fillOpacity="0.85" />
+          <polygon points="32,6 37,15 32,13 27,15" fill="#FFF5BA" />
+          <polygon points="32,14 41,28 36,30 39,45 32,56 25,45 28,30 23,28" fill="url(#swProFlame)" />
+          <polygon points="32,25 36.5,31.5 32,38 27.5,31.5" fill="#090C16" />
+          <circle cx="32" cy="31.5" r="2.1" fill="#FFF3B0" />
         </svg>
         <span className="pointer-events-none absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_#FFB800]" />
       </div>

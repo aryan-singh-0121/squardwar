@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none">
   <defs>
-    <linearGradient id="swCrownGold" x1="4" y1="4" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFF6C4" />
-      <stop offset="45%" stop-color="#FFC107" />
+    <linearGradient id="swProFlame" x1="22" y1="5" x2="22" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF5BA" />
+      <stop offset="40%" stop-color="#FFC107" />
       <stop offset="80%" stop-color="#FF6B00" />
       <stop offset="100%" stop-color="#FF244C" />
     </linearGradient>
@@ -12,11 +12,15 @@
       <stop offset="100%" stop-color="#FF5500" />
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0B0E1A" stroke="url(#swCrownGold)" stroke-width="1.8" />
-  <path d="M14 10.5L17.5 7L22 10L26.5 7L30 10.5" stroke="url(#swCrownGold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M22 10L35 14.8V25C35 31.1 29.3 35.8 22 38.5C14.7 35.8 9 31.1 9 25V14.8L22 10Z" fill="#0E1220" stroke="url(#swCrownGold)" stroke-width="1.8" stroke-linejoin="round" />
-  <path d="M20 17.5H15.6C14.4 17.5 13.7 18.3 13.7 19.3C13.7 20.4 14.5 21 15.6 21.2L18.4 21.6C19.5 21.8 20.1 22.5 20.1 23.6C20.1 24.8 19.2 25.6 17.9 25.6H13.7" stroke="url(#swCrownGold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-  <path d="M22.4 17.5L24.2 25.6L26.6 20.4L29 25.6L30.8 17.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="2" y="2" width="40" height="40" rx="10" fill="#0B0E1A" stroke="url(#swProFlame)" stroke-width="1.8" />
+  <polygon points="7,12 18,16 18,20 9,16.5" fill="url(#swProFlame)" />
+  <polygon points="9,19 18,21.5 18,25 12,23" fill="url(#swProFlame)" fill-opacity="0.85" />
+  <polygon points="37,12 26,16 26,20 35,16.5" fill="url(#swProFlame)" />
+  <polygon points="35,19 26,21.5 26,25 32,23" fill="url(#swProFlame)" fill-opacity="0.85" />
+  <polygon points="22,6 25,11.5 22,10.5 19,11.5" fill="#FFF5BA" />
+  <polygon points="22,11 28,20 24.5,21.5 26.5,31 22,38 17.5,31 19.5,21.5 16,20" fill="url(#swProFlame)" />
+  <polygon points="22,18 24.5,22 22,26 19.5,22" fill="#090C16" />
+  <circle cx="22" cy="22" r="1.4" fill="#FFF3B0" />
   <text x="52" y="24" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="900" letter-spacing="1.5">SQUAD <tspan fill="url(#swTextGrad)">WAR</tspan></text>
   <text x="52" y="36" fill="#FBBF24" font-family="monospace" font-size="8.5" font-weight="700" letter-spacing="2.2">FF TOURNAMENT ARENA</text>
 </svg>
