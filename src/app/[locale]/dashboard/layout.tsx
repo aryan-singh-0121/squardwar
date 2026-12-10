@@ -17,7 +17,9 @@ import {
   History,
   PlusCircle,
   ReceiptText,
+  Download,
 } from 'lucide-react';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { redirect } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
@@ -123,6 +125,15 @@ export default async function DashboardLayout({
                 <span className="truncate">{item.label}</span>
               </Link>
             ))}
+            <a
+              href={SQUADWAR_APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="col-span-2 mt-1 flex items-center gap-2.5 rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-3 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20 sm:col-span-3 sm:text-sm lg:col-span-1"
+            >
+              <Download className="h-4 w-4 text-cyan-300 shrink-0" />
+              <span className="truncate">{locale === 'hi' ? 'Android App (APK)' : 'Download Android APK'}</span>
+            </a>
           </nav>
         </div>
       </aside>

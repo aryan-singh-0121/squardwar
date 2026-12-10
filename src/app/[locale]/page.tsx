@@ -16,7 +16,9 @@ import {
   Smartphone,
   Lock,
   Crown,
+  Download,
 } from 'lucide-react';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { Link } from '@/i18n/navigation';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { getAuthSessionContext } from '@/features/auth/session';
@@ -249,6 +251,17 @@ export default async function HomePage({
                         />
                         <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
                       </Link>
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="secondary"
+                      className="h-13 gap-2.5 border border-cyan-400/35 bg-cyan-500/10 px-5 text-base text-cyan-100 hover:bg-cyan-500/20"
+                      asChild
+                    >
+                      <a href={SQUADWAR_APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
+                        <Download className="h-4 w-4 text-cyan-300" />
+                        <span>{locale === 'hi' ? 'Android App (APK) डाउनलोड' : 'Download Android App'}</span>
+                      </a>
                     </Button>
                   </div>
 

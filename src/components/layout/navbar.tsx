@@ -15,7 +15,9 @@ import {
   Crown,
   Scale,
   Mail,
+  Download,
 } from 'lucide-react';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { LanguageSwitcher } from './language-switcher';
 import { Button } from '@/components/ui/button';
@@ -130,6 +132,16 @@ export function Navbar({
 
         <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
           <LanguageSwitcher compact />
+          <a
+            href={SQUADWAR_APK_DOWNLOAD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Download Squad War Android App (APK)"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-2.5 text-xs font-semibold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
+          >
+            <Download className="h-3.5 w-3.5 text-cyan-300" />
+            <span className="hidden xl:inline">APK</span>
+          </a>
           {isLoggedIn && userId ? (
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
@@ -251,6 +263,16 @@ export function Navbar({
                   </Button>
                 </div>
               )}
+              <a
+                href={SQUADWAR_APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-4 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20"
+              >
+                <Download className="h-4 w-4 text-cyan-300" />
+                <span>Download Squad War Android App (APK)</span>
+              </a>
             </div>
           </motion.div>
         )}

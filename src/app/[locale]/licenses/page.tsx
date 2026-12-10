@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { Download, Smartphone } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { PublicSeoLandingShell } from '@/components/seo/public-landing-shell';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 
 export async function generateMetadata({
   params,
@@ -86,6 +88,29 @@ export default async function LicensesPage({
           ],
         },
       ]}
-    />
+    >
+      <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-cyan-400/30 bg-gradient-to-r from-cyan-500/12 via-[#0c1324] to-amber-500/10 p-5 sm:flex-row sm:items-center">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <Smartphone className="h-4 w-4" />
+            <span>{isHi ? 'आधिकारिक Android ऐप (APK)' : 'Official Signed Android App (APK)'}</span>
+          </div>
+          <p className="text-sm text-slate-300">
+            {isHi
+              ? 'Android 6.0 से 15+ डिवाइस के लिए तेज़, सुरक्षित और सीधा टूर्नामेंट ऐप डाउनलोड करें।'
+              : 'Install the official Squad War Android wrapper app for Android 6.0 through 15+ devices.'}
+          </p>
+        </div>
+        <a
+          href={SQUADWAR_APK_DOWNLOAD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-2.5 text-sm font-bold text-slate-950 shadow-lg transition hover:brightness-110"
+        >
+          <Download className="h-4 w-4" />
+          <span>{isHi ? 'APK डाउनलोड करें' : 'Download Latest APK'}</span>
+        </a>
+      </div>
+    </PublicSeoLandingShell>
   );
 }

@@ -2,7 +2,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import type { SiteSettings } from '@/types/database';
 import { pickLocalized } from '@/lib/utilities/cn';
-import { Mail, ExternalLink, ShieldCheck, Globe } from 'lucide-react';
+import { Mail, ExternalLink, ShieldCheck, Globe, Download } from 'lucide-react';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { SquadWarLogo } from './brand-logo';
 
 export async function Footer({ settings }: { settings: SiteSettings }) {
@@ -143,6 +144,18 @@ export async function Footer({ settings }: { settings: SiteSettings }) {
                   )}
                 </div>
               </div>
+              <a
+                href={SQUADWAR_APK_DOWNLOAD_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between gap-2 rounded-xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/15 to-amber-500/10 px-3 py-2.5 text-xs font-bold text-white transition hover:border-cyan-300/70 hover:brightness-110"
+              >
+                <span className="flex items-center gap-2">
+                  <Download className="h-4 w-4 text-cyan-300" />
+                  <span>Download Android App (APK)</span>
+                </span>
+                <ExternalLink className="h-3.5 w-3.5 text-amber-300" />
+              </a>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
 import { routing } from '@/i18n/routing';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 
 describe('Technical SEO & Production Credential Guards', () => {
   afterEach(() => {
@@ -59,6 +60,13 @@ describe('Technical SEO & Production Credential Guards', () => {
     expect((firstHome?.lastModified as Date).toISOString()).toBe(
       (secondHome?.lastModified as Date).toISOString()
     );
+  });
+
+  it('exposes HTTPS official Squad War Android APK download link', () => {
+    expect(SQUADWAR_APK_DOWNLOAD_URL).toBe(
+      'https://squardwar-downloadapk.lovable.app/api/public/download/latest'
+    );
+    expect(SQUADWAR_APK_DOWNLOAD_URL.startsWith('https://')).toBe(true);
   });
 
   it('excludes admin, ffadmin, dashboard, auth, and API paths from robots.txt and sitemap.xml', async () => {
