@@ -8,10 +8,33 @@ import { getSupabasePublicConfig } from '@/lib/supabase/env';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 
+const POPUP_AUTO_DISMISS_MS = 40_000;
+
 export function NotificationPopupManager({ userId }: { userId?: string }) {
   const [livePopup, setLivePopup] = useState<{ title: string; body: string; href: string } | null>(null);
   const [askPush, setAskPush] = useState(false);
   const instanceId = useId().replace(/:/g, '');
+
+  useEffect(() => {
+    if (!askPush) return;
+    const autoDismiss = setTimeout(() => {
+      try {
+        sessionStorage.setItem('ax_push_prompt_dismissed', '1');
+      } catch {
+        // Ignore sessionStorage unavailable
+      }
+      setAskPush(false);
+    }, POPUP_AUTO_DISMISS_MS);
+    return () => clearTimeout(autoDismiss);
+  }, [askPush]);
+
+  useEffect(() => {
+    if (!livePopup) return;
+    const autoDismiss = setTimeout(() => {
+      setLivePopup(null);
+    }, POPUP_AUTO_DISMISS_MS);
+    return () => clearTimeout(autoDismiss);
+  }, [livePopup]);
 
   useEffect(() => {
     if (!userId) return;

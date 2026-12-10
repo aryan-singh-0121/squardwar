@@ -58,7 +58,11 @@ export default async function TournamentsPage({
   const search = sp.search ?? '';
   const mode = (sp.mode as TournamentMode | 'all') ?? 'all';
   const gameMode = (sp.gameMode as GameMode | 'all') ?? 'all';
-  const status = (sp.status as TournamentStatus | 'all') ?? 'all';
+  const rawStatus = sp.status ?? 'all';
+  const status: TournamentStatus | 'all' =
+    rawStatus === 'registration_open' || rawStatus === 'live' || rawStatus === 'published'
+      ? rawStatus
+      : 'all';
   const sort = (sp.sort as 'soonest' | 'newest' | 'slots') ?? 'soonest';
 
   const { items, total } = await listPublicTournaments({
@@ -69,6 +73,7 @@ export default async function TournamentsPage({
     sort,
     page,
     pageSize,
+    activeOnly: true,
   });
 
   const siteUrl = getSiteUrl();

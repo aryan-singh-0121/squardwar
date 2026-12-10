@@ -11,7 +11,6 @@ import {
   Clock3,
   Coins,
   Crosshair,
-  Crown,
   Filter,
   Flame,
   Layers,
@@ -28,7 +27,11 @@ import {
 } from 'lucide-react';
 import { EsportsSelect } from '@/components/ui/esports-select';
 import { Link } from '@/i18n/navigation';
-import { resolveEffectiveTournamentStatus, sortTournamentsBySoonest } from '@/lib/utilities/cn';
+import {
+  isActiveUserTournamentStatus,
+  resolveEffectiveTournamentStatus,
+  sortTournamentsBySoonest,
+} from '@/lib/utilities/cn';
 import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
 import { Input } from '@/components/ui/input';
@@ -83,25 +86,31 @@ export function HomeTournamentFilter({
     setSort('soonest');
   };
 
+  const activeTournaments = useMemo(
+    () =>
+      tournaments
+        .map((item) => ({
+          ...item,
+          status: resolveEffectiveTournamentStatus(item),
+        }))
+        .filter((item) => isActiveUserTournamentStatus(item.status)),
+    [tournaments]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = tournaments
-      .map((item) => ({
-        ...item,
-        status: resolveEffectiveTournamentStatus(item),
-      }))
-      .filter((item) => {
-        if (mode !== 'all' && item.mode !== mode) return false;
-        if (gameMode !== 'all' && item.game_mode !== gameMode) return false;
-        if (status !== 'all' && item.status !== status) return false;
-        if (entryType === 'free' && (item.entry_fee ?? 0) > 0) return false;
-        if (entryType === 'token' && (item.entry_fee ?? 0) <= 0) return false;
-        if (q) {
-          const hay = `${item.title_en} ${item.title_hi} ${item.map} ${item.mode} ${item.game_mode}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      });
+    const list = activeTournaments.filter((item) => {
+      if (mode !== 'all' && item.mode !== mode) return false;
+      if (gameMode !== 'all' && item.game_mode !== gameMode) return false;
+      if (status !== 'all' && item.status !== status) return false;
+      if (entryType === 'free' && (item.entry_fee ?? 0) > 0) return false;
+      if (entryType === 'token' && (item.entry_fee ?? 0) <= 0) return false;
+      if (q) {
+        const hay = `${item.title_en} ${item.title_hi} ${item.map} ${item.mode} ${item.game_mode}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
 
     const sorted = [...list];
     if (sort === 'newest') {
@@ -114,7 +123,7 @@ export function HomeTournamentFilter({
       return sortTournamentsBySoonest(sorted);
     }
     return sorted;
-  }, [tournaments, search, mode, gameMode, status, entryType, sort]);
+  }, [activeTournaments, search, mode, gameMode, status, entryType, sort]);
 
   return (
     <section id="home-lobby-filter" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -131,7 +140,7 @@ export function HomeTournamentFilter({
           </div>
           <div className="flex items-center gap-2 text-xs text-slate-300">
             <span className="rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 font-mono font-bold text-amber-200 tabular-nums">
-              {filtered.length} / {tournaments.length} Lobbies
+              {filtered.length} / {activeTournaments.length} Active
             </span>
             <Link
               href="/tournaments"
@@ -226,11 +235,10 @@ export function HomeTournamentFilter({
             accentClass="border-rose-400/35 hover:border-rose-400/70"
             leadingIcon={<Zap className="h-4 w-4 text-rose-400" />}
             options={[
-              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Zap className="h-4 w-4 text-rose-400" /> },
+              { value: 'all', label: `${t('filters.status')}: Active`, icon: <Zap className="h-4 w-4 text-rose-400" /> },
               { value: 'registration_open', label: t('statuses.registration_open'), hint: 'Seats available now', icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" /> },
               { value: 'live', label: t('statuses.live'), hint: 'Matches running live', icon: <Radio className="h-4 w-4 animate-pulse text-rose-400" /> },
               { value: 'published', label: t('statuses.published'), hint: 'Opening soon', icon: <Clock3 className="h-4 w-4 text-cyan-400" /> },
-              { value: 'completed', label: t('statuses.completed'), hint: 'Results declared', icon: <Crown className="h-4 w-4 text-violet-400" /> },
             ]}
           />
 
@@ -266,7 +274,11 @@ export function HomeTournamentFilter({
         {/* Filtered Results Grid */}
         {filtered.length === 0 ? (
           <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-10 text-center">
-            <p className="text-sm text-slate-300">{tCommon('noResults')}</p>
+            <p className="text-sm font-medium text-slate-200">
+              {hasActiveFilters
+                ? 'No active matches match your current filters.'
+                : 'No active tournaments open right now — new custom rooms are added daily!'}
+            </p>
             {hasActiveFilters && (
               <Button type="button" size="sm" variant="outline" className="mt-3" onClick={resetFilters}>
                 <RotateCcw className="h-3.5 w-3.5" />

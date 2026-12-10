@@ -32,7 +32,7 @@ export default async function DashboardMatchesPage() {
       const tm = Array.isArray(mt.teams) ? mt.teams[0] : mt.teams;
       const tr = Array.isArray(m?.tournaments) ? m?.tournaments[0] : m?.tournaments;
       const reg = Array.isArray(tm?.registrations) ? tm?.registrations[0] : tm?.registrations;
-      if (!m) return null;
+      if (!m || m.status === 'completed' || m.status === 'cancelled') return null;
       return {
         matchId: m.id,
         matchNumber: m.match_number,

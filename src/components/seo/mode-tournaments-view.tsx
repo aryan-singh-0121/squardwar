@@ -23,7 +23,7 @@ export async function ModeTournamentsLandingView({
   breadcrumbLabel: string;
   sections: SeoSectionBlock[];
 }) {
-  const { items } = await listPublicTournaments({ mode, pageSize: 12 });
+  const { items } = await listPublicTournaments({ mode, pageSize: 12, activeOnly: true });
 
   return (
     <PublicSeoLandingShell

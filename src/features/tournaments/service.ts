@@ -7,7 +7,11 @@ import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournament
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
 import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
 import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
-import { resolveEffectiveTournamentStatus, sortTournamentsBySoonest } from '@/lib/utilities/cn';
+import {
+  isActiveUserTournamentStatus,
+  resolveEffectiveTournamentStatus,
+  sortTournamentsBySoonest,
+} from '@/lib/utilities/cn';
 import type {
   Announcement,
   GameMode,
@@ -31,6 +35,10 @@ function filterAndPaginateTournaments(
     ...t,
     status: resolveEffectiveTournamentStatus(t),
   }));
+
+  if (params.activeOnly) {
+    filtered = filtered.filter((t) => isActiveUserTournamentStatus(t.status));
+  }
 
   if (params.mode && params.mode !== 'all') {
     filtered = filtered.filter((t) => t.mode === params.mode);
@@ -164,6 +172,7 @@ export interface TournamentFilterParams {
   sort?: 'soonest' | 'newest' | 'slots';
   page?: number;
   pageSize?: number;
+  activeOnly?: boolean;
 }
 
 export async function listPublicTournaments(params: TournamentFilterParams = {}): Promise<{
@@ -195,6 +204,9 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
   }
   if (params.gameMode && params.gameMode !== 'all') {
     query = query.eq('game_mode', params.gameMode);
+  }
+  if (params.activeOnly) {
+    query = query.in('status', ['registration_open', 'live', 'published']);
   }
   if (params.status && params.status !== 'all') {
     query = query.eq('status', params.status);
@@ -256,15 +268,20 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
     };
   });
 
+  const visible = params.activeOnly
+    ? merged.filter((t) => isActiveUserTournamentStatus(t.status))
+    : merged;
+  const visibleTotal = params.activeOnly ? visible.length : count ?? visible.length;
+
   if (params.sort === 'slots') {
-    merged.sort((a, b) => b.remaining_slots - a.remaining_slots);
-    return { items: merged, total: count ?? merged.length };
+    visible.sort((a, b) => b.remaining_slots - a.remaining_slots);
+    return { items: visible, total: visibleTotal };
   }
   if (!params.sort || params.sort === 'soonest') {
-    return { items: sortTournamentsBySoonest(merged), total: count ?? merged.length };
+    return { items: sortTournamentsBySoonest(visible), total: visibleTotal };
   }
 
-  return { items: merged, total: count ?? merged.length };
+  return { items: visible, total: visibleTotal };
 }
 
 export interface RoomSeatEntry {

@@ -28,6 +28,7 @@ export async function GET(request: NextRequest) {
     sort: (sp.get('sort') as 'soonest' | 'newest' | 'slots') ?? 'soonest',
     page: Number(sp.get('page') ?? '1') || 1,
     pageSize: Number(sp.get('pageSize') ?? '12') || 12,
+    activeOnly: sp.get('includePast') !== 'true',
   });
   return NextResponse.json(data, {
     headers: {

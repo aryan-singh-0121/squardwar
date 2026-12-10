@@ -5,6 +5,8 @@ import sitemap from '@/app/sitemap';
 import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
 import { routing } from '@/i18n/routing';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
+import { isActiveUserTournamentStatus } from '@/lib/utilities/cn';
+import { listPublicTournaments } from '@/features/tournaments/service';
 
 describe('Technical SEO & Production Credential Guards', () => {
   afterEach(() => {
@@ -67,6 +69,22 @@ describe('Technical SEO & Production Credential Guards', () => {
       'https://squardwar-downloadapk.lovable.app/api/public/download/latest'
     );
     expect(SQUADWAR_APK_DOWNLOAD_URL.startsWith('https://')).toBe(true);
+  });
+
+  it('filters user-facing tournament queries strictly to active statuses when activeOnly=true', async () => {
+    expect(isActiveUserTournamentStatus('registration_open')).toBe(true);
+    expect(isActiveUserTournamentStatus('live')).toBe(true);
+    expect(isActiveUserTournamentStatus('published')).toBe(true);
+    expect(isActiveUserTournamentStatus('completed')).toBe(false);
+    expect(isActiveUserTournamentStatus('registration_closed')).toBe(false);
+    expect(isActiveUserTournamentStatus('cancelled')).toBe(false);
+    expect(isActiveUserTournamentStatus('draft')).toBe(false);
+
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
+    const res = await listPublicTournaments({ activeOnly: true, pageSize: 20 });
+    expect(res.items.length).toBeGreaterThan(0);
+    expect(res.items.every((item) => isActiveUserTournamentStatus(item.status))).toBe(true);
   });
 
   it('excludes admin, ffadmin, dashboard, auth, and API paths from robots.txt and sitemap.xml', async () => {

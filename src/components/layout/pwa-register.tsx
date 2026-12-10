@@ -13,12 +13,15 @@ interface BeforeInstallPromptEvent extends Event {
 
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const CACHE_EPOCH_KEY = 'squadwar_cache_epoch_v1';
+const POPUP_AUTO_DISMISS_MS = 40_000;
 
 export function PwaRegister() {
   const pathname = usePathname() ?? '';
   const t = useTranslations('pwa');
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
+
+  const hideOnAuthOrAdmin = /\/(login|register|forgot-password|reset-password|ffadmin|mfa|admin)(\/|$)/.test(pathname);
 
   useEffect(() => {
     // Automatically clear non-auth browser caches & UI localStorage caches every 10 days
@@ -62,7 +65,14 @@ export function PwaRegister() {
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
   }, []);
 
-  const hideOnAuthOrAdmin = /\/(login|register|forgot-password|reset-password|ffadmin|mfa|admin)(\/|$)/.test(pathname);
+  useEffect(() => {
+    if (!deferredPrompt || dismissed || hideOnAuthOrAdmin) return;
+    const autoDismissTimer = setTimeout(() => {
+      setDismissed(true);
+    }, POPUP_AUTO_DISMISS_MS);
+    return () => clearTimeout(autoDismissTimer);
+  }, [deferredPrompt, dismissed, hideOnAuthOrAdmin]);
+
   if (!deferredPrompt || dismissed || hideOnAuthOrAdmin) return null;
 
   const handleInstall = async () => {

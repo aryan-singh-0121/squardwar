@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 
 const POPUP_COOLDOWN_MS = 18 * 60 * 60 * 1000;
 const STORAGE_KEY = 'arenax_ref_reward_popup_at';
+const POPUP_AUTO_DISMISS_MS = 40_000;
 
 const SUPPRESSED_ROUTES = [
   '/login',
@@ -63,6 +64,14 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
 
     return () => clearTimeout(timer);
   }, [isLoggedIn, suppressedRoute]);
+
+  useEffect(() => {
+    if (!open) return;
+    const autoDismissTimer = setTimeout(() => {
+      setOpen(false);
+    }, POPUP_AUTO_DISMISS_MS);
+    return () => clearTimeout(autoDismissTimer);
+  }, [open]);
 
   const referralUrl =
     typeof window !== 'undefined' && referralCode

@@ -129,3 +129,13 @@ export function resolveEffectiveTournamentStatus(
 
   return status;
 }
+
+export const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [
+  'registration_open',
+  'live',
+  'published',
+];
+
+export function isActiveUserTournamentStatus(status: string | null | undefined): boolean {
+  return status === 'registration_open' || status === 'live' || status === 'published';
+}

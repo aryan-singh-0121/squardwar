@@ -119,7 +119,7 @@ export function TournamentExplorer({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
             <SlidersHorizontal className="h-4 w-4 text-amber-400" />
-            <span>Filter &amp; Sort Lobbies ({total} Available)</span>
+            <span>Active Lobbies Only ({total} Open / Upcoming)</span>
           </div>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {MODE_QUICK_CHIPS.map((chip) => {
@@ -251,11 +251,10 @@ export function TournamentExplorer({
             accentClass="border-rose-400/35 hover:border-rose-400/70"
             leadingIcon={<Radio className="h-4 w-4 text-rose-400" />}
             options={[
-              { value: 'all', label: `${t('filters.status')}: ${tCommon('all')}`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
+              { value: 'all', label: `${t('filters.status')}: All Active`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
               { value: 'registration_open', label: t('statuses.registration_open'), icon: <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> },
               { value: 'live', label: t('statuses.live'), icon: <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-rose-400" /> },
               { value: 'published', label: t('statuses.published'), icon: <span className="h-2.5 w-2.5 rounded-full bg-cyan-400" /> },
-              { value: 'completed', label: t('statuses.completed'), icon: <span className="h-2.5 w-2.5 rounded-full bg-violet-400" /> },
             ]}
           />
 
@@ -278,8 +277,11 @@ export function TournamentExplorer({
       </form>
 
       {items.length === 0 ? (
-        <div className="ax-glass-card rounded-xl p-12 text-center text-slate-400">
-          {tCommon('noResults')}
+        <div className="ax-glass-card space-y-2 rounded-xl p-10 text-center text-slate-300">
+          <p className="font-display text-lg font-bold text-white">No Active Tournaments Open Right Now</p>
+          <p className="text-sm text-slate-400">
+            Only live, upcoming, and joinable lobbies are shown here to keep things simple. New matches are scheduled daily!
+          </p>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

@@ -123,7 +123,7 @@ export default async function HomePage({
   const activeItems = allFeatured.items.filter(
     (t) => t.status === 'registration_open' || t.status === 'live' || t.status === 'published'
   );
-  const featuredTournaments = allFeatured.items.filter((t) => t.is_featured).slice(0, 3);
+  const featuredTournaments = activeItems.filter((t) => t.is_featured).slice(0, 3);
   const spotlightTournament =
     activeItems.find((t) => t.slug === settings.homepage_config.featuredTournamentSlug) ??
     openResult.items[0] ??
@@ -828,7 +828,7 @@ export default async function HomePage({
           {renderSection(sec)}
           {sec.id === 'hero' && (
             <>
-              <HomeTournamentFilter tournaments={allFeatured.items} />
+              <HomeTournamentFilter tournaments={activeItems} />
               <ModeCharacterButtonsBar />
             </>
           )}
