@@ -100,13 +100,8 @@ export function AuthPortal({
     setTurnstileResetKey((prev) => prev + 1);
   };
 
-  const handleTurnstileSolved = async (token: string) => {
+  const handleTurnstileSolved = (token: string) => {
     setTurnstileToken(token);
-    if (!token) return;
-    const res = await verifyClientTurnstile(token, 'squadwar_auth');
-    if (res.ok && res.trusted) {
-      setCfDeviceTrusted(true);
-    }
   };
   const [showReferralField, setShowReferralField] = useState(false);
 
@@ -175,11 +170,11 @@ export function AuthPortal({
     const pendingRef =
       referralCode.trim() ||
       (typeof window !== 'undefined' ? localStorage.getItem('arenax_pending_ref')?.trim() ?? '' : '');
-    if (pendingRef || mode === 'register') {
+    if (pendingRef) {
       await fetch('/api/v1/referrals', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pendingRef ? { referralCode: pendingRef } : {}),
+        body: JSON.stringify({ referralCode: pendingRef }),
       }).catch(() => {});
       if (typeof window !== 'undefined') {
         localStorage.removeItem('arenax_pending_ref');
@@ -275,27 +270,41 @@ export function AuthPortal({
 
     setLoading(true);
     try {
-      if (!cfDeviceTrusted) {
-        const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
-        if (!cfCheck.ok) {
-          const msg = cfCheck.error || 'Complete the human verification check below password.';
-          setFormError(msg);
-          toast.error(msg);
-          resetTurnstile();
-          return;
-        }
-        setCfDeviceTrusted(true);
+      const turnstileConfigured = Boolean(
+        process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+          process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY?.trim()
+      );
+      if (!cfDeviceTrusted && turnstileConfigured && !turnstileToken) {
+        const msg = 'Please complete the human verification check below password first.';
+        setFormError(msg);
+        toast.error(msg);
+        return;
       }
 
       const supabase = createBrowserSupabaseClient();
       if (mode === 'login') {
+        if (!cfDeviceTrusted) {
+          const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
+          if (!cfCheck.ok) {
+            const msg = cfCheck.error || 'Complete the human verification check below password.';
+            setFormError(msg);
+            toast.error(msg);
+            resetTurnstile();
+            return;
+          }
+          setCfDeviceTrusted(true);
+        }
+
         const { error } = await supabase.auth.signInWithPassword({
           email: finalEmail,
           password,
         });
         if (error) {
-          setFormError(error.message);
-          toast.error(error.message);
+          const friendly = /invalid login credentials/i.test(error.message)
+            ? 'Incorrect email or password. If you joined via Google, click "Continue with Google" above or reset password.'
+            : error.message;
+          setFormError(friendly);
+          toast.error(friendly);
           return;
         }
         toast.success('Signed in to Squad War');

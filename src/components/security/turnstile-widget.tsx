@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 
 declare global {
   interface Window {
@@ -45,6 +45,7 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
+  const [widgetError, setWidgetError] = useState(false);
 
   const reactId = useId();
 
@@ -70,9 +71,15 @@ export function TurnstileWidget({
         theme: 'dark',
         size,
         action,
-        callback: (token: string) => onTokenRef.current(token),
+        callback: (token: string) => {
+          setWidgetError(false);
+          onTokenRef.current(token);
+        },
         'expired-callback': () => onTokenRef.current(''),
-        'error-callback': () => onTokenRef.current(''),
+        'error-callback': () => {
+          setWidgetError(true);
+          onTokenRef.current('');
+        },
       });
     };
 
@@ -133,16 +140,36 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="my-1.5 space-y-0.5">
-      <div className="h-[52px] overflow-hidden">
-        <div className="origin-top-left scale-[0.78]">
+    <div className="my-1.5 space-y-1">
+      <div className="min-h-[54px]">
+        <div className="origin-top-left scale-[0.88] sm:scale-[0.94]">
           <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
         </div>
       </div>
-      <p className="flex items-center gap-1 text-[10px] text-slate-400">
-        <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
-        <span>Verified once per device (24h cookie)</span>
-      </p>
+      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+        <span className="flex items-center gap-1">
+          <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
+          <span>{widgetError ? 'Human check paused — click Retry' : 'Verified once per device (24h cookie)'}</span>
+        </span>
+        {widgetError && (
+          <button
+            type="button"
+            onClick={() => {
+              setWidgetError(false);
+              if (widgetIdRef.current && window.turnstile) {
+                try {
+                  window.turnstile.reset(widgetIdRef.current);
+                } catch {
+                  // Ignore reset error
+                }
+              }
+            }}
+            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-amber-300 hover:underline"
+          >
+            <RefreshCw className="h-2.5 w-2.5" /> Retry
+          </button>
+        )}
+      </div>
     </div>
   );
 }

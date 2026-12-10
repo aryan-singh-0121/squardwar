@@ -190,18 +190,29 @@ export async function verifyTurnstileDetailed(
     }
 
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-    if (process.env.NODE_ENV === 'production' && siteUrl && data.hostname) {
-      try {
-        const expectedHost = new URL(siteUrl).hostname;
-        if (expectedHost && expectedHost !== 'localhost' && data.hostname !== expectedHost) {
-          return {
-            success: false,
-            configured: true,
-            errorCodes: ['hostname-mismatch'],
-          };
+    const vercelUrl = process.env.VERCEL_URL?.trim();
+    if (process.env.NODE_ENV === 'production' && data.hostname) {
+      const allowedHosts = new Set<string>(['squad-war-wheat.vercel.app', 'squadwar.in', 'www.squadwar.in']);
+      if (siteUrl) {
+        try {
+          allowedHosts.add(new URL(siteUrl).hostname);
+        } catch {
+          // Ignore invalid NEXT_PUBLIC_SITE_URL formatting
         }
-      } catch {
-        // Ignore invalid NEXT_PUBLIC_SITE_URL formatting
+      }
+      if (vercelUrl) {
+        allowedHosts.add(vercelUrl.replace(/^https?:\/\//, '').split('/')[0]);
+      }
+      if (
+        data.hostname !== 'localhost' &&
+        !allowedHosts.has(data.hostname) &&
+        !(data.hostname.endsWith('.vercel.app') && data.hostname.includes('squad'))
+      ) {
+        return {
+          success: false,
+          configured: true,
+          errorCodes: ['hostname-mismatch'],
+        };
       }
     }
 

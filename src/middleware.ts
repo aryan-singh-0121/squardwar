@@ -164,6 +164,12 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  if (pathname === '/auth/callback') {
+    const response = NextResponse.next();
+    applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+    return response;
+  }
+
   if (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||

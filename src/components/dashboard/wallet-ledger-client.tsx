@@ -37,7 +37,7 @@ import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-pa
 import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
-const TOPUP_PRESETS = [50, 100, 200, 500, 1000];
+const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
 
 type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
 
@@ -83,14 +83,18 @@ export function WalletLedgerClient({
   const [addSubmittedUtr, setAddSubmittedUtr] = useState<string | null>(null);
 
   const addAmountNum = Math.round(Number(addAmount) || 0);
+  const addAmountRuleOk = addAmountNum >= 10 && addAmountNum <= 10000 && addAmountNum % 10 === 0;
+  const qrTargetAmount = addAmountRuleOk
+    ? addAmountNum
+    : Math.min(10000, Math.max(10, Math.round((addAmountNum || 10) / 10) * 10));
   const cleanAddUtr = addUtr.replace(/\D/g, '').slice(0, 12);
   const realInrEnabled = isRealInrMovementEnabled();
   const utrIsExact12 = /^[0-9]{12}$/.test(cleanAddUtr);
-  const canSlideAddCash = realInrEnabled && addAmountNum >= 10 && addAmountNum <= 10000 && utrIsExact12;
+  const canSlideAddCash = realInrEnabled && addAmountRuleOk && utrIsExact12;
 
   const submitAddCash = async (): Promise<boolean> => {
     if (!canSlideAddCash) {
-      toast.error('Enter amount (₹10+) and an exact 12-digit UPI UTR number.');
+      toast.error('Enter a multiple of ₹10 (₹10–₹10,000) and an exact 12-digit UPI UTR number.');
       return false;
     }
     setAddBusy(true);
@@ -327,7 +331,7 @@ export function WalletLedgerClient({
         <CardContent className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <div className="space-y-2">
-              <Label>Quick Amount Select (₹10 – ₹10,000 Fixed Pool Cap)</Label>
+              <Label>Quick Amount Select (Multiples of ₹10 &bull; Up to ₹10,000)</Label>
               <div className="flex flex-wrap gap-2">
                 {TOPUP_PRESETS.map((preset) => (
                   <button
@@ -337,7 +341,7 @@ export function WalletLedgerClient({
                       setAddAmount(String(preset));
                       setAddSubmittedUtr(null);
                     }}
-                    className={`cursor-pointer rounded-lg border px-3.5 py-1.5 font-mono text-xs font-bold transition ${
+                    className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs font-bold transition ${
                       addAmountNum === preset
                         ? 'border-emerald-400 bg-emerald-400 text-slate-950 shadow-md'
                         : 'border-slate-700 bg-slate-950/80 text-slate-200 hover:border-emerald-400/50'
@@ -351,20 +355,42 @@ export function WalletLedgerClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="add-cash-amount">Amount in ₹ (A Tokens) *</Label>
-                <Input
-                  id="add-cash-amount"
-                  type="number"
-                  min={10}
-                  max={10000}
-                  value={addAmount}
-                  onChange={(e) => {
-                    setAddAmount(e.target.value);
-                    setAddSubmittedUtr(null);
-                  }}
-                  required
-                  placeholder="e.g. 100"
-                />
+                <Label htmlFor="add-cash-amount">Amount in ₹ (Multiple of 10) *</Label>
+                <div className="flex gap-1.5">
+                  <Input
+                    id="add-cash-amount"
+                    type="number"
+                    min={10}
+                    step={10}
+                    max={10000}
+                    value={addAmount}
+                    onChange={(e) => {
+                      setAddAmount(e.target.value);
+                      setAddSubmittedUtr(null);
+                    }}
+                    required
+                    placeholder="e.g. 100"
+                    className="font-mono"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const base = addAmountNum >= 1 ? addAmountNum : 10;
+                      const next = Math.min(10000, Math.max(10, Math.round((base * 10) / 10) * 10));
+                      setAddAmount(String(next));
+                      setAddSubmittedUtr(null);
+                    }}
+                    className="h-10 shrink-0 border-amber-400/45 px-2.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-400/15"
+                    title="Multiply amount by 10"
+                  >
+                    &times;10
+                  </Button>
+                </div>
+                {addAmount.length > 0 && !addAmountRuleOk && (
+                  <p className="text-[11px] text-amber-300">Enter a multiple of ₹10 (₹10, ₹20, ₹50, ₹100...)</p>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -405,14 +431,14 @@ export function WalletLedgerClient({
               </motion.div>
             ) : (
               <SlideToConfirmButton
-                label={`Slide to Add ₹${Math.max(10, addAmountNum || 0)} A Tokens`}
+                label={`Slide to Add ₹${qrTargetAmount} A Tokens`}
                 confirmedLabel="Submitting UTR for Verification..."
                 disabled={!canSlideAddCash}
                 disabledReason={
                   !realInrEnabled
                     ? 'Real ₹ deposits disabled until payment provider activation'
-                    : addAmountNum < 10
-                      ? 'Enter minimum ₹10 amount'
+                    : !addAmountRuleOk
+                      ? 'Enter a multiple of ₹10 (₹10–₹10,000)'
                       : 'Enter exact 12-digit UTR number to unlock slider'
                 }
                 busy={addBusy}
@@ -483,17 +509,17 @@ export function WalletLedgerClient({
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
                 <span className="font-medium text-emerald-200">
-                  Adding Now: <strong className="font-mono text-white">+{Math.max(0, addAmountNum)} A</strong>
+                  Adding Now: <strong className="font-mono text-white">+{qrTargetAmount} A</strong>
                 </span>
                 <span className="font-mono font-bold text-emerald-300">
-                  After Approval: {availableToWithdraw + Math.max(0, addAmountNum)} A
+                  After Approval: {availableToWithdraw + qrTargetAmount} A
                 </span>
               </div>
             </div>
 
             <UpiPaymentQrCard
-              amountInr={Math.max(10, addAmountNum || 10)}
-              note={`SquadWar Add ₹${Math.max(10, addAmountNum || 10)}`}
+              amountInr={qrTargetAmount}
+              note={`SquadWar Add ₹${qrTargetAmount}`}
             />
           </div>
         </CardContent>

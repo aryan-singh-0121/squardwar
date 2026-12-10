@@ -37,7 +37,7 @@ export function UpiPaymentQrCard({
 
   useEffect(() => {
     let active = true;
-    const minAnimTimer = new Promise((resolve) => setTimeout(resolve, 260));
+    const minAnimTimer = new Promise((resolve) => setTimeout(resolve, 460));
     const genPromise = QRCode.toDataURL(upiUri, {
       width: 512,
       margin: 2,
