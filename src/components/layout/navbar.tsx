@@ -199,10 +199,10 @@ export function Navbar({
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Download Squad War Android APK"
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-1.5 text-[10px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/12 text-[10px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20 sm:w-auto sm:px-2"
           >
             <Download className="h-3.5 w-3.5 text-cyan-300" />
-            <span className="hidden min-[380px]:inline">APK</span>
+            <span className="hidden sm:inline">APK</span>
           </a>
           {isLoggedIn && userId && (
             <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
