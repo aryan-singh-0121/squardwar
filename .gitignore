@@ -40,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# android apk binaries & signing keys
+*.apk
+*.idsig
+*.keystore
+/android-app/build/
