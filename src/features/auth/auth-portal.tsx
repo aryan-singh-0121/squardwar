@@ -760,8 +760,8 @@ export function AuthPortal({
               </h2>
               <p className="text-xs leading-relaxed text-slate-400">
                 {mode === 'login'
-                  ? 'Sign in to join custom rooms and manage your A-Token wallet.'
-                  : 'Create your player profile in 15 seconds and enter paid rooms instantly.'}
+                  ? 'Sign in to join custom rooms and manage your tournament wallet.'
+                  : 'Create your player profile in 15 seconds and enter Free & Token lobbies.'}
               </p>
               {mode === 'register' && (
                 <div className="flex items-center gap-2 rounded-xl border border-emerald-400/45 bg-gradient-to-r from-emerald-500/15 via-amber-500/15 to-orange-500/15 px-3 py-2 text-xs font-bold text-amber-200 shadow-sm">

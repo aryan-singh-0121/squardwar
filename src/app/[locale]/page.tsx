@@ -701,7 +701,9 @@ export default async function HomePage({
                   {heading.title}
                 </h2>
                 <p className="mt-2 text-base text-slate-300">
-                  {settings.contact_config.supportEmail} • {settings.contact_config.grievanceEmail}
+                  {settings.contact_config.supportEmail === settings.contact_config.grievanceEmail
+                    ? `Support & Grievance: ${settings.contact_config.supportEmail} • Response within ${settings.contact_config.responseHours}`
+                    : `${settings.contact_config.supportEmail} • ${settings.contact_config.grievanceEmail}`}
                 </p>
               </div>
               <Button size="lg" asChild>

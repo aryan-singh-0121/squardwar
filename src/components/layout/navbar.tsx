@@ -92,20 +92,20 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
       />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-7">
-          <Link href="/" className="flex items-center gap-2.5 transition-transform hover:scale-[1.01]">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 items-center gap-3 xl:gap-6">
+          <Link href="/" className="flex shrink-0 items-center gap-2 transition-transform hover:scale-[1.01]">
             <SquadWarLogo siteName={siteName} customLogoUrl={logoUrl} />
           </Link>
 
-          <nav className="hidden items-center gap-1 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1 lg:flex">
+          <nav className="hidden items-center gap-0.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1 lg:flex xl:gap-1">
             {navLinks.map((item) => {
               const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors xl:px-3 xl:text-sm ${
                     active ? 'text-amber-200' : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
@@ -116,7 +116,7 @@ export function Navbar({
                       className="absolute inset-0 -z-10 rounded-lg border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 shadow-[0_0_16px_-6px_rgba(255,184,0,0.5)]"
                     />
                   )}
-                  <item.icon className={`h-3.5 w-3.5 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
+                  <item.icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
                   <span>{item.label}</span>
                 </Link>
               );
@@ -124,30 +124,33 @@ export function Navbar({
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex">
-          <LanguageSwitcher />
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <LanguageSwitcher compact />
           {isLoggedIn && userId ? (
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
-              <Button variant="outline" size="sm" asChild className="gap-2">
+              <Button variant="outline" size="sm" asChild className="gap-1.5 px-2.5">
                 <Link href="/dashboard">
                   {localAvatar ? (
-                    <img src={localAvatar} alt="Avatar" className="h-5 w-5 rounded-md object-cover" />
+                    <img src={localAvatar} alt="Avatar" className="h-5 w-5 shrink-0 rounded-md object-cover" />
                   ) : (
-                    <LayoutDashboard className="h-4 w-4 text-cyan-400" />
+                    <LayoutDashboard className="h-4 w-4 shrink-0 text-cyan-400" />
                   )}
-                  <span>{username ? `@${username}` : t('dashboard')}</span>
+                  <span className="max-w-[96px] truncate xl:max-w-[130px]">
+                    {username ? `@${username}` : t('dashboard')}
+                  </span>
                 </Link>
               </Button>
               {isAnyAdmin(roles) && (
-                <Button variant="secondary" size="sm" asChild>
+                <Button variant="secondary" size="sm" asChild className="px-2.5">
                   <Link href="/admin">
-                    <ShieldCheck className="h-4 w-4 text-violet-400" />
-                    <span>{t('admin')}</span>
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-violet-400" />
+                    <span className="hidden xl:inline">{t('admin')}</span>
+                    <span className="xl:hidden">Admin</span>
                   </Link>
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={handleLogout} aria-label={t('logout')}>
+              <Button variant="ghost" size="sm" onClick={handleLogout} aria-label={t('logout')} className="px-2">
                 <LogOut className="h-4 w-4" />
               </Button>
             </>

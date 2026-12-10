@@ -26,11 +26,11 @@ export function SquadWarLogo({
     <motion.div
       whileHover={{ scale: 1.03 }}
       transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-      className="group flex items-center gap-2.5 select-none"
+      className="group flex shrink-0 items-center gap-2 sm:gap-2.5 select-none"
     >
       {/* Crisp Dual-Blade Tactical Crest + Booyah Crown */}
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/55 bg-gradient-to-br from-[#1f1422] via-[#100d18] to-[#07090f] shadow-[0_0_22px_-4px_rgba(255,140,0,0.65)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_28px_-2px_rgba(255,184,0,0.85)]">
-        <svg viewBox="0 0 48 48" className="h-8 w-8" fill="none" xmlns="http://www.w3.org/2000/svg" shapeRendering="geometricPrecision">
+      <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/55 bg-gradient-to-br from-[#1f1422] via-[#100d18] to-[#07090f] shadow-[0_0_22px_-4px_rgba(255,140,0,0.65)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_28px_-2px_rgba(255,184,0,0.85)] sm:h-10 sm:w-10">
+        <svg viewBox="0 0 48 48" className="h-7 w-7 sm:h-8 sm:w-8" fill="none" xmlns="http://www.w3.org/2000/svg" shapeRendering="geometricPrecision">
           <defs>
             <linearGradient id="swShieldStroke" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stopColor="#FFF5C0" />
@@ -75,18 +75,18 @@ export function SquadWarLogo({
       </div>
 
       {/* Stacked Esports Wordmark */}
-      <div className="leading-none">
-        <div className="flex items-center gap-1.5">
-          <span className="font-display text-xl font-black uppercase tracking-wider text-white">
+      <div className="shrink-0 leading-none">
+        <div className="flex items-center gap-1 whitespace-nowrap sm:gap-1.5">
+          <span className="font-display text-lg font-black uppercase tracking-wider text-white sm:text-xl">
             SQUAD
           </span>
-          <span className="ax-booyah-text font-display text-xl font-black uppercase tracking-wider">
+          <span className="ax-booyah-text font-display text-lg font-black uppercase tracking-wider sm:text-xl">
             WAR
           </span>
         </div>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="h-[2px] w-3 rounded-full bg-gradient-to-r from-amber-400 to-rose-500" />
-          <span className="font-mono text-[9px] font-bold uppercase tracking-[0.22em] text-amber-300/90">
+        <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap sm:gap-1.5">
+          <span className="h-[2px] w-2.5 shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 sm:w-3" />
+          <span className="font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-amber-300/90 sm:text-[9px] sm:tracking-[0.2em]">
             FF TOURNAMENT ARENA
           </span>
         </div>
