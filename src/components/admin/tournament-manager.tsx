@@ -439,15 +439,30 @@ export function AdminTournamentManager({
     }
   };
 
-  const deleteDraft = async (id: string) => {
-    const res = await fetch(`/api/v1/tournaments?id=${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) toast.error(data.error || 'Could not delete draft');
-    else {
-      toast.success('Draft deleted');
+  const deleteTournament = async (id: string) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/v1/tournaments?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not delete tournament');
+        if (res.status === 404) router.refresh();
+        return;
+      }
+      if (data.wasCompleted) {
+        toast.success('Completed tournament deleted cleanly (winner & player tokens unchanged).');
+      } else if (Number(data.refundedCount ?? 0) > 0) {
+        toast.success(
+          `Tournament deleted! Refunded ${data.refundedATokens ?? 0} A & ${data.refundedARTokens ?? 0} AR tokens to ${data.refundedCount} entries.`
+        );
+      } else {
+        toast.success('Tournament deleted cleanly.');
+      }
       router.refresh();
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -1181,25 +1196,34 @@ export function AdminTournamentManager({
                     Close Reg
                   </Button>
                 )}
-                {t.status === 'draft' && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() =>
-                      setConfirmState({
-                        title: `Delete Draft "${t.title_en}"?`,
-                        description: 'This permanently deletes this unpublished tournament draft.',
-                        confirmLabel: 'Confirm Delete Draft',
-                        variant: 'danger',
-                        onConfirm: async () => {
-                          await deleteDraft(t.id);
-                        },
-                      })
-                    }
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                )}
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() =>
+                    setConfirmState({
+                      title:
+                        t.status === 'completed'
+                          ? `Delete Completed Tournament "${t.title_en}"?`
+                          : `Delete "${t.title_en}" & Refund Players?`,
+                      description:
+                        t.status === 'completed'
+                          ? 'This tournament is ALREADY COMPLETED. Deleting removes only the tournament listing — zero tokens will be added or deducted from winners or players.'
+                          : 'Results are NOT declared yet. Deleting now will automatically REFUND all verified A / AR entry tokens back to every joined player wallet before removing the tournament.',
+                      confirmLabel:
+                        t.status === 'completed'
+                          ? 'Confirm Delete (Keep Tokens)'
+                          : 'Confirm Delete & Refund',
+                      variant: 'danger',
+                      onConfirm: async () => {
+                        await deleteTournament(t.id);
+                      },
+                    })
+                  }
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Delete</span>
+                </Button>
               </div>
             </div>
             );

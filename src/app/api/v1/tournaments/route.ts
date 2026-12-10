@@ -5,6 +5,7 @@ import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
 const VALID_STATUSES: TournamentStatus[] = [
@@ -258,9 +259,55 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Valid tournament UUID required' }, { status: 400 });
   }
 
-  const { error } = await ctx.client.from('tournaments').delete().eq('id', id).eq('status', 'draft');
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const reason = request.nextUrl.searchParams.get('reason')?.trim() || 'Deleted by administrator';
+
+  const { data, error } = await ctx.client.rpc('admin_delete_tournament_safe', {
+    p_tournament_id: id,
+    p_reason: reason,
+  });
+
+  if (error) {
+    const status = error.message.includes('TOURNAMENT_NOT_FOUND') ? 404 : 400;
+    return NextResponse.json({ error: error.message }, { status });
+  }
+
+  const summary = (data ?? {}) as {
+    was_completed?: boolean;
+    refunded_count?: number;
+    refunded_a_tokens?: number;
+    refunded_ar_tokens?: number;
+    refunded_user_ids?: string[];
+    title_en?: string;
+  };
+
+  if (Array.isArray(summary.refunded_user_ids) && summary.refunded_user_ids.length > 0) {
+    await sendWebPushToUsers(summary.refunded_user_ids, {
+      title: 'Tournament Cancelled — Tokens Refunded',
+      body: `"${summary.title_en ?? 'Tournament'}" was cancelled before result declaration. Entry tokens refunded to your Wallet.`,
+      url: '/en/dashboard/wallet?tab=history',
+      tag: `refund-tour-${id}`,
+    });
+  }
+
+  await ctx.client
+    .from('admin_activity_logs')
+    .insert({
+      admin_id: ctx.adminId,
+      action: 'delete_tournament',
+      target_type: 'tournament',
+      target_id: id,
+      reason,
+      new_data: summary,
+    })
+    .then(() => undefined, () => undefined);
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
-  return NextResponse.json({ deleted: true, id });
+  return NextResponse.json({
+    deleted: true,
+    id,
+    wasCompleted: Boolean(summary.was_completed),
+    refundedCount: Number(summary.refunded_count ?? 0),
+    refundedATokens: Number(summary.refunded_a_tokens ?? 0),
+    refundedARTokens: Number(summary.refunded_ar_tokens ?? 0),
+  });
 }
