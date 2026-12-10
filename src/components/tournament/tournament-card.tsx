@@ -1,7 +1,6 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { motion } from 'framer-motion';
 import { Calendar, MapPin, Trophy, Users, Clock, ArrowRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
@@ -98,20 +97,10 @@ export function TournamentCard({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {prizeTokens > 0 && (
-              <motion.span
-                animate={{ boxShadow: ['0 0 8px rgba(255,184,0,0.25)', '0 0 18px rgba(255,184,0,0.65)', '0 0 8px rgba(255,184,0,0.25)'] }}
-                transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-                className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-orange-500/25 px-2.5 py-1 font-mono font-bold text-amber-200 backdrop-blur-sm"
-              >
-                <motion.span
-                  animate={{ y: [0, -2, 0], rotate: [0, -8, 8, 0] }}
-                  transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
-                  className="inline-flex"
-                >
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                </motion.span>
+              <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-orange-500/25 px-2.5 py-1 font-mono font-bold text-amber-200 shadow-[0_0_12px_rgba(255,184,0,0.3)] backdrop-blur-sm">
+                <Trophy className="h-3.5 w-3.5 text-amber-300" />
                 <span>Win {prizeTokens} A</span>
-              </motion.span>
+              </span>
             )}
 
             <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 font-mono font-bold text-emerald-300 backdrop-blur-sm">

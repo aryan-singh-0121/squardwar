@@ -75,6 +75,26 @@ body {
   padding-right: env(safe-area-inset-right);
 }
 
+.ax-safe-header-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@media (max-width: 639px) {
+  .ax-safe-header-top {
+    padding-top: max(env(safe-area-inset-top, 0px), 8px);
+  }
+
+  .ax-safe-header-top[data-webview="true"] {
+    padding-top: max(env(safe-area-inset-top, 0px), 36px);
+  }
+}
+
+@media (max-width: 639px) and (display-mode: standalone) {
+  .ax-safe-header-top {
+    padding-top: max(env(safe-area-inset-top, 0px), 38px);
+  }
+}
+
 .font-display {
   font-family: var(--ax-font-head);
   letter-spacing: 0.02em;

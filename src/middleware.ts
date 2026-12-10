@@ -184,11 +184,22 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
-  // Permanent redirect root '/' -> '/en' so search engines treat '/en' as canonical home instead of a 307 hop
+  // Show Login first for unauthenticated app root visits; send signed-in or guest-browse users straight to /en
   if (pathname === '/') {
+    const hasAuthSession = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
+    const guestBrowse = request.cookies.get('ax_browse')?.value === '1';
     const url = request.nextUrl.clone();
-    url.pathname = '/en';
-    const response = NextResponse.redirect(url, { status: 308 });
+    if (hasAuthSession || guestBrowse) {
+      url.pathname = '/en';
+      const response = NextResponse.redirect(url, { status: 307 });
+      response.headers.set('Vary', 'Cookie');
+      applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+      return response;
+    }
+    url.pathname = '/en/login';
+    url.searchParams.set('next', '/en');
+    const response = NextResponse.redirect(url, { status: 307 });
+    response.headers.set('Vary', 'Cookie');
     applySecurityMetadataHeaders(response, pathname, cf.cfRay);
     return response;
   }

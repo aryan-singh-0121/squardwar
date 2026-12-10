@@ -53,6 +53,25 @@ export function Navbar({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
+  const [isMobileWebView, setIsMobileWebView] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        const ua = navigator.userAgent || '';
+        const standalone =
+          window.matchMedia?.('(display-mode: standalone)').matches ||
+          (navigator as Navigator & { standalone?: boolean }).standalone === true;
+        const webview = /; wv\)|\bwv\b|WebView/i.test(ua);
+        if (standalone || webview) {
+          setIsMobileWebView(true);
+        }
+      } catch {
+        // Ignore detector errors
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!userId) return;
@@ -89,7 +108,10 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/82 shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)] backdrop-blur-2xl">
+    <header
+      data-webview={isMobileWebView ? 'true' : undefined}
+      className="ax-safe-header-top sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/82 shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"

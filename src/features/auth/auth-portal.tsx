@@ -33,6 +33,11 @@ import {
   checkTrustedTurnstileDevice,
   verifyClientTurnstile,
 } from '@/lib/utilities/turnstile-client';
+import {
+  deleteClientCookie,
+  readClientCookie,
+  writeClientCookie,
+} from '@/lib/utilities/client-cookies';
 
 const SQUAD_AVATARS = [
   { name: 'Booyah Queen', src: ARENAX_CHARACTERS.queen },
@@ -73,7 +78,7 @@ export function AuthPortal({
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
 
-  const safeNext = sanitizeRedirectPath(nextUrl, `/${locale}/dashboard`);
+  const safeNext = sanitizeRedirectPath(nextUrl, `/${locale}`);
   const { url: supabaseUrl, anonKey: supabaseAnonKey, configured } = getSupabasePublicConfig();
 
   const [authCapabilities, setAuthCapabilities] = useState<{
@@ -130,11 +135,12 @@ export function AuthPortal({
         setReferralCode(upper);
         setShowReferralField(true);
         localStorage.setItem('arenax_pending_ref', upper);
+        writeClientCookie('ax_pending_ref', upper, 7);
       } else {
-        const saved = localStorage.getItem('arenax_pending_ref');
+        const saved = readClientCookie('ax_pending_ref') || localStorage.getItem('arenax_pending_ref');
         if (saved) setReferralCode(saved);
       }
-      const savedHandle = localStorage.getItem('arenax_saved_email');
+      const savedHandle = readClientCookie('ax_login_email') || localStorage.getItem('arenax_saved_email');
       if (savedHandle) {
         setEmail((prev) => prev || savedHandle);
       }
@@ -178,8 +184,10 @@ export function AuthPortal({
       }).catch(() => {});
       if (typeof window !== 'undefined') {
         localStorage.removeItem('arenax_pending_ref');
+        deleteClientCookie('ax_pending_ref');
       }
     }
+    writeClientCookie('ax_browse', '1', 30);
 
     let destination = target;
     try {
@@ -264,8 +272,13 @@ export function AuthPortal({
     const finalEmail = normalizeGmail(email);
     setEmail(finalEmail);
     if (typeof window !== 'undefined') {
-      if (rememberHandle && finalEmail) localStorage.setItem('arenax_saved_email', finalEmail);
-      else localStorage.removeItem('arenax_saved_email');
+      if (rememberHandle && finalEmail) {
+        localStorage.setItem('arenax_saved_email', finalEmail);
+        writeClientCookie('ax_login_email', finalEmail, 30);
+      } else {
+        localStorage.removeItem('arenax_saved_email');
+        deleteClientCookie('ax_login_email');
+      }
     }
 
     setLoading(true);
@@ -350,6 +363,7 @@ export function AuthPortal({
           }).catch(() => {});
         }
         toast.success('Account created! +9 Free AR Tokens added to your wallet!');
+        writeClientCookie('ax_browse', '1', 30);
         window.location.href = safeNext;
       }
     } finally {
@@ -772,14 +786,19 @@ export function AuthPortal({
                             <Input
                               id="referralCode"
                               value={referralCode}
-                              onChange={(e) => {
-                                const val = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-                                setReferralCode(val);
-                                if (typeof window !== 'undefined') {
-                                  if (val) localStorage.setItem('arenax_pending_ref', val);
-                                  else localStorage.removeItem('arenax_pending_ref');
-                                }
-                              }}
+                                onChange={(e) => {
+                                  const val = e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+                                  setReferralCode(val);
+                                  if (typeof window !== 'undefined') {
+                                    if (val) {
+                                      localStorage.setItem('arenax_pending_ref', val);
+                                      writeClientCookie('ax_pending_ref', val, 7);
+                                    } else {
+                                      localStorage.removeItem('arenax_pending_ref');
+                                      deleteClientCookie('ax_pending_ref');
+                                    }
+                                  }
+                                }}
                               placeholder="SQUAD9"
                               className="h-10 rounded-xl border-white/10 bg-black/35 font-mono text-xs uppercase tracking-wider"
                             />
@@ -802,22 +821,34 @@ export function AuthPortal({
                   </form>
             </div>
 
-            <div className="mt-5 border-t border-white/10 pt-4 text-center text-xs text-slate-400">
-              {mode === 'login' ? (
-                <>
-                  New to Squad War?{' '}
-                  <Link href={switchTargetHref} className="font-semibold text-amber-300 hover:underline">
-                    Create an account
-                  </Link>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <Link href={switchTargetHref} className="font-semibold text-amber-300 hover:underline">
-                    Sign in
-                  </Link>
-                </>
-              )}
+            <div className="mt-5 space-y-2 border-t border-white/10 pt-4 text-center text-xs text-slate-400">
+              <div>
+                {mode === 'login' ? (
+                  <>
+                    New to Squad War?{' '}
+                    <Link href={switchTargetHref} className="font-semibold text-amber-300 hover:underline">
+                      Create an account
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    Already have an account?{' '}
+                    <Link href={switchTargetHref} className="font-semibold text-amber-300 hover:underline">
+                      Sign in
+                    </Link>
+                  </>
+                )}
+              </div>
+              <div>
+                <Link
+                  href="/"
+                  onClick={() => writeClientCookie('ax_browse', '1', 30)}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300/90 hover:text-cyan-200 hover:underline"
+                >
+                  <span>Browse Home &amp; Active Lobbies</span>
+                  <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
             </div>
           </motion.div>
         </HeroReveal>

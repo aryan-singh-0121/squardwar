@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowUpDown,
@@ -36,6 +36,13 @@ import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import {
+  deleteClientCookie,
+  readJsonCookie,
+  writeJsonCookie,
+} from '@/lib/utilities/client-cookies';
+
+const HOME_FILTER_COOKIE = 'ax_tourn_filters';
 
 const MODE_PILLS = [
   { id: 'all', label: 'All Modes' },
@@ -61,6 +68,59 @@ export function HomeTournamentFilter({
   const [sort, setSort] = useState<'soonest' | 'newest' | 'slots' | 'prize'>('soonest');
   const [showAll, setShowAll] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const hydratedRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const saved = readJsonCookie<{
+        search?: string;
+        mode?: string;
+        gameMode?: string;
+        status?: string;
+        entryType?: 'all' | 'free' | 'token';
+        sort?: 'soonest' | 'newest' | 'slots' | 'prize';
+      }>(HOME_FILTER_COOKIE);
+      if (saved) {
+        if (typeof saved.search === 'string') setSearch(saved.search);
+        if (typeof saved.mode === 'string') setMode(saved.mode);
+        if (typeof saved.gameMode === 'string') setGameMode(saved.gameMode);
+        if (typeof saved.status === 'string') setStatus(saved.status);
+        if (saved.entryType === 'free' || saved.entryType === 'token' || saved.entryType === 'all') {
+          setEntryType(saved.entryType);
+        }
+        if (
+          saved.sort === 'soonest' ||
+          saved.sort === 'newest' ||
+          saved.sort === 'slots' ||
+          saved.sort === 'prize'
+        ) {
+          setSort(saved.sort);
+        }
+      }
+      hydratedRef.current = true;
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    if (
+      !search &&
+      mode === 'all' &&
+      gameMode === 'all' &&
+      status === 'all' &&
+      entryType === 'all' &&
+      sort === 'soonest'
+    ) {
+      deleteClientCookie(HOME_FILTER_COOKIE);
+      return;
+    }
+    writeJsonCookie(
+      HOME_FILTER_COOKIE,
+      { search, mode, gameMode, status, entryType, sort },
+      14
+    );
+  }, [search, mode, gameMode, status, entryType, sort]);
 
   const activeAdvancedCount =
     (gameMode !== 'all' ? 1 : 0) +
@@ -83,6 +143,7 @@ export function HomeTournamentFilter({
     setStatus('all');
     setEntryType('all');
     setSort('soonest');
+    deleteClientCookie(HOME_FILTER_COOKIE);
   };
 
   const activeTournaments = useMemo(

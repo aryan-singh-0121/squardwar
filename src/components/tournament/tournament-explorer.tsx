@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowUpDown,
@@ -25,6 +25,13 @@ import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import {
+  deleteClientCookie,
+  readJsonCookie,
+  writeJsonCookie,
+} from '@/lib/utilities/client-cookies';
+
+const EXPLORER_FILTER_COOKIE = 'ax_explorer_filters';
 
 interface ExplorerProps {
   items: TournamentWithSlots[];
@@ -69,6 +76,47 @@ export function TournamentExplorer({
   const [sort, setSort] = useState(initialSort);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  useEffect(() => {
+    const hasInitialUrlFilters =
+      Boolean(initialSearch) ||
+      initialMode !== 'all' ||
+      initialGameMode !== 'all' ||
+      initialStatus !== 'all' ||
+      initialSort !== 'soonest';
+    if (hasInitialUrlFilters) {
+      writeJsonCookie(
+        EXPLORER_FILTER_COOKIE,
+        {
+          search: initialSearch,
+          mode: initialMode,
+          gameMode: initialGameMode,
+          status: initialStatus,
+          sort: initialSort,
+        },
+        14
+      );
+      return;
+    }
+    const saved = readJsonCookie<{
+      search?: string;
+      mode?: string;
+      gameMode?: string;
+      status?: string;
+      sort?: string;
+    }>(EXPLORER_FILTER_COOKIE);
+    if (!saved) return;
+    const params = new URLSearchParams();
+    if (saved.search) params.set('search', saved.search);
+    if (saved.mode && saved.mode !== 'all') params.set('mode', saved.mode);
+    if (saved.gameMode && saved.gameMode !== 'all') params.set('gameMode', saved.gameMode);
+    if (saved.status && saved.status !== 'all') params.set('status', saved.status);
+    if (saved.sort && saved.sort !== 'soonest') params.set('sort', saved.sort);
+    const qs = params.toString();
+    if (qs) {
+      router.replace(`${pathname}?${qs}#tournaments-results`);
+    }
+  }, [initialSearch, initialMode, initialGameMode, initialStatus, initialSort, pathname, router]);
+
   const activeAdvancedCount =
     (mode !== 'all' ? 1 : 0) +
     (gameMode !== 'all' ? 1 : 0) +
@@ -101,6 +149,21 @@ export function TournamentExplorer({
     if (next.page > 1) params.set('page', String(next.page));
 
     const qs = params.toString();
+    if (qs) {
+      writeJsonCookie(
+        EXPLORER_FILTER_COOKIE,
+        {
+          search: next.search,
+          mode: next.mode,
+          gameMode: next.gameMode,
+          status: next.status,
+          sort: next.sort,
+        },
+        14
+      );
+    } else {
+      deleteClientCookie(EXPLORER_FILTER_COOKIE);
+    }
     router.push(qs ? `${pathname}?${qs}#tournaments-results` : `${pathname}#tournaments-results`);
   };
 
@@ -196,6 +259,7 @@ export function TournamentExplorer({
                   setGameMode('all');
                   setStatus('all');
                   setSort('soonest');
+                  deleteClientCookie(EXPLORER_FILTER_COOKIE);
                   router.push(`${pathname}#tournaments-results`);
                 }}
               >

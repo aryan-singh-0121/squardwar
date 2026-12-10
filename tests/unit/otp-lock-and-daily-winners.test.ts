@@ -5,7 +5,7 @@ import {
   signWithdrawOtpGrant,
   verifyWithdrawOtpGrantValue,
 } from '@/lib/auth/profile-lock';
-import { computeDailyTopWinners } from '@/features/tournaments/service';
+import { computeDailyTopWinners, getIstTodayUtcRange } from '@/features/tournaments/service';
 
 describe('OTP Lock Guards & Daily Top 3 Winners', () => {
   it('restricts OTP purposes strictly to Withdrawal and Forgot Password actions', () => {
@@ -64,5 +64,20 @@ describe('OTP Lock Guards & Daily Top 3 Winners', () => {
     expect(winners[0].wins).toBe(3); // u2 has 3 wins (ranked above u1's higher points!)
     expect(winners[1].wins).toBe(2);
     expect(winners[2].wins).toBe(1);
+  });
+
+  it('aligns getIstTodayUtcRange strictly to IST midnight 24-hour boundaries', () => {
+    // 2026-12-10 18:45:00Z = 2026-12-11 00:15:00 IST -> starts at 2026-12-10T18:30:00.000Z
+    const afterIstMidnight = Date.UTC(2026, 11, 10, 18, 45, 0);
+    const rangeAfter = getIstTodayUtcRange(afterIstMidnight);
+    expect(rangeAfter.startIso).toBe('2026-12-10T18:30:00.000Z');
+    expect(rangeAfter.endIso).toBe('2026-12-11T18:30:00.000Z');
+    expect(Date.parse(rangeAfter.endIso) - Date.parse(rangeAfter.startIso)).toBe(86_400_000);
+
+    // 2026-12-10 18:15:00Z = 2026-12-10 23:45:00 IST -> starts at 2026-12-09T18:30:00.000Z
+    const beforeIstMidnight = Date.UTC(2026, 11, 10, 18, 15, 0);
+    const rangeBefore = getIstTodayUtcRange(beforeIstMidnight);
+    expect(rangeBefore.startIso).toBe('2026-12-09T18:30:00.000Z');
+    expect(rangeBefore.endIso).toBe('2026-12-10T18:30:00.000Z');
   });
 });

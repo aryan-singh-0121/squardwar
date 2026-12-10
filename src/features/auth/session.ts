@@ -79,11 +79,53 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let authUser: {
+    id: string;
+    email?: string;
+    phone?: string;
+    email_confirmed_at?: string;
+    phone_confirmed_at?: string;
+    identities?: Array<{ provider?: string; identity_id?: string }>;
+  } | null = null;
 
-  if (!user) {
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const claims = claimsData?.claims as Record<string, unknown> | undefined;
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+      claims &&
+      typeof claims.sub === 'string' &&
+      typeof claims.exp === 'number' &&
+      claims.exp - nowSec > 60
+    ) {
+      authUser = {
+        id: claims.sub,
+        email: typeof claims.email === 'string' ? claims.email : undefined,
+        phone: typeof claims.phone === 'string' ? claims.phone : undefined,
+      };
+    }
+  } catch {
+    // Fallback cleanly to getUser() below
+  }
+
+  if (!authUser) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      authUser = {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        email_confirmed_at: user.email_confirmed_at,
+        phone_confirmed_at: user.phone_confirmed_at,
+        identities: user.identities?.map((i) => ({ provider: i.provider, identity_id: i.identity_id })),
+      };
+    }
+  }
+
+  if (!authUser) {
     return {
       configured: true,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
@@ -97,12 +139,12 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
   }
 
   const [{ data: profile }, { data: roleRows }, { count: unreadCount }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
-    supabase.from('user_roles').select('role').eq('user_id', user.id),
+    supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
+    supabase.from('user_roles').select('role').eq('user_id', authUser.id),
     supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
+      .eq('user_id', authUser.id)
       .is('read_at', null),
   ]);
 
@@ -115,14 +157,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
     ffadminRole,
     staffFixedEmail,
-    user: {
-      id: user.id,
-      email: user.email,
-      phone: user.phone,
-      email_confirmed_at: user.email_confirmed_at,
-      phone_confirmed_at: user.phone_confirmed_at,
-      identities: user.identities?.map((i) => ({ provider: i.provider, identity_id: i.identity_id })),
-    },
+    user: authUser,
     profile: (profile as Profile | null) ?? null,
     roles: combinedRoles,
     unreadNotifications: unreadCount ?? 0,

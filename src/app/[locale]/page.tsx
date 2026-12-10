@@ -34,7 +34,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TournamentCard } from '@/components/tournament/tournament-card';
 import { HomeTournamentFilter } from '@/components/tournament/home-tournament-filter';
-import { GamePostersShowcase, ModeCharacterButtonsBar } from '@/components/tournament/poster-gallery';
 import {
   BroadcastHudSweep,
   FadeInView,
@@ -455,7 +454,13 @@ export default async function HomePage({
       }
 
       case 'top_players': {
-        const heading = sectionTitle(sec, tHome('sections.topPlayers'), tHome('sections.topPlayersSub'));
+        const rawHeading = sectionTitle(sec, tHome('sections.topPlayers'), tHome('sections.topPlayersSub'));
+        const isLegacyHeading = /top ranked|ranked players|custom lobbies/i.test(
+          `${rawHeading.title} ${rawHeading.subtitle}`
+        );
+        const heading = isLegacyHeading
+          ? { title: tHome('sections.topPlayers'), subtitle: tHome('sections.topPlayersSub') }
+          : rawHeading;
         return (
           <section key="top_players" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -733,18 +738,7 @@ export default async function HomePage({
       {orderedSections.map((sec) => (
         <div key={sec.id}>
           {renderSection(sec)}
-          {sec.id === 'hero' && (
-            <>
-              <HomeTournamentFilter tournaments={activeItems} />
-              <ModeCharacterButtonsBar />
-            </>
-          )}
-          {sec.id === 'featured' && (
-            <GamePostersShowcase
-              title="Quick Map Filters"
-              subtitle="Jump straight into a map format."
-            />
-          )}
+          {sec.id === 'hero' && <HomeTournamentFilter tournaments={activeItems} />}
         </div>
       ))}
     </div>

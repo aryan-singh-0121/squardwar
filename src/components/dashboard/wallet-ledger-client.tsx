@@ -1,8 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
   ArrowDownLeft,
@@ -16,7 +15,6 @@ import {
   AlertTriangle,
   PlusCircle,
   CheckCircle2,
-  QrCode,
   Download,
   History,
   Search,
@@ -38,9 +36,10 @@ import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SlideToConfirmButton } from '@/components/ui/slide-to-confirm';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
+import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
-const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
+const TOPUP_PRESETS = [10, 50, 100, 500];
 
 type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
 
@@ -101,6 +100,41 @@ export function WalletLedgerClient({
   const [addUtr, setAddUtr] = useState('');
   const [addBusy, setAddBusy] = useState(false);
   const [addSubmittedUtr, setAddSubmittedUtr] = useState<string | null>(null);
+  const cookiesHydratedRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const hasQueryTab =
+        typeof window !== 'undefined' && Boolean(new URLSearchParams(window.location.search).get('tab'));
+      if (!hasQueryTab) {
+        const savedTab = readClientCookie('ax_wallet_tab');
+        if (savedTab === 'buy' || savedTab === 'withdraw' || savedTab === 'refer' || savedTab === 'history') {
+          setSectionTab(savedTab);
+        }
+      }
+      const savedAmount = readClientCookie('ax_topup_amount');
+      if (savedAmount && /^\d+$/.test(savedAmount)) {
+        setAddAmount(savedAmount);
+      }
+      const savedUpi = readClientCookie('ax_wd_upi');
+      if (savedUpi) setUpiId((prev) => prev || savedUpi);
+      const savedHolder = readClientCookie('ax_wd_holder');
+      if (savedHolder) setAccountHolderName((prev) => prev || savedHolder);
+      const savedPhone = readClientCookie('ax_wd_phone');
+      if (savedPhone) setPhoneNumber((prev) => prev || savedPhone);
+      cookiesHydratedRef.current = true;
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!cookiesHydratedRef.current) return;
+    if (sectionTab !== 'all') writeClientCookie('ax_wallet_tab', sectionTab, 30);
+    if (addAmount) writeClientCookie('ax_topup_amount', addAmount, 30);
+    if (upiId.trim()) writeClientCookie('ax_wd_upi', upiId.trim(), 30);
+    if (accountHolderName.trim()) writeClientCookie('ax_wd_holder', accountHolderName.trim(), 30);
+    if (phoneNumber.trim()) writeClientCookie('ax_wd_phone', phoneNumber.trim(), 30);
+  }, [sectionTab, addAmount, upiId, accountHolderName, phoneNumber]);
 
   const addAmountNum = Math.round(Number(addAmount) || 0);
   const addAmountRuleOk = addAmountNum >= 10 && addAmountNum <= 10000 && addAmountNum % 10 === 0;
@@ -331,10 +365,7 @@ export function WalletLedgerClient({
 
       {/* Essential Token Balances Only (A Tokens & AR Tokens) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <motion.div
-          whileHover={{ y: -2 }}
-          className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl p-5"
-        >
+        <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-amber-300">
             <span className="flex items-center gap-1.5">
               <Wallet className="h-4 w-4" /> A Tokens
@@ -359,9 +390,9 @@ export function WalletLedgerClient({
               <span>Withdraw</span>
             </Button>
           </div>
-        </motion.div>
+        </div>
 
-        <motion.div whileHover={{ y: -2 }} className="ax-ff-frame rounded-2xl border-cyan-500/40 p-5">
+        <div className="ax-ff-frame rounded-2xl border-cyan-500/40 p-5 transition-transform hover:-translate-y-0.5">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-cyan-300">
             <span className="flex items-center gap-1.5">
               <Gift className="h-4 w-4" /> AR Tokens
@@ -374,7 +405,7 @@ export function WalletLedgerClient({
             {wallet.ar_balance ?? 0} AR
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            Join matches with AR &rarr; convert wins into withdrawable <strong className="text-amber-300">A Tokens</strong>.
+            Play matches &rarr; win <strong className="text-amber-300">A Tokens</strong>.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('refer')}>
@@ -386,30 +417,27 @@ export function WalletLedgerClient({
               <span>History</span>
             </Button>
           </div>
-        </motion.div>
+        </div>
       </div>
 
-      {/* Add Money / Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Slide to Confirm) */}
+      {/* Add Money / Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Confirm) */}
       {showBuySection && (
       <Card id="buy-tokens" className="ax-ff-frame ax-ff-ember-glow border-amber-400/45">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
-            <Badge variant="warning" className="mb-1.5">
-              <QrCode className="mr-1 h-3 w-3" /> ADD MONEY &bull; A TOKENS
-            </Badge>
             <CardTitle className="flex items-center gap-2 text-2xl">
               <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <span className="ax-booyah-text font-display uppercase">Add Money (1 ₹ = 1 A Token)</span>
+              <span className="ax-booyah-text font-display uppercase">Add Money (₹1 = 1 A Token)</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Select token amount (₹10–₹10,000), scan the verified UPI QR (<strong className="text-amber-300">amarmgr229-2@okhdfcbank</strong>), enter your 12-digit UTR number, and <strong>Slide to Confirm</strong>.
+              Enter amount (×10) &rarr; Pay QR &rarr; Submit 12-digit UTR for auto or admin approval.
             </CardDescription>
           </div>
         </CardHeader>
         <CardContent className="grid gap-6 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-6">
             <div className="space-y-2">
-              <Label>Quick Amount Select (Multiples of ₹10 &bull; Up to ₹10,000)</Label>
+              <Label>Quick Select (₹10–₹10,000)</Label>
               <div className="flex flex-wrap gap-2">
                 {TOPUP_PRESETS.map((preset) => (
                   <button
@@ -425,7 +453,7 @@ export function WalletLedgerClient({
                         : 'border-slate-700 bg-slate-950/80 text-slate-200 hover:border-emerald-400/50'
                     }`}
                   >
-                    +₹{preset} ({preset} A)
+                    +₹{preset}
                   </button>
                 ))}
               </div>
@@ -434,46 +462,29 @@ export function WalletLedgerClient({
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="add-cash-amount">Amount in ₹ (Multiple of 10) *</Label>
-                <div className="flex gap-1.5">
-                  <Input
-                    id="add-cash-amount"
-                    type="number"
-                    min={10}
-                    step={10}
-                    max={10000}
-                    value={addAmount}
-                    onChange={(e) => {
-                      setAddAmount(e.target.value);
-                      setAddSubmittedUtr(null);
-                    }}
-                    required
-                    placeholder="e.g. 100"
-                    className="font-mono"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const base = addAmountNum >= 1 ? addAmountNum : 10;
-                      const next = Math.min(10000, Math.max(10, Math.round((base * 10) / 10) * 10));
-                      setAddAmount(String(next));
-                      setAddSubmittedUtr(null);
-                    }}
-                    className="h-10 shrink-0 border-amber-400/45 px-2.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-400/15"
-                    title="Multiply amount by 10"
-                  >
-                    &times;10
-                  </Button>
-                </div>
+                <Input
+                  id="add-cash-amount"
+                  type="number"
+                  min={10}
+                  step={10}
+                  max={10000}
+                  value={addAmount}
+                  onChange={(e) => {
+                    setAddAmount(e.target.value);
+                    setAddSubmittedUtr(null);
+                  }}
+                  required
+                  placeholder="e.g. 100"
+                  className="font-mono"
+                />
                 {addAmount.length > 0 && !addAmountRuleOk && (
-                  <p className="text-[11px] text-amber-300">Enter a multiple of ₹10 (₹10, ₹20, ₹50, ₹100...)</p>
+                  <p className="text-[11px] text-amber-300">Multiples of ₹10 only (₹10–₹10,000).</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="add-cash-utr">
-                  12-Digit UPI UTR / Reference Number ({cleanAddUtr.length}/12) *
+                  12-Digit UTR ({cleanAddUtr.length}/12) *
                 </Label>
                 <Input
                   id="add-cash-utr"
@@ -482,31 +493,27 @@ export function WalletLedgerClient({
                   value={addUtr}
                   onChange={(e) => setAddUtr(e.target.value.replace(/\D/g, '').slice(0, 12))}
                   required
-                  placeholder="Exact 12-digit UTR (e.g. 432198765432)"
+                  placeholder="Exact 12-digit UTR"
                   className="font-mono tracking-wider"
                 />
                 {addUtr.length > 0 && !utrIsExact12 && (
-                  <p className="text-[11px] text-amber-300">Enter exact 12 digits ({12 - cleanAddUtr.length} remaining)</p>
+                  <p className="text-[11px] text-amber-300">{12 - cleanAddUtr.length} digits left</p>
                 )}
               </div>
             </div>
 
             {addSubmittedUtr ? (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="flex items-start gap-3 rounded-xl border border-emerald-400/50 bg-emerald-500/15 p-4 text-xs text-emerald-100"
-              >
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-400/50 bg-emerald-500/15 p-4 text-xs text-emerald-100">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
                 <div>
                   <p className="font-bold text-emerald-200">
-                    Payment Under Review (UTR: {addSubmittedUtr})
+                    Request Sent (UTR: {addSubmittedUtr})
                   </p>
                   <p className="mt-1">
-                    Our Email Payment Reader &amp; Admin Desk will confirm and credit your A Tokens within 10 minutes.
+                    A Tokens credit automatically on match or admin approval.
                   </p>
                 </div>
-              </motion.div>
+              </div>
             ) : (
               <SlideToConfirmButton
                 label={`Slide to Add ₹${qrTargetAmount} A Tokens`}
@@ -560,41 +567,7 @@ export function WalletLedgerClient({
             )}
           </div>
 
-          <div className="space-y-4 lg:col-span-6">
-            {/* Larger Dedicated Side Token Box */}
-            <div className="ax-ff-frame rounded-2xl border border-amber-400/40 bg-gradient-to-br from-[#0D1322] via-[#090D18] to-[#120F1D] p-4 sm:p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-amber-300">
-                  <Wallet className="h-4 w-4 text-amber-400" /> Token Summary Box
-                </span>
-                <Badge variant="warning" className="font-mono text-[10px]">
-                  LIVE PREVIEW
-                </Badge>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
-                  <p className="text-[11px] font-semibold uppercase text-slate-400">Your A Tokens</p>
-                  <p className="ax-booyah-text mt-1 font-display text-2xl font-black tabular-nums sm:text-3xl">
-                    {availableToWithdraw} A
-                  </p>
-                </div>
-                <div className="rounded-xl border border-cyan-400/30 bg-slate-950/75 p-3">
-                  <p className="text-[11px] font-semibold uppercase text-slate-400">Your AR Tokens</p>
-                  <p className="mt-1 font-display text-2xl font-black text-cyan-300 tabular-nums sm:text-3xl">
-                    {wallet.ar_balance ?? 0} AR
-                  </p>
-                </div>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs">
-                <span className="font-medium text-emerald-200">
-                  Adding Now: <strong className="font-mono text-white">+{qrTargetAmount} A</strong>
-                </span>
-                <span className="font-mono font-bold text-emerald-300">
-                  After Approval: {availableToWithdraw + qrTargetAmount} A
-                </span>
-              </div>
-            </div>
-
+          <div className="lg:col-span-6">
             <UpiPaymentQrCard
               amountInr={qrTargetAmount}
               note={`SquadWar Add ₹${qrTargetAmount}`}
@@ -614,12 +587,11 @@ export function WalletLedgerClient({
           <div>
             <CardTitle className="flex items-center gap-2 text-2xl">
               <Send className="h-5 w-5 text-amber-400" />
-              <span className="ax-booyah-text font-display uppercase">Request Token Withdrawal</span>
+              <span className="ax-booyah-text font-display uppercase">Withdraw A Tokens</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Only <strong className="text-emerald-300">A Tokens</strong> can be withdrawn (AR Tokens are play-only until converted via match wins). Minimum <strong className="text-amber-300">50 A Tokens</strong> in{' '}
-              <strong className="text-amber-300">multiples of 50</strong> (50, 100, 150, 200...). Requested tokens are held in{' '}
-              <strong className="text-cyan-300">Reserved Balance</strong> until payout confirmation.
+              Min <strong className="text-amber-300">50 A</strong> (multiples of 50). Held in{' '}
+              <strong className="text-cyan-300">Reserved</strong> until paid.
             </CardDescription>
           </div>
           <img
@@ -816,7 +788,7 @@ export function WalletLedgerClient({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="flex items-center gap-1.5 text-xs text-slate-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span>Protected by server-side balance verification &amp; 2-step admin confirmation.</span>
+                <span>OTP &amp; admin verified payout.</span>
               </p>
               <Button
                 type="submit"
@@ -843,9 +815,9 @@ export function WalletLedgerClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <IndianRupee className="h-5 w-5 text-emerald-400" />
-              <span>Payment &amp; Add Cash History ({topups.length})</span>
+              <span>Add Money Requests ({topups.length})</span>
             </CardTitle>
-            <CardDescription>Verified UPI deposits linked to your A-Token ledger.</CardDescription>
+            <CardDescription>UPI deposit status.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5">
             {topups.map((tp) => (
@@ -875,9 +847,9 @@ export function WalletLedgerClient({
       {showHistorySection && withdrawals.length > 0 && (
         <Card className="ax-ff-frame">
           <CardHeader>
-            <CardTitle>My Withdrawal Requests ({withdrawals.length})</CardTitle>
+            <CardTitle>Withdrawals ({withdrawals.length})</CardTitle>
             <CardDescription>
-              Track pending approvals, confirmed payouts, or cancellation details from admins.
+              Payout status &amp; admin notes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -942,9 +914,9 @@ export function WalletLedgerClient({
             <div>
               <CardTitle className="flex items-center gap-2">
                 <History className="h-5 w-5 text-amber-400" />
-                <span>Wallet History &amp; 30-Day Token Ledger</span>
+                <span>Wallet History (30d)</span>
               </CardTitle>
-              <CardDescription>Complete ledger of token purchases, match entries, wins, refunds, and withdrawals.</CardDescription>
+              <CardDescription>Purchases, entries, wins, refunds &amp; payouts.</CardDescription>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
