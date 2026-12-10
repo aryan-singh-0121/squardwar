@@ -153,7 +153,8 @@ async function main() {
     await service.from('email_payment_logs').delete().eq('webhook_event_id', testEventId);
     await service.from('shared_rate_limits').delete().eq('rate_key', testRateKey);
     if (createdUserId) {
-      await service.auth.admin.deleteUser(createdUserId);
+      const { error: delUserErr } = await service.auth.admin.deleteUser(createdUserId);
+      assert(!delUserErr, `Cleanup deleteUser failed: ${delUserErr?.message}`);
     }
     console.log('✓ Cleaned up isolated test records cleanly.');
   }
