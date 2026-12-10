@@ -19,6 +19,10 @@ import {
   PlusCircle,
   CheckCircle2,
   QrCode,
+  Download,
+  History,
+  Search,
+  Gift,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { formatDateTime } from '@/lib/utilities/cn';
@@ -40,7 +44,10 @@ import {
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
 const TOPUP_PRESETS = [50, 100, 200, 500, 1000];
 
+type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
+
 export function WalletLedgerClient({
+  initialTab = 'all',
   wallet,
   availableToWithdraw = wallet.balance,
   pendingHold = 0,
@@ -52,6 +59,7 @@ export function WalletLedgerClient({
   defaultHolderName = '',
   referralCode,
 }: {
+  initialTab?: WalletSectionTab;
   wallet: TokenWallet;
   availableToWithdraw?: number;
   pendingHold?: number;
@@ -65,7 +73,9 @@ export function WalletLedgerClient({
 }) {
   const locale = useLocale();
   const router = useRouter();
+  const [sectionTab, setSectionTab] = useState<WalletSectionTab>(initialTab);
   const [filter, setFilter] = useState<'all' | 'tokenA' | 'tokenAR' | 'deposits' | 'paid' | 'refunds' | 'rewards' | 'withdrawals'>('all');
+  const [historySearch, setHistorySearch] = useState('');
   const [amount, setAmount] = useState('50');
   const [phoneNumber, setPhoneNumber] = useState(defaultPhone);
   const [accountHolderName, setAccountHolderName] = useState(defaultHolderName);
@@ -116,16 +126,53 @@ export function WalletLedgerClient({
   };
 
   const filteredTx = transactions.filter((tx) => {
-    if (filter === 'tokenA') return (tx.token_currency ?? 'A') === 'A';
-    if (filter === 'tokenAR') return tx.token_currency === 'AR';
-    if (filter === 'deposits') return ['deposit', 'add_cash_credited'].includes(tx.tx_type);
-    if (filter === 'paid') return ['entry_fee_paid', 'match_entry', 'ar_entry_fee_spent'].includes(tx.tx_type);
-    if (filter === 'refunds') return ['match_refund', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type);
-    if (filter === 'rewards') return ['win_reward_credited', 'welcome_bonus_credited', 'referral_ar_credited'].includes(tx.tx_type);
-    if (filter === 'withdrawals')
-      return ['withdrawal_requested', 'withdrawal_reserve', 'withdrawal_completed', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type);
+    if (filter === 'tokenA' && (tx.token_currency ?? 'A') !== 'A') return false;
+    if (filter === 'tokenAR' && tx.token_currency !== 'AR') return false;
+    if (filter === 'deposits' && !['deposit', 'add_cash_credited'].includes(tx.tx_type)) return false;
+    if (filter === 'paid' && !['entry_fee_paid', 'match_entry', 'ar_entry_fee_spent'].includes(tx.tx_type)) return false;
+    if (filter === 'refunds' && !['match_refund', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type)) return false;
+    if (filter === 'rewards' && !['win_reward_credited', 'welcome_bonus_credited', 'referral_ar_credited'].includes(tx.tx_type)) return false;
+    if (
+      filter === 'withdrawals' &&
+      !['withdrawal_requested', 'withdrawal_reserve', 'withdrawal_completed', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type)
+    ) {
+      return false;
+    }
+    const q = historySearch.trim().toLowerCase();
+    if (q) {
+      const hay = `${tx.note ?? ''} ${tx.tx_type} ${tx.reference_code ?? ''} ${tx.upi_id ?? ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
     return true;
   });
+
+  const exportWalletHistoryCsv = () => {
+    const header = ['Date', 'Type', 'Currency', 'Direction', 'Amount', 'BalanceAfter', 'Status', 'Reference', 'Note'];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredTx.map((tx) =>
+      [
+        tx.created_at,
+        tx.tx_type,
+        tx.token_currency ?? 'A',
+        tx.direction,
+        tx.amount,
+        tx.balance_after,
+        tx.status,
+        tx.reference_code ?? tx.upi_id ?? '',
+        tx.note ?? '',
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = [header.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `squad-war-wallet-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const numericAmount = Number(amount);
   const amountRuleOk = Number.isInteger(numericAmount) && numericAmount >= 50 && numericAmount % 50 === 0;
@@ -170,8 +217,43 @@ export function WalletLedgerClient({
     }
   };
 
+  const showBuySection = sectionTab === 'all' || sectionTab === 'buy';
+  const showHistorySection = sectionTab === 'all' || sectionTab === 'history';
+  const showWithdrawSection = sectionTab === 'all' || sectionTab === 'withdraw';
+  const showReferSection = sectionTab === 'all' || sectionTab === 'refer';
+
   return (
     <div className="space-y-6">
+      {/* Quick Section Switcher: Overview / Buy Tokens / Wallet History / Withdraw / Refer */}
+      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-2 sm:flex-wrap sm:overflow-visible">
+        {(
+          [
+            { id: 'all', label: 'All Wallet', icon: Wallet },
+            { id: 'buy', label: 'Buy Tokens', icon: PlusCircle },
+            { id: 'history', label: `Wallet History (${transactions.length})`, icon: History },
+            { id: 'withdraw', label: 'Withdraw', icon: Send },
+            { id: 'refer', label: 'Refer & Earn', icon: Gift },
+          ] as const
+        ).map((tab) => {
+          const active = sectionTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setSectionTab(tab.id)}
+              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                active
+                  ? 'border border-amber-400/50 bg-gradient-to-r from-amber-500/20 to-orange-500/15 text-amber-200 shadow-sm'
+                  : 'border border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white'
+              }`}
+            >
+              <tab.icon className={`h-3.5 w-3.5 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Secure Free Fire Diamond & Token Crate Cards ("Token Cuts") */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <motion.div
@@ -237,19 +319,20 @@ export function WalletLedgerClient({
         </motion.div>
       </div>
 
-      {/* Add Cash -> Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Slide to Confirm) */}
-      <Card className="ax-ff-frame ax-ff-ember-glow border-amber-400/45">
+      {/* Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Slide to Confirm) */}
+      {showBuySection && (
+      <Card id="buy-tokens" className="ax-ff-frame ax-ff-ember-glow border-amber-400/45">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <Badge variant="warning" className="mb-1.5">
-              <QrCode className="mr-1 h-3 w-3" /> INSTANT UPI ADD CASH &rarr; A TOKENS
+              <QrCode className="mr-1 h-3 w-3" /> BUY A TOKENS &bull; UPI DEPOSIT DESK
             </Badge>
             <CardTitle className="flex items-center gap-2 text-2xl">
               <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <span className="ax-booyah-text font-display uppercase">Add Cash to A-Token Vault</span>
+              <span className="ax-booyah-text font-display uppercase">Buy A Tokens (1 ₹ = 1 A Token)</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Enter your amount (1 ₹ = 1 A Token), scan the live UPI QR (<strong className="text-amber-300">amarmgr229-2@okhdfcbank</strong>), enter your UTR number, and <strong>Slide to Confirm</strong>.
+              Select token amount (₹10–₹10,000), scan the verified UPI QR (<strong className="text-amber-300">amarmgr229-2@okhdfcbank</strong>), enter your 12-digit UTR number, and <strong>Slide to Confirm</strong>.
             </CardDescription>
           </div>
         </CardHeader>
@@ -402,11 +485,13 @@ export function WalletLedgerClient({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Live Refer & Earn + Apply Referral Code Hub */}
-      <ReferralRewardsPanel initialReferralCode={referralCode} />
+      {showReferSection && <ReferralRewardsPanel initialReferralCode={referralCode} />}
 
       {/* Secure Withdrawal Request Card */}
+      {showWithdrawSection && (
       <Card className="ax-ff-frame border-amber-500/30">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
           <div>
@@ -533,9 +618,10 @@ export function WalletLedgerClient({
           </form>
         </CardContent>
       </Card>
+      )}
 
-      {/* Add Cash Deposit History */}
-      {topups.length > 0 && (
+      {/* Add Cash / Buy Token Requests History */}
+      {showHistorySection && topups.length > 0 && (
         <Card className="ax-ff-frame border-emerald-500/25">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -569,7 +655,7 @@ export function WalletLedgerClient({
       )}
 
       {/* Withdrawal Requests Status (includes Cancel Reason + Optional Image) */}
-      {withdrawals.length > 0 && (
+      {showHistorySection && withdrawals.length > 0 && (
         <Card className="ax-ff-frame">
           <CardHeader>
             <CardTitle>My Withdrawal Requests ({withdrawals.length})</CardTitle>
@@ -631,12 +717,39 @@ export function WalletLedgerClient({
         </Card>
       )}
 
-      {/* 30-Day Passbook Ledger */}
-      <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle>1-Month (30-Day) UPI Passbook &amp; Token History</CardTitle>
-            <CardDescription>Complete ledger of entry fees paid, rewards credited, and withdrawals.</CardDescription>
+      {/* 30-Day Wallet History & Passbook Ledger */}
+      {showHistorySection && (
+      <Card id="wallet-history">
+        <CardHeader className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5 text-amber-400" />
+                <span>Wallet History &amp; 30-Day Token Ledger</span>
+              </CardTitle>
+              <CardDescription>Complete ledger of token purchases, match entries, wins, refunds, and withdrawals.</CardDescription>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <Input
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Search UTR / Ref / Note"
+                  className="h-8 w-44 pl-8 text-xs"
+                />
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={filteredTx.length === 0}
+                onClick={exportWalletHistoryCsv}
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>CSV</span>
+              </Button>
+            </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
             {(
@@ -745,6 +858,7 @@ export function WalletLedgerClient({
           )}
         </CardContent>
       </Card>
+      )}
     </div>
   );
 }

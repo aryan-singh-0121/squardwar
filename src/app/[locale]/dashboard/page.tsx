@@ -55,7 +55,7 @@ export default async function DashboardOverviewPage({
         .eq('user_id', session.user.id)
         .order('joined_at', { ascending: false })
         .limit(10),
-      supabase.from('token_wallets').select('balance, total_earned, total_withdrawn').eq('user_id', session.user.id).maybeSingle(),
+      supabase.from('token_wallets').select('balance, ar_balance, total_earned, total_withdrawn').eq('user_id', session.user.id).maybeSingle(),
       supabase.from('match_tickets').select('id', { count: 'exact', head: true }).eq('user_id', session.user.id).eq('status', 'active'),
     ]);
 
@@ -95,21 +95,26 @@ export default async function DashboardOverviewPage({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="ax-glow-border">
-          <CardContent className="flex items-center justify-between p-5">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
             <div>
               <p className="text-xs font-bold uppercase text-slate-400">Game Token Balance</p>
               <p className="mt-1 font-display text-3xl font-bold text-amber-300 tabular-nums">
-                {wallet?.balance ?? 0} Tokens
+                {wallet?.balance ?? 0} A <span className="text-base font-semibold text-cyan-300">&bull; {wallet?.ar_balance ?? 0} AR</span>
               </p>
               <p className="text-xs text-slate-400">
                 Earned: {wallet?.total_earned ?? 0} • Withdrawn: {wallet?.total_withdrawn ?? 0}
               </p>
             </div>
-            <Button size="sm" variant="outline" asChild>
-              <Link href="/dashboard/wallet">
-                <Wallet className="h-4 w-4 text-amber-400" /> 30-Day Ledger
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" asChild>
+                <Link href="/dashboard/wallet?tab=buy">Buy Tokens</Link>
+              </Button>
+              <Button size="sm" variant="outline" asChild>
+                <Link href="/dashboard/wallet?tab=history">
+                  <Wallet className="h-4 w-4 text-amber-400" /> Wallet History
+                </Link>
+              </Button>
+            </div>
           </CardContent>
         </Card>
 

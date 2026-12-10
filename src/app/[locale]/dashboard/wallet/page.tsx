@@ -7,7 +7,20 @@ import type { TokenTransaction, TokenWallet, WalletTopupRequest, WithdrawalReque
 
 export const dynamic = 'force-dynamic';
 
-export default async function DashboardWalletPage() {
+const VALID_WALLET_TABS = ['all', 'buy', 'history', 'withdraw', 'refer'] as const;
+type WalletTab = (typeof VALID_WALLET_TABS)[number];
+
+export default async function DashboardWalletPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const sp = await searchParams;
+  const rawTab = sp.tab ?? 'all';
+  const initialTab: WalletTab = (VALID_WALLET_TABS as readonly string[]).includes(rawTab)
+    ? (rawTab as WalletTab)
+    : 'all';
+
   const session = await getAuthSessionContext();
   const supabase = await createServerSupabaseClient();
   if (!session.user || !supabase) return null;
@@ -77,6 +90,8 @@ export default async function DashboardWalletPage() {
 
   return (
     <WalletLedgerClient
+      key={initialTab}
+      initialTab={initialTab}
       wallet={resolvedWallet}
       availableToWithdraw={availableToWithdraw}
       pendingHold={pendingHold}

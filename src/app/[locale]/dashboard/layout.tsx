@@ -15,6 +15,8 @@ import {
   Ticket,
   Wallet,
   History,
+  PlusCircle,
+  ReceiptText,
 } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { Link } from '@/i18n/navigation';
@@ -76,6 +78,8 @@ export default async function DashboardLayout({
     { href: '/dashboard/profile', label: t('nav.profile'), icon: User },
     { href: '/dashboard/tickets', label: t('nav.tickets'), icon: Ticket },
     { href: '/dashboard/wallet', label: t('nav.wallet'), icon: Wallet },
+    { href: '/dashboard/wallet?tab=buy', label: 'Buy A Tokens', icon: PlusCircle },
+    { href: '/dashboard/wallet?tab=history', label: 'Wallet History', icon: ReceiptText },
     { href: '/dashboard/teams', label: t('nav.teams'), icon: Users },
     { href: '/dashboard/registrations', label: t('nav.registrations'), icon: ClipboardCheck },
     { href: '/dashboard/matches', label: t('nav.matches'), icon: CalendarClock },
