@@ -1,10 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import {
-  Flame,
   Trophy,
-  Users,
-  Shield,
   Zap,
   ChevronRight,
   HelpCircle,
@@ -16,9 +13,11 @@ import {
   Smartphone,
   Lock,
   Crown,
-  Download,
+  LogIn,
+  UserPlus,
+  LayoutDashboard,
+  Wallet,
 } from 'lucide-react';
-import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { Link } from '@/i18n/navigation';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { getAuthSessionContext } from '@/features/auth/session';
@@ -28,7 +27,7 @@ import {
   listPublicTournaments,
 } from '@/features/tournaments/service';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
-import { ARENAX_CHARACTERS, optimizeStaticAssetPath, resolveTournamentPoster } from '@/lib/utilities/posters';
+import { optimizeStaticAssetPath, resolveTournamentPoster } from '@/lib/utilities/posters';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Button } from '@/components/ui/button';
@@ -44,14 +43,12 @@ import {
   OrbitCrestRing,
 } from '@/components/animations/motion-primitives';
 import {
-  AnimatedTelemetryNumber,
   FaqAccordion,
   LiveBroadcastTicker,
   TournamentCountdown,
 } from '@/components/animations/tournament-hud';
 import { BorderBeam } from '@/components/ui/border-beam';
 import { Spotlight } from '@/components/ui/spotlight';
-import SpotlightCard from '@/components/SpotlightCard';
 import ShinyText from '@/components/ShinyText';
 
 export const dynamic = 'force-dynamic';
@@ -174,7 +171,7 @@ export default async function HomePage({
   const renderSection = (sec: (typeof orderedSections)[number]) => {
     switch (sec.id) {
       case 'hero': {
-        const isSplit = heroLayout === 'split-spotlight';
+        const isSplit = heroLayout === 'split-spotlight' && Boolean(spotlightTournament);
         const rawHeroBg =
           !hero.backgroundImage || hero.backgroundImage === '/images/hero-arena.svg'
             ? '/images/hero-arena-bg.webp'
@@ -222,47 +219,52 @@ export default async function HomePage({
                     {pickLocalized(locale, hero.descriptionEn, hero.descriptionHi)}
                   </p>
 
-                  <div className={`mt-8 flex flex-wrap gap-4 ${isSplit ? '' : 'justify-center'}`}>
-                    <Button size="lg" className="h-13 gap-3 px-5 text-base" asChild>
-                      <Link href={session.user ? '/tournaments' : hero.primaryCtaHref || '/register'}>
-                        <img
-                          src={ARENAX_CHARACTERS.striker}
-                          alt=""
-                          width={32}
-                          height={32}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-8 w-8 rounded-lg border border-slate-950/30 object-cover"
-                        />
-                        <span>{pickLocalized(locale, hero.primaryCtaEn, hero.primaryCtaHi)}</span>
-                        <ChevronRight className="h-4 w-4" />
-                      </Link>
-                    </Button>
-                    <Button size="lg" variant="outline" className="h-13 gap-3 px-5 text-base" asChild>
-                      <Link href={hero.secondaryCtaHref || '/tournaments'}>
-                        <img
-                          src={ARENAX_CHARACTERS.sniper}
-                          alt=""
-                          width={32}
-                          height={32}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-8 w-8 rounded-lg border border-amber-400/40 object-cover"
-                        />
-                        <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
-                      </Link>
-                    </Button>
-                    <Button
-                      size="lg"
-                      variant="secondary"
-                      className="h-13 gap-2.5 border border-cyan-400/35 bg-cyan-500/10 px-5 text-base text-cyan-100 hover:bg-cyan-500/20"
-                      asChild
-                    >
-                      <a href={SQUADWAR_APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-                        <Download className="h-4 w-4 text-cyan-300" />
-                        <span>{locale === 'hi' ? 'Android App (APK) डाउनलोड' : 'Download Android App'}</span>
-                      </a>
-                    </Button>
+                  <div className={`mt-8 flex flex-wrap gap-3 ${isSplit ? '' : 'justify-center'}`}>
+                    {session.user ? (
+                      <>
+                        <Button size="lg" className="h-12 gap-2.5 px-5 text-sm sm:text-base" asChild>
+                          <Link href="/tournaments">
+                            <Trophy className="h-4 w-4" />
+                            <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
+                            <ChevronRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                        <Button size="lg" variant="outline" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                          <Link href="/dashboard">
+                            <LayoutDashboard className="h-4 w-4 text-amber-300" />
+                            <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
+                          </Link>
+                        </Button>
+                        <Button size="lg" variant="secondary" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                          <Link href="/dashboard/wallet">
+                            <Wallet className="h-4 w-4 text-cyan-300" />
+                            <span>{locale === 'hi' ? 'वॉलेट' : 'Wallet'}</span>
+                          </Link>
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <Button size="lg" variant="outline" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                          <Link href="/login">
+                            <LogIn className="h-4 w-4 text-cyan-300" />
+                            <span>{locale === 'hi' ? 'लॉगिन' : 'Login'}</span>
+                          </Link>
+                        </Button>
+                        <Button size="lg" className="h-12 gap-2.5 px-5 text-sm sm:text-base" asChild>
+                          <Link href={hero.primaryCtaHref || '/register'}>
+                            <UserPlus className="h-4 w-4" />
+                            <span>{locale === 'hi' ? 'रजिस्टर' : 'Register'}</span>
+                            <ChevronRight className="h-4 w-4" />
+                          </Link>
+                        </Button>
+                        <Button size="lg" variant="secondary" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                          <Link href={hero.secondaryCtaHref || '/tournaments'}>
+                            <Trophy className="h-4 w-4 text-amber-300" />
+                            <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
+                          </Link>
+                        </Button>
+                      </>
+                    )}
                   </div>
 
                   <div className={`mt-8 flex flex-wrap gap-2.5 text-xs sm:text-sm ${isSplit ? '' : 'justify-center'}`}>
@@ -278,95 +280,65 @@ export default async function HomePage({
                   </div>
                 </HeroReveal>
 
-                {isSplit && (
+                {isSplit && spotlightTournament && (
                   <HeroReveal delay={0.14} className="lg:col-span-5">
                     <div className="relative">
                       <OrbitCrestRing className="absolute -inset-6 opacity-60" />
-                      {spotlightTournament ? (
-                        <div className="ax-glow-border ax-glass-card relative overflow-hidden rounded-2xl">
-                          <BorderBeam
-                            size={220}
-                            duration={9}
-                            borderWidth={1.5}
-                            colorFrom="#FFB800"
-                            colorTo="#FF2E4C"
-                          />
-                          <div className="relative h-52 overflow-hidden">
-                            <img
-                              src={optimizeStaticAssetPath(
-                                resolveTournamentPoster(
-                                  spotlightTournament.banner_url,
-                                  spotlightTournament.game_mode,
-                                  spotlightTournament.map
-                                )
-                              )}
-                              alt={pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
-                              width={640}
-                              height={360}
-                              className="h-full w-full object-cover"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/40 to-transparent" />
-                            <div className="absolute left-4 top-4 flex items-center gap-2">
-                              <Badge variant="danger">
-                                <LivePulseBeacon color="bg-rose-400" label="SPOTLIGHT" />
-                              </Badge>
-                              <Badge variant="purple">{spotlightTournament.mode.toUpperCase()}</Badge>
-                            </div>
-                          </div>
-                          <div className="space-y-4 p-5">
-                            <div>
-                              <h2 className="font-display text-2xl font-bold text-white">
-                                {pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
-                              </h2>
-                              <p className="mt-1 text-sm text-slate-400">
-                                {spotlightTournament.map} • {spotlightTournament.remaining_slots}/{spotlightTournament.maximum_slots} slots open
-                              </p>
-                            </div>
-                            <TournamentCountdown
-                              targetIso={
-                                spotlightTournament.status === 'registration_open'
-                                  ? spotlightTournament.registration_end
-                                  : spotlightTournament.start_at
-                              }
-                              label={spotlightTournament.status === 'registration_open' ? 'Closes' : 'Starts'}
-                            />
-                            <Button className="w-full" asChild>
-                              <Link href={`/tournaments/${spotlightTournament.slug}`}>
-                                <span>{tCommon('viewDetails')}</span>
-                                <ChevronRight className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="ax-glow-border ax-glass-card relative overflow-hidden rounded-2xl">
+                      <div className="ax-glow-border ax-glass-card relative overflow-hidden rounded-2xl">
+                        <BorderBeam
+                          size={220}
+                          duration={9}
+                          borderWidth={1.5}
+                          colorFrom="#FFB800"
+                          colorTo="#FF2E4C"
+                        />
+                        <div className="relative h-52 overflow-hidden">
                           <img
-                            src="/images/posters/bermuda-royale.svg"
-                            alt="ArenaX Season 1 Championship Poster"
-                            className="h-56 w-full object-cover"
+                            src={optimizeStaticAssetPath(
+                              resolveTournamentPoster(
+                                spotlightTournament.banner_url,
+                                spotlightTournament.game_mode,
+                                spotlightTournament.map
+                              )
+                            )}
+                            alt={pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
+                            width={640}
+                            height={360}
+                            className="h-full w-full object-cover"
                           />
-                          <div className="space-y-3 p-5">
-                            <div className="flex items-center justify-between">
-                              <Badge variant="warning">
-                                <LivePulseBeacon color="bg-amber-400" label="BOOYAH LOBBY" />
-                              </Badge>
-                              <span className="font-mono text-xs font-bold text-amber-300">SEASON 01</span>
-                            </div>
-                            <h2 className="font-display text-2xl font-bold text-white">
-                              Custom Free Fire Lobbies
-                            </h2>
-                            <p className="text-sm text-slate-300">
-                              Atomic slot locking, verified UID rosters, and encrypted room release right before drop time.
-                            </p>
-                            <Button className="w-full" asChild>
-                              <Link href="/tournaments">
-                                <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
-                                <ChevronRight className="h-4 w-4" />
-                              </Link>
-                            </Button>
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/40 to-transparent" />
+                          <div className="absolute left-4 top-4 flex items-center gap-2">
+                            <Badge variant="danger">
+                              <LivePulseBeacon color="bg-rose-400" label="SPOTLIGHT" />
+                            </Badge>
+                            <Badge variant="purple">{spotlightTournament.mode.toUpperCase()}</Badge>
                           </div>
                         </div>
-                      )}
+                        <div className="space-y-4 p-5">
+                          <div>
+                            <h2 className="font-display text-2xl font-bold text-white">
+                              {pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
+                            </h2>
+                            <p className="mt-1 text-sm text-slate-400">
+                              {spotlightTournament.map} • {spotlightTournament.remaining_slots}/{spotlightTournament.maximum_slots} slots open
+                            </p>
+                          </div>
+                          <TournamentCountdown
+                            targetIso={
+                              spotlightTournament.status === 'registration_open'
+                                ? spotlightTournament.registration_end
+                                : spotlightTournament.start_at
+                            }
+                            label={spotlightTournament.status === 'registration_open' ? 'Closes' : 'Starts'}
+                          />
+                          <Button className="w-full" asChild>
+                            <Link href={`/tournaments/${spotlightTournament.slug}`}>
+                              <span>{tCommon('viewDetails')}</span>
+                              <ChevronRight className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        </div>
+                      </div>
                     </div>
                   </HeroReveal>
                 )}
@@ -377,81 +349,7 @@ export default async function HomePage({
       }
 
       case 'stats':
-        return (
-          <section key="stats" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-            <FadeInView>
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                {[
-                  {
-                    label: tHome('stats.players'),
-                    value: telemetry.totalPlayers,
-                    icon: Users,
-                    color: 'text-cyan-300',
-                    iconBox: 'border-cyan-400/30 bg-cyan-500/12',
-                    topBar: 'from-cyan-400/70 via-cyan-300/30 to-transparent',
-                    tag: 'Verified',
-                  },
-                  {
-                    label: tHome('stats.tournaments'),
-                    value: telemetry.totalTournaments,
-                    icon: Trophy,
-                    color: 'text-amber-300',
-                    iconBox: 'border-amber-400/30 bg-amber-500/12',
-                    topBar: 'from-amber-400/70 via-orange-400/30 to-transparent',
-                    tag: 'Active',
-                  },
-                  {
-                    label: tHome('stats.liveMatches'),
-                    value: telemetry.liveMatches,
-                    icon: Flame,
-                    color: 'text-rose-300',
-                    iconBox: 'border-rose-400/30 bg-rose-500/12',
-                    topBar: 'from-rose-400/70 via-rose-300/30 to-transparent',
-                    tag: 'Streaming',
-                  },
-                  {
-                    label: tHome('stats.teams'),
-                    value: telemetry.verifiedTeams,
-                    icon: Shield,
-                    color: 'text-emerald-300',
-                    iconBox: 'border-emerald-400/30 bg-emerald-500/12',
-                    topBar: 'from-emerald-400/70 via-emerald-300/30 to-transparent',
-                    tag: 'Screened',
-                  },
-                ].map((stat) => (
-                  <SpotlightCard
-                    key={stat.label}
-                    spotlightColor="rgba(255, 184, 0, 0.16)"
-                    className="ax-glass-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${stat.topBar}`}
-                    />
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                        {stat.label}
-                      </span>
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${stat.iconBox}`}
-                      >
-                        <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                      </span>
-                    </div>
-                    <div className="mt-3 flex items-baseline justify-between gap-2">
-                      <p className="font-display text-3xl font-bold text-white tabular-nums sm:text-4xl">
-                        <AnimatedTelemetryNumber value={stat.value} />
-                      </p>
-                      <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] font-medium text-slate-300">
-                        {stat.tag}
-                      </span>
-                    </div>
-                  </SpotlightCard>
-                ))}
-              </div>
-            </FadeInView>
-          </section>
-        );
+        return null;
 
       case 'registration_open': {
         const heading = sectionTitle(sec, tHome('sections.registrationOpen'), tHome('sections.registrationOpenSub'));

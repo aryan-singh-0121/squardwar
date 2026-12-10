@@ -269,7 +269,62 @@ export default async function TournamentDetailPage({
         </div>
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+      {/* Tournament-Specific Lobby Telemetry & Added Players Overview */}
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="ax-glass-card relative overflow-hidden rounded-2xl border border-cyan-400/25 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span>Added Players</span>
+            <Users className="h-4 w-4 text-cyan-300" />
+          </div>
+          <p className="mt-2 font-display text-2xl font-bold text-white tabular-nums sm:text-3xl">
+            {roomSeats.length > 0 ? roomSeats.length : tournament.reserved_slots}
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-cyan-300">
+            {slotFillPct}% Lobby Filled
+          </p>
+        </div>
+
+        <div className="ax-glass-card relative overflow-hidden rounded-2xl border border-amber-400/25 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span>Seats Status</span>
+            <Shield className="h-4 w-4 text-amber-300" />
+          </div>
+          <p className="mt-2 font-display text-2xl font-bold text-white tabular-nums sm:text-3xl">
+            {tournament.reserved_slots} / {tournament.maximum_slots}
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-amber-300">
+            {tournament.remaining_slots} Seats Open
+          </p>
+        </div>
+
+        <div className="ax-glass-card relative overflow-hidden rounded-2xl border border-emerald-400/25 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span>Verified Teams</span>
+            <Trophy className="h-4 w-4 text-emerald-300" />
+          </div>
+          <p className="mt-2 font-display text-2xl font-bold text-white tabular-nums sm:text-3xl">
+            {participants.length}
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-emerald-300 uppercase">
+            {tournament.mode} • {tournament.map}
+          </p>
+        </div>
+
+        <div className="ax-glass-card relative overflow-hidden rounded-2xl border border-rose-400/25 p-4">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <span>Matches Scheduled</span>
+            <Flame className="h-4 w-4 text-rose-300" />
+          </div>
+          <p className="mt-2 font-display text-2xl font-bold text-white tabular-nums sm:text-3xl">
+            {matches.length}
+          </p>
+          <p className="mt-0.5 font-mono text-[11px] text-rose-300 uppercase">
+            {t(`statuses.${effectiveStatus}`)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {tournament.is_team_vs_team && (
             <Card className="ax-ff-frame ax-ff-ember-glow border-amber-400/40">

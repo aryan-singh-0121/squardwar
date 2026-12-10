@@ -70,13 +70,13 @@ export default async function DashboardLayout({
 
   const navItems = [
     { href: '/dashboard', label: t('nav.overview'), icon: LayoutDashboard },
-    { href: '/dashboard/wallet', label: 'Wallet & History', icon: Wallet },
-    { href: '/dashboard/tickets', label: 'Tickets & Match Rooms', icon: Ticket },
+    { href: '/dashboard/wallet', label: 'Wallet & Refer', icon: Wallet },
+    { href: '/dashboard/tickets', label: 'Tickets & Rooms', icon: Ticket },
     { href: '/dashboard/teams', label: t('nav.teams'), icon: Users },
-    { href: '/dashboard/history', label: 'Match History & Results', icon: History },
+    { href: '/dashboard/history', label: 'Match History', icon: History },
     { href: '/dashboard/notifications', label: t('nav.notifications'), icon: Bell },
-    { href: '/dashboard/support', label: t('nav.support'), icon: LifeBuoy },
-    { href: '/dashboard/settings', label: 'Profile & Settings', icon: Settings },
+    { href: '/dashboard/settings', label: 'Settings & Support', icon: Settings },
+    { href: '/dashboard/support', label: 'Customer Support', icon: LifeBuoy },
   ];
 
   return (

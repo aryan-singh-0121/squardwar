@@ -1,6 +1,6 @@
 'use client';
 
-import { Home, Trophy, Ticket, Wallet, MessageSquare, LogIn, BarChart3, Crown } from 'lucide-react';
+import { Home, Trophy, Ticket, Wallet, History, LogIn, BarChart3, Crown } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 
 export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
@@ -12,7 +12,7 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
         { href: '/tournaments', label: 'Lobbies', icon: Trophy },
         { href: '/dashboard/tickets', label: 'Tickets', icon: Ticket },
         { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
-        { href: '/dashboard/support', label: 'Chat', icon: MessageSquare },
+        { href: '/dashboard/history', label: 'History', icon: History },
       ]
     : [
         { href: '/', label: 'Home', icon: Home },

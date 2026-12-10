@@ -5,7 +5,6 @@ import { useLocale } from 'next-intl';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import {
-  Coins,
   ArrowDownLeft,
   ArrowUpRight,
   Wallet,
@@ -15,7 +14,6 @@ import {
   Phone,
   UserCheck,
   AlertTriangle,
-  Lock,
   PlusCircle,
   CheckCircle2,
   QrCode,
@@ -47,11 +45,10 @@ const TOPUP_PRESETS = [50, 100, 200, 500, 1000];
 type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
 
 export function WalletLedgerClient({
-  initialTab = 'history',
+  initialTab = 'buy',
   wallet,
   availableToWithdraw = wallet.balance,
   pendingHold = 0,
-  integritySeal = 'VERIFIED',
   transactions,
   withdrawals,
   topups = [],
@@ -224,15 +221,14 @@ export function WalletLedgerClient({
 
   return (
     <div className="space-y-6">
-      {/* Focused Wallet & History Navigation Tabs */}
+      {/* Clean Wallet Tabs — Essential Actions Only */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-2 sm:flex-wrap sm:overflow-visible">
         {(
           [
-            { id: 'history', label: `Balance & History (${transactions.length})`, icon: History },
-            { id: 'buy', label: 'Buy Tokens', icon: PlusCircle },
+            { id: 'buy', label: 'Add Money', icon: PlusCircle },
             { id: 'withdraw', label: 'Withdraw', icon: Send },
             { id: 'refer', label: 'Refer & Earn', icon: Gift },
-            { id: 'all', label: 'Full View', icon: Wallet },
+            { id: 'history', label: `History (${transactions.length})`, icon: History },
           ] as const
         ).map((tab) => {
           const active = sectionTab === tab.id;
@@ -254,82 +250,77 @@ export function WalletLedgerClient({
         })}
       </div>
 
-      {/* Secure Free Fire Diamond & Token Crate Cards ("Token Cuts") */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Essential Token Balances Only (A Tokens & AR Tokens) */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <motion.div
-          whileHover={{ y: -3 }}
+          whileHover={{ y: -2 }}
           className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl p-5"
         >
           <div className="flex items-center justify-between text-xs font-bold uppercase text-amber-300">
             <span className="flex items-center gap-1.5">
-              <Wallet className="h-4 w-4" /> A Tokens (Reward Balance)
+              <Wallet className="h-4 w-4" /> A Tokens
             </span>
-            <Badge variant="success" className="font-mono text-[10px]">
-              <Lock className="mr-1 h-3 w-3" />
-              HMAC {integritySeal.slice(0, 8)}
+            <Badge variant="success" className="text-[10px]">
+              Withdrawable
             </Badge>
           </div>
           <p className="ax-booyah-text mt-3 font-display text-4xl font-black tabular-nums">
             {availableToWithdraw} A
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            Available Balance &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
+            Available &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => setSectionTab('buy')}>
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Add Money</span>
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('withdraw')}>
+              <Send className="h-3.5 w-3.5" />
+              <span>Withdraw</span>
+            </Button>
+          </div>
         </motion.div>
 
-        <motion.div whileHover={{ y: -3 }} className="ax-ff-frame border-cyan-500/40 rounded-2xl p-5">
+        <motion.div whileHover={{ y: -2 }} className="ax-ff-frame rounded-2xl border-cyan-500/40 p-5">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-cyan-300">
-            <span>AR Tokens (Play-Only)</span>
-            <Badge variant="purple" className="font-mono text-[10px]">
-              NON-WITHDRAWABLE
+            <span className="flex items-center gap-1.5">
+              <Gift className="h-4 w-4" /> AR Tokens
+            </span>
+            <Badge variant="purple" className="text-[10px]">
+              Play &amp; Bonus
             </Badge>
           </div>
           <p className="mt-3 font-display text-4xl font-black text-cyan-300 tabular-nums">
             {wallet.ar_balance ?? 0} AR
           </p>
           <p className="mt-1 text-xs text-slate-300">
-            Join matches with AR &rarr; wins convert to withdrawable <strong className="text-amber-300">A Tokens</strong>!
+            Join matches with AR &rarr; convert wins into withdrawable <strong className="text-amber-300">A Tokens</strong>.
           </p>
-        </motion.div>
-
-        <motion.div whileHover={{ y: -3 }} className="ax-ff-frame rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase text-emerald-300">
-            <span>Win Rewards Crate</span>
-            <Coins className="h-4 w-4 text-emerald-400" />
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('refer')}>
+              <Gift className="h-3.5 w-3.5 text-amber-300" />
+              <span>Refer &amp; Earn (+9 AR)</span>
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('history')}>
+              <History className="h-3.5 w-3.5 text-cyan-300" />
+              <span>History</span>
+            </Button>
           </div>
-          <p className="mt-3 font-display text-3xl font-bold text-emerald-300 tabular-nums">
-            +{wallet.total_earned}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Includes Win Rewards &amp; Top-ups (New account &amp; referral gifts credit +9 AR Tokens)
-          </p>
-        </motion.div>
-
-        <motion.div whileHover={{ y: -3 }} className="ax-ff-frame rounded-2xl p-5">
-          <div className="flex items-center justify-between text-xs font-bold uppercase text-violet-300">
-            <span>Total Withdrawn</span>
-            <ArrowUpRight className="h-4 w-4 text-violet-400" />
-          </div>
-          <p className="mt-3 font-display text-3xl font-bold text-violet-300 tabular-nums">
-            {wallet.total_withdrawn}
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Tokens spent: {wallet.total_spent ?? 0} &bull; Entry fees: ₹{wallet.total_paid_inr}
-          </p>
         </motion.div>
       </div>
 
-      {/* Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Slide to Confirm) */}
+      {/* Add Money / Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Slide to Confirm) */}
       {showBuySection && (
       <Card id="buy-tokens" className="ax-ff-frame ax-ff-ember-glow border-amber-400/45">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <Badge variant="warning" className="mb-1.5">
-              <QrCode className="mr-1 h-3 w-3" /> BUY A TOKENS &bull; UPI DEPOSIT DESK
+              <QrCode className="mr-1 h-3 w-3" /> ADD MONEY &bull; A TOKENS
             </Badge>
             <CardTitle className="flex items-center gap-2 text-2xl">
               <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <span className="ax-booyah-text font-display uppercase">Buy A Tokens (1 ₹ = 1 A Token)</span>
+              <span className="ax-booyah-text font-display uppercase">Add Money (1 ₹ = 1 A Token)</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
               Select token amount (₹10–₹10,000), scan the verified UPI QR (<strong className="text-amber-300">amarmgr229-2@okhdfcbank</strong>), enter your 12-digit UTR number, and <strong>Slide to Confirm</strong>.

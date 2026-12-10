@@ -530,6 +530,35 @@ export function AccountLinkingPanel({
             </CardContent>
           </Card>
 
+          <Card className="ax-ff-frame border-cyan-400/35">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-xl">
+                <Sparkles className="h-5 w-5 text-cyan-400" />
+                <span>Customer Support &amp; Help Desk</span>
+              </CardTitle>
+              <CardDescription>
+                Need help with match rooms, tournament disputes, wallet requests, or account issues? Chat directly with Squad War Support.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                onClick={() => router.push('/dashboard/support')}
+                className="flex-1"
+              >
+                Open Customer Support Chat
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.push('/contact')}
+                className="sm:w-auto"
+              >
+                Grievance &amp; Contact
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-xl">
