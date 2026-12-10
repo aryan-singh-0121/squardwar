@@ -11,14 +11,14 @@ export const dynamic = 'force-dynamic';
 async function fetchSitemapTournamentsRaw(): Promise<Array<{ slug: string; updated_at?: string | null }>> {
   const supabase = createPublicSupabaseClient();
   if (supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('tournaments')
       .select('slug, updated_at')
       .neq('status', 'draft')
       .order('updated_at', { ascending: false })
       .limit(200);
-    if (data && data.length > 0) {
-      return data;
+    if (!error) {
+      return data ?? [];
     }
   }
   return CURATED_ARENAX_TOURNAMENTS.map((t) => ({

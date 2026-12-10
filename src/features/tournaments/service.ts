@@ -105,9 +105,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
   const list = rows ?? [];
   if (list.length === 0) {
     return {
-      items: CURATED_ARENAX_TOURNAMENTS,
-      total: CURATED_ARENAX_TOURNAMENTS.length,
-      fallbackCurated: true,
+      items: [],
+      total: 0,
+      fallbackCurated: false,
     };
   }
 
@@ -219,14 +219,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
 
   const list = rows ?? [];
   if (list.length === 0) {
-    // Only fall back to curated catalog when the DB has no published tournaments at all
-    const { count: totalActiveCount } = await supabase
-      .from('tournaments')
-      .select('id', { count: 'exact', head: true })
-      .neq('status', 'draft');
-    if (!totalActiveCount || totalActiveCount === 0) {
-      return filterCuratedTournaments(params);
-    }
+    return { items: [], total: count ?? 0 };
   }
 
   const ids = list.map((t) => t.id);
@@ -345,7 +338,7 @@ export const getTournamentDetailBySlug = cache(async (slug: string) => {
     .maybeSingle();
 
   if (!tournament) {
-    return curatedMatch ? curatedResponse(curatedMatch) : null;
+    return null;
   }
 
   const [
