@@ -52,5 +52,25 @@ describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
     expect(tvt5Pct.totalPlayers).toBe(8);
     expect(tvt5Pct.ownerProfitTokens).toBe(10);
     expect(tvt5Pct.recommendedPrizePool).toBe(190);
+
+    const zeroFee = calculatePrizeRecommendation({
+      entryFee: 100,
+      maximumSlots: 2,
+      mode: 'solo',
+      gameMode: 'custom',
+      marginPercent: 0,
+    });
+    expect(zeroFee.ownerProfitTokens).toBe(0);
+    expect(zeroFee.recommendedPrizePool).toBe(200);
+
+    const fifteenPct = calculatePrizeRecommendation({
+      entryFee: 100,
+      maximumSlots: 8,
+      mode: 'squad',
+      gameMode: 'cs_rank',
+      marginPercent: 15,
+    });
+    expect(fifteenPct.ownerProfitTokens).toBe(120);
+    expect(fifteenPct.recommendedPrizePool).toBe(680);
   });
 });

@@ -176,7 +176,7 @@ export function AdminTournamentManager({
   const [maximumSlots, setMaximumSlots] = useState(8);
   const [entryFee, setEntryFee] = useState(50);
   const [winningPrizeTokens, setWinningPrizeTokens] = useState(384);
-  const [ownerMarginPct, setOwnerMarginPct] = useState<3 | 4 | 5>(4);
+  const [ownerMarginPct, setOwnerMarginPct] = useState<number>(4);
   const [autoRecommendPrize, setAutoRecommendPrize] = useState(true);
 
   const prizeAdvice = calculatePrizeRecommendation({
@@ -189,13 +189,20 @@ export function AdminTournamentManager({
     marginPercent: ownerMarginPct,
   });
 
+  const liveOwnerProfit =
+    prizeAdvice.totalCollected > 0 ? prizeAdvice.totalCollected - (Number(winningPrizeTokens) || 0) : 0;
+  const liveOwnerMarginPct =
+    prizeAdvice.totalCollected > 0
+      ? Number(((liveOwnerProfit / prizeAdvice.totalCollected) * 100).toFixed(1))
+      : 0;
+
   const syncRecommendedValues = (next: {
     fee?: number;
     slots?: number;
     m?: TournamentMode;
     gm?: GameMode;
     tvt?: boolean;
-    margin?: 3 | 4 | 5;
+    margin?: number;
     force?: boolean;
   }) => {
     const useAuto = next.force ?? autoRecommendPrize;
@@ -692,53 +699,95 @@ export function AdminTournamentManager({
               />
             </div>
 
-            <div className="space-y-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 sm:col-span-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+            <div className="space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 sm:col-span-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="space-y-1">
                   <p className="font-display text-xs font-bold uppercase tracking-wider text-emerald-300">
-                    Smart Entry vs Reward Recommender (3%–5% Owner Benefit)
+                    Smart Entry vs Owner Profit &amp; Reward Recommender (0%–30%)
                   </p>
                   <p className="text-[11px] text-slate-300">
                     {prizeAdvice.totalPlayers} total players • {prizeAdvice.payingSlots} paying slots &times; {entryFee} ={' '}
-                    <strong className="text-white">{prizeAdvice.totalCollected} Tokens</strong> &rarr; Owner keeps{' '}
-                    <strong className="text-emerald-300">
-                      +{prizeAdvice.ownerProfitTokens} Tokens ({prizeAdvice.realizedMarginPercent}%)
+                    <strong className="text-white">{prizeAdvice.totalCollected} Tokens</strong> &rarr; Current Owner Profit:{' '}
+                    <strong className={liveOwnerProfit >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
+                      {liveOwnerProfit >= 0 ? `+${liveOwnerProfit}` : liveOwnerProfit} Tokens ({liveOwnerMarginPct}%)
                     </strong>{' '}
-                    &bull; Players win <strong className="text-amber-300">{prizeAdvice.recommendedPrizePool} A Tokens</strong>
+                    &bull; Prize Pool: <strong className="text-amber-300">{winningPrizeTokens} A</strong>
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {([3, 4, 5] as const).map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => {
-                        setOwnerMarginPct(pct);
-                        setAutoRecommendPrize(true);
-                        syncRecommendedValues({ margin: pct, force: true });
-                      }}
-                      className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs font-bold ${
-                        ownerMarginPct === pct
-                          ? 'border-emerald-300 bg-emerald-400 text-slate-950'
-                          : 'border-white/15 bg-slate-950 text-slate-300 hover:border-emerald-400/50'
-                      }`}
-                    >
-                      {pct}% Fee
-                    </button>
-                  ))}
-                  <Button
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setAutoRecommendPrize(true);
+                    syncRecommendedValues({ force: true });
+                  }}
+                >
+                  Apply Recommended ({prizeAdvice.recommendedPrizePool} A)
+                </Button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {([0, 3, 4, 5, 8, 10, 12, 15, 20] as const).map((pct) => (
+                  <button
+                    key={pct}
                     type="button"
-                    size="sm"
-                    variant="outline"
                     onClick={() => {
+                      setOwnerMarginPct(pct);
                       setAutoRecommendPrize(true);
-                      syncRecommendedValues({ force: true });
+                      syncRecommendedValues({ margin: pct, force: true });
                     }}
+                    className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs font-bold transition ${
+                      ownerMarginPct === pct
+                        ? 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-sm'
+                        : 'border-white/15 bg-slate-950 text-slate-300 hover:border-emerald-400/50 hover:text-white'
+                    }`}
                   >
-                    Apply Recommended ({prizeAdvice.recommendedPrizePool} A)
-                  </Button>
+                    {pct === 0 ? '0% (No Fee)' : `${pct}% Profit`}
+                  </button>
+                ))}
+
+                <div className="ml-auto flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Custom %
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    step={0.5}
+                    aria-label="Custom owner profit percentage"
+                    value={ownerMarginPct}
+                    onChange={(e) => {
+                      const nextPct = Math.min(30, Math.max(0, Number(e.target.value) || 0));
+                      setOwnerMarginPct(nextPct);
+                      setAutoRecommendPrize(true);
+                      syncRecommendedValues({ margin: nextPct, force: true });
+                    }}
+                    className="w-14 bg-transparent text-right font-mono text-xs font-bold text-emerald-300 focus:outline-none"
+                  />
+                  <span className="font-mono text-xs text-slate-400">%</span>
                 </div>
               </div>
+
+              <div className="grid gap-2 text-[11px] sm:grid-cols-3">
+                <div className="rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-slate-300">
+                  <span className="text-slate-400">Gross Collection:</span>{' '}
+                  <strong className="font-mono text-white">{prizeAdvice.totalCollected} A</strong>
+                </div>
+                <div className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
+                  <span className="text-emerald-300/80">Your Net Profit:</span>{' '}
+                  <strong className="font-mono text-emerald-300">
+                    {liveOwnerProfit >= 0 ? `+${liveOwnerProfit}` : liveOwnerProfit} A ({liveOwnerMarginPct}%)
+                  </strong>
+                </div>
+                <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-1.5 text-amber-200">
+                  <span className="text-amber-300/80">Player Reward Pool:</span>{' '}
+                  <strong className="font-mono text-amber-300">{winningPrizeTokens} A Tokens</strong>
+                </div>
+              </div>
+
               <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
                 <input
                   type="checkbox"
@@ -749,7 +798,7 @@ export function AdminTournamentManager({
                     if (checked) syncRecommendedValues({ force: true });
                   }}
                 />
-                <span>Auto-update Winning Prize when Entry Fee, Slots, or Fee % changes (you can still edit manually)</span>
+                <span>Auto-update Winning Prize when Entry Fee, Slots, or Profit % changes (manual override shows real-time profit)</span>
               </label>
             </div>
 

@@ -44,7 +44,7 @@ export function getEstimatedPlayersCount(
 }
 
 /**
- * Calculates winner prize pool from Entry Fee & Slots while retaining a 3-5% owner profit margin.
+ * Calculates winner prize pool from Entry Fee & Slots while retaining configurable owner profit margin (0%–30%).
  */
 export function calculatePrizeRecommendation({
   entryFee,
@@ -66,7 +66,8 @@ export function calculatePrizeRecommendation({
   const safeFee = Math.max(0, Math.round(entryFee || 0));
   const payingSlots = Math.max(1, Math.round(maximumSlots || 1));
   const totalPlayers = getEstimatedPlayersCount(mode, payingSlots, isTeamVsTeam, customTeamSize);
-  const clampedMargin = Math.min(5, Math.max(3, Number(marginPercent) || 4));
+  const rawMargin = Number.isFinite(Number(marginPercent)) ? Number(marginPercent) : 4;
+  const clampedMargin = Math.min(30, Math.max(0, rawMargin));
 
   const totalCollected = safeFee * payingSlots;
   if (totalCollected <= 0) {
@@ -82,8 +83,8 @@ export function calculatePrizeRecommendation({
     };
   }
 
-  let ownerProfitTokens = Math.round((totalCollected * clampedMargin) / 100);
-  if (ownerProfitTokens < 1 && totalCollected >= 20) {
+  let ownerProfitTokens = clampedMargin === 0 ? 0 : Math.round((totalCollected * clampedMargin) / 100);
+  if (clampedMargin > 0 && ownerProfitTokens < 1 && totalCollected >= 20) {
     ownerProfitTokens = 1;
   }
   const recommendedPrizePool = Math.max(0, totalCollected - ownerProfitTokens);
