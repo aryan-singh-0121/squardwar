@@ -47,6 +47,10 @@ import {
   LiveBroadcastTicker,
   TournamentCountdown,
 } from '@/components/animations/tournament-hud';
+import { BorderBeam } from '@/components/ui/border-beam';
+import { Spotlight } from '@/components/ui/spotlight';
+import SpotlightCard from '@/components/SpotlightCard';
+import ShinyText from '@/components/ShinyText';
 
 export const dynamic = 'force-dynamic';
 
@@ -188,6 +192,7 @@ export default async function HomePage({
             <div className="absolute inset-0 bg-gradient-to-r from-[#07080d]/95 via-[#090710]/72 to-[#140914]/35" />
             <div className="absolute inset-0 bg-gradient-to-t from-[#07080d] via-transparent to-[#07080d]/45" />
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_35%,rgba(255,122,0,0.2),transparent_48%)]" />
+            <Spotlight className="-top-32 -left-10 md:-top-24 md:left-32" fill="#ffb800" />
             <BroadcastHudSweep />
 
             <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-22 lg:px-8">
@@ -195,7 +200,12 @@ export default async function HomePage({
                 <HeroReveal className={isSplit ? 'lg:col-span-7' : ''}>
                   <Badge className="ax-magic-pill mb-5 border-amber-400/40 px-3.5 py-1.5 text-xs font-bold tracking-wider text-amber-200">
                     <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                    <span>{pickLocalized(locale, hero.badgeEn, hero.badgeHi)}</span>
+                    <ShinyText
+                      text={pickLocalized(locale, hero.badgeEn, hero.badgeHi)}
+                      color="#FDE68A"
+                      shineColor="#FFFFFF"
+                      speed={3.2}
+                    />
                   </Badge>
 
                   <h1 className="font-display text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[4rem]">
@@ -257,6 +267,13 @@ export default async function HomePage({
                       <OrbitCrestRing className="absolute -inset-6 opacity-60" />
                       {spotlightTournament ? (
                         <div className="ax-glow-border ax-glass-card relative overflow-hidden rounded-2xl">
+                          <BorderBeam
+                            size={220}
+                            duration={9}
+                            borderWidth={1.5}
+                            colorFrom="#FFB800"
+                            colorTo="#FF2E4C"
+                          />
                           <div className="relative h-52 overflow-hidden">
                             <img
                               src={optimizeStaticAssetPath(
@@ -378,9 +395,10 @@ export default async function HomePage({
                     tag: 'Screened',
                   },
                 ].map((stat) => (
-                  <div
+                  <SpotlightCard
                     key={stat.label}
-                    className="ax-glass-card ax-spotlight-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
+                    spotlightColor="rgba(255, 184, 0, 0.16)"
+                    className="ax-glass-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
                   >
                     <div
                       aria-hidden="true"
@@ -404,7 +422,7 @@ export default async function HomePage({
                         {stat.tag}
                       </span>
                     </div>
-                  </div>
+                  </SpotlightCard>
                 ))}
               </div>
             </FadeInView>
