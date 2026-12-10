@@ -55,7 +55,10 @@ const jetbrainsMono = JetBrains_Mono({
   preload: false,
 });
 
-const gscVerification = process.env.NEXT_PUBLIC_GSC_VERIFICATION_TOKEN?.trim();
+const gscVerificationTokens = (process.env.NEXT_PUBLIC_GSC_VERIFICATION_TOKEN ?? '')
+  .split(',')
+  .map((token) => token.trim())
+  .filter(Boolean);
 
 export const metadata: Metadata = {
   title: {
@@ -74,7 +77,13 @@ export const metadata: Metadata = {
     shortcut: '/icons/icon-192.png',
     apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
-  ...(gscVerification ? { verification: { google: gscVerification } } : {}),
+  ...(gscVerificationTokens.length > 0
+    ? {
+        verification: {
+          google: gscVerificationTokens.length === 1 ? gscVerificationTokens[0] : gscVerificationTokens,
+        },
+      }
+    : {}),
 };
 
 export const viewport: Viewport = {

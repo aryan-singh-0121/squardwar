@@ -1,8 +1,20 @@
 import type { MetadataRoute } from 'next';
-import { getSiteUrl } from '@/lib/seo/metadata';
+import { headers } from 'next/headers';
+import { getSiteUrl, resolveRequestSiteUrl } from '@/lib/seo/metadata';
 
-export default function robots(): MetadataRoute.Robots {
-  const siteUrl = getSiteUrl();
+export const dynamic = 'force-dynamic';
+
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  let siteUrl = getSiteUrl();
+  try {
+    const reqHeaders = await headers();
+    siteUrl = resolveRequestSiteUrl(
+      reqHeaders.get('x-forwarded-host') ?? reqHeaders.get('host'),
+      reqHeaders.get('x-forwarded-proto')
+    );
+  } catch {
+    // Fallback cleanly outside request scope (e.g. Vitest unit tests)
+  }
 
   return {
     rules: [

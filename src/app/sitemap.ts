@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { unstable_cache } from 'next/cache';
+import { headers } from 'next/headers';
 import { routing } from '@/i18n/routing';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
-import { buildLanguageAlternates, getSiteUrl } from '@/lib/seo/metadata';
+import { buildLanguageAlternates, getSiteUrl, resolveRequestSiteUrl } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -68,12 +69,21 @@ const STATIC_LAST_MODIFIED: Record<string, string> = {
 const FALLBACK_TOURNAMENT_MODIFIED = new Date('2026-12-09T18:00:00.000Z');
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = getSiteUrl();
+  let siteUrl = getSiteUrl();
+  try {
+    const reqHeaders = await headers();
+    siteUrl = resolveRequestSiteUrl(
+      reqHeaders.get('x-forwarded-host') ?? reqHeaders.get('host'),
+      reqHeaders.get('x-forwarded-proto')
+    );
+  } catch {
+    // Fallback cleanly outside request scope (e.g. Vitest unit tests)
+  }
 
   const entries: MetadataRoute.Sitemap = [];
 
   for (const pathname of PUBLIC_STATIC_PATHS) {
-    const alternates = { languages: buildLanguageAlternates(pathname || '/') };
+    const alternates = { languages: buildLanguageAlternates(pathname || '/', siteUrl) };
     const staticLastMod = new Date(STATIC_LAST_MODIFIED[pathname] ?? '2026-12-09T18:00:00.000Z');
     for (const locale of routing.locales) {
       entries.push({
@@ -93,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const row of tournamentRows) {
     const pathname = `/tournaments/${row.slug}`;
     const lastModified = row.updated_at ? new Date(row.updated_at) : FALLBACK_TOURNAMENT_MODIFIED;
-    const alternates = { languages: buildLanguageAlternates(pathname) };
+    const alternates = { languages: buildLanguageAlternates(pathname, siteUrl) };
 
     for (const locale of routing.locales) {
       entries.push({

@@ -112,6 +112,16 @@ describe('Cloudflare security & rate limiting', () => {
     const replay = await verifyTurnstileDetailed('cf-turnstile-token-unique-001', '203.0.113.1', 'player_login');
     expect(replay.success).toBe(false);
     expect(replay.errorCodes).toContain('timeout-or-duplicate');
+
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://squad-war-wheat.vercel.app');
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ success: true, action: 'squadwar_auth', hostname: 'squardwar.vercel.app' }), {
+        status: 200,
+      })
+    );
+    const aliasHost = await verifyTurnstileDetailed('cf-turnstile-token-alias-002', '203.0.113.2', 'squadwar_auth');
+    expect(aliasHost.success).toBe(true);
   });
 
   it('enforces sliding-window API rate limits cleanly', () => {

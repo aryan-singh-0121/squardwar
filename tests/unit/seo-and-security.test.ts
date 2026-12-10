@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildLanguageAlternates, buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
+import { buildLanguageAlternates, buildPageMetadata, getSiteUrl, resolveRequestSiteUrl } from '@/lib/seo/metadata';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
@@ -140,7 +140,7 @@ describe('Technical SEO & Production Credential Guards', () => {
 
   it('excludes admin, ffadmin, dashboard, auth, and API paths from robots.txt and sitemap.xml', async () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://squadwar.in');
-    const robotsConfig = robots();
+    const robotsConfig = await robots();
     const rules = Array.isArray(robotsConfig.rules) ? robotsConfig.rules[0] : robotsConfig.rules;
     const disallowList = Array.isArray(rules?.disallow) ? rules.disallow : [];
     expect(disallowList).toContain('/api/');
@@ -165,6 +165,14 @@ describe('Technical SEO & Production Credential Guards', () => {
     expect(urls).toContain('https://squadwar.in/en/terms');
     expect(urls).toContain('https://squadwar.in/hi/solo-tournaments');
     expect(urls.some((u) => /\/(admin|ffadmin|dashboard|wallet|login|register|api)\b/.test(u))).toBe(false);
+  });
+
+  it('resolves verified alias domains cleanly and rejects spoofed external hosts', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://squad-war-wheat.vercel.app');
+    expect(resolveRequestSiteUrl('squardwar.vercel.app', 'https')).toBe('https://squardwar.vercel.app');
+    expect(resolveRequestSiteUrl('squadwar.vercel.app', 'https')).toBe('https://squadwar.vercel.app');
+    expect(resolveRequestSiteUrl('squad-war-wheat.vercel.app', 'https')).toBe('https://squad-war-wheat.vercel.app');
+    expect(resolveRequestSiteUrl('evil-phish.example.com', 'https')).toBe('https://squad-war-wheat.vercel.app');
   });
 
   it('rejects hardcoded ffadmin credential fallbacks in production when env vars are missing', () => {

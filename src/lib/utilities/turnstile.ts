@@ -192,7 +192,13 @@ export async function verifyTurnstileDetailed(
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
     const vercelUrl = process.env.VERCEL_URL?.trim();
     if (process.env.NODE_ENV === 'production' && data.hostname) {
-      const allowedHosts = new Set<string>(['squad-war-wheat.vercel.app', 'squadwar.in', 'www.squadwar.in']);
+      const allowedHosts = new Set<string>([
+        'squad-war-wheat.vercel.app',
+        'squardwar.vercel.app',
+        'squadwar.vercel.app',
+        'squadwar.in',
+        'www.squadwar.in',
+      ]);
       if (siteUrl) {
         try {
           allowedHosts.add(new URL(siteUrl).hostname);
@@ -206,7 +212,10 @@ export async function verifyTurnstileDetailed(
       if (
         data.hostname !== 'localhost' &&
         !allowedHosts.has(data.hostname) &&
-        !(data.hostname.endsWith('.vercel.app') && data.hostname.includes('squad'))
+        !(
+          data.hostname.endsWith('.vercel.app') &&
+          (data.hostname.includes('squad') || data.hostname.includes('squard'))
+        )
       ) {
         return {
           success: false,

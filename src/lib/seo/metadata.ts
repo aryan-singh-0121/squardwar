@@ -3,6 +3,14 @@ import { routing } from '@/i18n/routing';
 
 const DEFAULT_FALLBACK_SITE_URL = 'https://squadwar.in';
 
+const ALLOWED_PUBLIC_HOSTS = new Set<string>([
+  'squad-war-wheat.vercel.app',
+  'squardwar.vercel.app',
+  'squadwar.vercel.app',
+  'squadwar.in',
+  'www.squadwar.in',
+]);
+
 export function getSiteUrl(): string {
   const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (!raw) return DEFAULT_FALLBACK_SITE_URL;
@@ -11,6 +19,42 @@ export function getSiteUrl(): string {
   } catch {
     return DEFAULT_FALLBACK_SITE_URL;
   }
+}
+
+/**
+ * Resolves the active public origin for per-host endpoints like /robots.txt and /sitemap.xml
+ * against an explicit Squad War host allowlist to prevent Host-header injection while allowing
+ * verified aliases (e.g. squad-war-wheat.vercel.app & squardwar.vercel.app) to serve same-host sitemaps.
+ */
+export function resolveRequestSiteUrl(
+  hostHeader?: string | null,
+  protoHeader?: string | null
+): string {
+  const canonicalSiteUrl = getSiteUrl();
+  if (!hostHeader) return canonicalSiteUrl;
+
+  const rawHost = hostHeader.split(',')[0]?.trim().toLowerCase() ?? '';
+  const hostname = rawHost.split(':')[0] ?? '';
+  if (!hostname) return canonicalSiteUrl;
+
+  let canonicalHostname = '';
+  try {
+    canonicalHostname = new URL(canonicalSiteUrl).hostname.toLowerCase();
+  } catch {
+    canonicalHostname = '';
+  }
+
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    const scheme = protoHeader?.split(',')[0]?.trim() === 'https' ? 'https' : 'http';
+    return `${scheme}://${rawHost}`;
+  }
+
+  if (ALLOWED_PUBLIC_HOSTS.has(hostname) || (canonicalHostname && hostname === canonicalHostname)) {
+    const scheme = protoHeader?.split(',')[0]?.trim() === 'http' ? 'http' : 'https';
+    return `${scheme}://${hostname}`;
+  }
+
+  return canonicalSiteUrl;
 }
 
 export function getMetadataBase(): URL {
@@ -23,8 +67,8 @@ export function buildCanonicalPath(locale: string, pathname: string): string {
   return normalized === '/' ? `/${safeLocale}` : `/${safeLocale}${normalized}`;
 }
 
-export function buildLanguageAlternates(pathname: string): Record<string, string> {
-  const siteUrl = getSiteUrl();
+export function buildLanguageAlternates(pathname: string, baseSiteUrl?: string): Record<string, string> {
+  const siteUrl = baseSiteUrl || getSiteUrl();
   const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
   const suffix = normalized === '/' ? '' : normalized;
   return {
