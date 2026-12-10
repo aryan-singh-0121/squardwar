@@ -92,20 +92,21 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
       />
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 items-center gap-3 xl:gap-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6 lg:px-6">
+        <div className="flex shrink-0 items-center gap-4 2xl:gap-6">
           <Link href="/" className="flex shrink-0 items-center gap-2 transition-transform hover:scale-[1.01]">
             <SquadWarLogo siteName={siteName} customLogoUrl={logoUrl} />
           </Link>
 
-          <nav className="hidden items-center gap-0.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1 lg:flex xl:gap-1">
+          <nav className="hidden items-center gap-0.5 rounded-xl border border-white/[0.07] bg-white/[0.02] p-1 lg:flex">
             {navLinks.map((item) => {
               const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+              const compactLabel = item.href === '/rules' ? 'Rules' : item.label;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors xl:px-3 xl:text-sm ${
+                  className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm ${
                     active ? 'text-amber-200' : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
@@ -116,41 +117,44 @@ export function Navbar({
                       className="absolute inset-0 -z-10 rounded-lg border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 shadow-[0_0_16px_-6px_rgba(255,184,0,0.5)]"
                     />
                   )}
-                  <item.icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                  <item.icon
+                    className={`hidden h-3.5 w-3.5 shrink-0 2xl:block ${active ? 'text-amber-300' : 'text-slate-400'}`}
+                  />
+                  <span className="2xl:hidden">{compactLabel}</span>
+                  <span className="hidden 2xl:inline">{item.label}</span>
                 </Link>
               );
             })}
           </nav>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
           <LanguageSwitcher compact />
           {isLoggedIn && userId ? (
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
-              <Button variant="outline" size="sm" asChild className="gap-1.5 px-2.5">
+              <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-2.5">
                 <Link href="/dashboard">
                   {localAvatar ? (
                     <img src={localAvatar} alt="Avatar" className="h-5 w-5 shrink-0 rounded-md object-cover" />
                   ) : (
                     <LayoutDashboard className="h-4 w-4 shrink-0 text-cyan-400" />
                   )}
-                  <span className="max-w-[96px] truncate xl:max-w-[130px]">
+                  <span className="max-w-[84px] truncate 2xl:max-w-[120px]">
                     {username ? `@${username}` : t('dashboard')}
                   </span>
                 </Link>
               </Button>
               {isAnyAdmin(roles) && (
-                <Button variant="secondary" size="sm" asChild className="px-2.5">
+                <Button variant="secondary" size="sm" asChild className="h-9 px-2.5">
                   <Link href="/admin">
                     <ShieldCheck className="h-4 w-4 shrink-0 text-violet-400" />
-                    <span className="hidden xl:inline">{t('admin')}</span>
-                    <span className="xl:hidden">Admin</span>
+                    <span className="hidden 2xl:inline">{t('admin')}</span>
+                    <span className="2xl:hidden">Admin</span>
                   </Link>
                 </Button>
               )}
-              <Button variant="ghost" size="sm" onClick={handleLogout} aria-label={t('logout')} className="px-2">
+              <Button variant="ghost" size="sm" onClick={handleLogout} aria-label={t('logout')} className="h-9 px-2">
                 <LogOut className="h-4 w-4" />
               </Button>
             </>
