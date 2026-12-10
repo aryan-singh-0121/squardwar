@@ -383,12 +383,22 @@ export interface SiteThemeConfig {
   showGridPattern?: boolean;
 }
 
+export interface SiteMaintenanceConfig {
+  enabled: boolean;
+  titleEn: string;
+  titleHi: string;
+  messageEn: string;
+  messageHi: string;
+  etaText: string;
+}
+
 export interface SiteHomepageConfig {
   showTicker?: boolean;
   tickerTextEn?: string;
   tickerTextHi?: string;
   heroLayout?: 'split-spotlight' | 'centered-arena';
   featuredTournamentSlug?: string;
+  maintenance?: SiteMaintenanceConfig;
   hero: {
     badgeEn: string;
     badgeHi: string;

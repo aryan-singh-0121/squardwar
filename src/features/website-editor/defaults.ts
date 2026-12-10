@@ -26,6 +26,16 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     tickerTextHi: 'सीज़न 1 कस्टम लॉबी खुली है • 100% निःशुल्क प्रवेश • सुरक्षित रूम क्रेडेंशियल सक्रिय',
     heroLayout: 'split-spotlight',
     featuredTournamentSlug: '',
+    maintenance: {
+      enabled: false,
+      titleEn: 'Squad War Arena Under Maintenance',
+      titleHi: 'Squad War एरिना मेंटेनेंस पर है',
+      messageEn:
+        'We are upgrading custom room servers, anti-cheat checks, and leaderboard speed. Your tokens, wallet, and match registrations are 100% safe.',
+      messageHi:
+        'हम कस्टम रूम सर्वर, एंटी-चीट सुरक्षा और वेबसाइट स्पीड को अपग्रेड कर रहे हैं। आपके सभी टोकन, वॉलेट और रजिस्ट्रेशन 100% सुरक्षित हैं।',
+      etaText: 'Back online shortly',
+    },
     hero: {
       badgeEn: 'FREE FIRE CUSTOM TOURNAMENTS • SEASON 1',
       badgeHi: 'फ्री फायर कस्टम टूर्नामेंट • सीज़न 1',

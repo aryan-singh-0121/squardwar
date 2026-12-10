@@ -14,6 +14,32 @@ function mergeSettings(base: SiteSettings, override: Partial<SiteSettings>): Sit
     homepage_config: {
       ...base.homepage_config,
       ...(override.homepage_config ?? {}),
+      maintenance: {
+        enabled:
+          override.homepage_config?.maintenance?.enabled ??
+          base.homepage_config.maintenance?.enabled ??
+          false,
+        titleEn:
+          override.homepage_config?.maintenance?.titleEn ??
+          base.homepage_config.maintenance?.titleEn ??
+          'Squad War Arena Under Maintenance',
+        titleHi:
+          override.homepage_config?.maintenance?.titleHi ??
+          base.homepage_config.maintenance?.titleHi ??
+          'Squad War एरिना मेंटेनेंस पर है',
+        messageEn:
+          override.homepage_config?.maintenance?.messageEn ??
+          base.homepage_config.maintenance?.messageEn ??
+          'We are upgrading custom room servers and security. All balances and registrations are safe.',
+        messageHi:
+          override.homepage_config?.maintenance?.messageHi ??
+          base.homepage_config.maintenance?.messageHi ??
+          'हम कस्टम रूम सर्वर और सुरक्षा अपग्रेड कर रहे हैं। सभी बैलेंस और रजिस्ट्रेशन सुरक्षित हैं।',
+        etaText:
+          override.homepage_config?.maintenance?.etaText ??
+          base.homepage_config.maintenance?.etaText ??
+          'Back online shortly',
+      },
       hero: { ...base.homepage_config.hero, ...(override.homepage_config?.hero ?? {}) },
       sections: override.homepage_config?.sections?.length
         ? override.homepage_config.sections

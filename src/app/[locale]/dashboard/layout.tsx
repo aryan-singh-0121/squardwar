@@ -61,9 +61,6 @@ export default async function DashboardLayout({
   if (supabase) {
     const isAdminAccount = isAnyAdmin(session.roles) && !session.ffadminUsername;
     const mfa = await getServerMfaState(supabase, isAdminAccount);
-    if (mfa.requiresAdminEnrollment) {
-      redirect(`/${locale}/mfa?mode=enroll&required=1&next=/${locale}/admin`);
-    }
     if (mfa.requiresOtpVerification) {
       redirect(`/${locale}/mfa?mode=verify&next=/${locale}/dashboard`);
     }

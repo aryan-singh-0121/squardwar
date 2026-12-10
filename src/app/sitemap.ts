@@ -1,10 +1,37 @@
 import type { MetadataRoute } from 'next';
+import { unstable_cache } from 'next/cache';
 import { routing } from '@/i18n/routing';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { CACHE_TAGS } from '@/lib/cache/tags';
 import { CURATED_ARENAX_TOURNAMENTS } from '@/features/tournaments/catalog';
 import { buildLanguageAlternates, getSiteUrl } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
+
+async function fetchSitemapTournamentsRaw(): Promise<Array<{ slug: string; updated_at?: string | null }>> {
+  const supabase = createPublicSupabaseClient();
+  if (supabase) {
+    const { data } = await supabase
+      .from('tournaments')
+      .select('slug, updated_at')
+      .neq('status', 'draft')
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    if (data && data.length > 0) {
+      return data;
+    }
+  }
+  return CURATED_ARENAX_TOURNAMENTS.map((t) => ({
+    slug: t.slug,
+    updated_at: t.updated_at,
+  }));
+}
+
+const getCachedSitemapTournaments = unstable_cache(
+  fetchSitemapTournamentsRaw,
+  ['arenax-sitemap-tournaments-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
+);
 
 const PUBLIC_STATIC_PATHS = [
   '',
@@ -42,26 +69,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  let tournamentRows: Array<{ slug: string; updated_at?: string | null }> = [];
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const { data } = await supabase
-      .from('tournaments')
-      .select('slug, updated_at')
-      .neq('status', 'draft')
-      .order('updated_at', { ascending: false })
-      .limit(200);
-    if (data && data.length > 0) {
-      tournamentRows = data;
-    }
-  }
-
-  if (tournamentRows.length === 0) {
-    tournamentRows = CURATED_ARENAX_TOURNAMENTS.map((t) => ({
-      slug: t.slug,
-      updated_at: t.updated_at,
-    }));
-  }
+  const tournamentRows = process.env.VITEST
+    ? await fetchSitemapTournamentsRaw()
+    : await getCachedSitemapTournaments();
 
   for (const row of tournamentRows) {
     const pathname = `/tournaments/${row.slug}`;

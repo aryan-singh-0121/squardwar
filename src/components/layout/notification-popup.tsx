@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { BellRing, X, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 export function NotificationPopupManager({ userId }: { userId?: string }) {
   const [livePopup, setLivePopup] = useState<{ title: string; body: string; href: string } | null>(null);
   const [askPush, setAskPush] = useState(false);
+  const instanceId = useId().replace(/:/g, '');
 
   useEffect(() => {
     if (!userId) return;
@@ -33,47 +34,69 @@ export function NotificationPopupManager({ userId }: { userId?: string }) {
   useEffect(() => {
     if (!userId) return;
 
-    // Periodic check for T-60m, T-40m, T-20m match reminders every 5 minutes
-    fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
-    const interval = setInterval(() => {
+    const triggerReminders = () => {
+      try {
+        const last = Number(sessionStorage.getItem('ax_reminder_checked_at') ?? '0');
+        if (Date.now() - last < 300_000) return;
+        sessionStorage.setItem('ax_reminder_checked_at', String(Date.now()));
+      } catch {
+        // Ignore sessionStorage unavailable
+      }
       fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
-    }, 300_000);
+    };
+
+    const initialTimer = setTimeout(triggerReminders, 2000);
+    const interval = setInterval(triggerReminders, 300_000);
 
     const { configured } = getSupabasePublicConfig();
-    if (!configured) return () => clearInterval(interval);
+    if (!configured) {
+      return () => {
+        clearTimeout(initialTimer);
+        clearInterval(interval);
+      };
+    }
 
     const supabase = createBrowserSupabaseClient();
-    const channel = supabase
-      .channel(`popup-alerts-${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          const row = payload.new as { title_en?: string; message_en?: string; type?: string };
-          const href =
-            row.type === 'room_released' || row.type === 'match_reminder'
-              ? '/dashboard/tickets'
-              : '/dashboard/notifications';
+    let channel: ReturnType<typeof supabase.channel> | null = null;
 
-          setLivePopup({
-            title: row.title_en || 'Squad War Live Alert',
-            body: row.message_en || '',
-            href,
-          });
-        }
-      )
-      .subscribe();
+    try {
+      channel = supabase
+        .channel(`popup-alerts-${userId}-${instanceId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            const row = payload.new as { title_en?: string; message_en?: string; type?: string };
+            const href =
+              row.type === 'room_released' || row.type === 'match_reminder'
+                ? '/dashboard/tickets'
+                : '/dashboard/notifications';
+
+            setLivePopup({
+              title: row.title_en || 'Squad War Live Alert',
+              body: row.message_en || '',
+              href,
+            });
+          }
+        )
+        .subscribe();
+    } catch {
+      // Prevent realtime client errors from crashing page rendering
+    }
 
     return () => {
+      clearTimeout(initialTimer);
       clearInterval(interval);
-      supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel).catch(() => {});
+      }
     };
-  }, [userId]);
+  }, [userId, instanceId]);
 
   const enablePushNow = async () => {
     try {

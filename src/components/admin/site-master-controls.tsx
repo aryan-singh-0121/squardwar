@@ -13,6 +13,8 @@ import {
   ExternalLink,
   Save,
   Type,
+  Wrench,
+  Power,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import type { SiteSettings, Tournament } from '@/types/database';
@@ -265,6 +267,174 @@ export function SiteMasterControls({
       </CardHeader>
 
       <CardContent className="space-y-6 pt-5">
+        {/* Maintenance Mode Switch */}
+        <div
+          className={`rounded-2xl border p-4 transition-colors ${
+            settings.homepage_config.maintenance?.enabled
+              ? 'border-rose-500/50 bg-rose-500/10'
+              : 'border-emerald-500/35 bg-emerald-500/5'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-10 w-10 items-center justify-center rounded-xl border ${
+                  settings.homepage_config.maintenance?.enabled
+                    ? 'border-rose-400/50 bg-rose-500/20 text-rose-300'
+                    : 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                }`}
+              >
+                <Wrench className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-bold text-white">Site Under Maintenance Mode</p>
+                  <Badge variant={settings.homepage_config.maintenance?.enabled ? 'danger' : 'success'}>
+                    {settings.homepage_config.maintenance?.enabled ? 'MAINTENANCE ON' : 'SITE LIVE'}
+                  </Badge>
+                </div>
+                <p className="text-xs text-slate-300">
+                  Turn ON anytime during updates/server upgrades. Public visitors see the Maintenance page while Admin Console (/en/admin &amp; /en/ffadmin) stays unlocked for you.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="outline" asChild>
+                <a href="/en/maintenance" target="_blank" rel="noopener noreferrer">
+                  <ExternalLink className="h-3.5 w-3.5" /> Preview Page
+                </a>
+              </Button>
+              <Button
+                size="sm"
+                variant={settings.homepage_config.maintenance?.enabled ? 'default' : 'destructive'}
+                disabled={busy}
+                onClick={() => {
+                  const currentlyOn = Boolean(settings.homepage_config.maintenance?.enabled);
+                  const nextMaintenance = {
+                    enabled: !currentlyOn,
+                    titleEn:
+                      settings.homepage_config.maintenance?.titleEn || 'Squad War Arena Under Maintenance',
+                    titleHi:
+                      settings.homepage_config.maintenance?.titleHi || 'Squad War एरिना मेंटेनेंस पर है',
+                    messageEn:
+                      settings.homepage_config.maintenance?.messageEn ||
+                      'We are upgrading custom room servers and security checks. All balances and registrations are 100% safe.',
+                    messageHi:
+                      settings.homepage_config.maintenance?.messageHi ||
+                      'हम कस्टम रूम सर्वर और सुरक्षा अपग्रेड कर रहे हैं। सभी बैलेंस और रजिस्ट्रेशन सुरक्षित हैं।',
+                    etaText: settings.homepage_config.maintenance?.etaText || 'Back online shortly',
+                  };
+                  const nextSettings: SiteSettings = {
+                    ...settings,
+                    homepage_config: {
+                      ...settings.homepage_config,
+                      maintenance: nextMaintenance,
+                    },
+                  };
+                  setConfirmState({
+                    title: currentlyOn ? 'Turn OFF Maintenance & Reopen Live Site?' : 'Turn ON Site Maintenance Mode?',
+                    description: currentlyOn
+                      ? 'Public visitors will immediately regain access to the entire Squad War website.'
+                      : 'Public visitors will immediately see the Under Maintenance page. Your Admin Console & /ffadmin remain fully accessible.',
+                    confirmLabel: currentlyOn ? 'Confirm & Reopen Site' : 'Confirm & Enable Maintenance',
+                    variant: currentlyOn ? 'primary' : 'danger',
+                    onConfirm: async () => {
+                      setSettings(nextSettings);
+                      await saveSiteChanges('publish', nextSettings);
+                    },
+                  });
+                }}
+              >
+                <Power className="h-3.5 w-3.5" />
+                <span>
+                  {settings.homepage_config.maintenance?.enabled
+                    ? 'Turn OFF Maintenance (Go Live)'
+                    : 'Turn ON Maintenance Mode'}
+                </span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
+            <Input
+              value={settings.homepage_config.maintenance?.titleEn ?? 'Squad War Arena Under Maintenance'}
+              onChange={(e) =>
+                setSettings((p) => ({
+                  ...p,
+                  homepage_config: {
+                    ...p.homepage_config,
+                    maintenance: {
+                      enabled: Boolean(p.homepage_config.maintenance?.enabled),
+                      titleEn: e.target.value,
+                      titleHi: p.homepage_config.maintenance?.titleHi ?? 'Squad War एरिना मेंटेनेंस पर है',
+                      messageEn:
+                        p.homepage_config.maintenance?.messageEn ??
+                        'We are upgrading custom room servers and security checks.',
+                      messageHi:
+                        p.homepage_config.maintenance?.messageHi ??
+                        'हम कस्टम रूम सर्वर और सुरक्षा अपग्रेड कर रहे हैं।',
+                      etaText: p.homepage_config.maintenance?.etaText ?? 'Back online shortly',
+                    },
+                  },
+                }))
+              }
+              placeholder="Maintenance Title (EN)"
+            />
+            <Input
+              value={
+                settings.homepage_config.maintenance?.messageEn ??
+                'We are upgrading custom room servers and security checks.'
+              }
+              onChange={(e) =>
+                setSettings((p) => ({
+                  ...p,
+                  homepage_config: {
+                    ...p.homepage_config,
+                    maintenance: {
+                      enabled: Boolean(p.homepage_config.maintenance?.enabled),
+                      titleEn:
+                        p.homepage_config.maintenance?.titleEn ?? 'Squad War Arena Under Maintenance',
+                      titleHi: p.homepage_config.maintenance?.titleHi ?? 'Squad War एरिना मेंटेनेंस पर है',
+                      messageEn: e.target.value,
+                      messageHi:
+                        p.homepage_config.maintenance?.messageHi ??
+                        'हम कस्टम रूम सर्वर और सुरक्षा अपग्रेड कर रहे हैं।',
+                      etaText: p.homepage_config.maintenance?.etaText ?? 'Back online shortly',
+                    },
+                  },
+                }))
+              }
+              placeholder="Maintenance Message (EN)"
+            />
+            <Input
+              value={settings.homepage_config.maintenance?.etaText ?? 'Back online shortly'}
+              onChange={(e) =>
+                setSettings((p) => ({
+                  ...p,
+                  homepage_config: {
+                    ...p.homepage_config,
+                    maintenance: {
+                      enabled: Boolean(p.homepage_config.maintenance?.enabled),
+                      titleEn:
+                        p.homepage_config.maintenance?.titleEn ?? 'Squad War Arena Under Maintenance',
+                      titleHi: p.homepage_config.maintenance?.titleHi ?? 'Squad War एरिना मेंटेनेंस पर है',
+                      messageEn:
+                        p.homepage_config.maintenance?.messageEn ??
+                        'We are upgrading custom room servers and security checks.',
+                      messageHi:
+                        p.homepage_config.maintenance?.messageHi ??
+                        'हम कस्टम रूम सर्वर और सुरक्षा अपग्रेड कर रहे हैं।',
+                      etaText: e.target.value,
+                    },
+                  },
+                }))
+              }
+              placeholder="Estimated Return (e.g. Back in 30 mins)"
+            />
+          </div>
+        </div>
+
         {/* Row 1: Site Identity, Ticker, Theme Presets */}
         <div className="grid gap-4 lg:grid-cols-3">
           <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-3.5">

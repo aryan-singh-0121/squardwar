@@ -291,16 +291,12 @@ export function AuthPortal({
         if (!nextUrl && mfa.isAdmin) {
           destination = `/${locale}/admin`;
         }
-        if (mfa.requiresAdminEnrollment) {
+        if (mfa.requiresAdminEnrollment && destination.startsWith(`/${locale}/admin`)) {
           window.location.href = `/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(destination)}`;
           return;
         }
         if (mfa.requiresOtpVerification) {
           window.location.href = `/${locale}/mfa?mode=verify&next=${encodeURIComponent(destination)}`;
-          return;
-        }
-        if (!mfa.hasVerifiedTotp && !mfa.promptSkipped) {
-          window.location.href = `/${locale}/mfa?mode=prompt&next=${encodeURIComponent(destination)}`;
           return;
         }
       }

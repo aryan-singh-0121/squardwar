@@ -135,7 +135,15 @@ export function Navbar({
               </Button>
               <Button size="sm" asChild className="gap-2">
                 <Link href="/register">
-                  <img src={ARENAX_CHARACTERS.captain} alt="" className="h-5 w-5 rounded object-cover" />
+                  <img
+                    src={ARENAX_CHARACTERS.captain}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-5 w-5 rounded object-cover"
+                  />
                   <span>{t('register')}</span>
                 </Link>
               </Button>

@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { cookies } from 'next/headers';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getServerMfaState, MFA_SKIP_COOKIE_NAME } from '@/lib/auth/mfa';
+import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { sanitizeRedirectPath } from '@/lib/utilities/sanitize';
 import type { AdminRole } from '@/types/database';
@@ -51,7 +50,7 @@ export async function GET(request: NextRequest) {
               ? `/${locale}/admin`
               : `/${locale}/dashboard`;
 
-        if (mfa.requiresAdminEnrollment && !isRecoveryFlow) {
+        if (mfa.requiresAdminEnrollment && !isRecoveryFlow && defaultDestination.startsWith(`/${locale}/admin`)) {
           return NextResponse.redirect(
             `${origin}/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(defaultDestination)}`
           );
@@ -60,15 +59,6 @@ export async function GET(request: NextRequest) {
           return NextResponse.redirect(
             `${origin}/${locale}/mfa?mode=verify&next=${encodeURIComponent(defaultDestination)}`
           );
-        }
-        if (!isRecoveryFlow) {
-          const cookieStore = await cookies();
-          const promptSkipped = cookieStore.get(MFA_SKIP_COOKIE_NAME)?.value === auth.user.id;
-          if (!mfa.hasVerifiedTotp && !promptSkipped) {
-            return NextResponse.redirect(
-              `${origin}/${locale}/mfa?mode=prompt&next=${encodeURIComponent(defaultDestination)}`
-            );
-          }
         }
         return NextResponse.redirect(`${origin}${defaultDestination}`);
       }

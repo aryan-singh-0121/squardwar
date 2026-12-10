@@ -1,6 +1,9 @@
+import { unstable_cache } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { Trophy, Crosshair, Flame, Award, Hash, Wallet, Ticket } from 'lucide-react';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { CACHE_TAGS } from '@/lib/cache/tags';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,6 +13,21 @@ import { Button } from '@/components/ui/button';
 import { AccountReadinessChecklist } from '@/components/dashboard/account-readiness';
 
 export const dynamic = 'force-dynamic';
+
+const getCachedLeaderboardOrder = unstable_cache(
+  async () => {
+    const pub = createPublicSupabaseClient();
+    if (!pub) return [] as Array<{ player_id: string }>;
+    const { data } = await pub
+      .from('leaderboard_player_view')
+      .select('player_id')
+      .order('total_points', { ascending: false })
+      .limit(250);
+    return (data ?? []) as Array<{ player_id: string }>;
+  },
+  ['arenax-dashboard-rank-order-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+);
 
 export default async function DashboardOverviewPage({
   params,
@@ -23,17 +41,14 @@ export default async function DashboardOverviewPage({
 
   if (!session.user || !supabase) return null;
 
-  const [{ data: playerRankRow }, { data: allPlayers }, { data: historyRows }, { data: wallet }, { count: ticketCount }] =
+  const [{ data: playerRankRow }, allPlayers, { data: historyRows }, { data: wallet }, { count: ticketCount }] =
     await Promise.all([
       supabase
         .from('leaderboard_player_view')
         .select('*')
         .eq('player_id', session.user.id)
         .maybeSingle(),
-      supabase
-        .from('leaderboard_player_view')
-        .select('player_id, total_points')
-        .order('total_points', { ascending: false }),
+      getCachedLeaderboardOrder(),
       supabase
         .from('team_members')
         .select('id, joined_at, teams(team_name, registrations(status)), tournaments(title_en, title_hi, slug, status, start_at)')

@@ -59,6 +59,8 @@ export default function robots(): MetadataRoute.Robots {
           '/hi/reset-password',
           '/en/mfa',
           '/hi/mfa',
+          '/en/maintenance',
+          '/hi/maintenance',
           '/offline',
         ],
       },

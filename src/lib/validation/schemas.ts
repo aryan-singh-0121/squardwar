@@ -333,6 +333,16 @@ export const cmsSettingsSchema = z.object({
     tickerTextHi: z.string().trim().max(240).optional().default('').transform(stripUnsafeHtml),
     heroLayout: z.enum(['split-spotlight', 'centered-arena']).optional().default('split-spotlight'),
     featuredTournamentSlug: z.string().trim().max(100).optional().default('').transform(stripUnsafeHtml),
+    maintenance: z
+      .object({
+        enabled: z.boolean().default(false),
+        titleEn: z.string().trim().min(3).max(140).transform(stripUnsafeHtml),
+        titleHi: z.string().trim().min(3).max(140).transform(stripUnsafeHtml),
+        messageEn: z.string().trim().min(5).max(600).transform(stripUnsafeHtml),
+        messageHi: z.string().trim().min(5).max(600).transform(stripUnsafeHtml),
+        etaText: z.string().trim().max(100).optional().default('').transform(stripUnsafeHtml),
+      })
+      .optional(),
     hero: z.object({
       badgeEn: z.string().trim().max(120).transform(stripUnsafeHtml),
       badgeHi: z.string().trim().max(120).transform(stripUnsafeHtml),

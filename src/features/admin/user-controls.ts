@@ -169,19 +169,58 @@ export async function getUserAdminControl(
   userId: string,
   client?: SupabaseClient | null
 ): Promise<UserAdminControlState> {
-  const all = await getAllUserAdminControls(client);
-  return (
-    all[userId] ?? {
-      user_id: userId,
-      user_code: computeDeterministic6DigitCode(userId),
-      is_paused: false,
-      withdraw_paused: false,
-      is_frozen: false,
-      freeze_reason: null,
-      admin_notes: [],
-      updated_at: new Date().toISOString(),
+  if (!process.env.VITEST) {
+    const db = client ?? createServiceRoleSupabaseClient();
+    if (db) {
+      try {
+        const { data, error } = await db
+          .from('user_admin_controls')
+          .select('*')
+          .eq('user_id', userId)
+          .maybeSingle();
+        if (!error) {
+          if (data) {
+            return {
+              user_id: String(data.user_id),
+              user_code: String(data.user_code),
+              is_paused: Boolean(data.is_paused),
+              withdraw_paused: Boolean(data.withdraw_paused),
+              is_frozen: Boolean(data.is_frozen),
+              freeze_reason: data.freeze_reason ? String(data.freeze_reason) : null,
+              admin_notes: Array.isArray(data.admin_notes) ? (data.admin_notes as AdminUserReviewNote[]) : [],
+              updated_at: String(data.updated_at ?? new Date().toISOString()),
+              updated_by: data.updated_by ? String(data.updated_by) : null,
+            };
+          }
+          return {
+            user_id: userId,
+            user_code: computeDeterministic6DigitCode(userId),
+            is_paused: false,
+            withdraw_paused: false,
+            is_frozen: false,
+            freeze_reason: null,
+            admin_notes: [],
+            updated_at: new Date().toISOString(),
+          };
+        }
+      } catch {
+        // Fallback below
+      }
     }
-  );
+    const fb = await readFallbackControlMap();
+    if (fb.map[userId]) return fb.map[userId];
+  }
+
+  return {
+    user_id: userId,
+    user_code: computeDeterministic6DigitCode(userId),
+    is_paused: false,
+    withdraw_paused: false,
+    is_frozen: false,
+    freeze_reason: null,
+    admin_notes: [],
+    updated_at: new Date().toISOString(),
+  };
 }
 
 export async function upsertUserAdminControl(

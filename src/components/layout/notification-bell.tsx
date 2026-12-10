@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Bell } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from '@/i18n/navigation';
@@ -15,36 +15,45 @@ export function LiveNotificationBell({
   initialUnread?: number;
 }) {
   const [unread, setUnread] = useState(initialUnread);
+  const instanceId = useId().replace(/:/g, '');
 
   useEffect(() => {
     const { configured } = getSupabasePublicConfig();
-    if (!configured) return;
+    if (!configured || !userId) return;
 
     const supabase = createBrowserSupabaseClient();
-    const channel = supabase
-      .channel(`user-notifications-${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          setUnread((c) => c + 1);
-          const row = payload.new as { title_en?: string; message_en?: string };
-          toast.info(row.title_en || 'New Squad War Notification', {
-            description: row.message_en,
-          });
-        }
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    try {
+      channel = supabase
+        .channel(`user-notifications-${userId}-${instanceId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'notifications',
+            filter: `user_id=eq.${userId}`,
+          },
+          (payload) => {
+            setUnread((c) => c + 1);
+            const row = payload.new as { title_en?: string; message_en?: string };
+            toast.info(row.title_en || 'New Squad War Notification', {
+              description: row.message_en,
+            });
+          }
+        )
+        .subscribe();
+    } catch {
+      // Prevent realtime client state errors from crashing the layout shell
+    }
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel).catch(() => {});
+      }
     };
-  }, [userId]);
+  }, [userId, instanceId]);
 
   return (
     <Link

@@ -1,33 +1,42 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useId } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
 
 export function RealtimeLeaderboardListener() {
   const router = useRouter();
+  const instanceId = useId().replace(/:/g, '');
 
   useEffect(() => {
     const { configured } = getSupabasePublicConfig();
     if (!configured) return;
 
     const supabase = createBrowserSupabaseClient();
-    const channel = supabase
-      .channel('arenax-leaderboard-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'match_results' },
-        () => {
-          router.refresh();
-        }
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    try {
+      channel = supabase
+        .channel(`arenax-leaderboard-live-${instanceId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'match_results' },
+          () => {
+            router.refresh();
+          }
+        )
+        .subscribe();
+    } catch {
+      // Ignore realtime client errors
+    }
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        void supabase.removeChannel(channel).catch(() => {});
+      }
     };
-  }, [router]);
+  }, [router, instanceId]);
 
   return null;
 }

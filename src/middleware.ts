@@ -181,6 +181,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  request.headers.set('x-ax-pathname', pathname);
   const response = intlMiddleware(request);
   const { user } = await updateSupabaseSession(request, response);
 

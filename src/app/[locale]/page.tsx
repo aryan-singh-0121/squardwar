@@ -214,6 +214,8 @@ export default async function HomePage({
                           alt=""
                           width={32}
                           height={32}
+                          loading="lazy"
+                          decoding="async"
                           className="h-8 w-8 rounded-lg border border-slate-950/30 object-cover"
                         />
                         <span>{pickLocalized(locale, hero.primaryCtaEn, hero.primaryCtaHi)}</span>
@@ -227,6 +229,8 @@ export default async function HomePage({
                           alt=""
                           width={32}
                           height={32}
+                          loading="lazy"
+                          decoding="async"
                           className="h-8 w-8 rounded-lg border border-amber-400/40 object-cover"
                         />
                         <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { headers } from 'next/headers';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
@@ -7,12 +8,14 @@ import { routing } from '@/i18n/routing';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
 import { PwaRegister } from '@/components/layout/pwa-register';
 import { NotificationPopupManager } from '@/components/layout/notification-popup';
 import { ReferralRewardPopup } from '@/components/layout/referral-reward-popup';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
+import { MaintenanceClientGuard, MaintenanceScreen } from '@/components/layout/maintenance-screen';
 import { UmamiAnalyticsScript } from '@/components/analytics/umami-script';
 import { Ga4AnalyticsScript } from '@/components/analytics/ga4-script';
 
@@ -33,15 +36,24 @@ export default async function LocaleLayout({
   }
   setRequestLocale(locale);
 
-  const [messages, settings, session, supabase] = await Promise.all([
+  const [messages, settings, session, supabase, reqHeaders] = await Promise.all([
     getMessages(),
     getPublishedSiteSettings(false),
     getAuthSessionContext(),
     createServerSupabaseClient(),
+    headers(),
   ]);
 
+  const reqPath = reqHeaders.get('x-ax-pathname') ?? '';
+  const isAdminUser = isAnyAdmin(session.roles);
+  const isAdminRoute =
+    reqPath.includes('/admin') || reqPath.includes('/ffadmin') || reqPath.includes('/maintenance');
+  const maintenanceEnabled = Boolean(
+    settings.homepage_config.maintenance?.enabled || process.env.MAINTENANCE_MODE === 'true'
+  );
+
   let unreadCount = 0;
-  if (session.user && supabase) {
+  if (session.user && supabase && (!maintenanceEnabled || isAdminUser || isAdminRoute)) {
     const { count } = await supabase
       .from('notifications')
       .select('id', { count: 'exact', head: true })
@@ -112,19 +124,39 @@ export default async function LocaleLayout({
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,122,0,0.18),transparent_48%),radial-gradient(circle_at_85%_20%,rgba(168,85,247,0.20),transparent_48%)]" />
         </div>
         <div className="relative z-10 flex min-h-screen flex-col">
-          <Navbar
-            siteName={settings.site_name}
-            logoUrl={settings.logo_url}
-            isLoggedIn={Boolean(session.user)}
-            userId={session.user?.id}
-            unreadNotifications={unreadCount}
-            username={session.profile?.username}
-            roles={session.roles}
-          />
-          <main className="flex-1 pb-16 lg:pb-0">{children}</main>
-          <Footer settings={settings} />
+          {maintenanceEnabled && !isAdminUser && !isAdminRoute && reqPath ? (
+            <MaintenanceScreen
+              maintenance={settings.homepage_config.maintenance}
+              siteName={settings.site_name}
+              logoUrl={settings.logo_url}
+              supportEmail={settings.contact_config.supportEmail}
+              discordUrl={settings.social_config.discord}
+            />
+          ) : (
+            <MaintenanceClientGuard
+              enabled={maintenanceEnabled}
+              isAdmin={isAdminUser}
+              maintenance={settings.homepage_config.maintenance}
+              siteName={settings.site_name}
+              logoUrl={settings.logo_url}
+              supportEmail={settings.contact_config.supportEmail}
+              discordUrl={settings.social_config.discord}
+            >
+              <Navbar
+                siteName={settings.site_name}
+                logoUrl={settings.logo_url}
+                isLoggedIn={Boolean(session.user)}
+                userId={session.user?.id}
+                unreadNotifications={unreadCount}
+                username={session.profile?.username}
+                roles={session.roles}
+              />
+              <main className="flex-1 pb-16 lg:pb-0">{children}</main>
+              <Footer settings={settings} />
+              <MobileBottomNav isLoggedIn={Boolean(session.user)} />
+            </MaintenanceClientGuard>
+          )}
         </div>
-        <MobileBottomNav isLoggedIn={Boolean(session.user)} />
         <PwaRegister />
         <NotificationPopupManager userId={session.user?.id} />
         <ReferralRewardPopup isLoggedIn={Boolean(session.user)} />
