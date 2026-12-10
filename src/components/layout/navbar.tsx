@@ -94,9 +94,9 @@ export function Navbar({
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
       />
-      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6 lg:px-6">
-        <div className="flex shrink-0 items-center gap-4 2xl:gap-6">
-          <Link href="/" className="flex shrink-0 items-center gap-2 transition-transform hover:scale-[1.01]">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-2.5 sm:h-16 sm:gap-3 sm:px-6 lg:px-6">
+        <div className="flex min-w-0 shrink items-center gap-3 2xl:gap-6">
+          <Link href="/" className="flex min-w-0 shrink items-center gap-2 transition-transform hover:scale-[1.01]">
             <SquadWarLogo siteName={siteName} customLogoUrl={logoUrl} />
           </Link>
 
@@ -193,16 +193,16 @@ export function Navbar({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1 lg:hidden">
           <a
             href={SQUADWAR_APK_DOWNLOAD_URL}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Download Squad War Android APK"
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-2 text-[11px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/12 px-1.5 text-[10px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
           >
             <Download className="h-3.5 w-3.5 text-cyan-300" />
-            <span>APK</span>
+            <span className="hidden min-[380px]:inline">APK</span>
           </a>
           {isLoggedIn && userId && (
             <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
@@ -211,10 +211,10 @@ export function Navbar({
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200 cursor-pointer"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200"
             aria-label="Toggle Menu"
           >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
