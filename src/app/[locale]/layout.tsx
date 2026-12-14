@@ -10,6 +10,7 @@ import { getAuthSessionContext } from '@/features/auth/session';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
 import { PwaRegister } from '@/components/layout/pwa-register';
+import { DeviceCookieSync } from '@/components/layout/device-cookie-sync';
 import { LazyAmbientPopups } from '@/components/layout/lazy-ambient-popups';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { MaintenanceClientGuard, MaintenanceScreen } from '@/components/layout/maintenance-screen';
@@ -151,6 +152,23 @@ export default async function LocaleLayout({
           )}
         </div>
         {!isAdminRoute && <PwaRegister />}
+        <DeviceCookieSync
+          locale={locale}
+          siteName={settings.site_name}
+          themePrimary={settings.theme_config.primaryColor}
+          userSummary={
+            session.user && session.profile
+              ? {
+                  id: session.user.id,
+                  username: session.profile.username,
+                  fullName: session.profile.full_name ?? '',
+                  freefireUid: session.profile.freefire_uid ?? '',
+                  gameNickname: session.profile.game_nickname ?? '',
+                  identityVerified: Boolean(session.profile.identity_verified),
+                }
+              : null
+          }
+        />
         {!isAdminRoute && <LazyAmbientPopups userId={session.user?.id} />}
         <Toaster
           position="top-center"

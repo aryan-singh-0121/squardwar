@@ -4,9 +4,6 @@ import {
   Trophy,
   Zap,
   ChevronRight,
-  HelpCircle,
-  Megaphone,
-  Sparkles,
   AlertTriangle,
   Crown,
   LayoutDashboard,
@@ -28,16 +25,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HomeTournamentFilter } from '@/components/tournament/home-tournament-filter';
 import {
-  BroadcastHudSweep,
   FadeInView,
   HeroReveal,
 } from '@/components/animations/motion-primitives';
-import {
-  FaqAccordion,
-  LiveBroadcastTicker,
-} from '@/components/animations/tournament-hud';
-import { Spotlight } from '@/components/ui/spotlight';
-import ShinyText from '@/components/ShinyText';
+import { LiveBroadcastTicker } from '@/components/animations/tournament-hud';
 
 export const dynamic = 'force-dynamic';
 
@@ -157,7 +148,7 @@ export default async function HomePage({
         return (
           <section
             key="hero"
-            className="relative overflow-hidden border-b border-amber-500/20 bg-[#060913]"
+            className="relative overflow-hidden border-b border-white/[0.08] bg-[#080B12]"
           >
             <img
               src={heroBg}
@@ -167,37 +158,27 @@ export default async function HomePage({
               fetchPriority="high"
               decoding="async"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-85"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-60"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#07080d]/95 via-[#090710]/72 to-[#140914]/35" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#07080d] via-transparent to-[#07080d]/45" />
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_72%_35%,rgba(255,122,0,0.2),transparent_48%)]" />
-            <Spotlight className="-top-32 -left-10 md:-top-24 md:left-32" fill="#ffb800" />
-            <BroadcastHudSweep />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#080B12]/70 via-[#080B12]/65 to-[#080B12]" />
 
-            <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-              <div className="mx-auto max-w-4xl text-center">
+            <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+              <div className="mx-auto max-w-3xl text-center">
                 <HeroReveal>
-                  <Badge className="ax-magic-pill mb-5 border-amber-400/40 px-3.5 py-1.5 text-xs font-bold tracking-wider text-amber-200">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                    <ShinyText
-                      text={pickLocalized(locale, hero.badgeEn, hero.badgeHi)}
-                      color="#FDE68A"
-                      shineColor="#FFFFFF"
-                      speed={3.2}
-                    />
-                  </Badge>
+                  <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-[#121723]/90 px-3.5 py-1 text-xs font-semibold text-amber-300">
+                    {pickLocalized(locale, hero.badgeEn, hero.badgeHi)}
+                  </p>
 
-                  <h1 className="font-display text-4xl font-black leading-[1.06] tracking-tight text-white sm:text-5xl lg:text-[4rem]">
+                  <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
                     {pickLocalized(locale, hero.headingEn, hero.headingHi)}
                   </h1>
 
-                  <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                  <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
                     {pickLocalized(locale, hero.descriptionEn, hero.descriptionHi)}
                   </p>
 
                   <div className="mt-6 flex flex-wrap justify-center gap-3">
-                    <Button size="lg" className="h-11 gap-2 px-5 text-sm sm:text-base" asChild>
+                    <Button size="lg" className="h-11 gap-2 rounded-xl bg-amber-500 px-5 text-sm font-bold text-slate-950 hover:bg-amber-400 sm:text-base" asChild>
                       <Link href={hero.secondaryCtaHref || '/tournaments'}>
                         <Trophy className="h-4 w-4" />
                         <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
@@ -206,15 +187,15 @@ export default async function HomePage({
                     </Button>
                     {session.user && (
                       <>
-                        <Button size="lg" variant="outline" className="h-11 gap-2 px-4 text-sm" asChild>
+                        <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
                           <Link href="/dashboard">
                             <LayoutDashboard className="h-4 w-4 text-amber-300" />
                             <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
                           </Link>
                         </Button>
-                        <Button size="lg" variant="secondary" className="h-11 gap-2 px-4 text-sm" asChild>
+                        <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
                           <Link href="/dashboard/wallet">
-                            <Wallet className="h-4 w-4 text-cyan-300" />
+                            <Wallet className="h-4 w-4 text-emerald-300" />
                             <span>{locale === 'hi' ? 'वॉलेट' : 'Wallet'}</span>
                           </Link>
                         </Button>
@@ -245,62 +226,44 @@ export default async function HomePage({
           ? { title: tHome('sections.topPlayers'), subtitle: tHome('sections.topPlayersSub') }
           : rawHeading;
         return (
-          <section key="top_players" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 text-sm text-slate-400 sm:text-base">{heading.subtitle}</p>
+          <section key="top_players" className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Crown className="h-4 w-4 text-amber-400" />
+                  <h2 className="font-display text-sm font-bold text-white sm:text-base">
+                    {heading.title}
+                  </h2>
+                  {telemetry.topPlayers.length === 0 && (
+                    <span className="text-xs text-slate-400">&bull; Win today to claim #1</span>
+                  )}
+                </div>
+                <Button variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-amber-300 hover:text-amber-200" asChild>
+                  <Link href="/winners">Leaderboard &rarr;</Link>
+                </Button>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/winners">{tCommon('viewDetails')}</Link>
-              </Button>
-            </div>
-            {telemetry.topPlayers.length === 0 ? (
-              <div className="ax-glass-card rounded-2xl border border-slate-800/80 p-6 text-center text-sm text-slate-400">
-                {locale === 'hi'
-                  ? 'आज अभी कोई सत्यापित मैच विजेता दर्ज नहीं हुआ है — आज का #1 विजेता बनने के लिए कस्टम लॉबी जीतें!'
-                  : 'No verified match winners recorded today yet — win a custom lobby today to claim #1!'}
-              </div>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-3">
-                {telemetry.topPlayers.slice(0, 3).map((p, idx) => {
-                  const rankBadge =
-                    idx === 0
-                      ? 'border-amber-400/60 bg-amber-400/20 text-amber-300'
-                      : idx === 1
-                        ? 'border-slate-300/45 bg-slate-300/15 text-slate-200'
-                        : 'border-orange-400/45 bg-orange-500/15 text-orange-300';
-                  return (
+
+              {telemetry.topPlayers.length > 0 && (
+                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+                  {telemetry.topPlayers.slice(0, 3).map((p, idx) => (
                     <div
                       key={p.player_id}
-                      className="ax-glass-card ax-spotlight-card flex items-center justify-between rounded-2xl p-4 sm:p-5"
+                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#080B12] px-3 py-2 text-xs"
                     >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border font-display text-xl font-bold ${rankBadge}`}
-                        >
-                          #{idx + 1}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="font-mono font-bold text-amber-300">#{idx + 1}</span>
+                        <span className="truncate font-semibold text-white">
+                          {p.game_nickname || p.username}
                         </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-base font-bold text-white">
-                            {p.game_nickname || p.username}
-                          </p>
-                          <p className="truncate text-xs text-slate-400">@{p.username}</p>
-                        </div>
                       </div>
-                      <div className="shrink-0 text-right tabular-nums">
-                        <p className="font-display text-xl font-bold text-emerald-300">
-                          {p.wins} {p.wins === 1 ? 'win' : 'wins'}
-                        </p>
-                        <p className="text-xs text-cyan-300">{p.total_points} pts</p>
-                      </div>
+                      <span className="shrink-0 font-mono text-[11px] text-emerald-300 tabular-nums">
+                        {p.wins}W • {p.total_points}p
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </section>
         );
       }
@@ -374,62 +337,10 @@ export default async function HomePage({
         );
       }
 
-      case 'announcements': {
-        const heading = sectionTitle(sec, tHome('sections.announcements'));
-        return (
-          <section key="announcements" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex items-center gap-3">
-              <Megaphone className="h-6 w-6 text-cyan-400" />
-              <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                {heading.title}
-              </h2>
-            </div>
-            {telemetry.announcements.length === 0 ? (
-              <div className="ax-glass-card rounded-xl p-10 text-center text-base text-slate-400">
-                {tCommon('noResults')}
-              </div>
-            ) : (
-              <div className="grid gap-5 md:grid-cols-2">
-                {telemetry.announcements.map((a) => (
-                  <div key={a.id} className="ax-glass-card rounded-xl p-6">
-                    <p className="font-mono text-xs text-cyan-300">{formatDateTime(a.publish_at, locale)}</p>
-                    <h3 className="mt-1.5 font-display text-2xl font-bold text-white">
-                      {pickLocalized(locale, a.title_en, a.title_hi)}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">
-                      {pickLocalized(locale, a.content_en, a.content_hi)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        );
-      }
-
-      case 'faq': {
-        const heading = sectionTitle(sec, tHome('sections.faq'));
-        return (
-          <section key="faq" className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex items-center gap-3">
-              <HelpCircle className="h-6 w-6 text-violet-400" />
-              <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                {heading.title}
-              </h2>
-            </div>
-            <FaqAccordion
-              faqs={settings.homepage_config.faqs.map((faq) => ({
-                question: pickLocalized(locale, faq.questionEn, faq.questionHi),
-                answer: pickLocalized(locale, faq.answerEn, faq.answerHi),
-              }))}
-            />
-          </section>
-        );
-      }
-
-      case 'contact': {
+      case 'announcements':
+      case 'faq':
+      case 'contact':
         return null;
-      }
 
       default:
         return null;
@@ -437,12 +348,6 @@ export default async function HomePage({
   };
 
   const siteUrl = getSiteUrl();
-  const visibleFaqs = settings.homepage_config.faqs
-    .map((faq) => ({
-      question: pickLocalized(locale, faq.questionEn, faq.questionHi),
-      answer: pickLocalized(locale, faq.answerEn, faq.answerHi),
-    }))
-    .filter((f) => f.question && f.answer);
 
   const structuredData: Array<Record<string, unknown>> = [
     {
@@ -462,23 +367,8 @@ export default async function HomePage({
     },
   ];
 
-  if (visibleFaqs.length > 0 && orderedSections.some((s) => s.id === 'faq')) {
-    structuredData.push({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      mainEntity: visibleFaqs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: faq.answer,
-        },
-      })),
-    });
-  }
-
   return (
-    <div className={`${settings.theme_config.showGridPattern !== false ? 'ax-grid-bg ' : ''}overflow-x-clip`}>
+    <div className="overflow-x-clip">
       <JsonLd data={structuredData} />
       {!session.configured && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-xs text-amber-200 sm:text-sm">

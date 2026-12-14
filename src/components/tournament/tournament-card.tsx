@@ -62,7 +62,7 @@ export function TournamentCard({
   return (
     <EsportsCardMotion
       index={index}
-      className="ax-ff-frame ax-spotlight-card ax-esports-shine group flex flex-col overflow-hidden rounded-2xl transition duration-200 hover:border-amber-400/75"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D111A] transition duration-200 hover:border-amber-400/45"
     >
       {/* Clean unobstructed admin-uploaded banner/image container */}
       <div className="relative h-52 w-full overflow-hidden bg-slate-950">
@@ -111,28 +111,28 @@ export function TournamentCard({
       </div>
 
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="mb-2.5 flex flex-wrap items-center gap-2">
+        <div className="mb-2 flex flex-wrap items-center gap-1.5">
           <Badge variant={STATUS_BADGE_VARIANT[effectiveStatus] ?? 'default'}>
             {effectiveStatus === 'live' && <LivePulseBeacon color="bg-rose-400" />}
             <span>{t(`statuses.${effectiveStatus}`)}</span>
           </Badge>
-          <Badge variant="purple">{t(`modes.${tournament.mode}`)}</Badge>
-          {tournament.is_team_vs_team && (
-            <Badge variant="warning" className="font-mono text-[10px]">
-              TEAM VS TEAM • 1-PAY
-            </Badge>
-          )}
+          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+            {t(`modes.${tournament.mode}`)}
+          </span>
         </div>
 
         <h3 className="font-display text-2xl font-bold leading-snug text-white line-clamp-2">
           {title}
         </h3>
 
-        {canJoinNow || effectiveStatus === 'published' ? (
+        {!['completed', 'cancelled'].includes(effectiveStatus) && (
           <div className="mt-3">
-            <TournamentCountdown targetIso={countdownTarget} />
+            <TournamentCountdown
+              targetIso={countdownTarget}
+              label={canJoinNow || effectiveStatus === 'published' ? 'Starts In' : 'Match'}
+            />
           </div>
-        ) : null}
+        )}
 
         <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-slate-300">
           <div className="flex items-center gap-2">

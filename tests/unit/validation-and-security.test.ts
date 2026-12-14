@@ -417,7 +417,7 @@ describe('ArenaX Validation & Security Primitives', () => {
         amount_inr: 15,
         utr_number: '432198765432',
       }).success
-    ).toBe(true);
+    ).toBe(false);
     expect(
       walletTopupRequestSchema.safeParse({
         amount_inr: 9,

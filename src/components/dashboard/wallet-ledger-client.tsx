@@ -38,7 +38,7 @@ import {
 import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
-const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500];
+const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
 
 type WalletSectionTab = 'buy' | 'withdraw' | 'refer';
 
@@ -137,7 +137,8 @@ export function WalletLedgerClient({
   }, [sectionTab, addAmount, upiId, accountHolderName, phoneNumber]);
 
   const addAmountNum = Math.round(Number(addAmount) || 0);
-  const addAmountRuleOk = Number.isInteger(addAmountNum) && addAmountNum >= 10 && addAmountNum <= 10000;
+  const addAmountRuleOk =
+    Number.isInteger(addAmountNum) && addAmountNum >= 10 && addAmountNum <= 10000 && addAmountNum % 10 === 0;
   const cleanAddUtr = addUtr.replace(/\D/g, '').slice(0, 12);
   const withdrawalEnabled = isWithdrawalRequestEnabled();
   const manualTopupEnabled = isManualArTopupRequestEnabled();
@@ -146,7 +147,7 @@ export function WalletLedgerClient({
 
   const handleGenerateQr = () => {
     if (!addAmountRuleOk) {
-      toast.error('Enter an amount between ₹10 and ₹10,000.');
+      toast.error('Enter a multiple of ₹10 (₹10–₹10,000).');
       return;
     }
     setGeneratedAmount(addAmountNum);
@@ -404,9 +405,6 @@ export function WalletLedgerClient({
             <PlusCircle className="h-5 w-5 text-emerald-400" />
             <span className="font-display uppercase">Add Money</span>
           </CardTitle>
-          <CardDescription className="text-xs text-slate-300">
-            ₹1 = 1 AR Play Token. Win matches to earn withdrawable A Tokens.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           {qrStep === 'amount' && (
@@ -429,12 +427,12 @@ export function WalletLedgerClient({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="add-cash-amount">Enter Amount (₹10–₹10,000) *</Label>
+                <Label htmlFor="add-cash-amount">Amount (Multiple of ₹10) *</Label>
                 <Input
                   id="add-cash-amount"
                   type="number"
                   min={10}
-                  step={1}
+                  step={10}
                   max={10000}
                   value={addAmount}
                   onChange={(e) => setAddAmount(e.target.value)}
@@ -442,6 +440,9 @@ export function WalletLedgerClient({
                   placeholder="100"
                   className="h-11 font-mono text-base"
                 />
+                {!addAmountRuleOk && addAmount.length > 0 && (
+                  <p className="text-[11px] font-medium text-rose-400">Multiple of ₹10 only</p>
+                )}
               </div>
 
               <Button
