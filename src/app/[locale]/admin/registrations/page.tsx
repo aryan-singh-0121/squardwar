@@ -28,7 +28,7 @@ export default async function AdminRegistrationsPage({
             'id, status, submitted_at, rejection_reason, payment_status, payment_amount, payment_reference, payment_proof_path, submitted_ff_ign, submitted_ff_uid, payment_email_verified, bot_check_status, tournaments(title_en), teams(id, team_name, team_tag, team_members(id, role, freefire_uid_snapshot, game_nickname_snapshot, profiles(created_at)))'
           )
           .order('submitted_at', { ascending: false })
-          .limit(200),
+          .limit(60),
         isSuperAdmin
           ? supabase
               .from('email_payment_logs')

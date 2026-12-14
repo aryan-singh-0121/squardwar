@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
@@ -9,8 +10,12 @@ import { slugify } from '@/lib/utilities/cn';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
 import { QuickDateTimePicker, formatLocalInput, buildClockPreset } from '@/components/admin/quick-datetime-picker';
-import { DeclareWinnersPanel } from '@/components/admin/declare-winners-panel';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+
+const DeclareWinnersPanel = dynamic(
+  () => import('@/components/admin/declare-winners-panel').then((m) => m.DeclareWinnersPanel),
+  { ssr: false }
+);
 import {
   calculatePrizeRecommendation,
   getRecommendedRoomSlots,

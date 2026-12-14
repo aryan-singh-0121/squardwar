@@ -18,7 +18,7 @@ export function AdminResultsManager({
   results,
   history,
 }: {
-  tournaments: Tournament[];
+  tournaments: Array<Pick<Tournament, 'id' | 'title_en'>>;
   matches: Array<Match & { tournaments: { title_en: string } | null }>;
   teams: Array<{ id: string; team_name: string; tournament_id: string }>;
   results: Array<{

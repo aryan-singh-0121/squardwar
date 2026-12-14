@@ -138,13 +138,13 @@ export default async function LocaleLayout({
                 username={session.profile?.username}
                 roles={session.roles}
               />
-              <main className="flex-1 pb-16 lg:pb-0">{children}</main>
-              <MobileBottomNav isLoggedIn={Boolean(session.user)} />
+              <main className={`flex-1 ${isAdminRoute ? 'pb-4' : 'pb-16 lg:pb-0'}`}>{children}</main>
+              {!isAdminRoute && <MobileBottomNav isLoggedIn={Boolean(session.user)} />}
             </MaintenanceClientGuard>
           )}
         </div>
-        <PwaRegister />
-        <LazyAmbientPopups userId={session.user?.id} />
+        {!isAdminRoute && <PwaRegister />}
+        {!isAdminRoute && <LazyAmbientPopups userId={session.user?.id} />}
         <Toaster
           position="top-center"
           closeButton
@@ -161,8 +161,8 @@ export default async function LocaleLayout({
             },
           }}
         />
-        <UmamiAnalyticsScript />
-        <Ga4AnalyticsScript />
+        {!isAdminRoute && <UmamiAnalyticsScript />}
+        {!isAdminRoute && <Ga4AnalyticsScript />}
       </div>
     </NextIntlClientProvider>
   );

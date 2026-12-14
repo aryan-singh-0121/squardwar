@@ -45,7 +45,7 @@ export function PushNotificationsManager({
   tournaments,
   players,
 }: {
-  tournaments: Tournament[];
+  tournaments: Array<Pick<Tournament, 'id' | 'title_en'>>;
   players: Array<{ id: string; username: string; game_nickname: string | null }>;
 }) {
   const [targetScope, setTargetScope] = useState<'all' | 'tournament' | 'player'>('all');

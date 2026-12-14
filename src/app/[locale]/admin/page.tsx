@@ -1,8 +1,6 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getAuthSessionContext } from '@/features/auth/session';
-import { getPublishedSiteSettings } from '@/features/website-editor/service';
-import { SiteMasterControls } from '@/components/admin/site-master-controls';
 import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -27,6 +25,7 @@ import {
   MessageSquare,
   UserCog,
   ShieldAlert,
+  SlidersHorizontal,
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -43,38 +42,33 @@ export default async function AdminOverviewPage({
   ]);
   const isSuperAdmin = session.roles.includes('super_admin');
   const db = createServiceRoleSupabaseClient() ?? supabase;
-  const [siteSettings, statsBundle] = await Promise.all([
-    isSuperAdmin ? getPublishedSiteSettings(true) : Promise.resolve(null),
-    db
-      ? Promise.all([
-          db.from('tournaments').select('id, title_en, slug, status').order('created_at', { ascending: false }).limit(12),
-          db.from('profiles').select('id', { count: 'exact', head: true }),
-          db.from('tournaments').select('id', { count: 'exact', head: true }).in('status', ['registration_open', 'live']),
-          db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'published'),
-          db.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'live'),
-          db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
-          db.from('registrations').select('id', { count: 'exact', head: true }),
-          db.from('registrations').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-          db.from('teams').select('id', { count: 'exact', head: true }),
-          db
-            .from('registrations')
-            .select('id, submitted_at, teams(team_name), tournaments(title_en)')
-            .eq('status', 'pending')
-            .order('submitted_at', { ascending: false })
-            .limit(5),
-          isSuperAdmin
-            ? db
-                .from('admin_activity_logs')
-                .select('id, action, target_type, created_at, profiles(username)')
-                .order('created_at', { ascending: false })
-                .limit(6)
-            : Promise.resolve({ data: [] }),
-        ])
-      : Promise.resolve(null),
-  ]);
+  const statsBundle = db
+    ? await Promise.all([
+        isSuperAdmin ? db.from('profiles').select('id', { count: 'exact', head: true }) : Promise.resolve({ count: 0 }),
+        db.from('tournaments').select('id', { count: 'exact', head: true }).in('status', ['registration_open', 'live']),
+        db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'published'),
+        db.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'live'),
+        db.from('tournaments').select('id', { count: 'exact', head: true }).eq('status', 'completed'),
+        db.from('registrations').select('id', { count: 'exact', head: true }),
+        db.from('registrations').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+        db.from('teams').select('id', { count: 'exact', head: true }),
+        db
+          .from('registrations')
+          .select('id, submitted_at, teams(team_name), tournaments(title_en)')
+          .eq('status', 'pending')
+          .order('submitted_at', { ascending: false })
+          .limit(5),
+        isSuperAdmin
+          ? db
+              .from('admin_activity_logs')
+              .select('id, action, target_type, created_at, profiles(username)')
+              .order('created_at', { ascending: false })
+              .limit(6)
+          : Promise.resolve({ data: [] }),
+      ])
+    : null;
 
   const [
-    { data: tournamentSummaryList },
     { count: totalPlayers },
     { count: activeTournaments },
     { count: upcomingTournaments },
@@ -86,7 +80,6 @@ export default async function AdminOverviewPage({
     { data: pendingRegs },
     { data: recentLogs },
   ] = statsBundle ?? [
-    { data: [] },
     { count: 0 },
     { count: 0 },
     { count: 0 },
@@ -191,12 +184,26 @@ export default async function AdminOverviewPage({
         ))}
       </div>
 
-      {/* 100% Whole-Site Quick Master Switchboard — Father Admin ONLY */}
-      {isSuperAdmin && siteSettings && (
-        <SiteMasterControls
-          initialSettings={siteSettings}
-          tournaments={(tournamentSummaryList ?? []) as never[]}
-        />
+      {/* Dedicated Switchboard Link — keeps Admin Overview ultra fast */}
+      {isSuperAdmin && (
+        <Card className="border-amber-500/30 bg-slate-950/75">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-2 text-sm font-bold text-white">
+                <SlidersHorizontal className="h-4 w-4 text-amber-400" />
+                <span>Site Switchboard, Theme &amp; Maintenance Mode</span>
+              </p>
+              <p className="text-xs text-slate-400">
+                Toggle global maintenance mode, theme colors, homepage blocks &amp; instant cache purge on a dedicated fast page.
+              </p>
+            </div>
+            <Button size="sm" asChild>
+              <Link href="/admin/controls">
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Open Site Controls
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
       )}
 
       {/* Differentiated Functional Workspaces */}
@@ -255,7 +262,9 @@ export default async function AdminOverviewPage({
                 <p className="text-slate-400">UPI Payments, <code>amarmgr229@gmail.com</code> Auto-Verify, Tokens &amp; Withdrawals.</p>
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   <Button size="sm" variant="outline" asChild><Link href="/admin/payments">Payments &amp; UPI</Link></Button>
-                  <Button size="sm" variant="outline" asChild><Link href="/admin/payouts">Tokens &amp; Payouts</Link></Button>
+                  <Button size="sm" variant="outline" asChild><Link href="/admin/payouts">Withdrawals</Link></Button>
+                  <Button size="sm" variant="outline" asChild><Link href="/admin/tokens">Win Credit</Link></Button>
+                  <Button size="sm" variant="outline" asChild><Link href="/admin/ledger">Treasury</Link></Button>
                 </div>
               </CardContent>
             </Card>

@@ -12,12 +12,12 @@ export default async function AdminTournamentsPage() {
 
   const [{ data: tournamentRows }, { data: matchRows }, secretsMap, pauseStatesMap] = db
     ? await Promise.all([
-        db.from('tournaments').select('*').order('created_at', { ascending: false }),
+        db.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
         db
           .from('matches')
           .select('id, tournament_id, match_number')
           .order('match_number', { ascending: true })
-          .limit(300),
+          .limit(100),
         getAdminRoomSecretsMap(),
         getAllPauseStates(),
       ])

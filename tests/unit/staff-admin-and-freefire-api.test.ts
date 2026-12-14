@@ -69,6 +69,9 @@ describe('Staff Admin & Father Admin Session RBAC', () => {
     expect(isStaffAllowedAdminPath('/staff')).toBe(false);
     expect(isStaffAllowedAdminPath('/payouts')).toBe(false);
     expect(isStaffAllowedAdminPath('/payments')).toBe(false);
+    expect(isStaffAllowedAdminPath('/tokens')).toBe(false);
+    expect(isStaffAllowedAdminPath('/ledger')).toBe(false);
+    expect(isStaffAllowedAdminPath('/controls')).toBe(false);
     expect(isStaffAllowedAdminPath('/players')).toBe(false);
     expect(isStaffAllowedAdminPath('/cms')).toBe(false);
     expect(isStaffAllowedAdminPath('/logs')).toBe(false);

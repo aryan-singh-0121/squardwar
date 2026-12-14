@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Gamepad2, KeyRound, Users, BellRing, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
@@ -9,10 +10,17 @@ import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import type { AdminRoomSecretEntry } from '@/features/tournaments/room-secrets';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
-import { MatchRoomSeatGrid } from '@/components/tournament/match-room-seat-grid';
 import { QuickDateTimePicker, buildClockPreset } from '@/components/admin/quick-datetime-picker';
-import { DeclareWinnersPanel } from '@/components/admin/declare-winners-panel';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+
+const MatchRoomSeatGrid = dynamic(
+  () => import('@/components/tournament/match-room-seat-grid').then((m) => m.MatchRoomSeatGrid),
+  { ssr: false }
+);
+const DeclareWinnersPanel = dynamic(
+  () => import('@/components/admin/declare-winners-panel').then((m) => m.DeclareWinnersPanel),
+  { ssr: false }
+);
 import type { GameMode, Match, Tournament, TournamentMode } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';

@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { AdminAnnouncementsManager } from '@/components/admin/announcements-manager';
-import type { Announcement, Tournament } from '@/types/database';
+import type { Announcement } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,16 +19,16 @@ export default async function AdminAnnouncementsPage({
   const supabase = ctx.client ?? (await createServerSupabaseClient());
   const [{ data: announcements }, { data: tournaments }, { data: teams }] = supabase
     ? await Promise.all([
-        supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(50),
-        supabase.from('tournaments').select('*').order('created_at', { ascending: false }),
-        supabase.from('teams').select('id, team_name').order('team_name'),
+        supabase.from('announcements').select('*').order('created_at', { ascending: false }).limit(30),
+        supabase.from('tournaments').select('id, title_en').order('created_at', { ascending: false }).limit(30),
+        supabase.from('teams').select('id, team_name').order('team_name').limit(80),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }];
 
   return (
     <AdminAnnouncementsManager
       announcements={(announcements ?? []) as Announcement[]}
-      tournaments={(tournaments ?? []) as Tournament[]}
+      tournaments={tournaments ?? []}
       teams={teams ?? []}
     />
   );

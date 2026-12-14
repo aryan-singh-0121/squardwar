@@ -23,25 +23,30 @@ export default async function AdminPlayersPage({
   const serviceClient = createServiceRoleSupabaseClient();
   const db = serviceClient ?? serverClient;
 
-  const [{ data: profileRows }, { data: walletRows }, { data: disputeRows }, controlsMap, authUsersList] = db
+  const [{ data: profileRows }, controlsMap, authUsersList] = db
     ? await Promise.all([
-        db.from('profiles').select('*, user_roles(role)').order('created_at', { ascending: false }).limit(250),
-        db.from('token_wallets').select('user_id, balance, ar_balance, total_earned, total_withdrawn').limit(300),
-        db.from('result_disputes').select('submitted_by, status').limit(300),
+        db.from('profiles').select('*, user_roles(role)').order('created_at', { ascending: false }).limit(60),
         getAllUserAdminControls(db),
         serviceClient
-          ? serviceClient.auth.admin.listUsers({ page: 1, perPage: 250 }).catch(() => null)
+          ? serviceClient.auth.admin.listUsers({ page: 1, perPage: 80 }).catch(() => null)
           : Promise.resolve(null),
       ])
     : [
-        { data: [] },
-        { data: [] },
         { data: [] },
         {} as Record<string, UserAdminControlState>,
         null,
       ];
 
   const profiles = profileRows ?? [];
+  const playerIds = profiles.map((p) => String(p.id)).filter(Boolean);
+
+  const [{ data: walletRows }, { data: disputeRows }] =
+    db && playerIds.length > 0
+      ? await Promise.all([
+          db.from('token_wallets').select('user_id, balance, ar_balance, total_earned, total_withdrawn').in('user_id', playerIds),
+          db.from('result_disputes').select('submitted_by, status').in('submitted_by', playerIds),
+        ])
+      : [{ data: [] }, { data: [] }];
   const codeMap = resolveUniqueCodesForUsers(
     profiles.map((p) => String(p.id)),
     controlsMap

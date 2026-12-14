@@ -12,22 +12,23 @@ export default async function AdminMatchesPage() {
 
   const [{ data: tournaments }, { data: matches }, { data: approvedTeams }, { data: players }, roomSecretsMap, pauseStatesMap] = client
     ? await Promise.all([
-        client.from('tournaments').select('*').order('created_at', { ascending: false }),
+        client.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
         client
           .from('matches')
           .select('*, tournaments(title_en, winning_prize_tokens), match_teams(team_id)')
           .order('scheduled_at', { ascending: false })
-          .limit(100),
+          .limit(40),
         client
           .from('registrations')
           .select('id, tournament_id, team_id, status, seat_number, submitted_ff_ign, submitted_ff_uid, teams(id, team_name)')
           .in('status', ['approved', 'pending'])
-          .order('submitted_at', { ascending: false }),
+          .order('submitted_at', { ascending: false })
+          .limit(100),
         client
           .from('profiles')
           .select('id, username, game_nickname, freefire_uid')
           .order('created_at', { ascending: false })
-          .limit(120),
+          .limit(60),
         getAdminRoomSecretsMap(),
         getAllPauseStates(),
       ])

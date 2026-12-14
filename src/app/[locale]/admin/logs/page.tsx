@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { getDatabaseStorageTelemetry, runTenDayCacheCleanup } from '@/lib/cache/retention';
+import { getDatabaseStorageTelemetry, getLastRetentionSummary } from '@/lib/cache/retention';
 import { CacheCleanupCard } from '@/components/admin/cache-cleanup-card';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -23,11 +23,11 @@ export default async function AdminLogsPage({
     db
       ? db
           .from('admin_activity_logs')
-          .select('*, profiles(username)')
+          .select('id, action, target_type, target_id, reason, created_at, profiles(username)')
           .order('created_at', { ascending: false })
-          .limit(100)
+          .limit(40)
       : Promise.resolve({ data: [] }),
-    runTenDayCacheCleanup(),
+    getLastRetentionSummary(),
     getDatabaseStorageTelemetry(),
   ]);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   LayoutDashboard,
   Trophy,
@@ -17,6 +18,10 @@ import {
   MessageSquare,
   CreditCard,
   UserCog,
+  Sparkles,
+  BookOpen,
+  SlidersHorizontal,
+  ChevronDown,
 } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -55,8 +60,10 @@ const NAV_SECTIONS = [
     borderAccent: 'border-amber-500/20',
     activeBg: 'bg-amber-500/15 border-amber-400/50 text-amber-200',
     items: [
-      { href: '/admin/payments', label: 'Payments & UPI Auto-Verify', icon: CreditCard, staffAllowed: false },
-      { href: '/admin/payouts', label: 'Tokens & Withdrawals', icon: Coins, staffAllowed: false },
+      { href: '/admin/payments', label: 'Payments & UPI Queue', icon: CreditCard, staffAllowed: false },
+      { href: '/admin/payouts', label: 'Withdrawals & Payouts', icon: Coins, staffAllowed: false },
+      { href: '/admin/tokens', label: 'Win Credit & Adjust', icon: Sparkles, staffAllowed: false },
+      { href: '/admin/ledger', label: 'Treasury & Ledger', icon: BookOpen, staffAllowed: false },
     ],
   },
   {
@@ -65,16 +72,18 @@ const NAV_SECTIONS = [
     borderAccent: 'border-violet-500/20',
     activeBg: 'bg-violet-500/15 border-violet-400/50 text-violet-200',
     items: [
+      { href: '/admin/controls', label: 'Site Switchboard & Maintenance', icon: SlidersHorizontal, staffAllowed: false },
       { href: '/admin/notifications', label: 'Push Alerts', icon: BellRing, staffAllowed: false },
       { href: '/admin/announcements', label: 'Announcements', icon: Megaphone, staffAllowed: false },
       { href: '/admin/cms', label: 'Website Editor (CMS)', icon: Paintbrush, staffAllowed: false },
-      { href: '/admin/logs', label: 'Audit Logs & Cache (10d)', icon: History, staffAllowed: false },
+      { href: '/admin/logs', label: 'Audit Logs & Storage', icon: History, staffAllowed: false },
     ],
   },
 ] as const;
 
 export function AdminSidebarNav({ isSuperAdmin = true }: { isSuperAdmin?: boolean }) {
   const pathname = usePathname() ?? '/admin';
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const visibleSections = NAV_SECTIONS.map((group) => ({
     ...group,
@@ -88,41 +97,64 @@ export function AdminSidebarNav({ isSuperAdmin = true }: { isSuperAdmin?: boolea
     items: group.items.filter((item) => isSuperAdmin || item.staffAllowed),
   })).filter((group) => group.items.length > 0);
 
-  return (
-    <nav aria-label="Admin Navigation" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-      {visibleSections.map((group) => (
-        <div
-          key={group.section}
-          className={`rounded-xl border ${group.borderAccent} bg-slate-950/55 p-2.5 space-y-1.5`}
-        >
-          <p className={`px-2 font-mono text-[10px] font-bold uppercase tracking-widest ${group.accent}`}>
-            {group.displayTitle}
-          </p>
-          <div className="space-y-1">
-            {group.items.map((item) => {
-              const isActive =
-                'exact' in item && item.exact
-                  ? pathname === item.href
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
+  const activeItem = visibleSections
+    .flatMap((g) => g.items)
+    .find((item) =>
+      'exact' in item && item.exact
+        ? pathname === item.href
+        : pathname === item.href || pathname.startsWith(`${item.href}/`)
+    );
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition sm:text-[13px] ${
-                    isActive
-                      ? group.activeBg
-                      : 'border-transparent text-slate-300 hover:border-slate-700/70 hover:bg-slate-800/70 hover:text-white'
-                  }`}
-                >
-                  <item.icon className={`h-4 w-4 shrink-0 ${group.accent}`} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={() => setMobileOpen((v) => !v)}
+        className="flex w-full cursor-pointer items-center justify-between rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-bold text-white lg:hidden"
+      >
+        <span className="truncate">Section: {activeItem?.label ?? 'Overview'}</span>
+        <ChevronDown className={`h-4 w-4 text-amber-400 transition ${mobileOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      <nav
+        aria-label="Admin Navigation"
+        className={`${mobileOpen ? 'grid' : 'hidden'} gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-1`}
+      >
+        {visibleSections.map((group) => (
+          <div
+            key={group.section}
+            className={`rounded-xl border ${group.borderAccent} bg-slate-950/55 p-2.5 space-y-1.5`}
+          >
+            <p className={`px-2 font-mono text-[10px] font-bold uppercase tracking-widest ${group.accent}`}>
+              {group.displayTitle}
+            </p>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const isActive =
+                  'exact' in item && item.exact
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition sm:text-[13px] ${
+                      isActive
+                        ? group.activeBg
+                        : 'border-transparent text-slate-300 hover:border-slate-700/70 hover:bg-slate-800/70 hover:text-white'
+                    }`}
+                  >
+                    <item.icon className={`h-4 w-4 shrink-0 ${group.accent}`} />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ))}
-    </nav>
+        ))}
+      </nav>
+    </div>
   );
 }

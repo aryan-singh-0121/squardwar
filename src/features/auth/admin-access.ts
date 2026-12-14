@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getFfadminSessionFromCookies } from '@/lib/auth/ffadmin';
@@ -12,14 +13,11 @@ const SENSITIVE_ADMIN_CAPABILITIES: ReadonlySet<AdminCapability> = new Set([
   'manage_roles',
 ]);
 
-export async function getAuthorizedAdminContext(
+async function resolveAuthorizedAdminContext(
   capability: AdminCapability,
   options?: { inlineTotpCode?: string | null }
 ) {
-  const [supabase, ffSession] = await Promise.all([
-    createServerSupabaseClient(),
-    getFfadminSessionFromCookies(),
-  ]);
+  const ffSession = await getFfadminSessionFromCookies();
 
   if (ffSession.valid) {
     const ffRoles: AdminRole[] =
@@ -27,7 +25,7 @@ export async function getAuthorizedAdminContext(
         ? ['staff_admin']
         : ['super_admin', 'tournament_manager', 'moderator'];
     const serviceClient = createServiceRoleSupabaseClient();
-    const client = serviceClient ?? supabase;
+    const client = serviceClient ?? (await createServerSupabaseClient());
     if (!hasCapability(ffRoles, capability)) {
       return {
         authorized: false,
@@ -78,6 +76,7 @@ export async function getAuthorizedAdminContext(
     };
   }
 
+  const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return {
       authorized: false,
@@ -145,4 +144,18 @@ export async function getAuthorizedAdminContext(
     configured: true,
     serviceConfigured: Boolean(createServiceRoleSupabaseClient()),
   };
+}
+
+const getCachedAuthorizedAdminContext = cache(async (capability: AdminCapability) =>
+  resolveAuthorizedAdminContext(capability)
+);
+
+export async function getAuthorizedAdminContext(
+  capability: AdminCapability,
+  options?: { inlineTotpCode?: string | null }
+) {
+  if (options?.inlineTotpCode) {
+    return resolveAuthorizedAdminContext(capability, options);
+  }
+  return getCachedAuthorizedAdminContext(capability);
 }

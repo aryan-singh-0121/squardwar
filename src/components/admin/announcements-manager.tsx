@@ -18,7 +18,7 @@ export function AdminAnnouncementsManager({
   teams,
 }: {
   announcements: Announcement[];
-  tournaments: Tournament[];
+  tournaments: Array<Pick<Tournament, 'id' | 'title_en'>>;
   teams: Array<{ id: string; team_name: string }>;
 }) {
   const router = useRouter();
