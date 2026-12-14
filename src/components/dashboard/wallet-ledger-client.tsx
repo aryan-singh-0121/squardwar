@@ -4,29 +4,25 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Wallet,
   Send,
-  IndianRupee,
   ShieldCheck,
   Phone,
   UserCheck,
   AlertTriangle,
   PlusCircle,
   CheckCircle2,
-  Download,
-  History,
-  Search,
   Gift,
   Lock,
   Mail,
   ShieldAlert,
+  QrCode,
+  RefreshCw,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { formatDateTime } from '@/lib/utilities/cn';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
-import type { TokenTransaction, TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
+import type { TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,18 +38,16 @@ import {
 import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
-const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
+const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500];
 
-type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
+type WalletSectionTab = 'buy' | 'withdraw' | 'refer';
 
 export function WalletLedgerClient({
   initialTab = 'buy',
   wallet,
   availableToWithdraw = wallet.balance,
   pendingHold = 0,
-  transactions,
   withdrawals,
-  topups = [],
   defaultPhone = '',
   defaultHolderName = '',
   referralCode,
@@ -68,7 +62,6 @@ export function WalletLedgerClient({
   availableToWithdraw?: number;
   pendingHold?: number;
   integritySeal?: string;
-  transactions: TokenTransaction[];
   withdrawals: WithdrawalRequest[];
   topups?: WalletTopupRequest[];
   defaultPhone?: string;
@@ -82,9 +75,7 @@ export function WalletLedgerClient({
 }) {
   const locale = useLocale();
   const router = useRouter();
-  const [sectionTab, setSectionTab] = useState<WalletSectionTab>(initialTab === 'all' ? 'buy' : initialTab);
-  const [filter, setFilter] = useState<'all' | 'tokenA' | 'tokenAR' | 'deposits' | 'paid' | 'refunds' | 'rewards' | 'withdrawals'>('all');
-  const [historySearch, setHistorySearch] = useState('');
+  const [sectionTab, setSectionTab] = useState<WalletSectionTab>(initialTab);
   const [amount, setAmount] = useState('50');
   const [phoneNumber, setPhoneNumber] = useState(defaultPhone);
   const [accountHolderName, setAccountHolderName] = useState(defaultHolderName);
@@ -104,6 +95,8 @@ export function WalletLedgerClient({
 
   // Add Cash -> Buy A Tokens state
   const [addAmount, setAddAmount] = useState('100');
+  const [qrStep, setQrStep] = useState<'amount' | 'generating' | 'qr'>('amount');
+  const [generatedAmount, setGeneratedAmount] = useState<number>(100);
   const [addUtr, setAddUtr] = useState('');
   const [addBusy, setAddBusy] = useState(false);
   const [addSubmittedUtr, setAddSubmittedUtr] = useState<string | null>(null);
@@ -115,7 +108,7 @@ export function WalletLedgerClient({
         typeof window !== 'undefined' && Boolean(new URLSearchParams(window.location.search).get('tab'));
       if (!hasQueryTab) {
         const savedTab = readClientCookie('ax_wallet_tab');
-        if (savedTab === 'buy' || savedTab === 'withdraw' || savedTab === 'refer' || savedTab === 'history') {
+        if (savedTab === 'buy' || savedTab === 'withdraw' || savedTab === 'refer') {
           setSectionTab(savedTab);
         }
       }
@@ -136,7 +129,7 @@ export function WalletLedgerClient({
 
   useEffect(() => {
     if (!cookiesHydratedRef.current) return;
-    if (sectionTab !== 'all') writeClientCookie('ax_wallet_tab', sectionTab, 30);
+    writeClientCookie('ax_wallet_tab', sectionTab, 30);
     if (addAmount) writeClientCookie('ax_topup_amount', addAmount, 30);
     if (upiId.trim()) writeClientCookie('ax_wd_upi', upiId.trim(), 30);
     if (accountHolderName.trim()) writeClientCookie('ax_wd_holder', accountHolderName.trim(), 30);
@@ -145,16 +138,28 @@ export function WalletLedgerClient({
 
   const addAmountNum = Math.round(Number(addAmount) || 0);
   const addAmountRuleOk = Number.isInteger(addAmountNum) && addAmountNum >= 10 && addAmountNum <= 10000;
-  const qrTargetAmount = Math.min(10000, Math.max(10, addAmountNum || 100));
   const cleanAddUtr = addUtr.replace(/\D/g, '').slice(0, 12);
   const withdrawalEnabled = isWithdrawalRequestEnabled();
   const manualTopupEnabled = isManualArTopupRequestEnabled();
   const utrIsExact12 = /^[0-9]{12}$/.test(cleanAddUtr);
-  const canSlideAddCash = manualTopupEnabled && addAmountRuleOk && utrIsExact12;
+  const canSlideAddCash = manualTopupEnabled && qrStep === 'qr' && addAmountRuleOk && utrIsExact12;
+
+  const handleGenerateQr = () => {
+    if (!addAmountRuleOk) {
+      toast.error('Enter an amount between ₹10 and ₹10,000.');
+      return;
+    }
+    setGeneratedAmount(addAmountNum);
+    setAddSubmittedUtr(null);
+    setQrStep('generating');
+    setTimeout(() => {
+      setQrStep('qr');
+    }, 450);
+  };
 
   const submitAddCash = async (): Promise<boolean> => {
     if (!canSlideAddCash) {
-      toast.error('Enter an amount (₹10–₹10,000) and an exact 12-digit UPI UTR number.');
+      toast.error('Enter your exact 12-digit UPI UTR number first.');
       return false;
     }
     setAddBusy(true);
@@ -163,7 +168,7 @@ export function WalletLedgerClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount_inr: addAmountNum,
+          amount_inr: generatedAmount,
           utr_number: cleanAddUtr,
           idempotency_key: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `topup-${Date.now()}`,
         }),
@@ -175,61 +180,12 @@ export function WalletLedgerClient({
       }
       setAddSubmittedUtr(cleanAddUtr);
       setAddUtr('');
-      toast.success(`₹${addAmountNum} payment submitted! +${addAmountNum} AR Tokens credit after Admin approval.`);
+      toast.success(`₹${generatedAmount} payment submitted! +${generatedAmount} AR credits after verification.`);
       router.refresh();
       return true;
     } finally {
       setAddBusy(false);
     }
-  };
-
-  const filteredTx = transactions.filter((tx) => {
-    if (filter === 'tokenA' && (tx.token_currency ?? 'A') !== 'A') return false;
-    if (filter === 'tokenAR' && tx.token_currency !== 'AR') return false;
-    if (filter === 'deposits' && !['deposit', 'add_cash_credited'].includes(tx.tx_type)) return false;
-    if (filter === 'paid' && !['entry_fee_paid', 'match_entry', 'ar_entry_fee_spent'].includes(tx.tx_type)) return false;
-    if (filter === 'refunds' && !['match_refund', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type)) return false;
-    if (filter === 'rewards' && !['win_reward_credited', 'welcome_bonus_credited', 'referral_ar_credited'].includes(tx.tx_type)) return false;
-    if (
-      filter === 'withdrawals' &&
-      !['withdrawal_requested', 'withdrawal_reserve', 'withdrawal_completed', 'withdrawal_refunded', 'withdrawal_reversal'].includes(tx.tx_type)
-    ) {
-      return false;
-    }
-    const q = historySearch.trim().toLowerCase();
-    if (q) {
-      const hay = `${tx.note ?? ''} ${tx.tx_type} ${tx.reference_code ?? ''} ${tx.upi_id ?? ''}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
-
-  const exportWalletHistoryCsv = () => {
-    const header = ['Date', 'Type', 'Currency', 'Direction', 'Amount', 'BalanceAfter', 'Status', 'Reference', 'Note'];
-    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = filteredTx.map((tx) =>
-      [
-        tx.created_at,
-        tx.tx_type,
-        tx.token_currency ?? 'A',
-        tx.direction,
-        tx.amount,
-        tx.balance_after,
-        tx.status,
-        tx.reference_code ?? tx.upi_id ?? '',
-        tx.note ?? '',
-      ]
-        .map(esc)
-        .join(',')
-    );
-    const csv = [header.join(','), ...rows].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `squad-war-wallet-history-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   const numericAmount = Number(amount);
@@ -353,21 +309,19 @@ export function WalletLedgerClient({
     }
   };
 
-  const showBuySection = sectionTab === 'all' || sectionTab === 'buy';
-  const showHistorySection = sectionTab === 'all' || sectionTab === 'history';
-  const showWithdrawSection = sectionTab === 'all' || sectionTab === 'withdraw';
-  const showReferSection = sectionTab === 'all' || sectionTab === 'refer';
+  const showBuySection = sectionTab === 'buy';
+  const showWithdrawSection = sectionTab === 'withdraw';
+  const showReferSection = sectionTab === 'refer';
 
   return (
     <div className="space-y-6">
-      {/* Clean Wallet Tabs — Essential Actions Only */}
+      {/* Clean Wallet Tabs — Only Wallet Actions */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-2 sm:flex-wrap sm:overflow-visible">
         {(
           [
             { id: 'buy', label: 'Add Money', icon: PlusCircle },
             { id: 'withdraw', label: 'Withdraw', icon: Send },
             { id: 'refer', label: 'Refer & Earn', icon: Gift },
-            { id: 'history', label: `History (${transactions.length})`, icon: History },
           ] as const
         ).map((tab) => {
           const active = sectionTab === tab.id;
@@ -438,41 +392,31 @@ export function WalletLedgerClient({
               <Gift className="h-3.5 w-3.5 text-amber-300" />
               <span>Refer &amp; Earn (+9 AR)</span>
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('history')}>
-              <History className="h-3.5 w-3.5 text-cyan-300" />
-              <span>History</span>
-            </Button>
           </div>
         </div>
       </div>
 
-      {/* Add Money / Buy AR Tokens (Admin-Configured UPI QR + 12-digit UTR + Confirm) */}
+      {/* Add Money — Clean Step 1 (Amount) -> Step 2 (Animated QR & Direct Pay) */}
       {showBuySection && (
       <Card id="buy-tokens" className="border-slate-700/80 bg-[#0D1322]">
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle className="flex items-center gap-2 text-2xl">
-              <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <span className="font-display uppercase text-white">Add Money (₹1 = 1 AR Token)</span>
-            </CardTitle>
-            <CardDescription className="text-slate-300">
-              Enter ₹ amount &rarr; Pay generated QR &rarr; Enter 12-digit UTR &rarr; Confirm. Play matches to win withdrawable A Tokens.
-            </CardDescription>
-          </div>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-xl text-white">
+            <PlusCircle className="h-5 w-5 text-emerald-400" />
+            <span className="font-display uppercase">Add Money</span>
+          </CardTitle>
+          <CardDescription className="text-xs text-slate-300">
+            ₹1 = 1 AR Play Token. Win matches to earn withdrawable A Tokens.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-6">
-            <div className="space-y-2">
-              <Label>Quick Select (₹10–₹10,000)</Label>
+        <CardContent>
+          {qrStep === 'amount' && (
+            <div className="max-w-lg space-y-4">
               <div className="flex flex-wrap gap-2">
                 {TOPUP_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
-                    onClick={() => {
-                      setAddAmount(String(preset));
-                      setAddSubmittedUtr(null);
-                    }}
+                    onClick={() => setAddAmount(String(preset))}
                     className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs font-bold transition ${
                       addAmountNum === preset
                         ? 'border-emerald-400 bg-emerald-400 text-slate-950 shadow-md'
@@ -483,11 +427,9 @@ export function WalletLedgerClient({
                   </button>
                 ))}
               </div>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="add-cash-amount">Amount in ₹ (₹10–₹10,000) *</Label>
+                <Label htmlFor="add-cash-amount">Enter Amount (₹10–₹10,000) *</Label>
                 <Input
                   id="add-cash-amount"
                   type="number"
@@ -495,121 +437,124 @@ export function WalletLedgerClient({
                   step={1}
                   max={10000}
                   value={addAmount}
-                  onChange={(e) => {
-                    setAddAmount(e.target.value);
-                    setAddSubmittedUtr(null);
-                  }}
+                  onChange={(e) => setAddAmount(e.target.value)}
                   required
-                  placeholder="e.g. 100"
-                  className="font-mono"
+                  placeholder="100"
+                  className="h-11 font-mono text-base"
                 />
-                {addAmount.length > 0 && !addAmountRuleOk && (
-                  <p className="text-[11px] text-amber-300">Enter whole rupees between ₹10 and ₹10,000.</p>
-                )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="add-cash-utr">
-                  12-Digit UTR ({cleanAddUtr.length}/12) *
-                </Label>
-                <Input
-                  id="add-cash-utr"
-                  inputMode="numeric"
-                  maxLength={12}
-                  value={addUtr}
-                  onChange={(e) => setAddUtr(e.target.value.replace(/\D/g, '').slice(0, 12))}
-                  required
-                  placeholder="Exact 12-digit UTR"
-                  className="font-mono tracking-wider"
+              <Button
+                type="button"
+                disabled={!manualTopupEnabled || !addAmountRuleOk}
+                onClick={handleGenerateQr}
+                className="min-h-11 w-full gap-2 rounded-xl bg-emerald-500 text-sm font-bold text-slate-950 hover:bg-emerald-400"
+              >
+                <QrCode className="h-4 w-4" />
+                <span>Generate Payment QR (₹{addAmountRuleOk ? addAmountNum : 100})</span>
+              </Button>
+            </div>
+          )}
+
+          {qrStep === 'generating' && (
+            <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-emerald-400/50 bg-emerald-500/15">
+                <RefreshCw className="h-7 w-7 animate-spin text-emerald-300" />
+              </div>
+              <p className="font-display text-lg font-bold text-white">
+                Generating ₹{generatedAmount} UPI QR...
+              </p>
+              <div className="h-1.5 w-48 overflow-hidden rounded-full bg-slate-800">
+                <div className="h-full w-2/3 animate-pulse rounded-full bg-emerald-400" />
+              </div>
+            </div>
+          )}
+
+          {qrStep === 'qr' && (
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+              <div className="lg:col-span-6">
+                <UpiPaymentQrCard
+                  amountInr={generatedAmount}
+                  upiId={merchantUpiId}
+                  note={`SquadWar Add ${generatedAmount} AR`}
                 />
-                {addUtr.length > 0 && !utrIsExact12 && (
-                  <p className="text-[11px] text-amber-300">{12 - cleanAddUtr.length} digits left</p>
+              </div>
+
+              <div className="space-y-4 lg:col-span-6">
+                {addSubmittedUtr ? (
+                  <div className="space-y-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-xs text-emerald-100">
+                    <div className="flex items-start gap-2.5">
+                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+                      <div>
+                        <p className="font-bold text-emerald-200">
+                          Submitted ₹{generatedAmount} (UTR: {addSubmittedUtr})
+                        </p>
+                        <p className="mt-1 text-slate-300">
+                          +{generatedAmount} AR Tokens will credit once verified.
+                        </p>
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setAddSubmittedUtr(null);
+                        setQrStep('amount');
+                      }}
+                    >
+                      Add More Money
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-950/75 p-4">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-white">
+                        Amount: <span className="text-emerald-300">₹{generatedAmount} (+{generatedAmount} AR)</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setQrStep('amount')}
+                        className="cursor-pointer font-semibold text-cyan-300 hover:underline"
+                      >
+                        Change Amount
+                      </button>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="add-cash-utr">
+                        12-Digit UTR Number ({cleanAddUtr.length}/12) *
+                      </Label>
+                      <Input
+                        id="add-cash-utr"
+                        inputMode="numeric"
+                        maxLength={12}
+                        value={addUtr}
+                        onChange={(e) => setAddUtr(e.target.value.replace(/\D/g, '').slice(0, 12))}
+                        required
+                        placeholder="Enter 12-digit UTR after paying"
+                        className="font-mono tracking-wider"
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      disabled={!canSlideAddCash || addBusy}
+                      onClick={() => void submitAddCash()}
+                      className="min-h-11 w-full rounded-xl bg-amber-500 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-400"
+                    >
+                      <CheckCircle2 className="h-4 w-4" />
+                      <span>
+                        {addBusy
+                          ? 'Submitting...'
+                          : `Confirm Payment (+${generatedAmount} AR)`}
+                      </span>
+                    </Button>
+                  </div>
                 )}
               </div>
             </div>
-
-            {addSubmittedUtr ? (
-              <div className="flex items-start gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-xs text-emerald-100">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
-                <div>
-                  <p className="font-bold text-emerald-200">
-                    Payment Request Sent (UTR: {addSubmittedUtr})
-                  </p>
-                  <p className="mt-1">
-                    Sent to Admin Payments. AR Tokens credit to your wallet once approved — play matches to convert wins into A Tokens.
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <Button
-                  type="button"
-                  disabled={!canSlideAddCash || addBusy}
-                  onClick={() => void submitAddCash()}
-                  className="min-h-12 w-full rounded-xl bg-amber-500 text-sm font-bold text-slate-950 transition hover:bg-amber-400 active:scale-[0.99] disabled:bg-slate-800 disabled:text-slate-400"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>
-                    {addBusy
-                      ? 'Sending Payment Request...'
-                      : `Confirm & Send ₹${qrTargetAmount} (+${qrTargetAmount} AR)`}
-                  </span>
-                </Button>
-                {!canSlideAddCash && (
-                  <p className="text-[11px] text-slate-400">
-                    {!manualTopupEnabled
-                      ? 'Add Money requests are currently paused.'
-                      : !addAmountRuleOk
-                        ? 'Enter any whole amount between ₹10 and ₹10,000.'
-                        : 'Enter your exact 12-digit UPI UTR / Reference number above to send request for Admin verification.'}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {topups.length > 0 && (
-              <div className="space-y-2 border-t border-slate-800/80 pt-3">
-                <p className="font-mono text-[11px] font-bold uppercase text-slate-400">
-                  Recent Add Money Requests
-                </p>
-                <div className="space-y-2">
-                  {topups.slice(0, 5).map((tp) => (
-                    <div
-                      key={tp.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/75 px-3 py-2 text-xs"
-                    >
-                      <div>
-                        <span className="font-bold text-white">+₹{tp.amount_inr} ({tp.amount_inr} AR Tokens)</span>{' '}
-                        <span className="font-mono text-amber-300">• UTR: {tp.utr_number}</span>
-                        {tp.email_verified && (
-                          <span className="ml-1.5 text-emerald-300">(Email Verified)</span>
-                        )}
-                      </div>
-                      <Badge
-                        variant={
-                          tp.status === 'approved'
-                            ? 'success'
-                            : tp.status === 'rejected'
-                              ? 'danger'
-                              : 'warning'
-                        }
-                      >
-                        {tp.status}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="lg:col-span-6">
-            <UpiPaymentQrCard
-              amountInr={qrTargetAmount}
-              upiId={merchantUpiId}
-              note={`SquadWar Add ${qrTargetAmount} AR`}
-            />
-          </div>
+          )}
         </CardContent>
       </Card>
       )}
@@ -874,42 +819,8 @@ export function WalletLedgerClient({
       </Card>
       )}
 
-      {/* Add Cash / Buy Token Requests History */}
-      {showHistorySection && topups.length > 0 && (
-        <Card className="ax-ff-frame border-emerald-500/25">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <IndianRupee className="h-5 w-5 text-emerald-400" />
-              <span>Add Money Requests ({topups.length})</span>
-            </CardTitle>
-            <CardDescription>UPI deposit status.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {topups.map((tp) => (
-              <div
-                key={tp.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/65 p-3.5 text-sm"
-              >
-                <div>
-                  <p className="font-semibold text-white">
-                    ₹{tp.amount_inr} &rarr; +{tp.amount_inr} AR Tokens
-                    {tp.order_code ? ` (${tp.order_code})` : ''}
-                  </p>
-                  <p className="font-mono text-xs text-slate-400">
-                    UTR: {tp.utr_number} &bull; {formatDateTime(tp.created_at, locale)}
-                  </p>
-                </div>
-                <Badge variant={tp.status === 'approved' ? 'success' : tp.status === 'rejected' ? 'danger' : 'warning'}>
-                  {tp.status === 'approved' ? 'Successful' : tp.status === 'rejected' ? 'Rejected' : 'Pending'}
-                </Badge>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Withdrawal Requests Status (includes Cancel Reason + Optional Image) */}
-      {showHistorySection && withdrawals.length > 0 && (
+      {/* Pending / Recent Withdrawal Requests inside Withdraw tab */}
+      {showWithdrawSection && withdrawals.length > 0 && (
         <Card className="ax-ff-frame">
           <CardHeader>
             <CardTitle>Withdrawals ({withdrawals.length})</CardTitle>
@@ -969,149 +880,6 @@ export function WalletLedgerClient({
             ))}
           </CardContent>
         </Card>
-      )}
-
-      {/* 30-Day Wallet History & Passbook Ledger */}
-      {showHistorySection && (
-      <Card id="wallet-history">
-        <CardHeader className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle className="flex items-center gap-2">
-                <History className="h-5 w-5 text-amber-400" />
-                <span>Wallet History (30d)</span>
-              </CardTitle>
-              <CardDescription>Purchases, entries, wins, refunds &amp; payouts.</CardDescription>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-                <Input
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search UTR / Ref / Note"
-                  className="h-8 w-44 pl-8 text-xs"
-                />
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={filteredTx.length === 0}
-                onClick={exportWalletHistoryCsv}
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>CSV</span>
-              </Button>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                { id: 'all', label: 'All (30d)' },
-                { id: 'tokenA', label: 'A Tokens' },
-                { id: 'tokenAR', label: 'AR Tokens' },
-                { id: 'deposits', label: 'Deposits' },
-                { id: 'paid', label: 'Match Entries' },
-                { id: 'refunds', label: 'Refunds' },
-                { id: 'rewards', label: 'Rewards' },
-                { id: 'withdrawals', label: 'Withdrawals' },
-              ] as const
-            ).map((tab) => (
-              <Button
-                key={tab.id}
-                size="sm"
-                variant={filter === tab.id ? 'default' : 'outline'}
-                onClick={() => setFilter(tab.id)}
-              >
-                {tab.label}
-              </Button>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {filteredTx.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-400">No transactions in the last 30 days.</p>
-          ) : (
-            filteredTx.map((tx) => {
-              const isCredit = tx.direction === 'credit';
-              const isInfo = tx.direction === 'info';
-              return (
-                <div
-                  key={tx.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/65 p-4"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl ${
-                        isCredit
-                          ? 'bg-emerald-500/15 text-emerald-400'
-                          : isInfo
-                            ? 'bg-amber-500/15 text-amber-400'
-                            : 'bg-rose-500/15 text-rose-400'
-                      }`}
-                    >
-                      {isCredit ? <ArrowDownLeft className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-white">{tx.note || tx.tx_type.replace(/_/g, ' ')}</p>
-                      <p className="font-mono text-xs text-slate-400">
-                        {formatDateTime(tx.created_at, locale)}
-                        {tx.reference_code ? ` • Ref: ${tx.reference_code}` : ''}
-                        {tx.upi_id ? ` • UPI: ${tx.upi_id}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right tabular-nums">
-                    <p
-                      className={`font-display text-xl font-bold ${
-                        isCredit ? 'text-emerald-300' : isInfo ? 'text-amber-300' : 'text-rose-300'
-                      }`}
-                    >
-                      {isCredit
-                        ? `+${tx.amount} ${tx.token_currency ?? 'A'}`
-                        : isInfo
-                          ? `${tx.amount} ${tx.token_currency ?? 'A'} Logged`
-                          : `-${tx.amount} ${tx.token_currency ?? 'A'}`}
-                    </p>
-                    <div className="mt-1 flex items-center justify-end gap-2">
-                      <Badge
-                        variant={(tx.token_currency ?? 'A') === 'AR' ? 'purple' : 'warning'}
-                        className="text-[10px]"
-                      >
-                        {tx.token_currency === 'AR' ? 'AR Play-Only' : 'A Token'}
-                      </Badge>
-                      <Badge
-                        variant={
-                          tx.status === 'failed' || tx.status === 'rejected'
-                            ? 'danger'
-                            : tx.status === 'pending'
-                              ? 'warning'
-                              : tx.status === 'refunded'
-                                ? 'purple'
-                                : 'success'
-                        }
-                        className="text-[10px]"
-                      >
-                        {tx.status === 'pending'
-                          ? 'Pending'
-                          : tx.status === 'failed'
-                            ? 'Failed'
-                            : tx.status === 'rejected'
-                              ? 'Rejected'
-                              : tx.status === 'refunded'
-                                ? 'Refunded'
-                                : 'Successful'}
-                      </Badge>
-                      <span className="text-xs text-slate-500">Bal: {tx.balance_after}</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </CardContent>
-      </Card>
       )}
     </div>
   );

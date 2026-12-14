@@ -3,8 +3,6 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import {
   Coins,
-  Crosshair,
-  Shield,
   Sparkles,
   Trophy,
   Users,
@@ -30,6 +28,7 @@ import { QuickEnrollModal } from '@/components/tournament/quick-enroll-modal';
 import { InteractiveRoomSeatMap } from '@/components/tournament/interactive-room-seat-map';
 import { TournamentRoomAccessCard } from '@/components/tournament/tournament-room-access-card';
 import { TournamentRulesToggle } from '@/components/tournament/tournament-rules-toggle';
+import { TournamentScoringToggle } from '@/components/tournament/tournament-scoring-toggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -355,8 +354,8 @@ export default async function TournamentDetailPage({
         </CardContent>
       </Card>
 
-      {/* Arranged Match Details: Rules Toggle & Scoring */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* Concise Rules & Collapsible Pts Details */}
+      <div className="space-y-4">
         <TournamentRulesToggle
           labelTitle={t('labels.rules')}
           summaryLine={shortRuleTeaser}
@@ -366,51 +365,10 @@ export default async function TournamentDetailPage({
           modeLabel={`${tournament.mode} • ${tournament.game_mode}`}
         />
 
-        <Card className="ax-ff-frame border-cyan-400/30">
-          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
-            <CardTitle className="flex items-center gap-2 font-display text-lg uppercase text-white">
-              <Shield className="h-4 w-4 text-cyan-400" />
-              <span>Scoring &amp; Matches</span>
-            </CardTitle>
-            <Badge variant="success" className="gap-1 font-mono text-[10px]">
-              <Crosshair className="h-3 w-3" /> +{scoringRules?.kill_point_value ?? 1} / Kill
-            </Badge>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-3 gap-2 text-center">
-              {Object.entries(
-                scoringRules?.placement_points ?? {
-                  '1': 12,
-                  '2': 9,
-                  '3': 8,
-                }
-              )
-                .slice(0, 6)
-                .map(([rank, pts]) => (
-                  <div key={rank} className="rounded-xl border border-slate-800 bg-slate-950/75 px-2 py-2">
-                    <p className="font-mono text-[10px] font-bold uppercase text-slate-400">Rank #{rank}</p>
-                    <p className="font-display text-base font-black text-white">{pts} pts</p>
-                  </div>
-                ))}
-            </div>
-
-            {matches.length > 0 && (
-              <div className="space-y-2 border-t border-slate-800/80 pt-3">
-                {matches.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
-                  >
-                    <span className="font-semibold text-white">
-                      Match #{m.match_number} &bull; {m.map}
-                    </span>
-                    <Badge variant={m.status === 'room_released' ? 'success' : 'muted'}>{m.status}</Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <TournamentScoringToggle
+          killPoints={scoringRules?.kill_point_value ?? 1}
+          placementPoints={scoringRules?.placement_points}
+        />
       </div>
 
       {leaderboard.length > 0 && (

@@ -246,7 +246,7 @@ export async function middleware(request: NextRequest) {
       !rawNext.includes('/login') &&
       !rawNext.includes('/register')
         ? rawNext
-        : `/${locale}/dashboard`;
+        : `/${locale}`;
     const dashUrl = request.nextUrl.clone();
     dashUrl.pathname = safeNext.split('?')[0];
     dashUrl.search = safeNext.includes('?') ? `?${safeNext.split('?').slice(1).join('?')}` : '';

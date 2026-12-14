@@ -13,7 +13,8 @@ export async function GET(request: NextRequest) {
   const errorParam = searchParams.get('error');
   const errorCode = searchParams.get('error_code');
   const rawNext = searchParams.get('next');
-  const next = sanitizeRedirectPath(rawNext, '/en/dashboard');
+  const nextLocale = rawNext?.startsWith('/hi') ? 'hi' : 'en';
+  const next = sanitizeRedirectPath(rawNext, `/${nextLocale}`);
   const locale = next.startsWith('/hi') ? 'hi' : 'en';
   const isRecoveryFlow =
     typeParam === 'recovery' || next.startsWith('/en/reset-password') || next.startsWith('/hi/reset-password');
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
             ? next
             : isAdmin
               ? `/${locale}/admin`
-              : `/${locale}/dashboard`;
+              : `/${locale}`;
 
         if (mfa.requiresAdminEnrollment && !isRecoveryFlow && defaultDestination.startsWith(`/${locale}/admin`)) {
           return NextResponse.redirect(

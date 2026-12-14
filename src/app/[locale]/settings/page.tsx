@@ -67,7 +67,7 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
           <Button asChild>
-            <Link href="/login?next=/en/settings">
+            <Link href="/login">
               <LogIn className="h-4 w-4" />
               <span>Sign In</span>
             </Link>

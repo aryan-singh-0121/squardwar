@@ -1,12 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
 import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
-import { slugify } from '@/lib/utilities/cn';
+import { resolveEffectiveTournamentStatus, slugify } from '@/lib/utilities/cn';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
 import { QuickDateTimePicker, formatLocalInput, buildClockPreset } from '@/components/admin/quick-datetime-picker';
@@ -229,6 +229,16 @@ export function AdminTournamentManager({
   const [roomReleaseMode, setRoomReleaseMode] = useState<'now' | 'before_match'>('before_match');
   const [roomReleaseMinutesBefore, setRoomReleaseMinutesBefore] = useState(20);
   const [busy, setBusy] = useState(false);
+  const [nowMs, setNowMs] = useState(0);
+
+  useEffect(() => {
+    const sync = setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => {
+      clearTimeout(sync);
+      clearInterval(interval);
+    };
+  }, []);
 
   const applyPaidTemplate = (tpl: (typeof PAID_MATCH_TEMPLATES)[number]) => {
     const { suffix, regStartIso, matchStartIso } = buildPresetSchedule();
@@ -1098,6 +1108,21 @@ export function AdminTournamentManager({
           {tournaments.map((t) => {
             const pState = pauseStatesMap[`tournament:${t.id}`];
             const isPaused = Boolean(pState?.isPaused);
+            const effectiveStatus =
+              nowMs > 0
+                ? resolveEffectiveTournamentStatus(
+                    {
+                      status: t.status,
+                      registration_end: t.registration_end,
+                      start_at: t.start_at,
+                    },
+                    nowMs
+                  )
+                : t.status;
+            const isFinished = t.status === 'completed' || t.status === 'cancelled';
+            const isStartedOrLive =
+              !isFinished &&
+              (effectiveStatus === 'live' || (nowMs > 0 && Date.parse(t.start_at) <= nowMs));
             return (
             <div
               key={t.id}
@@ -1140,14 +1165,22 @@ export function AdminTournamentManager({
                 >
                   <Users className="h-3.5 w-3.5 text-cyan-300" /> Players &amp; Match Console
                 </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setWinnerTarget(t)}
-                  className="border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                >
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" /> Declare Win &amp; Release Tokens
-                </Button>
+                {isStartedOrLive ? (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setWinnerTarget(t)}
+                    className="border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    <Trophy className="h-3.5 w-3.5 text-amber-300" /> Declare Win &amp; Release Tokens
+                  </Button>
+                ) : (
+                  !isFinished && (
+                    <Button size="sm" variant="outline" onClick={() => loadForEdit(t, false)}>
+                      <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
+                    </Button>
+                  )
+                )}
                 {isPaused ? (
                   <Button
                     size="sm"
@@ -1169,9 +1202,6 @@ export function AdminTournamentManager({
                     <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause (Reason)
                   </Button>
                 )}
-                <Button size="sm" variant="outline" onClick={() => loadForEdit(t, false)}>
-                  <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
-                </Button>
                 <Button size="sm" variant="ghost" onClick={() => loadForEdit(t, true)} title="Duplicate">
                   <Copy className="h-4 w-4" />
                 </Button>

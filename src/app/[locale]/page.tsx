@@ -21,26 +21,21 @@ import {
   listPublicTournaments,
 } from '@/features/tournaments/service';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
-import { optimizeStaticAssetPath, resolveTournamentPoster } from '@/lib/utilities/posters';
+import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { TournamentCard } from '@/components/tournament/tournament-card';
 import { HomeTournamentFilter } from '@/components/tournament/home-tournament-filter';
 import {
   BroadcastHudSweep,
   FadeInView,
   HeroReveal,
-  LivePulseBeacon,
-  OrbitCrestRing,
 } from '@/components/animations/motion-primitives';
 import {
   FaqAccordion,
   LiveBroadcastTicker,
-  TournamentCountdown,
 } from '@/components/animations/tournament-hud';
-import { BorderBeam } from '@/components/ui/border-beam';
 import { Spotlight } from '@/components/ui/spotlight';
 import ShinyText from '@/components/ShinyText';
 
@@ -95,16 +90,14 @@ export default async function HomePage({
 
   const hasAllInMemory = allFeatured.total <= allFeatured.items.length;
 
-  const [openResult, liveResult, upcomingResult] = hasAllInMemory
+  const [openResult, liveResult] = hasAllInMemory
     ? [
         { items: allFeatured.items.filter((t) => t.status === 'registration_open').slice(0, 3) },
         { items: allFeatured.items.filter((t) => t.status === 'live').slice(0, 3) },
-        { items: allFeatured.items.filter((t) => t.status === 'published').slice(0, 3) },
       ]
     : await Promise.all([
         listPublicTournaments({ status: 'registration_open', pageSize: 3 }),
         listPublicTournaments({ status: 'live', pageSize: 3 }),
-        listPublicTournaments({ status: 'published', pageSize: 3 }),
       ]);
 
   const tHome = await getTranslations('home');
@@ -113,16 +106,8 @@ export default async function HomePage({
   const activeItems = allFeatured.items.filter(
     (t) => t.status === 'registration_open' || t.status === 'live' || t.status === 'published'
   );
-  const featuredTournaments = activeItems.filter((t) => t.is_featured).slice(0, 3);
-  const spotlightTournament =
-    activeItems.find((t) => t.slug === settings.homepage_config.featuredTournamentSlug) ??
-    openResult.items[0] ??
-    liveResult.items[0] ??
-    upcomingResult.items[0] ??
-    null;
 
   const hero = settings.homepage_config.hero;
-  const heroLayout = settings.homepage_config.heroLayout ?? 'split-spotlight';
 
   const tickerItems: string[] = [];
   const cmsTicker = pickLocalized(
@@ -164,7 +149,6 @@ export default async function HomePage({
   const renderSection = (sec: (typeof orderedSections)[number]) => {
     switch (sec.id) {
       case 'hero': {
-        const isSplit = heroLayout === 'split-spotlight' && Boolean(spotlightTournament);
         const rawHeroBg =
           !hero.backgroundImage || hero.backgroundImage === '/images/hero-arena.svg'
             ? '/images/hero-arena-bg.webp'
@@ -191,9 +175,9 @@ export default async function HomePage({
             <Spotlight className="-top-32 -left-10 md:-top-24 md:left-32" fill="#ffb800" />
             <BroadcastHudSweep />
 
-            <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-22 lg:px-8">
-              <div className={isSplit ? 'grid items-center gap-10 lg:grid-cols-12' : 'mx-auto max-w-4xl text-center'}>
-                <HeroReveal className={isSplit ? 'lg:col-span-7' : ''}>
+            <div className="relative mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+              <div className="mx-auto max-w-4xl text-center">
+                <HeroReveal>
                   <Badge className="ax-magic-pill mb-5 border-amber-400/40 px-3.5 py-1.5 text-xs font-bold tracking-wider text-amber-200">
                     <Sparkles className="h-3.5 w-3.5 text-amber-300" />
                     <ShinyText
@@ -208,11 +192,11 @@ export default async function HomePage({
                     {pickLocalized(locale, hero.headingEn, hero.headingHi)}
                   </h1>
 
-                  <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                  <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
                     {pickLocalized(locale, hero.descriptionEn, hero.descriptionHi)}
                   </p>
 
-                  <div className={`mt-6 flex flex-wrap gap-3 ${isSplit ? '' : 'justify-center'}`}>
+                  <div className="mt-6 flex flex-wrap justify-center gap-3">
                     <Button size="lg" className="h-11 gap-2 px-5 text-sm sm:text-base" asChild>
                       <Link href={hero.secondaryCtaHref || '/tournaments'}>
                         <Trophy className="h-4 w-4" />
@@ -238,69 +222,6 @@ export default async function HomePage({
                     )}
                   </div>
                 </HeroReveal>
-
-                {isSplit && spotlightTournament && (
-                  <HeroReveal delay={0.14} className="lg:col-span-5">
-                    <div className="relative">
-                      <OrbitCrestRing className="absolute -inset-6 opacity-60" />
-                      <div className="ax-glow-border ax-glass-card relative overflow-hidden rounded-2xl">
-                        <BorderBeam
-                          size={220}
-                          duration={9}
-                          borderWidth={1.5}
-                          colorFrom="#FFB800"
-                          colorTo="#FF2E4C"
-                        />
-                        <div className="relative h-52 overflow-hidden">
-                          <img
-                            src={optimizeStaticAssetPath(
-                              resolveTournamentPoster(
-                                spotlightTournament.banner_url,
-                                spotlightTournament.game_mode,
-                                spotlightTournament.map
-                              )
-                            )}
-                            alt={pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
-                            width={640}
-                            height={360}
-                            className="h-full w-full object-cover"
-                          />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/40 to-transparent" />
-                          <div className="absolute left-4 top-4 flex items-center gap-2">
-                            <Badge variant="danger">
-                              <LivePulseBeacon color="bg-rose-400" label="SPOTLIGHT" />
-                            </Badge>
-                            <Badge variant="purple">{spotlightTournament.mode.toUpperCase()}</Badge>
-                          </div>
-                        </div>
-                        <div className="space-y-4 p-5">
-                          <div>
-                            <h2 className="font-display text-2xl font-bold text-white">
-                              {pickLocalized(locale, spotlightTournament.title_en, spotlightTournament.title_hi)}
-                            </h2>
-                            <p className="mt-1 text-sm text-slate-400">
-                              {spotlightTournament.map} • {spotlightTournament.remaining_slots}/{spotlightTournament.maximum_slots} slots open
-                            </p>
-                          </div>
-                          <TournamentCountdown
-                            targetIso={
-                              spotlightTournament.status === 'registration_open'
-                                ? spotlightTournament.registration_end
-                                : spotlightTournament.start_at
-                            }
-                            label={spotlightTournament.status === 'registration_open' ? 'Closes' : 'Starts'}
-                          />
-                          <Button className="w-full" asChild>
-                            <Link href={`/tournaments/${spotlightTournament.slug}`}>
-                              <span>{tCommon('viewDetails')}</span>
-                              <ChevronRight className="h-4 w-4" />
-                            </Link>
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                  </HeroReveal>
-                )}
               </div>
             </div>
           </section>
@@ -308,118 +229,12 @@ export default async function HomePage({
       }
 
       case 'stats':
+      case 'registration_open':
+      case 'live_matches':
+      case 'upcoming':
+      case 'featured':
+        // Matches render once in HomeTournamentFilter right below Hero so 1 live match appears in 1 single place.
         return null;
-
-      case 'registration_open': {
-        const heading = sectionTitle(sec, tHome('sections.registrationOpen'), tHome('sections.registrationOpenSub'));
-        return (
-          <section key="registration_open" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                    {heading.title}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
-                </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/tournaments?status=registration_open">{tCommon('all')}</Link>
-                </Button>
-              </div>
-              {openResult.items.length === 0 ? (
-                <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-8 text-center text-sm text-slate-400">
-                  {tCommon('noResults')}
-                </div>
-              ) : (
-                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {openResult.items.map((item, i) => (
-                    <TournamentCard key={item.id} tournament={item} index={i} />
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        );
-      }
-
-      case 'live_matches': {
-        if (liveResult.items.length === 0) return null;
-        const heading = sectionTitle(sec, tHome('sections.liveMatches'), tHome('sections.liveMatchesSub'));
-        return (
-          <section key="live_matches" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="mb-1 flex items-center gap-2 text-rose-400">
-                    <LivePulseBeacon color="bg-rose-500" label="LIVE" />
-                  </div>
-                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                    {heading.title}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
-                </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/tournaments?status=live">{tCommon('all')}</Link>
-                </Button>
-              </div>
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {liveResult.items.map((item, i) => (
-                  <TournamentCard key={item.id} tournament={item} index={i} />
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      }
-
-      case 'upcoming': {
-        if (upcomingResult.items.length === 0) return null;
-        const heading = sectionTitle(sec, tHome('sections.upcoming'), tHome('sections.upcomingSub'));
-        return (
-          <section key="upcoming" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                    {heading.title}
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
-                </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href="/tournaments?status=published">{tCommon('all')}</Link>
-                </Button>
-              </div>
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {upcomingResult.items.map((item, i) => (
-                  <TournamentCard key={item.id} tournament={item} index={i} />
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      }
-
-      case 'featured': {
-        if (featuredTournaments.length === 0) return null;
-        const heading = sectionTitle(sec, tHome('sections.featured'), tHome('sections.featuredSub'));
-        return (
-          <section key="featured" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
-              <div className="mb-5">
-                <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
-              </div>
-              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {featuredTournaments.map((item, i) => (
-                  <TournamentCard key={item.id} tournament={item} index={i} />
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      }
 
       case 'top_players': {
         const rawHeading = sectionTitle(sec, tHome('sections.topPlayers'), tHome('sections.topPlayersSub'));

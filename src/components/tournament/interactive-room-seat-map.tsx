@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Gamepad2, X } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
@@ -113,6 +113,35 @@ export function InteractiveRoomSeatMap({
 
   return (
     <div className="space-y-3">
+      {canRegister && !myJoinedSeat && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs">
+          <div className="text-amber-100">
+            <strong className="text-white">Ready to play?</strong> Click Join Match to confirm with your Profile FF UID &amp; pick your side.
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="ax-ff-btn-gold gap-1.5 border-0"
+            onClick={() => {
+              if (!isSignedIn) {
+                router.push(`/login?next=${encodeURIComponent(`/${locale}/tournaments/${tournamentSlug}`)}`);
+                return;
+              }
+              window.dispatchEvent(
+                new CustomEvent('arenax:open-enroll-seat', {
+                  detail: { tournamentId },
+                })
+              );
+            }}
+          >
+            <Gamepad2 className="h-3.5 w-3.5" />
+            <span>
+              {(roomInfo.entryFee ?? 0) > 0 ? `Join Match (${roomInfo.entryFee} Tokens)` : 'Join Match Free'}
+            </span>
+          </Button>
+        </div>
+      )}
+
       {pendingSwitchSeat !== null && myJoinedSeat && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/50 bg-cyan-500/10 px-4 py-3 text-xs">
           <div className="flex items-center gap-2 text-cyan-100">

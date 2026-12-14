@@ -16,12 +16,13 @@ import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
 import type { MatchHistoryRecord } from '@/features/results/history';
 import type { TokenTransaction } from '@/types/database';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 type ActivityKind = 'credit' | 'debit' | 'win' | 'loss' | 'cancelled';
+type HistoryFilterTab = 'all' | 'credit' | 'debit' | 'cancelled';
 
 interface UnifiedHistoryRow {
   id: string;
@@ -84,6 +85,36 @@ function summarizeTxTitle(tx: TokenTransaction): string {
   }
 }
 
+function shortenHistoryNote(tx: TokenTransaction): string {
+  switch (tx.tx_type) {
+    case 'welcome_bonus_credited':
+      return 'Account Open';
+    case 'referral_ar_credited':
+      return 'Referral Bonus';
+    case 'deposit':
+    case 'add_cash_credited':
+      return tx.reference_code ? `UTR ${tx.reference_code}` : 'UPI Deposit';
+    case 'entry_fee_paid':
+    case 'match_entry':
+    case 'ar_entry_fee_spent':
+      return 'Match Entry';
+    case 'win_reward_credited':
+      return 'Match Win';
+    case 'match_refund':
+      return 'Auto Refund';
+    case 'withdrawal_requested':
+    case 'withdrawal_reserve':
+      return tx.upi_id ? `To ${tx.upi_id}` : 'Withdraw Held';
+    case 'withdrawal_completed':
+      return tx.upi_id ? `Paid • ${tx.upi_id}` : 'Payout Sent';
+    case 'withdrawal_refunded':
+    case 'withdrawal_reversal':
+      return 'Returned to Wallet';
+    default:
+      return tx.reference_code ? `Ref ${tx.reference_code}` : 'Wallet';
+  }
+}
+
 export function MatchHistoryClient({
   records,
   transactions = [],
@@ -92,7 +123,7 @@ export function MatchHistoryClient({
   transactions?: TokenTransaction[];
 }) {
   const locale = useLocale();
-  const [filter, setFilter] = useState<'all' | ActivityKind>('all');
+  const [filter, setFilter] = useState<HistoryFilterTab>('all');
   const [search, setSearch] = useState('');
 
   const feedRows = useMemo<UnifiedHistoryRow[]>(() => {
@@ -103,7 +134,7 @@ export function MatchHistoryClient({
         id: `tx-${tx.id}`,
         kind,
         title: summarizeTxTitle(tx),
-        subtitle: tx.note?.trim() || (tx.reference_code ? `Ref: ${tx.reference_code}` : 'Ledger update'),
+        subtitle: shortenHistoryNote(tx),
         amount: tx.amount,
         currency,
         isPositive: tx.direction === 'credit',
@@ -113,7 +144,7 @@ export function MatchHistoryClient({
       };
     });
 
-    // Include finished matches (loss/cancelled/win or free matches) that may not have a separate credit ledger row
+    // Include finished matches (loss/cancelled/win or free matches) inline with history
     const matchRows: UnifiedHistoryRow[] = records
       .filter((r) => r.outcome === 'loss' || (r.entryAmount === 0 && (r.outcome === 'win' || r.outcome === 'cancelled')))
       .map((r) => {
@@ -125,10 +156,10 @@ export function MatchHistoryClient({
           title,
           subtitle:
             kind === 'win'
-              ? `Rank #${r.placement ?? 1} • ${r.kills ?? 0} kills`
+              ? `Rank #${r.placement ?? 1}`
               : kind === 'cancelled'
-                ? 'Match cancelled'
-                : `Played (${r.map})${r.placement ? ` • Rank #${r.placement}` : ''}`,
+                ? 'Cancelled'
+                : r.map,
           amount: r.prizeTokens > 0 ? r.prizeTokens : r.refundedTokens > 0 ? r.refundedTokens : r.entryAmount,
           currency: r.entryAmount === 0 && r.prizeTokens === 0 ? 'FREE' : r.entryCurrency,
           isPositive: r.prizeTokens > 0 || r.refundedTokens > 0,
@@ -144,9 +175,11 @@ export function MatchHistoryClient({
   }, [locale, records, transactions]);
 
   const counts = useMemo(() => {
-    const res = { all: feedRows.length, credit: 0, debit: 0, win: 0, loss: 0, cancelled: 0 };
+    const res = { all: feedRows.length, credit: 0, debit: 0, cancelled: 0 };
     for (const row of feedRows) {
-      res[row.kind] += 1;
+      if (row.kind === 'credit' || row.kind === 'win') res.credit += 1;
+      else if (row.kind === 'debit' || row.kind === 'loss') res.debit += 1;
+      else if (row.kind === 'cancelled') res.cancelled += 1;
     }
     return res;
   }, [feedRows]);
@@ -154,7 +187,9 @@ export function MatchHistoryClient({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return feedRows.filter((row) => {
-      if (filter !== 'all' && row.kind !== filter) return false;
+      if (filter === 'credit' && row.kind !== 'credit' && row.kind !== 'win') return false;
+      if (filter === 'debit' && row.kind !== 'debit' && row.kind !== 'loss') return false;
+      if (filter === 'cancelled' && row.kind !== 'cancelled') return false;
       if (q) {
         const hay = `${row.title} ${row.subtitle} ${row.kind}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -168,15 +203,10 @@ export function MatchHistoryClient({
       <Card className="border-white/[0.07] bg-[#0B101C]/95">
         <CardHeader className="space-y-3 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <CardTitle className="flex items-center gap-2 text-xl text-white">
-                <History className="h-5 w-5 text-cyan-400" />
-                <span>Wallet &amp; Match History</span>
-              </CardTitle>
-              <CardDescription className="text-xs text-slate-400">
-                Simple log of every credit, debit, win, loss, and cancelled refund with balance.
-              </CardDescription>
-            </div>
+            <CardTitle className="flex items-center gap-2 text-xl text-white">
+              <History className="h-5 w-5 text-cyan-400" />
+              <span>History</span>
+            </CardTitle>
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
               <Input
@@ -194,8 +224,6 @@ export function MatchHistoryClient({
                 { id: 'all', label: `All (${counts.all})` },
                 { id: 'credit', label: `Credit (${counts.credit})` },
                 { id: 'debit', label: `Debit (${counts.debit})` },
-                { id: 'win', label: `Win (${counts.win})` },
-                { id: 'loss', label: `Loss (${counts.loss})` },
                 { id: 'cancelled', label: `Cancelled (${counts.cancelled})` },
               ] as const
             ).map((item) => (

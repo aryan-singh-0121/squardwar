@@ -6,9 +6,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { getUserAdminControl } from '@/features/admin/user-controls';
-import { Badge } from '@/components/ui/badge';
-import { DashboardNavPills } from '@/components/dashboard/dashboard-nav-pills';
-import { ShieldCheck } from 'lucide-react';
+import { DashboardChrome } from '@/components/dashboard/dashboard-chrome';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,32 +54,15 @@ export default async function DashboardLayout({
   const isProfileVerified = Boolean(session.profile?.identity_verified);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="ax-glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm">
-          <span className="font-mono text-slate-300">
-            User ID: <strong className="text-white">@{displayUserId}</strong>
-          </span>
-          <span className="font-mono text-slate-300">
-            Account ID: <strong className="text-amber-300">#{userControl.user_code}</strong>
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {isProfileVerified && (
-            <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Verified
-            </Badge>
-          )}
-          {userControl.is_frozen && <Badge variant="danger">Frozen</Badge>}
-          {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
-          {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
-        </div>
-      </div>
-
-      <DashboardNavPills />
-
-      <div className="min-w-0 space-y-6">{children}</div>
-    </div>
+    <DashboardChrome
+      displayUserId={displayUserId}
+      userCode={userControl.user_code}
+      isProfileVerified={isProfileVerified}
+      isFrozen={Boolean(userControl.is_frozen)}
+      isPaused={Boolean(userControl.is_paused)}
+      withdrawPaused={Boolean(userControl.withdraw_paused)}
+    >
+      {children}
+    </DashboardChrome>
   );
 }

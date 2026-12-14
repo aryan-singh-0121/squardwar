@@ -1,15 +1,14 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
-import { getDaysAgoIso } from '@/lib/utilities/cn';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
 import { WalletLedgerClient } from '@/components/dashboard/wallet-ledger-client';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
-import type { TokenTransaction, TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
+import type { TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
-const VALID_WALLET_TABS = ['all', 'buy', 'history', 'withdraw', 'refer'] as const;
+const VALID_WALLET_TABS = ['buy', 'withdraw', 'refer'] as const;
 type WalletTab = (typeof VALID_WALLET_TABS)[number];
 
 export default async function DashboardWalletPage({
@@ -27,11 +26,8 @@ export default async function DashboardWalletPage({
   const supabase = await createServerSupabaseClient();
   if (!session.user || !supabase) return null;
 
-  const since30Days = getDaysAgoIso(30);
-
   const [
     { data: wallet },
-    { data: transactions },
     { data: withdrawals },
     { data: topups },
     { data: profile },
@@ -39,13 +35,6 @@ export default async function DashboardWalletPage({
   ] =
     await Promise.all([
       supabase.from('token_wallets').select('*').eq('user_id', session.user.id).maybeSingle(),
-      supabase
-        .from('token_transactions')
-        .select('*')
-        .eq('user_id', session.user.id)
-        .gte('created_at', since30Days)
-        .order('created_at', { ascending: false })
-        .limit(100),
       supabase
         .from('withdrawal_requests')
         .select('*')
@@ -110,7 +99,6 @@ export default async function DashboardWalletPage({
       availableToWithdraw={availableToWithdraw}
       pendingHold={pendingHold}
       integritySeal={integritySeal}
-      transactions={(transactions ?? []) as TokenTransaction[]}
       withdrawals={typedWithdrawals}
       topups={(topups ?? []) as WalletTopupRequest[]}
       defaultPhone={session.user.phone ?? ''}

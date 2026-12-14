@@ -7,9 +7,9 @@ import {
   Copy,
   Lock,
   Mail,
+  Pencil,
   Phone,
   SearchCheck,
-  Settings,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -31,7 +31,6 @@ export function ProfileForm({
   verifiedPhone,
   userCode,
   isGoogleLinked = false,
-  onOpenSettings,
 }: {
   profile: Profile;
   verifiedEmail?: string;
@@ -41,18 +40,17 @@ export function ProfileForm({
   onOpenSettings?: () => void;
 }) {
   const router = useRouter();
+  const [isEditing, setIsEditing] = useState(false);
+
   const [fullName, setFullName] = useState(profile.full_name ?? '');
   const [username, setUsername] = useState(profile.username ?? '');
   const [freefireUid, setFreefireUid] = useState(profile.freefire_uid ?? '');
   const [gameNickname, setGameNickname] = useState(profile.game_nickname ?? '');
-  const [preferredLanguage] = useState<'en' | 'hi'>(
-    profile.preferred_language ?? 'en'
-  );
   const [contactEmail, setContactEmail] = useState(verifiedEmail ?? '');
   const [contactPhone, setContactPhone] = useState(verifiedPhone ?? '');
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '');
+
   const [saving, setSaving] = useState(false);
-  const [contactSaving, setContactSaving] = useState(false);
   const [generatingUsername, setGeneratingUsername] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
   const [ffRegion, setFfRegion] = useState('IND');
@@ -76,6 +74,7 @@ export function ProfileForm({
 
   const lockContactAll = isVerified || isLocked;
   const lockEmailInput = lockContactAll || (isGoogleLinked && Boolean(verifiedEmail));
+  const everythingLocked = allCoreLocked && lockContactAll;
 
   const copyAccountId = () => {
     if (!userCode) return;
@@ -86,7 +85,7 @@ export function ProfileForm({
   };
 
   const handleGenerateUsername = async () => {
-    if (lockUsername) return;
+    if (!isEditing || lockUsername) return;
     const source = fullName.trim() || gameNickname.trim() || 'player';
     setGeneratingUsername(true);
     try {
@@ -108,6 +107,7 @@ export function ProfileForm({
   };
 
   const handleVerifyFreeFireUid = async () => {
+    if (!isEditing || lockFfUid) return;
     const cleanUid = freefireUid.replace(/\D/g, '');
     if (cleanUid.length < 6) {
       toast.error('Enter a valid 6 to 15 digit Free Fire UID first.');
@@ -136,7 +136,7 @@ export function ProfileForm({
         setGameNickname(data.nickname);
         toast.success(`Verified FF Player: ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
       } else {
-        toast.info(data.message || 'UID syntax valid. Save profile to update it.');
+        toast.info(data.message || 'UID syntax valid.');
       }
     } finally {
       setLookingUpUid(false);
@@ -167,143 +167,142 @@ export function ProfileForm({
     router.refresh();
   };
 
-  const handleSave = async (e: React.FormEvent) => {
+  const handleCancelEdit = () => {
+    setFullName(profile.full_name ?? '');
+    setUsername(profile.username ?? '');
+    setFreefireUid(profile.freefire_uid ?? '');
+    setGameNickname(profile.game_nickname ?? '');
+    setContactEmail(verifiedEmail ?? '');
+    setContactPhone(verifiedPhone ?? '');
+    setUidPreview(null);
+    setIsEditing(false);
+  };
+
+  const handleSaveAll = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (allCoreLocked) {
-      toast.info('Your OTP-verified profile data is permanently locked.');
-      return;
-    }
+    if (!isEditing || everythingLocked) return;
+
     setSaving(true);
     try {
-      const res = await fetch('/api/v1/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          full_name: fullName,
-          freefire_uid: freefireUid,
-          game_nickname: gameNickname,
-          preferred_language: preferredLanguage,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to save profile');
-        return;
+      if (!allCoreLocked) {
+        const res = await fetch('/api/v1/profile', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            full_name: fullName,
+            freefire_uid: freefireUid,
+            game_nickname: gameNickname,
+            preferred_language: profile.preferred_language ?? 'en',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast.error(data.error || 'Failed to save profile details');
+          return;
+        }
       }
-      toast.success('Player profile saved!');
+
+      const emailChanged = !lockEmailInput && contactEmail.trim() !== (verifiedEmail ?? '').trim();
+      const phoneChanged = !lockContactAll && contactPhone.trim() !== (verifiedPhone ?? '').trim();
+      if (!lockContactAll && (emailChanged || phoneChanged)) {
+        const contactRes = await fetch('/api/v1/profile/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: lockEmailInput ? '' : contactEmail.trim(),
+            phone: contactPhone.trim(),
+          }),
+        });
+        const contactData = await contactRes.json();
+        if (!contactRes.ok) {
+          toast.error(contactData.error || 'Profile saved, but contact update failed');
+          return;
+        }
+        if (contactData.email !== undefined) setContactEmail(contactData.email || '');
+        if (contactData.phone !== undefined) setContactPhone(contactData.phone || '');
+      }
+
+      toast.success('Profile changes saved!');
+      setIsEditing(false);
       router.refresh();
     } finally {
       setSaving(false);
     }
   };
 
-  const handleSaveContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (lockContactAll) {
-      toast.info('Verified Gmail and phone are locked after OTP verification.');
-      return;
-    }
-    setContactSaving(true);
-    try {
-      const res = await fetch('/api/v1/profile/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: lockEmailInput ? '' : contactEmail.trim(),
-          phone: contactPhone.trim(),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not save contact details');
-        return;
-      }
-      if (data.email !== undefined) setContactEmail(data.email || '');
-      if (data.phone !== undefined) setContactPhone(data.phone || '');
-      toast.success('Email & phone number saved!');
-      router.refresh();
-    } finally {
-      setContactSaving(false);
-    }
-  };
-
   return (
-    <div className="space-y-5">
-      <Card className="border-white/[0.08] bg-[#0B101C]/95">
-        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div>
-            <CardTitle>Player Profile &amp; Free Fire Identity</CardTitle>
-            <CardDescription className="mt-1 text-slate-400">
-              Your unique Squad War username, Player ID, Free Fire UID, Email &amp; Phone.
-            </CardDescription>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isVerified ? (
-              <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Verified &bull; Locked
-              </Badge>
-            ) : (
-              <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/15 text-rose-300">
-                <ShieldAlert className="h-3.5 w-3.5" />
-                Unverified
-              </Badge>
-            )}
-            {onOpenSettings && (
-              <Button type="button" size="sm" variant="outline" onClick={onOpenSettings}>
-                <Settings className="h-3.5 w-3.5 text-amber-300" />
-                <span>Settings</span>
-              </Button>
-            )}
-          </div>
-        </CardHeader>
+    <Card className="border-white/[0.08] bg-[#0B101C]/95">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+        <div>
+          <CardTitle>Player Profile</CardTitle>
+          <CardDescription className="mt-1 text-slate-400">
+            Free Fire UID, IGN, username &amp; contact details.
+          </CardDescription>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {isVerified ? (
+            <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verified &bull; Locked
+            </Badge>
+          ) : (
+            <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/15 text-rose-300">
+              <ShieldAlert className="h-3.5 w-3.5" />
+              Unverified
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
 
-        <CardContent className="space-y-6">
-          {/* Avatar + Unique App Username & Unique Account ID */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#070B14] p-4">
-            <div className="flex items-center gap-3.5">
-              <div
-                className={`h-14 w-14 overflow-hidden rounded-full border-2 bg-slate-900 ${
-                  isVerified ? 'border-emerald-400/70' : 'border-amber-400/60'
-                }`}
-              >
-                {avatarUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarUrl} alt={username} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center font-display text-lg font-bold text-amber-300">
-                    {(fullName || username).slice(0, 2).toUpperCase()}
-                  </div>
-                )}
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-display text-base font-bold text-white">@{username}</span>
-                  <button
-                    type="button"
-                    onClick={copyAccountId}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-500/20"
-                  >
-                    <span>ID #{userCode || '------'}</span>
-                    {copiedId ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
-                  </button>
+      <CardContent className="space-y-6">
+        {/* Avatar + Unique App Username & Unique Account ID */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#070B14] p-4">
+          <div className="flex items-center gap-3.5">
+            <div
+              className={`h-14 w-14 overflow-hidden rounded-full border-2 bg-slate-900 ${
+                isVerified ? 'border-emerald-400/70' : 'border-amber-400/60'
+              }`}
+            >
+              {avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarUrl} alt={username} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center font-display text-lg font-bold text-amber-300">
+                  {(fullName || username).slice(0, 2).toUpperCase()}
                 </div>
-                <p className="text-[11px] text-slate-400">
-                  Unique name-linked handle &amp; permanent Squad War Player ID
-                </p>
-              </div>
+              )}
             </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-display text-base font-bold text-white">@{username}</span>
+                <button
+                  type="button"
+                  onClick={copyAccountId}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-500/20"
+                >
+                  <span>ID #{userCode || '------'}</span>
+                  {copiedId ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400">
+                Permanent Squad War Player ID
+              </p>
+            </div>
+          </div>
 
+          {isEditing && (
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400/60">
               <Upload className="h-3.5 w-3.5" />
-              <span>Photo</span>
+              <span>Change Photo</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleAvatarUpload} />
             </label>
-          </div>
+          )}
+        </div>
 
-          {/* Core Profile Form: Full Name, Name-based Unique Username, FF UID & IGN */}
-          <form onSubmit={handleSave} className="grid gap-4 sm:grid-cols-2">
+        {/* Single Unified Profile & Contact Form with 1 Edit / Save Flow */}
+        <form onSubmit={handleSaveAll} className="space-y-5">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="fullName">Full Name</Label>
@@ -317,7 +316,7 @@ export function ProfileForm({
                 id="fullName"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                disabled={lockFullName}
+                disabled={!isEditing || lockFullName}
                 required
                 placeholder="Enter your name"
               />
@@ -331,22 +330,24 @@ export function ProfileForm({
                     <Lock className="h-3 w-3" /> Fixed
                   </span>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={generatingUsername}
-                    onClick={handleGenerateUsername}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {generatingUsername ? 'Generating...' : 'Generate from Name'}
-                  </button>
+                  isEditing && (
+                    <button
+                      type="button"
+                      disabled={generatingUsername}
+                      onClick={handleGenerateUsername}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {generatingUsername ? 'Generating...' : 'Auto-Generate'}
+                    </button>
+                  )
                 )}
               </div>
               <Input
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
-                disabled={lockUsername}
+                disabled={!isEditing || lockUsername}
                 required
               />
             </div>
@@ -359,38 +360,40 @@ export function ProfileForm({
                     <Lock className="h-3 w-3" /> Fixed
                   </span>
                 ) : (
-                  <div className="flex items-center gap-1.5">
-                    <select
-                      aria-label="Free Fire Region"
-                      value={ffRegion}
-                      onChange={(e) => setFfRegion(e.target.value)}
-                      className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
-                    >
-                      <option value="IND">IND</option>
-                      <option value="BD">BD</option>
-                      <option value="SG">SG</option>
-                      <option value="BR">BR</option>
-                      <option value="ID">ID</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={handleVerifyFreeFireUid}
-                      disabled={lookingUpUid}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
-                    >
-                      <SearchCheck className="h-3 w-3" />
-                      {lookingUpUid ? 'Checking...' : 'Check UID'}
-                    </button>
-                  </div>
+                  isEditing && (
+                    <div className="flex items-center gap-1.5">
+                      <select
+                        aria-label="Free Fire Region"
+                        value={ffRegion}
+                        onChange={(e) => setFfRegion(e.target.value)}
+                        className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
+                      >
+                        <option value="IND">IND</option>
+                        <option value="BD">BD</option>
+                        <option value="SG">SG</option>
+                        <option value="BR">BR</option>
+                        <option value="ID">ID</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleVerifyFreeFireUid}
+                        disabled={lookingUpUid}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                      >
+                        <SearchCheck className="h-3 w-3" />
+                        {lookingUpUid ? 'Checking...' : 'Check UID'}
+                      </button>
+                    </div>
+                  )
                 )}
               </div>
               <Input
                 id="ffUid"
                 value={freefireUid}
                 onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
-                disabled={lockFfUid}
+                disabled={!isEditing || lockFfUid}
                 required
-                placeholder="2194857321"
+                placeholder="Not set"
               />
               {uidPreview && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
@@ -417,43 +420,12 @@ export function ProfileForm({
                 id="ffNick"
                 value={gameNickname}
                 onChange={(e) => setGameNickname(e.target.value)}
-                disabled={lockFfNick}
+                disabled={!isEditing || lockFfNick}
                 required
-                placeholder="AX•Shadow"
+                placeholder="Not set"
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="prefLang">App Language</Label>
-              <Input
-                id="prefLang"
-                value="English"
-                readOnly
-                className="h-10 cursor-not-allowed text-slate-300"
-              />
-            </div>
-
-            <div className="flex items-end">
-              <Button type="submit" disabled={saving || allCoreLocked} className="w-full sm:w-auto">
-                {allCoreLocked ? 'Profile Locked (Verified)' : saving ? 'Saving...' : 'Save Profile'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-
-      {/* Contact Info Card: Save Gmail & Phone Number inside Profile (locked permanently once OTP verified) */}
-      <Card className="border-white/[0.08] bg-[#0B101C]/95">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base">Email &amp; Phone Number</CardTitle>
-          <CardDescription className="text-xs text-slate-400">
-            {lockContactAll
-              ? 'OTP verification completed — email and phone are permanently fixed.'
-              : 'Save your email and mobile number for room alerts and withdrawals (locks permanently after OTP verification).'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSaveContact} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <Label htmlFor="profileEmail" className="flex items-center gap-1.5">
@@ -470,7 +442,7 @@ export function ProfileForm({
                 type="email"
                 value={contactEmail}
                 onChange={(e) => setContactEmail(e.target.value)}
-                disabled={lockEmailInput}
+                disabled={!isEditing || lockEmailInput}
                 placeholder="name@gmail.com"
               />
             </div>
@@ -491,21 +463,37 @@ export function ProfileForm({
                 type="tel"
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
-                disabled={lockContactAll}
+                disabled={!isEditing || lockContactAll}
                 placeholder="+91 9876543210"
               />
             </div>
+          </div>
 
-            {!lockContactAll && (
-              <div className="sm:col-span-2">
-                <Button type="submit" size="sm" disabled={contactSaving}>
-                  {contactSaving ? 'Saving...' : 'Save Email & Phone'}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+            {everythingLocked ? (
+              <Button type="button" disabled variant="outline">
+                <Lock className="h-4 w-4 text-emerald-300" />
+                <span>Profile Verified &amp; Locked</span>
+              </Button>
+            ) : !isEditing ? (
+              <Button type="button" onClick={() => setIsEditing(true)}>
+                <Pencil className="h-4 w-4" />
+                <span>Edit Profile</span>
+              </Button>
+            ) : (
+              <>
+                <Button type="button" variant="outline" disabled={saving} onClick={handleCancelEdit}>
+                  Cancel
                 </Button>
-              </div>
+                <Button type="submit" disabled={saving}>
+                  <Check className="h-4 w-4" />
+                  <span>{saving ? 'Saving...' : 'Save'}</span>
+                </Button>
+              </>
             )}
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -73,11 +73,51 @@ export function QuickEnrollModal({
   );
   const firstOpenSeat = useMemo(() => {
     const taken = new Set(roomSeats.map((s) => s.seat_number).filter((n): n is number => Boolean(n)));
-    for (let s = 1; s <= Math.max(1, maximumSlots); s += 1) {
-      if (!taken.has(s)) return s;
+    const total = Math.max(1, maximumSlots);
+    const sideAOpen: number[] = [];
+    const sideBOpen: number[] = [];
+    let sideATaken = 0;
+    let sideBTaken = 0;
+    for (let s = 1; s <= total; s += 1) {
+      const isA = s % 2 === 1;
+      if (taken.has(s)) {
+        if (isA) sideATaken += 1;
+        else sideBTaken += 1;
+      } else {
+        if (isA) sideAOpen.push(s);
+        else sideBOpen.push(s);
+      }
     }
-    return 1;
+    if (sideATaken <= sideBTaken && sideAOpen.length > 0) return sideAOpen[0];
+    if (sideBOpen.length > 0) return sideBOpen[0];
+    return sideAOpen[0] ?? 1;
   }, [roomSeats, maximumSlots]);
+  const pickAutoBalancedSeat = () => {
+    const taken = new Set(roomSeats.map((s) => s.seat_number).filter((n): n is number => Boolean(n)));
+    const total = Math.max(1, maximumSlots);
+    const sideAOpen: number[] = [];
+    const sideBOpen: number[] = [];
+    let sideATaken = 0;
+    let sideBTaken = 0;
+    for (let s = 1; s <= total; s += 1) {
+      const isA = s % 2 === 1;
+      if (taken.has(s)) {
+        if (isA) sideATaken += 1;
+        else sideBTaken += 1;
+      } else {
+        if (isA) sideAOpen.push(s);
+        else sideBOpen.push(s);
+      }
+    }
+    const preferredPool =
+      sideATaken <= sideBTaken && sideAOpen.length > 0
+        ? sideAOpen
+        : sideBOpen.length > 0
+          ? sideBOpen
+          : sideAOpen;
+    if (preferredPool.length === 0) return 1;
+    return preferredPool[Math.floor(Math.random() * preferredPool.length)] ?? preferredPool[0];
+  };
   const [selectedSeat, setSelectedSeat] = useState<number>(firstOpenSeat);
   const [lockedSeatResult, setLockedSeatResult] = useState<number | null>(null);
   const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
@@ -99,13 +139,15 @@ export function QuickEnrollModal({
       if (!detail || detail.tournamentId !== tournamentId) return;
       if (typeof detail.seatNumber === 'number' && detail.seatNumber >= 1 && detail.seatNumber <= maximumSlots) {
         setSelectedSeat(detail.seatNumber);
+      } else {
+        setSelectedSeat(firstOpenSeat);
       }
       setSubmitted(false);
       setOpen(true);
     };
     window.addEventListener('arenax:open-enroll-seat', onSeatPickEvent);
     return () => window.removeEventListener('arenax:open-enroll-seat', onSeatPickEvent);
-  }, [tournamentId, maximumSlots]);
+  }, [tournamentId, maximumSlots, firstOpenSeat]);
 
   useEffect(() => {
     if (!open || !isSignedIn) return;
@@ -266,7 +308,7 @@ export function QuickEnrollModal({
         type="button"
         onClick={() => {
           setSubmitted(false);
-          setSelectedSeat(firstOpenSeat);
+          setSelectedSeat(pickAutoBalancedSeat());
           setOpen(true);
         }}
         className={`inline-flex cursor-pointer items-center gap-2.5 px-6 py-3.5 text-sm uppercase ${
@@ -283,14 +325,14 @@ export function QuickEnrollModal({
         {myLockedSeat ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Gamepad2 className="h-4 w-4" />}
         <span>
           {myLockedSeat
-            ? `Seat #${myLockedSeat.seat_number ?? 1} Joined (${myLockedSeat.player_ign} • ${myLockedSeat.player_uid}) • Switch`
+            ? `Seat #${myLockedSeat.seat_number ?? 1} Joined • Choose / Switch Seat`
             : isTeamVsTeam
               ? entryFee > 0
-                ? `Pick Seat & Join Team (${entryFee} Tokens)`
-                : 'Pick Seat & Join Team Free'
+                ? `Join Match (${entryFee} Tokens)`
+                : 'Join Match Free'
               : entryFee > 0
-                ? `Pick Seat & Join (${entryFee} Tokens)`
-                : 'Pick Seat & Join Free'}
+                ? `Join Match (${entryFee} Tokens)`
+                : 'Join Match Free'}
         </span>
         <ArrowRight className="h-4 w-4" />
       </button>
@@ -332,30 +374,53 @@ export function QuickEnrollModal({
               </div>
 
               {submitted ? (
-                <div className="space-y-5 py-4 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/20">
-                    <CheckCircle2 className="h-9 w-9 text-emerald-300" />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Badge variant="success">
-                      SEAT #{lockedSeatResult ?? selectedSeat} CONFIRMED
-                    </Badge>
-                    <h3 className="font-display text-2xl font-bold text-white">
-                      Match Joined ({freefireIgn})
-                    </h3>
-                    <div className="mx-auto inline-flex items-center gap-3 rounded-xl border border-emerald-400/50 bg-[#0d191e] px-4 py-2.5 text-left">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 font-display text-sm font-black text-amber-300">
-                        {freefireIgn.trim().charAt(0).toUpperCase() || 'F'}
-                      </div>
+                <div className="space-y-5 py-2">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/50 bg-emerald-500/10 p-4">
+                    <div className="flex items-center gap-3">
+                      <CheckCircle2 className="h-7 w-7 shrink-0 text-emerald-300" />
                       <div>
-                        <p className="font-display text-sm font-bold text-white">{freefireIgn.trim()}</p>
-                        <p className="font-mono text-xs text-cyan-300">UID: {cleanUid} • Seat #{lockedSeatResult ?? selectedSeat}</p>
+                        <p className="font-display text-lg font-bold text-white">
+                          Joined &amp; {entryFee > 0 ? `${entryFee} ${payMethod} Paid` : 'Confirmed'} • Seat #{lockedSeatResult ?? selectedSeat}
+                        </p>
+                        <p className="font-mono text-xs text-cyan-300">
+                          {freefireIgn.trim()} • UID: {cleanUid}
+                        </p>
                       </div>
                     </div>
+                    <Badge variant="success" className="gap-1">
+                      <ArrowLeftRight className="h-3 w-3" /> Tap Any Open Seat Below to Switch Side A / B
+                    </Badge>
                   </div>
 
-                  <div className="flex flex-wrap justify-center gap-3 pt-2">
+                  <MatchRoomSeatGrid
+                    maximumSlots={maximumSlots}
+                    roomSeats={
+                      roomSeats.some((s) => s.captain_id === userId)
+                        ? roomSeats.map((s) =>
+                            s.captain_id === userId
+                              ? { ...s, seat_number: lockedSeatResult ?? s.seat_number }
+                              : s
+                          )
+                        : [
+                            ...roomSeats,
+                            {
+                              seat_number: lockedSeatResult ?? selectedSeat,
+                              captain_id: userId ?? 'me',
+                              player_ign: freefireIgn.trim(),
+                              player_uid: cleanUid,
+                              team_name: teamName.trim() || freefireIgn.trim(),
+                              team_side: ((lockedSeatResult ?? selectedSeat) % 2 === 1 ? 'ally' : 'enemy'),
+                            } as RoomSeatEntry,
+                          ]
+                    }
+                    isTeamVsTeam={isTeamVsTeam}
+                    currentUserId={userId}
+                    compact
+                    switchingToSeat={switchingToSeat}
+                    onSwitchSeatTrigger={handleSwitchInModal}
+                  />
+
+                  <div className="flex flex-wrap justify-between gap-3 pt-1">
                     <Button asChild>
                       <Link href="/dashboard/tickets" onClick={() => setOpen(false)}>
                         Open Match Tickets
@@ -443,10 +508,14 @@ export function QuickEnrollModal({
                     <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-cyan-100">
                       <p className="flex items-center gap-1.5 font-bold text-cyan-300">
                         <Gamepad2 className="h-4 w-4" />
-                        <span>Step 2: Free Fire ID Details</span>
+                        <span>
+                          {defaultUid && defaultIgn
+                            ? 'Free Fire ID Prefilled from Profile'
+                            : 'Step 2: Free Fire ID Details'}
+                        </span>
                       </p>
                       <p className="mt-1 text-slate-200">
-                        Shown on Seat #{selectedSeat} in the room box.
+                        Auto-assigned Side {(selectedSeat % 2 === 1 ? 'A' : 'B')} Seat #{selectedSeat} — you can switch any open seat right after joining.
                       </p>
                     </div>
 
