@@ -147,7 +147,22 @@ export default async function LocaleLayout({
         <PwaRegister />
         <NotificationPopupManager userId={session.user?.id} />
         <ReferralRewardPopup isLoggedIn={Boolean(session.user)} />
-        <Toaster richColors theme="dark" position="top-right" />
+        <Toaster
+          position="top-center"
+          closeButton
+          toastOptions={{
+            classNames: {
+              toast:
+                'rounded-xl border border-slate-700/90 bg-[#111827] px-4 py-3 text-xs font-medium text-slate-100 shadow-2xl',
+              title: 'font-semibold text-slate-100',
+              description: 'text-slate-300',
+              error: '!border-rose-500/40 !bg-[#1B1218] !text-rose-100',
+              success: '!border-emerald-500/40 !bg-[#0E1B16] !text-emerald-100',
+              warning: '!border-amber-500/40 !bg-[#1B160D] !text-amber-100',
+              closeButton: '!border-slate-700 !bg-slate-800 !text-slate-300 hover:!bg-slate-700',
+            },
+          }}
+        />
         <UmamiAnalyticsScript />
         <Ga4AnalyticsScript />
       </div>

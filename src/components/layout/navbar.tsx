@@ -2,12 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Menu,
-  X,
   ShieldCheck,
-  LayoutDashboard,
   LogOut,
   Home,
   Trophy,
@@ -15,6 +12,7 @@ import {
   Scale,
   Mail,
   Download,
+  UserRound,
 } from 'lucide-react';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
@@ -50,7 +48,6 @@ export function Navbar({
   const t = useTranslations('nav');
   const pathname = usePathname();
   const router = useRouter();
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
   const [isMobileWebView, setIsMobileWebView] = useState(false);
 
@@ -166,14 +163,14 @@ export function Navbar({
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
               <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-2.5">
-                <Link href="/dashboard">
+                <Link href="/dashboard/profile">
                   {localAvatar ? (
-                    <img src={localAvatar} alt="Avatar" className="h-5 w-5 shrink-0 rounded-md object-cover" />
+                    <img src={localAvatar} alt="Profile Avatar" className="h-5 w-5 shrink-0 rounded-full object-cover" />
                   ) : (
-                    <LayoutDashboard className="h-4 w-4 shrink-0 text-cyan-400" />
+                    <UserRound className="h-4 w-4 shrink-0 text-amber-300" />
                   )}
-                  <span className="max-w-[84px] truncate 2xl:max-w-[120px]">
-                    {username ? `@${username}` : t('dashboard')}
+                  <span className="max-w-[96px] truncate 2xl:max-w-[130px]">
+                    {username ? `@${username}` : 'Profile'}
                   </span>
                 </Link>
               </Button>
@@ -228,85 +225,25 @@ export function Navbar({
             <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
           )}
           <LanguageSwitcher compact />
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-slate-800 bg-slate-900 text-slate-200"
-            aria-label="Toggle Menu"
+          <Link
+            href="/dashboard/profile"
+            aria-label="User Profile"
+            title={isLoggedIn && username ? `Profile (@${username})` : 'Player Profile & Settings'}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/40 bg-slate-900 text-amber-300 transition hover:border-amber-300 hover:bg-slate-800"
           >
-            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-          </button>
+            {isLoggedIn && localAvatar ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={localAvatar} alt="User Profile" className="h-full w-full object-cover" />
+            ) : isLoggedIn && username ? (
+              <span className="font-display text-[11px] font-bold uppercase text-amber-200">
+                {username.slice(0, 2)}
+              </span>
+            ) : (
+              <UserRound className="h-4 w-4" />
+            )}
+          </Link>
         </div>
       </div>
-
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="max-h-[calc(100vh-3.5rem)] overflow-y-auto border-t border-white/10 bg-[#070b17]/95 px-4 py-4 backdrop-blur-2xl lg:hidden"
-          >
-            <nav className="flex flex-col gap-1.5">
-              {navLinks.map((item) => {
-                const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`flex min-h-[44px] items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
-                      active
-                        ? 'border border-amber-400/30 bg-amber-500/12 text-amber-200'
-                        : 'text-slate-200 hover:bg-white/[0.06]'
-                    }`}
-                  >
-                    <item.icon className={`h-4 w-4 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
-            </nav>
-            <div className="mt-4 flex flex-col gap-2 border-t border-white/10 pt-4">
-              {isLoggedIn ? (
-                <>
-                  <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
-                    <Link href="/dashboard">{t('dashboard')}</Link>
-                  </Button>
-                  {isAnyAdmin(roles) && (
-                    <Button variant="secondary" asChild onClick={() => setMobileOpen(false)}>
-                      <Link href="/admin">{t('admin')}</Link>
-                    </Button>
-                  )}
-                  <Button variant="ghost" onClick={handleLogout}>
-                    {t('logout')}
-                  </Button>
-                </>
-              ) : (
-                <div className="grid grid-cols-2 gap-2.5">
-                  <Button variant="outline" asChild onClick={() => setMobileOpen(false)}>
-                    <Link href="/login">{t('login')}</Link>
-                  </Button>
-                  <Button asChild onClick={() => setMobileOpen(false)}>
-                    <Link href="/register">{t('register')}</Link>
-                  </Button>
-                </div>
-              )}
-              <a
-                href={SQUADWAR_APK_DOWNLOAD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setMobileOpen(false)}
-                className="mt-1 inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-4 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/20"
-              >
-                <Download className="h-4 w-4 text-cyan-300" />
-                <span>Download Squad War Android App (APK)</span>
-              </a>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </header>
   );
 }

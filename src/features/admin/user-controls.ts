@@ -224,6 +224,46 @@ export const getUserAdminControl = cache(async function getUserAdminControl(
   };
 });
 
+export async function ensureUniqueUserCode(
+  userId: string,
+  client?: SupabaseClient | null
+): Promise<string> {
+  const current = await getUserAdminControl(userId, client);
+  if (process.env.VITEST) return current.user_code;
+
+  const db = client ?? createServiceRoleSupabaseClient();
+  if (!db) return current.user_code;
+
+  const { data: existing } = await db
+    .from('user_admin_controls')
+    .select('user_code')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (existing?.user_code) return String(existing.user_code);
+
+  let candidate = current.user_code;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const { error } = await db.from('user_admin_controls').insert({
+      user_id: userId,
+      user_code: candidate,
+    });
+    if (!error) return candidate;
+    if (error.code === '23505') {
+      const { data: raced } = await db
+        .from('user_admin_controls')
+        .select('user_code')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (raced?.user_code) return String(raced.user_code);
+      candidate = String(100000 + Math.floor(Math.random() * 900000));
+      continue;
+    }
+    break;
+  }
+  return current.user_code;
+}
+
 export async function upsertUserAdminControl(
   userId: string,
   patch: Partial<

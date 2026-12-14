@@ -495,12 +495,7 @@ export default function ForgotPasswordPage() {
                   </div>
                 </div>
               )}
-              {cfDeviceTrusted ? (
-                <div className="flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] text-emerald-200">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>Cloudflare Verified &bull; Saved on this device (24h)</span>
-                </div>
-              ) : (
+              {!cfDeviceTrusted && (
                 <TurnstileWidget size="normal" action="squadwar_auth" resetKey={turnstileResetKey} onToken={handleTurnstileSolved} />
               )}
               <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading}>

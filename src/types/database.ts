@@ -39,6 +39,7 @@ export interface Profile {
   game_nickname: string | null;
   preferred_language: Locale;
   account_status: AccountStatus;
+  referral_code?: string | null;
   identity_verified?: boolean;
   identity_locked?: boolean;
   identity_verified_via?: string | null;

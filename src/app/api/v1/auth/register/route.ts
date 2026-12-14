@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { ensureUniqueUserCode } from '@/features/admin/user-controls';
+import { allocateUniqueUsername } from '@/lib/utilities/username';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -71,12 +73,23 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase Service Role is not configured.' }, { status: 503 });
   }
 
+  const uniqueUsername = await allocateUniqueUsername(serviceDb, parsed.data.fullName);
+  const chosenUsername = parsed.data.username || uniqueUsername;
+
+  const { data: existingWithHandle } = await serviceDb
+    .from('profiles')
+    .select('id')
+    .eq('username', chosenUsername)
+    .maybeSingle();
+
+  const finalUsername = existingWithHandle ? uniqueUsername : chosenUsername;
+
   const { data, error } = await serviceDb.auth.admin.createUser({
     email,
     password: parsed.data.password,
     email_confirm: true,
     user_metadata: {
-      username: parsed.data.username,
+      username: finalUsername,
       full_name: parsed.data.fullName,
       preferred_language: parsed.data.preferredLanguage,
       referral_code_used: parsed.data.referralCode || undefined,
@@ -96,10 +109,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  await ensureUniqueUserCode(data.user.id, serviceDb);
+
   const res = NextResponse.json(
     {
       created: true,
       email,
+      username: finalUsername,
     },
     { status: 201 }
   );

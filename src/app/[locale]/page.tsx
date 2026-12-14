@@ -6,7 +6,6 @@ import {
   ChevronRight,
   HelpCircle,
   Megaphone,
-  Mail,
   Sparkles,
   AlertTriangle,
   Crown,
@@ -614,33 +613,7 @@ export default async function HomePage({
       }
 
       case 'contact': {
-        const heading = sectionTitle(sec, tHome('sections.contact'));
-        return (
-          <section key="contact" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-            <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-5 sm:p-6 md:flex-row md:items-center">
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 break-words text-xs text-slate-300 sm:text-sm">
-                  {settings.contact_config.supportEmail === settings.contact_config.grievanceEmail
-                    ? `Support & Grievance: ${settings.contact_config.supportEmail} • ${settings.contact_config.responseHours}`
-                    : `${settings.contact_config.supportEmail} • ${settings.contact_config.grievanceEmail}`}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                className="h-auto min-h-10 w-full max-w-full whitespace-normal px-4 py-2.5 text-center sm:w-auto"
-                asChild
-              >
-                <Link href="/contact">
-                  <Mail className="h-4 w-4 shrink-0" />
-                  <span>{settings.contact_config.grievanceOfficer}</span>
-                </Link>
-              </Button>
-            </div>
-          </section>
-        );
+        return null;
       }
 
       default:

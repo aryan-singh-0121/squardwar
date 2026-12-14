@@ -146,12 +146,12 @@ export function TurnstileWidget({
           <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />
         </div>
       </div>
-      <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
-        <span className="flex items-center gap-1">
-          <ShieldCheck className="h-3 w-3 shrink-0 text-emerald-400" />
-          <span>{widgetError ? 'Human check paused — click Retry' : 'Verified once per device (24h cookie)'}</span>
-        </span>
-        {widgetError && (
+      {widgetError && (
+        <div className="flex items-center justify-between gap-2 text-[10px] text-amber-300">
+          <span className="flex items-center gap-1">
+            <ShieldCheck className="h-3 w-3 shrink-0" />
+            <span>Verification check paused — click Retry</span>
+          </span>
           <button
             type="button"
             onClick={() => {
@@ -164,12 +164,12 @@ export function TurnstileWidget({
                 }
               }
             }}
-            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-amber-300 hover:underline"
+            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-amber-200 hover:underline"
           >
             <RefreshCw className="h-2.5 w-2.5" /> Retry
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

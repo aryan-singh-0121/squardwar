@@ -16,6 +16,7 @@ export interface AuthSessionContext {
     phone?: string;
     email_confirmed_at?: string;
     phone_confirmed_at?: string;
+    app_metadata?: { provider?: string; providers?: string[] };
     identities?: Array<{ provider?: string; identity_id?: string }>;
   } | null;
   profile: Profile | null;
@@ -85,6 +86,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     phone?: string;
     email_confirmed_at?: string;
     phone_confirmed_at?: string;
+    app_metadata?: { provider?: string; providers?: string[] };
     identities?: Array<{ provider?: string; identity_id?: string }>;
   } | null = null;
 
@@ -102,6 +104,10 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
         id: claims.sub,
         email: typeof claims.email === 'string' ? claims.email : undefined,
         phone: typeof claims.phone === 'string' ? claims.phone : undefined,
+        app_metadata:
+          claims.app_metadata && typeof claims.app_metadata === 'object'
+            ? (claims.app_metadata as { provider?: string; providers?: string[] })
+            : undefined,
       };
     }
   } catch {
@@ -120,6 +126,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
         phone: user.phone,
         email_confirmed_at: user.email_confirmed_at,
         phone_confirmed_at: user.phone_confirmed_at,
+        app_metadata: user.app_metadata as { provider?: string; providers?: string[] } | undefined,
         identities: user.identities?.map((i) => ({ provider: i.provider, identity_id: i.identity_id })),
       };
     }

@@ -22,6 +22,7 @@ import {
   BookOpen,
   Download,
   ExternalLink,
+  LogOut,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
@@ -527,16 +528,34 @@ export function AccountLinkingPanel({
           )}
         </button>
         {openSection === 'support' && (
-          <CardContent className="flex flex-col gap-3 border-t border-slate-800/80 pt-5 sm:flex-row">
-            <Button type="button" onClick={() => router.push('/dashboard/support')} className="flex-1">
-              Open Customer Support Chat
-            </Button>
-            <Button type="button" variant="outline" onClick={() => router.push('/dashboard/history')}>
-              View Full Match History
-            </Button>
-            <Button type="button" variant="outline" onClick={() => router.push('/contact')}>
-              Grievance &amp; Contact
-            </Button>
+          <CardContent className="space-y-4 border-t border-slate-800/80 pt-5">
+            <div className="rounded-xl border border-white/[0.07] bg-[#070B14] p-3.5 text-xs">
+              <p className="font-semibold text-white">Need Support or Have a Grievance?</p>
+              <p className="mt-1 text-slate-300">
+                Support &amp; Grievance:{' '}
+                <a
+                  href={`mailto:${siteSettings?.contact_config?.supportEmail ?? 'squardsupport@gmail.com'}`}
+                  className="font-medium text-amber-300 hover:underline"
+                >
+                  {siteSettings?.contact_config?.supportEmail ?? 'squardsupport@gmail.com'}
+                </a>{' '}
+                &bull; {siteSettings?.contact_config?.responseHours ?? 'Response within 24-48 hours'}
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-400">
+                Desk: {siteSettings?.contact_config?.grievanceOfficer ?? 'Squad War Fair Play & Grievance Desk'}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2.5 sm:flex-row">
+              <Button type="button" onClick={() => router.push('/dashboard/support')} className="flex-1">
+                Open Customer Support Chat
+              </Button>
+              <Button type="button" variant="outline" onClick={() => router.push('/contact')}>
+                Grievance &amp; Contact Desk
+              </Button>
+              <Button type="button" variant="outline" onClick={() => router.push('/dashboard/history')}>
+                Match History
+              </Button>
+            </div>
           </CardContent>
         )}
       </Card>
@@ -635,10 +654,24 @@ export function AccountLinkingPanel({
               </div>
             </div>
 
-            <div className="border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
               <p>
                 &copy; {new Date().getFullYear()} Squad War. Independent Community Esports Platform — not affiliated with, endorsed, or sponsored by Garena or Free Fire.
               </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={async () => {
+                  const supabase = createBrowserSupabaseClient();
+                  await supabase.auth.signOut();
+                  router.push('/');
+                  router.refresh();
+                }}
+              >
+                <LogOut className="h-3.5 w-3.5 text-rose-300" />
+                <span>Sign Out</span>
+              </Button>
             </div>
           </CardContent>
         )}
