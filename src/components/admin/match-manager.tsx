@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Gamepad2, KeyRound, Users, BellRing, QrCode, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus, SearchCheck } from 'lucide-react';
+import { Gamepad2, KeyRound, Users, BellRing, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
@@ -55,7 +55,6 @@ export function AdminMatchManager({
   tournaments,
   matches,
   approvedTeams,
-  players = [],
   roomSecretsMap = {},
   pauseStatesMap = {},
 }: {
@@ -90,7 +89,6 @@ export function AdminMatchManager({
   const [isTeamVsTeam, setIsTeamVsTeam] = useState(false);
   const [entryFee, setEntryFee] = useState(0);
   const [winningPrizeTokens, setWinningPrizeTokens] = useState(200);
-  const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [posterUrl, setPosterUrl] = useState('/images/posters/bermuda-royale.svg');
   const [iconUrl, setIconUrl] = useState('/icons/favicon.svg');
   const [rulesEn, setRulesEn] = useState('');
@@ -120,59 +118,12 @@ export function AdminMatchManager({
   const [cancelMatchReason, setCancelMatchReason] = useState('');
   const [refundOnCancel, setRefundOnCancel] = useState(true);
 
-  // Admin Match Room Seat & Side UID Allocation state
+  // Live Joined Players Viewer state
   const [seatTournamentId, setSeatTournamentId] = useState(
     matches[0]?.tournament_id ?? tournaments[0]?.id ?? ''
   );
-  const [seatMatchId, setSeatMatchId] = useState(matches[0]?.id ?? '');
   const [roomSeatsList, setRoomSeatsList] = useState<RoomSeatEntry[]>([]);
-  const [seatNumber, setSeatNumber] = useState(1);
-  const [seatSide, setSeatSide] = useState<'ally' | 'enemy' | 'auto'>('ally');
-  const [seatPlayerIgn, setSeatPlayerIgn] = useState('');
-  const [seatPlayerUid, setSeatPlayerUid] = useState('');
-  const [seatTeamName, setSeatTeamName] = useState('');
-  const [seatUserId, setSeatUserId] = useState<string>('');
   const [loadingSeats, setLoadingSeats] = useState(false);
-  const [lookingUpSeatUid, setLookingUpSeatUid] = useState(false);
-  const [seatUidLookupInfo, setSeatUidLookupInfo] = useState<string | null>(null);
-
-  const handleLookupSeatUid = async () => {
-    const clean = seatPlayerUid.replace(/\D/g, '');
-    if (clean.length < 6) {
-      toast.error('Enter a 6-15 digit Free Fire UID first.');
-      return;
-    }
-    setLookingUpSeatUid(true);
-    setSeatUidLookupInfo(null);
-    try {
-      const res = await fetch(`/api/v1/freefire/player?uid=${encodeURIComponent(clean)}&region=IND`, {
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'UID lookup failed');
-        return;
-      }
-      if (data.found && data.nickname) {
-        setSeatPlayerIgn(data.nickname);
-        const detail = [
-          data.nickname,
-          data.level ? `Lv.${data.level}` : null,
-          data.guildName ? `Guild: ${data.guildName}` : null,
-          data.banStatus ?? null,
-        ]
-          .filter(Boolean)
-          .join(' • ');
-        setSeatUidLookupInfo(detail);
-        toast.success(`Found FF Player: ${data.nickname}`);
-      } else {
-        setSeatUidLookupInfo(data.message || 'UID format valid; manual IGN entry ready.');
-        toast.info(data.message || 'No cached IGN; enter IGN manually.');
-      }
-    } finally {
-      setLookingUpSeatUid(false);
-    }
-  };
 
   const [busy, setBusy] = useState(false);
 
@@ -205,40 +156,6 @@ export function AdminMatchManager({
       clearTimeout(timer);
     };
   }, [seatTournamentId, loadTournamentSeats]);
-
-  const handleAssignSeatUid = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!seatTournamentId) return;
-    setBusy(true);
-    try {
-      const res = await fetch('/api/v1/admin/matches/seats', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tournamentId: seatTournamentId,
-          matchId: seatMatchId || null,
-          seatNumber,
-          teamSide: seatSide,
-          playerIgn: seatPlayerIgn.trim(),
-          playerUid: seatPlayerUid.trim(),
-          teamName: seatTeamName.trim() || undefined,
-          userId: seatUserId || null,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not save seat UID');
-        return;
-      }
-      toast.success(
-        `Locked Seat #${seatNumber} (${seatSide === 'enemy' ? 'Enemy Side B' : 'Side A'}) -> ${seatPlayerIgn} (UID: ${seatPlayerUid})`
-      );
-      await loadTournamentSeats(seatTournamentId);
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleClearAdminSeat = async (targetSeatNum: number) => {
     if (!seatTournamentId) return;
@@ -292,7 +209,7 @@ export function AdminMatchManager({
           is_team_vs_team: isTeamVsTeam,
           entry_fee: entryFee,
           winning_prize_tokens: winningPrizeTokens,
-          payment_qr_url: paymentQrUrl || null,
+          payment_qr_url: null,
           poster_url: posterUrl || null,
           icon_url: iconUrl || null,
           rules_en: rulesEn,
@@ -484,7 +401,7 @@ export function AdminMatchManager({
             [
               ['matches', `Created Matches (${matches.length})`, ListChecks, 'cyan'],
               ['create', editingMatchId ? 'Editing Match' : '+ Create / Edit Match', Plus, 'amber'],
-              ['seats', 'Fill Seat UIDs (Side A vs B)', ShieldCheck, 'emerald'],
+              ['seats', 'Room Players (Joined UIDs)', ShieldCheck, 'emerald'],
               ['vault', 'Room Vault & Lobby Teams', KeyRound, 'violet'],
             ] as const
           ).map(([key, label, Icon, tone]) => {
@@ -534,153 +451,33 @@ export function AdminMatchManager({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl text-amber-300">
             <ShieldCheck className="h-5 w-5" />
-            <span>Created Matches — Fill Player UIDs &amp; Sides (Free Fire Custom Room)</span>
+            <span>Room Players &amp; Joined Free Fire UIDs</span>
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Select any created match or tournament below and fill players&apos; Free Fire UID &amp; Side (
-            <strong>Side A / Ally</strong> vs <strong>Side B / Enemy</strong>). Any player coming to join immediately sees who is in this match on both sides.
+            Live roster of players who joined this match with their self-submitted Free Fire IGN &amp; 10-digit UID (manual admin UID editing is disabled).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Select Created Match / Tournament Room</Label>
-              <select
-                value={seatTournamentId}
-                onChange={(e) => {
-                  const nextT = e.target.value;
-                  setSeatTournamentId(nextT);
-                  const matched = matches.find((m) => m.tournament_id === nextT);
-                  setSeatMatchId(matched?.id ?? '');
-                }}
-                className="h-10 w-full rounded-lg border border-amber-400/35 bg-slate-950/90 px-3 text-sm text-white"
-              >
-                {tournaments.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title_en} ({t.map} • {t.maximum_slots} seats)
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Quick-Fill From Registered Players (Optional)</Label>
-              <select
-                value={seatUserId}
-                onChange={(e) => {
-                  const pid = e.target.value;
-                  setSeatUserId(pid);
-                  const p = players.find((item) => item.id === pid);
-                  if (p) {
-                    setSeatPlayerIgn(p.game_nickname || p.username);
-                    if (p.freefire_uid) setSeatPlayerUid(p.freefire_uid);
-                  }
-                }}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
-              >
-                <option value="">-- Choose registered player or enter UID manually --</option>
-                {players.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.game_nickname || p.username} (@{p.username}) {p.freefire_uid ? `• UID: ${p.freefire_uid}` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="space-y-1.5">
+            <Label>Select Tournament Room</Label>
+            <select
+              value={seatTournamentId}
+              onChange={(e) => setSeatTournamentId(e.target.value)}
+              className="h-10 w-full rounded-lg border border-amber-400/35 bg-slate-950/90 px-3 text-sm text-white"
+            >
+              {tournaments.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title_en} ({t.map} • {t.maximum_slots} seats)
+                </option>
+              ))}
+            </select>
           </div>
-
-          <form onSubmit={handleAssignSeatUid} className="grid gap-3 rounded-xl border border-slate-800 bg-slate-950/80 p-4 sm:grid-cols-2 lg:grid-cols-6">
-            <div className="space-y-1">
-              <Label htmlFor="seat-num-input">Seat # (1-{selectedSeatTournament?.maximum_slots ?? 48})</Label>
-              <Input
-                id="seat-num-input"
-                type="number"
-                min={1}
-                max={Math.min(64, selectedSeatTournament?.maximum_slots ?? 48)}
-                value={seatNumber}
-                onChange={(e) => {
-                  const n = Number(e.target.value) || 1;
-                  setSeatNumber(n);
-                  setSeatSide(n % 2 === 1 ? 'ally' : 'enemy');
-                }}
-                required
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="seat-side-select">Room Side</Label>
-              <select
-                id="seat-side-select"
-                value={seatSide}
-                onChange={(e) => setSeatSide(e.target.value as 'ally' | 'enemy' | 'auto')}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-white"
-              >
-                <option value="ally">Side A (Your Side / Ally)</option>
-                <option value="enemy">Side B (Enemy Side)</option>
-                <option value="auto">Auto (Odd=A, Even=B)</option>
-              </select>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between gap-1">
-                <Label htmlFor="seat-uid-input">Free Fire UID *</Label>
-                <button
-                  type="button"
-                  onClick={handleLookupSeatUid}
-                  disabled={lookingUpSeatUid}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
-                >
-                  <SearchCheck className="h-2.5 w-2.5" />
-                  {lookingUpSeatUid ? '...' : 'FF API'}
-                </button>
-              </div>
-              <Input
-                id="seat-uid-input"
-                value={seatPlayerUid}
-                onChange={(e) => setSeatPlayerUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
-                placeholder="6-15 digit UID"
-                required
-                className="font-mono"
-              />
-              {seatUidLookupInfo && (
-                <p className="text-[10px] text-cyan-300 truncate" title={seatUidLookupInfo}>
-                  {seatUidLookupInfo}
-                </p>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="seat-ign-input">Player IGN *</Label>
-              <Input
-                id="seat-ign-input"
-                value={seatPlayerIgn}
-                onChange={(e) => setSeatPlayerIgn(e.target.value)}
-                placeholder="e.g. AMITBHAI"
-                required
-              />
-            </div>
-
-            <div className="space-y-1">
-              <Label htmlFor="seat-team-input">Team Name (Opt.)</Label>
-              <Input
-                id="seat-team-input"
-                value={seatTeamName}
-                onChange={(e) => setSeatTeamName(e.target.value)}
-                placeholder="Squad / Side"
-              />
-            </div>
-
-            <div className="flex items-end">
-              <Button type="submit" disabled={busy || !seatTournamentId} className="ax-ff-btn-gold w-full border-0 text-xs">
-                Lock UID into Seat #{seatNumber}
-              </Button>
-            </div>
-          </form>
 
           {selectedSeatTournament && (
             <div className="space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
                 <span>
-                  Click any empty slot below to select that Seat # &amp; Side ({loadingSeats ? 'Syncing...' : `${roomSeatsList.length} / ${selectedSeatTournament.maximum_slots} Filled`})
+                  {loadingSeats ? 'Syncing...' : `${roomSeatsList.length} / ${selectedSeatTournament.maximum_slots} Players Joined`}
                 </span>
                 {adminAssignedSeats.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
@@ -692,9 +489,9 @@ export function AdminMatchManager({
                           const seatNum = s.seat_number;
                           if (!seatNum) return;
                           setConfirmState({
-                            title: `Remove "${s.player_ign}" from Seat #${seatNum}?`,
-                            description: 'This frees the seat slot in the Free Fire Custom Room grid.',
-                            confirmLabel: 'Confirm Remove Seat',
+                            title: `Remove legacy override "${s.player_ign}" from Seat #${seatNum}?`,
+                            description: 'Frees this seat so real joined players can pick it.',
+                            confirmLabel: 'Confirm Remove',
                             variant: 'danger',
                             onConfirm: async () => {
                               await handleClearAdminSeat(seatNum);
@@ -702,7 +499,6 @@ export function AdminMatchManager({
                           });
                         }}
                         className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-mono text-[10px] text-rose-200 hover:bg-rose-500/25"
-                        title="Remove admin-assigned UID from this seat"
                       >
                         <Trash2 className="h-2.5 w-2.5" /> Clear #{s.seat_number} ({s.player_ign})
                       </button>
@@ -715,21 +511,7 @@ export function AdminMatchManager({
                 maximumSlots={selectedSeatTournament.maximum_slots}
                 roomSeats={roomSeatsList}
                 isTeamVsTeam={Boolean(selectedSeatTournament.is_team_vs_team)}
-                interactive
-                selectedSeat={seatNumber}
-                onSelectSeat={(n) => {
-                  setSeatNumber(n);
-                  setSeatSide(n % 2 === 1 ? 'ally' : 'enemy');
-                }}
-                roomInfo={{
-                  title: selectedSeatTournament.title_en,
-                  map: selectedSeatTournament.map,
-                  bannerUrl: selectedSeatTournament.banner_url,
-                  mode: selectedSeatTournament.mode,
-                  gameMode: selectedSeatTournament.game_mode,
-                  entryFee: selectedSeatTournament.entry_fee ?? 0,
-                  winningPrizeTokens: selectedSeatTournament.winning_prize_tokens ?? 0,
-                }}
+                compact
               />
             </div>
           )}
@@ -745,7 +527,7 @@ export function AdminMatchManager({
             <span>
               {editingMatchId
                 ? `Edit Match #${matchNumber} & Custom Room ID/Password`
-                : 'Create Match (with Custom Room ID & Password, Modes, Entry Fee QR & Tokens)'}
+                : 'Create Match (Custom Room ID & Password, Mode & Tokens)'}
             </span>
           </CardTitle>
         </CardHeader>
@@ -952,30 +734,6 @@ export function AdminMatchManager({
                 <option value="completed">Completed</option>
                 <option value="cancelled">Cancelled</option>
               </select>
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>QR Code for This Match (UPI Payment QR)</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={paymentQrUrl}
-                  onChange={(e) => setPaymentQrUrl(e.target.value)}
-                  placeholder="https://... or upload match QR"
-                />
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-slate-200">
-                  <QrCode className="h-3.5 w-3.5" />
-                  <span>Upload QR</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) uploadMatchAsset(f, 'qr/match', setPaymentQrUrl);
-                    }}
-                  />
-                </label>
-              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -1483,7 +1241,6 @@ export function AdminMatchManager({
                     setIsTeamVsTeam(Boolean(m.is_team_vs_team));
                     setEntryFee(m.entry_fee ?? 0);
                     setWinningPrizeTokens(m.winning_prize_tokens ?? 0);
-                    setPaymentQrUrl(m.payment_qr_url ?? '');
                     setPosterUrl(m.poster_url ?? '/images/posters/bermuda-royale.svg');
                     setIconUrl(m.icon_url ?? '/icons/favicon.svg');
                     setRulesEn(m.rules_en ?? '');
@@ -1511,12 +1268,11 @@ export function AdminMatchManager({
                   variant="outline"
                   onClick={() => {
                     setSeatTournamentId(m.tournament_id);
-                    setSeatMatchId(m.id);
                     setActiveTab('seats');
                   }}
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
-                  <span>Fill UIDs / Sides</span>
+                  <span>View Players</span>
                 </Button>
                 {m.status !== 'cancelled' && m.status !== 'completed' && (
                   <Button

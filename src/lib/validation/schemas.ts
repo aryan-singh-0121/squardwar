@@ -13,6 +13,11 @@ export const freefireUidSchema = z
   .trim()
   .regex(/^[0-9]{6,15}$/, 'Free Fire UID must be 6 to 15 digits');
 
+export const freefireUid10Schema = z
+  .string()
+  .trim()
+  .regex(/^[0-9]{10}$/, 'Enter your exact 10-digit Free Fire UID');
+
 export const phoneSchema = z
   .string()
   .trim()
@@ -110,7 +115,7 @@ export const quickTournamentEntrySchema = z.object({
     .min(2, 'Free Fire IGN must be at least 2 characters')
     .max(40, 'Free Fire IGN cannot exceed 40 characters')
     .transform(stripUnsafeHtml),
-  freefireUid: freefireUidSchema,
+  freefireUid: freefireUid10Schema,
   paymentReference: z.string().trim().max(80).optional().default(''),
   paymentProofPath: z.string().trim().max(300).optional(),
   teamName: z.string().trim().max(48).optional().transform((v) => (v ? stripUnsafeHtml(v) : '')),
@@ -121,12 +126,17 @@ export const quickTournamentEntrySchema = z.object({
     .array(
       z.object({
         ign: z.string().trim().min(2).max(40).transform(stripUnsafeHtml),
-        uid: freefireUidSchema,
+        uid: freefireUid10Schema,
       })
     )
     .max(12)
     .optional()
     .default([]),
+});
+
+export const switchRoomSeatSchema = z.object({
+  tournamentId: z.string().uuid('Invalid tournament ID'),
+  seatNumber: z.coerce.number().int().min(1).max(64),
 });
 
 export const supportMessageSchema = z.object({

@@ -7,7 +7,8 @@ import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import { Badge } from '@/components/ui/badge';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { DashboardNavPills } from '@/components/dashboard/dashboard-nav-pills';
+import { ShieldCheck } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,22 +67,19 @@ export default async function DashboardLayout({
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {isProfileVerified ? (
+          {isProfileVerified && (
             <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" />
-              Verified • Locked
-            </Badge>
-          ) : (
-            <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/15 text-rose-300">
-              <ShieldAlert className="h-3.5 w-3.5" />
-              Unverified Profile
+              Verified
             </Badge>
           )}
-          {userControl.is_frozen && <Badge variant="danger">Account Frozen</Badge>}
+          {userControl.is_frozen && <Badge variant="danger">Frozen</Badge>}
           {userControl.is_paused && <Badge variant="warning">Paused</Badge>}
           {userControl.withdraw_paused && <Badge variant="warning">Withdraw Paused</Badge>}
         </div>
       </div>
+
+      <DashboardNavPills />
 
       <div className="min-w-0 space-y-6">{children}</div>
     </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users } from 'lucide-react';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
 
@@ -30,8 +30,11 @@ export function MatchRoomSeatGrid({
   selectedSeat = null,
   onSelectSeat,
   onPickSeatTrigger,
+  onSwitchSeatTrigger,
+  switchingToSeat = null,
   roomInfo,
   compact = false,
+  showRoomSidebar = false,
 }: {
   maximumSlots: number;
   roomSeats: RoomSeatEntry[];
@@ -41,8 +44,11 @@ export function MatchRoomSeatGrid({
   selectedSeat?: number | null;
   onSelectSeat?: (seatNumber: number) => void;
   onPickSeatTrigger?: (seatNumber: number) => void;
+  onSwitchSeatTrigger?: (seatNumber: number) => void;
+  switchingToSeat?: number | null;
   roomInfo?: RoomSpecSummary;
   compact?: boolean;
+  showRoomSidebar?: boolean;
 }) {
   const [sideFilter, setSideFilter] = useState<'all' | 'ally' | 'enemy'>('all');
 
@@ -74,7 +80,7 @@ export function MatchRoomSeatGrid({
   const seats = Array.from({ length: slotCount }, (_, i) => i + 1);
   const occupiedCount = seatMap.size;
   const openCount = Math.max(0, slotCount - occupiedCount);
-  const showSidebar = Boolean(roomInfo && !compact);
+  const showSidebar = Boolean(roomInfo && !compact && showRoomSidebar);
   const resolvedBanner = optimizeStaticAssetPath(roomInfo?.bannerUrl) || '/images/hero-arena-bg.webp';
 
   // Detect which side the signed-in user belongs to so we label "YOUR SIDE" vs "ENEMY SIDE"
@@ -185,8 +191,8 @@ export function MatchRoomSeatGrid({
                     <span className="font-bold text-white">YES</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-400">Seat Lock</span>
-                    <span className="font-bold text-white">FIXED</span>
+                    <span className="text-slate-400">Seat Switch</span>
+                    <span className="font-bold text-emerald-300">OPEN SLOTS</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">Kill Pts</span>
@@ -271,28 +277,38 @@ export function MatchRoomSeatGrid({
               const isMine = Boolean(occupied && currentUserId && occupied.captain_id === currentUserId);
               const seatSide = getSeatSide(seatNum, occupied);
               const isSelected = interactive && !occupied && selectedSeat === seatNum;
-              const isClickableOpen = !occupied && (interactive || Boolean(onPickSeatTrigger));
+              const isSwitchingMode = Boolean(mySeat && !occupied && onSwitchSeatTrigger);
+              const isClickableOpen =
+                !occupied &&
+                (interactive || isSwitchingMode || (!mySeat && Boolean(onPickSeatTrigger)));
               const sideBadgeColor =
                 seatSide === 'enemy'
                   ? 'border-rose-400/50 text-rose-300 bg-rose-500/10'
                   : 'border-cyan-400/50 text-cyan-300 bg-cyan-500/10';
 
               if (occupied) {
+                const displayName = occupied.player_ign || occupied.team_name || 'Player';
+                const initialChar = displayName.trim().charAt(0).toUpperCase() || 'F';
+                const userIdLabel = occupied.username
+                  ? `@${occupied.username}`
+                  : occupied.team_tag
+                    ? `[${occupied.team_tag}]`
+                    : '';
                 return (
                   <div
                     key={seatNum}
-                    className={`flex min-h-[44px] items-stretch overflow-hidden rounded border transition ${
+                    className={`flex min-h-[54px] items-stretch overflow-hidden rounded-md border transition ${
                       isMine
-                        ? 'border-emerald-400/80 bg-emerald-500/15 shadow-[0_0_14px_rgba(16,185,129,0.2)]'
+                        ? 'border-emerald-400/85 bg-gradient-to-r from-emerald-500/20 via-[#10231e] to-[#0f1722] shadow-[0_0_16px_rgba(16,185,129,0.22)]'
                         : seatSide === 'enemy'
-                          ? 'border-rose-500/35 bg-[#261d24]'
-                          : 'border-cyan-500/35 bg-[#1d2530]'
+                          ? 'border-rose-500/40 bg-gradient-to-r from-[#271b24] to-[#1a151d]'
+                          : 'border-cyan-500/40 bg-gradient-to-r from-[#172433] to-[#131a24]'
                     }`}
                   >
                     <div
                       className={`flex w-10 shrink-0 items-center justify-center border-r font-mono text-sm font-black tabular-nums ${
                         isMine
-                          ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
+                          ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
                           : seatSide === 'enemy'
                             ? 'border-rose-400/50 bg-[#171218] text-rose-200'
                             : 'border-cyan-400/50 bg-[#141a22] text-cyan-200'
@@ -301,16 +317,40 @@ export function MatchRoomSeatGrid({
                       {seatNum}
                     </div>
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2.5 py-1.5">
-                      <div className="min-w-0">
-                        <p className="truncate font-display text-xs font-bold tracking-wide text-white sm:text-sm">
-                          {occupied.player_ign || occupied.team_name}
-                        </p>
-                        <p className="truncate font-mono text-[10px] text-amber-200/95">
-                          {occupied.player_uid ? `UID: ${occupied.player_uid}` : occupied.team_name}
-                          {isTeamVsTeam && occupied.roster_players && occupied.roster_players.length > 1
-                            ? ` • +${occupied.roster_players.length - 1} squad`
-                            : ''}
-                        </p>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <div
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border font-display text-xs font-black ${
+                            isMine
+                              ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200'
+                              : seatSide === 'enemy'
+                                ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
+                                : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                          }`}
+                        >
+                          {initialChar}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate font-display text-xs font-bold tracking-wide text-white sm:text-sm">
+                              {displayName}
+                            </p>
+                            {userIdLabel && (
+                              <span className="hidden truncate rounded bg-white/5 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 sm:inline">
+                                {userIdLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="flex items-center gap-1.5 truncate font-mono text-[10px] text-amber-300/95">
+                            <Gamepad2 className="h-3 w-3 shrink-0 text-amber-400" />
+                            <span>{occupied.player_uid ? `UID: ${occupied.player_uid}` : occupied.team_name}</span>
+                            {userIdLabel && (
+                              <span className="truncate text-cyan-300/85 sm:hidden">{userIdLabel}</span>
+                            )}
+                            {isTeamVsTeam && occupied.roster_players && occupied.roster_players.length > 1
+                              ? ` • +${occupied.roster_players.length - 1}`
+                              : ''}
+                          </p>
+                        </div>
                       </div>
                       <span
                         className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
@@ -328,15 +368,21 @@ export function MatchRoomSeatGrid({
               }
 
               if (isClickableOpen) {
+                const isTargetBusy = switchingToSeat === seatNum;
                 return (
                   <button
                     key={seatNum}
                     type="button"
+                    disabled={switchingToSeat !== null}
                     onClick={() => {
+                      if (isSwitchingMode && onSwitchSeatTrigger) {
+                        onSwitchSeatTrigger(seatNum);
+                        return;
+                      }
                       if (onSelectSeat) onSelectSeat(seatNum);
                       if (onPickSeatTrigger) onPickSeatTrigger(seatNum);
                     }}
-                    className={`group flex min-h-[44px] cursor-pointer items-stretch overflow-hidden rounded border text-left transition ${
+                    className={`group flex min-h-[54px] cursor-pointer items-stretch overflow-hidden rounded-md border text-left transition disabled:opacity-60 ${
                       isSelected
                         ? 'border-amber-400 bg-amber-500/25 ring-1 ring-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.3)]'
                         : seatSide === 'enemy'
@@ -365,13 +411,21 @@ export function MatchRoomSeatGrid({
                           ? isTeamVsTeam
                             ? `Team Slot #${seatNum} Chosen`
                             : `Seat #${seatNum} Chosen`
-                          : isTeamVsTeam
-                            ? `Join ${seatSide === 'enemy' ? 'Enemy Side' : 'Team A'}`
-                            : `Tap to Join ${seatSide === 'enemy' ? 'Side B' : 'Side A'}`}
+                          : isSwitchingMode
+                            ? isTargetBusy
+                              ? `Switching to Seat #${seatNum}...`
+                              : `Switch to Seat #${seatNum}`
+                            : isTeamVsTeam
+                              ? `Join ${seatSide === 'enemy' ? 'Enemy Side' : 'Team A'}`
+                              : `Join ${seatSide === 'enemy' ? 'Enemy Side' : 'Team A'}`}
                       </span>
                       {isSelected ? (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[9px] font-black uppercase text-slate-950">
                           <CheckCircle2 className="h-2.5 w-2.5" /> PICKED
+                        </span>
+                      ) : isSwitchingMode ? (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded border border-cyan-400/50 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-cyan-200">
+                          <ArrowLeftRight className="h-2.5 w-2.5" /> SWITCH
                         </span>
                       ) : (
                         <span className="shrink-0 font-mono text-[10px] font-bold uppercase text-emerald-300 opacity-85 group-hover:opacity-100">
@@ -414,7 +468,7 @@ export function MatchRoomSeatGrid({
             </span>
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-cyan-400" />
-              <span>See Ally Side vs Enemy Side UIDs Before Joining</span>
+              <span>{mySeat ? 'Tap any OPEN seat to switch instantly' : 'Choose your seat & verify FF UID'}</span>
             </span>
           </div>
         </div>

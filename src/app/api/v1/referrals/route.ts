@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     supabase.from('profiles').select('referral_code, referred_by').eq('id', auth.user.id).maybeSingle(),
     supabase
       .from('token_wallets')
-      .select('balance, ar_balance, ar_total_earned, welcome_bonus_claimed')
+      .select('balance, reserved_balance, ar_balance, ar_total_earned, welcome_bonus_claimed')
       .eq('user_id', auth.user.id)
       .maybeSingle(),
     supabase
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     referralCode: profile?.referral_code ?? null,
     referredBy: profile?.referred_by ?? null,
-    aBalance: wallet?.balance ?? 0,
+    aBalance: Math.max(0, (wallet?.balance ?? 0) - (wallet?.reserved_balance ?? 0)),
     arBalance: wallet?.ar_balance ?? 0,
     arTotalEarned: wallet?.ar_total_earned ?? 0,
     welcomeBonusClaimed: wallet?.welcome_bonus_claimed ?? false,

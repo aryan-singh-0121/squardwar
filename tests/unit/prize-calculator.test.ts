@@ -3,6 +3,7 @@ import {
   calculatePrizeRecommendation,
   getEstimatedPlayersCount,
   getRecommendedRoomSlots,
+  sanitizeMatchSlotCount,
 } from '@/lib/tournaments/prize-calculator';
 
 describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
@@ -15,6 +16,12 @@ describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
     expect(getRecommendedRoomSlots('solo', 'br_rank')).toBe(48);
     expect(getRecommendedRoomSlots('duo', 'br_rank')).toBe(24);
     expect(getRecommendedRoomSlots('squad', 'br_rank')).toBe(12);
+
+    // Prevent accidental 10-12 seats in 1v1 / 2v2 / 4v4 rooms
+    expect(sanitizeMatchSlotCount({ mode: 'solo', gameMode: 'custom', requestedSlots: 12 })).toBe(2);
+    expect(sanitizeMatchSlotCount({ mode: 'duo', gameMode: 'clash_squad', requestedSlots: 10 })).toBe(4);
+    expect(sanitizeMatchSlotCount({ mode: 'squad', gameMode: 'cs_rank', requestedSlots: 12 })).toBe(8);
+    expect(sanitizeMatchSlotCount({ mode: 'duo', gameMode: 'cs_rank', isTeamVsTeam: true, requestedSlots: 10 })).toBe(2);
   });
 
   it('computes recommended winner prizes retaining a 3-5% owner fee', () => {

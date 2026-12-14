@@ -3,21 +3,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  ArrowLeftRight,
   CheckCircle2,
-  Clock,
   Coins,
   Gamepad2,
   Lock,
-  QrCode,
   ShieldCheck,
-  Upload,
+  Wallet,
   X,
   ArrowRight,
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
-import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { MatchRoomSeatGrid } from '@/components/tournament/match-room-seat-grid';
@@ -25,9 +23,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
-import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
-import { SlideToConfirmButton } from '@/components/ui/slide-to-confirm';
-import { isDirectQrMatchEntryAllowed } from '@/lib/utilities/payment-policy';
 
 export function QuickEnrollModal({
   tournamentId,
@@ -44,7 +39,6 @@ export function QuickEnrollModal({
   roomSeats = [],
   entryFee,
   winningPrizeTokens,
-  paymentQrUrl,
   isSignedIn,
   locale,
   defaultIgn,
@@ -65,7 +59,6 @@ export function QuickEnrollModal({
   roomSeats?: RoomSeatEntry[];
   entryFee: number;
   winningPrizeTokens: number;
-  paymentQrUrl: string | null;
   isSignedIn: boolean;
   locale: string;
   defaultIgn?: string;
@@ -87,18 +80,16 @@ export function QuickEnrollModal({
   }, [roomSeats, maximumSlots]);
   const [selectedSeat, setSelectedSeat] = useState<number>(firstOpenSeat);
   const [lockedSeatResult, setLockedSeatResult] = useState<number | null>(null);
+  const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
   const [freefireIgn, setFreefireIgn] = useState(defaultIgn ?? '');
-  const [freefireUid, setFreefireUid] = useState(defaultUid ?? '');
+  const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 10));
   const [teamName, setTeamName] = useState('');
   const [teammates, setTeammates] = useState<Array<{ ign: string; uid: string }>>(() =>
     isTeamVsTeam ? Array.from({ length: Math.max(0, teamSize - 1) }, () => ({ ign: '', uid: '' })) : []
   );
-  const [paymentRef, setPaymentRef] = useState('');
-  const [paymentProofPath, setPaymentProofPath] = useState('');
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const directQrAllowed = isDirectQrMatchEntryAllowed();
-  const [payMethod, setPayMethod] = useState<'qr' | 'AR' | 'A'>(directQrAllowed ? 'qr' : 'A');
+  const [payMethod, setPayMethod] = useState<'AR' | 'A'>('A');
   const [aBalance, setABalance] = useState(0);
   const [arBalance, setArBalance] = useState(0);
 
@@ -126,44 +117,41 @@ export function QuickEnrollModal({
           const nextAr = d.arBalance ?? 0;
           setABalance(nextA);
           setArBalance(nextAr);
-          if (!directQrAllowed && entryFee > 0) {
+          if (entryFee > 0) {
             setPayMethod(nextAr >= entryFee ? 'AR' : 'A');
           }
         }
       })
       .catch(() => {});
-  }, [open, isSignedIn, directQrAllowed, entryFee]);
+  }, [open, isSignedIn, entryFee]);
 
-  const cleanUtr = paymentRef.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 10);
   const ignValid = freefireIgn.trim().length >= 2;
-  const uidValid = /^[0-9]{6,15}$/.test(freefireUid.trim());
+  const uidValid = /^[0-9]{10}$/.test(cleanUid);
   const teamNameValid = !isTeamVsTeam || teamName.trim().length >= 2;
   const teammatesValid =
     !isTeamVsTeam ||
-    teammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{6,15}$/.test(p.uid.trim()));
-  const utrValid = entryFee <= 0 || payMethod !== 'qr' || (directQrAllowed && cleanUtr.length >= 8);
+    teammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{10}$/.test(p.uid.replace(/\D/g, '')));
   const tokenBalanceOk =
-    entryFee <= 0 ||
-    payMethod === 'qr' ||
-    (payMethod === 'AR' ? arBalance >= entryFee : aBalance >= entryFee);
+    entryFee <= 0 || (payMethod === 'AR' ? arBalance >= entryFee : aBalance >= entryFee);
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
-  const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teamNameValid && teammatesValid && utrValid && tokenBalanceOk;
+  const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teamNameValid && teammatesValid && tokenBalanceOk;
 
   const executeEnrollRequest = async (): Promise<boolean> => {
     if (myLockedSeat) {
-      toast.error(`Seat #${myLockedSeat.seat_number ?? 1} is already fixed for your account.`);
+      toast.error(`Seat #${myLockedSeat.seat_number ?? 1} is already joined for your account. Tap any open seat to switch.`);
       return false;
     }
     if (!seatValid) {
-      toast.error('Please select an available seat in the match room.');
+      toast.error('Please select an open seat in the match room.');
       return false;
     }
     if (!ignValid) {
-      toast.error('Enter your exact Free Fire In-Game Name (IGN).');
+      toast.error('Enter your exact Free Fire Username (IGN).');
       return false;
     }
     if (!uidValid) {
-      toast.error('Enter your valid 6 to 15 digit Free Fire UID / ID Code.');
+      toast.error('Enter your exact 10-digit Free Fire UID.');
       return false;
     }
     if (!teamNameValid) {
@@ -171,11 +159,11 @@ export function QuickEnrollModal({
       return false;
     }
     if (!teammatesValid) {
-      toast.error(`Enter valid IGN & 6-15 digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
+      toast.error(`Enter valid IGN & 10-digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
       return false;
     }
-    if (entryFee > 0 && payMethod === 'qr' && cleanUtr.length < 8) {
-      toast.error('Enter a valid 8+ digit UPI UTR number after scanning the QR.');
+    if (!tokenBalanceOk) {
+      toast.error(`Insufficient ${payMethod} Tokens in Wallet. Add Money in Wallet first.`);
       return false;
     }
 
@@ -183,8 +171,8 @@ export function QuickEnrollModal({
     try {
       const rosterPlayers = isTeamVsTeam
         ? [
-            { ign: freefireIgn.trim(), uid: freefireUid.trim() },
-            ...teammates.map((p) => ({ ign: p.ign.trim(), uid: p.uid.trim() })),
+            { ign: freefireIgn.trim(), uid: cleanUid },
+            ...teammates.map((p) => ({ ign: p.ign.trim(), uid: p.uid.replace(/\D/g, '').slice(0, 10) })),
           ]
         : undefined;
 
@@ -194,31 +182,31 @@ export function QuickEnrollModal({
         body: JSON.stringify({
           tournamentId,
           freefireIgn: freefireIgn.trim(),
-          freefireUid: freefireUid.trim(),
+          freefireUid: cleanUid,
           teamName: teamName.trim() || undefined,
           rosterPlayers,
           seatNumber: selectedSeat,
-          paymentReference: payMethod === 'qr' ? cleanUtr : `${payMethod}-TOKENS`,
-          paymentProofPath: payMethod === 'qr' ? paymentProofPath || undefined : undefined,
-          tokenCurrency: entryFee > 0 && payMethod !== 'qr' ? payMethod : null,
+          paymentReference: entryFee > 0 ? `${payMethod}-TOKENS` : 'FREE-ENTRY',
+          tokenCurrency: entryFee > 0 ? payMethod : null,
           idempotencyKey:
             typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `join-${tournamentId}-${Date.now()}`,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || 'Could not submit entry request.');
+        toast.error(data.error || 'Could not confirm match entry.');
         if (data.code === 'MFA_AAL2_REQUIRED') {
           window.location.href = `/${locale}/mfa?mode=verify&next=/${locale}/tournaments/${tournamentSlug}`;
         }
         return false;
       }
-      setLockedSeatResult(data?.registration?.seat_number ?? selectedSeat);
+      const seatBooked = data?.registration?.seat_number ?? selectedSeat;
+      setLockedSeatResult(seatBooked);
       setSubmitted(true);
       toast.success(
-        entryFee > 0 && payMethod !== 'qr'
-          ? `Paid ${entryFee} ${payMethod} Tokens & locked Seat #${data?.registration?.seat_number ?? selectedSeat}!`
-          : `Seat #${data?.registration?.seat_number ?? selectedSeat} locked & submitted!`
+        entryFee > 0
+          ? `Confirmed! Paid ${entryFee} ${payMethod} Tokens from Wallet • Seat #${seatBooked}`
+          : `Confirmed! Joined Seat #${seatBooked}`
       );
       router.refresh();
       return true;
@@ -227,25 +215,30 @@ export function QuickEnrollModal({
     }
   };
 
+  const handleSwitchInModal = async (targetSeat: number) => {
+    setSwitchingToSeat(targetSeat);
+    try {
+      const res = await fetch('/api/v1/registrations/switch-seat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tournamentId, seatNumber: targetSeat }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not switch seat.');
+        return;
+      }
+      setLockedSeatResult(targetSeat);
+      toast.success(`Switched to Seat #${targetSeat}!`);
+      router.refresh();
+    } finally {
+      setSwitchingToSeat(null);
+    }
+  };
+
   const handleConfirmSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     await executeEnrollRequest();
-  };
-
-  const handleProofUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !userId) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Screenshot must be under 5 MB.');
-      return;
-    }
-    const { data, error } = await uploadSecureImage({ bucket: 'payment-proofs', file });
-    if (error || !data) {
-      toast.error(error || 'Upload failed');
-      return;
-    }
-    setPaymentProofPath(data.path);
-    toast.success('Payment screenshot verified & attached securely.');
   };
 
   if (!isSignedIn) {
@@ -260,15 +253,7 @@ export function QuickEnrollModal({
           className="h-6 w-6 rounded-md border border-slate-950/30 object-cover"
         />
         <span>
-          {isTeamVsTeam
-            ? entryFee > 0
-              ? `Sign In • Book Team Slot (${entryFee} Tokens)`
-              : 'Sign In • Book Full Team Slot'
-            : entryFee > 0
-              ? directQrAllowed
-                ? `Sign In to Pay ₹${entryFee} & Enter`
-                : `Sign In to Join (${entryFee} Tokens)`
-              : 'Sign In to Register'}
+          {entryFee > 0 ? `Sign In & Join (${entryFee} Tokens)` : 'Sign In & Join Free'}
         </span>
         <ArrowRight className="h-4 w-4" />
       </Link>
@@ -295,19 +280,17 @@ export function QuickEnrollModal({
           alt=""
           className="h-6 w-6 rounded-md border border-slate-950/30 object-cover"
         />
-        {myLockedSeat ? <Lock className="h-4 w-4 text-emerald-300" /> : <QrCode className="h-4 w-4" />}
+        {myLockedSeat ? <CheckCircle2 className="h-4 w-4 text-emerald-300" /> : <Gamepad2 className="h-4 w-4" />}
         <span>
           {myLockedSeat
-            ? `Seat #${myLockedSeat.seat_number ?? 1} Locked (${myLockedSeat.player_ign} • ${myLockedSeat.player_uid})`
+            ? `Seat #${myLockedSeat.seat_number ?? 1} Joined (${myLockedSeat.player_ign} • ${myLockedSeat.player_uid}) • Switch`
             : isTeamVsTeam
               ? entryFee > 0
-                ? `Pick Seat & Book Team (${entryFee} Tokens • 1-Pay)`
-                : 'Pick Seat & Book Full Team Slot'
+                ? `Pick Seat & Join Team (${entryFee} Tokens)`
+                : 'Pick Seat & Join Team Free'
               : entryFee > 0
-                ? directQrAllowed
-                  ? `Pay ₹${entryFee} QR & Enter Match`
-                  : `Pick Seat & Slide to Pay (${entryFee} Tokens)`
-                : 'Pick Seat & Verify Free Fire ID'}
+                ? `Pick Seat & Join (${entryFee} Tokens)`
+                : 'Pick Seat & Join Free'}
         </span>
         <ArrowRight className="h-4 w-4" />
       </button>
@@ -330,9 +313,9 @@ export function QuickEnrollModal({
               <div className="mb-5 flex items-start justify-between gap-4 border-b border-amber-500/20 pb-4">
                 <div>
                   <Badge variant="warning" className="mb-2">
-                    {isTeamVsTeam ? `TEAM VS TEAM (${teamSize}v${teamSize}) • 1-PAY` : mode.toUpperCase()} •{' '}
-                    {entryFee > 0 ? `FULL SLOT ${entryFee} TOKENS` : 'FREE ENTRY'} •{' '}
-                    {winningPrizeTokens} TOKENS PRIZE
+                    {isTeamVsTeam ? `TEAM VS TEAM (${teamSize}v${teamSize})` : mode.toUpperCase()} •{' '}
+                    {entryFee > 0 ? `${entryFee} TOKENS ENTRY` : 'FREE ENTRY'} •{' '}
+                    {winningPrizeTokens} A PRIZE POOL
                   </Badge>
                   <h2 className="ax-booyah-text font-display text-2xl font-black uppercase sm:text-3xl">
                     {tournamentTitle}
@@ -341,7 +324,7 @@ export function QuickEnrollModal({
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  aria-label="Close payment window"
+                  aria-label="Close join window"
                   className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-amber-400 hover:text-white"
                 >
                   <X className="h-4 w-4" />
@@ -349,79 +332,79 @@ export function QuickEnrollModal({
               </div>
 
               {submitted ? (
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="space-y-5 py-4 text-center"
-                >
-                  <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
-                    <motion.span
-                      animate={{ scale: [1, 1.45, 1], opacity: [0.6, 0, 0.6] }}
-                      transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                      className="absolute inset-0 rounded-full border-2 border-amber-400"
-                    />
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/20 shadow-[0_0_32px_rgba(16,185,129,0.5)]">
-                      <CheckCircle2 className="h-10 w-10 text-emerald-300" />
-                    </div>
+                <div className="space-y-5 py-4 text-center">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-400 bg-emerald-500/20">
+                    <CheckCircle2 className="h-9 w-9 text-emerald-300" />
                   </div>
 
                   <div className="space-y-2">
                     <Badge variant="success">
-                      SEAT #{lockedSeatResult ?? selectedSeat} LOCKED • FIXED IN MATCH ROOM
+                      SEAT #{lockedSeatResult ?? selectedSeat} CONFIRMED
                     </Badge>
-                    <h3 className="font-display text-2xl font-bold text-white sm:text-3xl">
-                      Tokens Deducted &amp; Seat #{lockedSeatResult ?? selectedSeat} Confirmed!
+                    <h3 className="font-display text-2xl font-bold text-white">
+                      Match Joined ({freefireIgn})
                     </h3>
-                    <p className="mx-auto max-w-md text-sm leading-relaxed text-slate-300">
-                      Your Free Fire ID (<strong className="text-amber-300">{freefireIgn}</strong> • UID:{' '}
-                      <strong className="text-cyan-300">{freefireUid}</strong>) is now live in the Match Room lobby on{' '}
-                      <strong className="text-emerald-300">Seat #{lockedSeatResult ?? selectedSeat}</strong> (fixed).
-                    </p>
-                  </div>
-
-                  <div className="grid gap-3 rounded-xl border border-amber-500/25 bg-slate-950/80 p-4 text-left text-xs sm:grid-cols-3">
-                    <div className="flex items-center gap-2 text-slate-200">
-                      <Clock className="h-4 w-4 shrink-0 text-amber-400" />
-                      <span>Review SLA: Under 10 Minutes</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-200">
-                      <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-                      <span>Anti-Bot UID Screening Queued</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-slate-200">
-                      <Coins className="h-4 w-4 shrink-0 text-cyan-400" />
-                      <span>Auto-Issues Match Ticket + Room ID</span>
+                    <div className="mx-auto inline-flex items-center gap-3 rounded-xl border border-emerald-400/50 bg-[#0d191e] px-4 py-2.5 text-left">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-400/50 bg-amber-500/15 font-display text-sm font-black text-amber-300">
+                        {freefireIgn.trim().charAt(0).toUpperCase() || 'F'}
+                      </div>
+                      <div>
+                        <p className="font-display text-sm font-bold text-white">{freefireIgn.trim()}</p>
+                        <p className="font-mono text-xs text-cyan-300">UID: {cleanUid} • Seat #{lockedSeatResult ?? selectedSeat}</p>
+                      </div>
                     </div>
                   </div>
 
                   <div className="flex flex-wrap justify-center gap-3 pt-2">
                     <Button asChild>
                       <Link href="/dashboard/tickets" onClick={() => setOpen(false)}>
-                        Open Match Tickets Vault
+                        Open Match Tickets
                       </Link>
                     </Button>
-                    <Button variant="outline" asChild>
-                      <Link href="/dashboard/registrations" onClick={() => setOpen(false)}>
-                        View My Registrations
-                      </Link>
+                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                      Done
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               ) : myLockedSeat ? (
-                <div className="space-y-4 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-5 text-center">
-                  <Badge variant="success" className="gap-1">
-                    <Lock className="h-3.5 w-3.5" /> SEAT #{myLockedSeat.seat_number ?? 1} FIXED FOR YOUR ACCOUNT
-                  </Badge>
-                  <h3 className="font-display text-2xl font-bold text-white">
-                    {myLockedSeat.team_name} ({myLockedSeat.player_ign})
-                  </h3>
-                  <p className="font-mono text-sm text-cyan-300">Free Fire UID: {myLockedSeat.player_uid}</p>
-                  <p className="text-xs text-slate-300">
-                    Room seats are chosen once at entry time and stay fixed. Room ID &amp; Password unlock 20 mins before start.
-                  </p>
-                  <Button type="button" onClick={() => setOpen(false)}>
-                    Close
-                  </Button>
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-400/60 bg-emerald-500/20 font-display text-sm font-black text-emerald-200">
+                        {(myLockedSeat.player_ign || 'P').charAt(0).toUpperCase()}
+                      </div>
+                      <div>
+                        <p className="font-display text-base font-bold text-white">
+                          {myLockedSeat.player_ign}{' '}
+                          {myLockedSeat.username ? (
+                            <span className="font-mono text-xs text-slate-300">@{myLockedSeat.username}</span>
+                          ) : null}
+                        </p>
+                        <p className="font-mono text-xs text-cyan-300">
+                          FF UID: {myLockedSeat.player_uid} &bull; Seat #{myLockedSeat.seat_number ?? 1}
+                        </p>
+                      </div>
+                    </div>
+                    <Badge variant="success" className="gap-1">
+                      <ArrowLeftRight className="h-3 w-3" /> Tap Empty Seat to Switch
+                    </Badge>
+                  </div>
+
+                  <MatchRoomSeatGrid
+                    maximumSlots={maximumSlots}
+                    roomSeats={roomSeats}
+                    isTeamVsTeam={isTeamVsTeam}
+                    currentUserId={userId}
+                    compact
+                    switchingToSeat={switchingToSeat}
+                    onSwitchSeatTrigger={handleSwitchInModal}
+                  />
+
+                  <div className="flex justify-end">
+                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                      Close
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleConfirmSubmit} className="grid gap-5 lg:grid-cols-12">
@@ -429,7 +412,7 @@ export function QuickEnrollModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-300">
                         <Lock className="h-3.5 w-3.5" />
-                        Step 1: Choose Match Room Seat (1-Time Fixed)
+                        Step 1: Choose Seat (Switchable When Open)
                       </span>
                       <Badge variant="warning" className="font-mono text-[10px]">
                         SELECTED: SEAT #{selectedSeat}
@@ -457,21 +440,13 @@ export function QuickEnrollModal({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    {entryFee > 0 && directQrAllowed && (
-                      <UpiPaymentQrCard
-                        amountInr={entryFee}
-                        note={`SquadWar ${tournamentSlug}`}
-                        customAdminQrUrl={paymentQrUrl}
-                      />
-                    )}
-
                     <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-cyan-100">
                       <p className="flex items-center gap-1.5 font-bold text-cyan-300">
                         <Gamepad2 className="h-4 w-4" />
-                        <span>Step 2: Submit Real Free Fire IGN &amp; UID</span>
+                        <span>Step 2: Free Fire ID Details</span>
                       </p>
                       <p className="mt-1 text-slate-200">
-                        Your IGN &amp; UID appear in the Match Room lobby on Seat #{selectedSeat} so players can verify each other.
+                        Shown on Seat #{selectedSeat} in the room box.
                       </p>
                     </div>
 
@@ -487,15 +462,22 @@ export function QuickEnrollModal({
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <Label htmlFor="quick-ff-uid">Free Fire UID / ID Code *</Label>
+                        <Label htmlFor="quick-ff-uid">
+                          10-Digit Free Fire UID ({cleanUid.length}/10) *
+                        </Label>
                         <Input
                           id="quick-ff-uid"
-                          value={freefireUid}
-                          onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                          inputMode="numeric"
+                          maxLength={10}
+                          value={cleanUid}
+                          onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 10))}
                           required
-                          placeholder="e.g. 2145987612"
-                          className="font-mono"
+                          placeholder="Exact 10 digits"
+                          className="font-mono tracking-wider"
                         />
+                        {cleanUid.length > 0 && !uidValid && (
+                          <p className="text-[11px] text-amber-300">{10 - cleanUid.length} digits remaining</p>
+                        )}
                       </div>
                     </div>
 
@@ -503,26 +485,23 @@ export function QuickEnrollModal({
                       <div className="space-y-1.5">
                         <Label htmlFor="quick-team-name">
                           <Users className="mr-1 inline h-3.5 w-3.5 text-amber-400" />
-                          {isTeamVsTeam ? 'Your Team Name (1 Full Slot Booking) *' : 'Squad / Duo Name (optional)'}
+                          {isTeamVsTeam ? 'Team Name *' : 'Squad / Duo Name (Optional)'}
                         </Label>
                         <Input
                           id="quick-team-name"
                           value={teamName}
                           onChange={(e) => setTeamName(e.target.value)}
                           required={isTeamVsTeam}
-                          placeholder="e.g. Team Booyah Kings"
+                          placeholder="e.g. Booyah Kings"
                         />
                       </div>
                     )}
 
                     {isTeamVsTeam && teammates.length > 0 && (
-                      <div className="space-y-2.5 rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-amber-300">
-                            Full Roster ({teamSize} Players Covered in 1 Single Payment)
-                          </span>
-                          <span className="font-mono text-[11px] text-cyan-300">Captain + {teammates.length} Teammates</span>
-                        </div>
+                      <div className="space-y-2 rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
+                        <p className="text-xs font-bold text-amber-300">
+                          Teammates ({teammates.length} Players • 10-Digit UIDs)
+                        </p>
                         <div className="space-y-2">
                           {teammates.map((player, idx) => (
                             <div key={idx} className="grid gap-2 sm:grid-cols-2">
@@ -535,20 +514,22 @@ export function QuickEnrollModal({
                                   )
                                 }
                                 required
-                                placeholder={`Player ${idx + 2} Free Fire IGN *`}
+                                placeholder={`Player ${idx + 2} FF Name *`}
                               />
                               <Input
-                                aria-label={`Teammate ${idx + 2} UID`}
+                                aria-label={`Teammate ${idx + 2} 10-Digit UID`}
+                                inputMode="numeric"
+                                maxLength={10}
                                 value={player.uid}
                                 onChange={(e) =>
                                   setTeammates((prev) =>
                                     prev.map((item, i) =>
-                                      i === idx ? { ...item, uid: e.target.value.replace(/\D/g, '').slice(0, 15) } : item
+                                      i === idx ? { ...item, uid: e.target.value.replace(/\D/g, '').slice(0, 10) } : item
                                     )
                                   )
                                 }
                                 required
-                                placeholder={`Player ${idx + 2} UID (6-15 digits) *`}
+                                placeholder={`10-digit UID *`}
                                 className="font-mono"
                               />
                             </div>
@@ -558,21 +539,14 @@ export function QuickEnrollModal({
                     )}
 
                     {entryFee > 0 && (
-                      <div className="space-y-3">
-                        <div className={`grid gap-2 text-xs ${directQrAllowed ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                          {directQrAllowed && (
-                            <button
-                              type="button"
-                              onClick={() => setPayMethod('qr')}
-                              className={`cursor-pointer rounded-lg border px-2 py-2 font-bold transition ${
-                                payMethod === 'qr'
-                                  ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                                  : 'border-slate-700 bg-slate-950/70 text-slate-300'
-                              }`}
-                            >
-                              UPI QR (₹{entryFee})
-                            </button>
-                          )}
+                      <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/75 p-3">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-1.5 font-bold text-amber-300">
+                            <Coins className="h-3.5 w-3.5" /> Wallet Entry Fee
+                          </span>
+                          <span className="font-mono font-bold text-white">{entryFee} Tokens</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
                           <button
                             type="button"
                             disabled={arBalance < entryFee}
@@ -599,93 +573,61 @@ export function QuickEnrollModal({
                           </button>
                         </div>
 
-                        {payMethod === 'qr' && directQrAllowed ? (
-                          <>
-                            <div className="space-y-1.5">
-                              <Label htmlFor="quick-utr">UPI Transaction ID / 12-Digit UTR *</Label>
-                              <Input
-                                id="quick-utr"
-                                value={paymentRef}
-                                onChange={(e) => setPaymentRef(e.target.value.toUpperCase())}
-                                required
-                                placeholder="e.g. 432198765432"
-                                className="font-mono"
-                              />
-                            </div>
-                            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-amber-400/45 bg-slate-950/75 px-3 py-2.5 text-xs font-medium text-amber-200 hover:border-amber-400">
-                              <Upload className="h-4 w-4" />
-                              <span>
-                                {paymentProofPath
-                                  ? 'Payment Screenshot Attached'
-                                  : 'Upload Payment Screenshot (Optional)'}
-                              </span>
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                className="hidden"
-                                onChange={handleProofUpload}
-                              />
-                            </label>
-                          </>
-                        ) : tokenBalanceOk ? (
-                          <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
-                            Paying <strong>{entryFee} {payMethod} Tokens</strong> directly from your balance! Any tournament win awards withdrawable <strong>A Tokens</strong>.
+                        {tokenBalanceOk ? (
+                          <div className="flex items-center gap-2 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                            <span>
+                              Deducts <strong>{entryFee} {payMethod} Tokens</strong> from your Wallet.
+                            </span>
                           </div>
                         ) : (
-                          <div className="rounded-lg border border-amber-400/35 bg-amber-500/10 p-3 text-xs text-amber-100">
-                            Need <strong>{entryFee} A or AR Tokens</strong> to join (Available: {aBalance} A, {arBalance} AR). Open your{' '}
-                            <Link href="/dashboard/wallet" className="font-bold text-amber-300 underline" onClick={() => setOpen(false)}>
-                              Wallet
-                            </Link>{' '}
-                            to view balances and referral rewards.
+                          <div className="space-y-2 rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-100">
+                            <p>
+                              Need <strong>{entryFee} A/AR Tokens</strong> (Available: {aBalance} A, {arBalance} AR). Add money via UPI QR inside Wallet first.
+                            </p>
+                            <Button type="button" size="sm" className="w-full gap-1.5" asChild>
+                              <Link href="/dashboard/wallet?tab=buy" onClick={() => setOpen(false)}>
+                                <Wallet className="h-3.5 w-3.5" />
+                                <span>Add Money in Wallet</span>
+                              </Link>
+                            </Button>
                           </div>
                         )}
                       </div>
                     )}
 
-                    <div className="space-y-3 pt-2">
-                      {entryFee > 0 && payMethod === 'qr' && directQrAllowed ? (
-                        <SlideToConfirmButton
-                          label={`Slide to Pay ₹${entryFee} & Lock Seat #${selectedSeat}`}
-                          confirmedLabel="Verified! Locking Seat..."
-                          disabled={!canSubmit}
-                          disabledReason={
-                            !ignValid || !uidValid
-                              ? 'Enter Free Fire IGN & UID to unlock'
-                              : 'Enter 8+ digit UTR number to unlock'
-                          }
-                          busy={busy}
-                          onConfirm={executeEnrollRequest}
-                        />
-                      ) : (
-                        <div className="space-y-2.5">
-                          <SlideToConfirmButton
-                            label={
-                              entryFee > 0
-                                ? `Slide to Pay ${entryFee} ${payMethod} Tokens & Lock Seat #${selectedSeat}`
-                                : `Slide to Lock Free Seat #${selectedSeat}`
-                            }
-                            confirmedLabel={`Seat #${selectedSeat} Locked!`}
-                            disabled={!canSubmit}
-                            disabledReason={
-                              !seatValid
-                                ? 'Select an open seat first'
-                                : !ignValid || !uidValid
-                                  ? 'Enter Free Fire IGN & 6-15 digit UID to unlock'
-                                  : !teamNameValid || !teammatesValid
-                                    ? 'Complete Team Name & teammate IDs to unlock'
-                                    : `Need ${entryFee} A or AR Tokens in Wallet`
-                            }
-                            busy={busy}
-                            onConfirm={executeEnrollRequest}
-                          />
-                          <div className="flex justify-end">
-                            <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
-                              Cancel
-                            </Button>
-                          </div>
-                        </div>
+                    <div className="space-y-2.5 pt-1">
+                      <Button
+                        type="submit"
+                        size="lg"
+                        disabled={!canSubmit || busy}
+                        className="ax-ff-btn-gold h-11 w-full gap-2 border-0 text-sm uppercase"
+                      >
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>
+                          {busy
+                            ? 'Confirming...'
+                            : entryFee > 0
+                              ? `Confirm & Pay ${entryFee} ${payMethod} • Seat #${selectedSeat}`
+                              : `Confirm & Join Seat #${selectedSeat}`}
+                        </span>
+                      </Button>
+                      {!canSubmit && (
+                        <p className="text-center text-[11px] text-amber-300">
+                          {!seatValid
+                            ? 'Select an open seat first'
+                            : !ignValid || !uidValid
+                              ? 'Enter Free Fire Name & exact 10-digit UID'
+                              : !teamNameValid || !teammatesValid
+                                ? 'Complete Team Name & 10-digit teammate UIDs'
+                                : `Need ${entryFee} A or AR Tokens in Wallet`}
+                        </p>
                       )}
+                      <div className="flex justify-end">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(false)}>
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </form>

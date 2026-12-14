@@ -68,18 +68,18 @@ export async function POST(request: NextRequest) {
 
   const cleanUtr = (parsed.data.paymentReference || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   if (!parsed.data.tokenCurrency && (cleanUtr.length > 0 || parsed.data.paymentProofPath)) {
-    if (!isDirectQrMatchEntryAllowed()) {
-      return NextResponse.json(
-        { error: DIRECT_QR_MATCH_DISABLED_MESSAGE, code: TOKEN_ENTRY_REQUIRED_CODE },
-        { status: 400 }
-      );
-    }
-    if (cleanUtr && cleanUtr.length < 8) {
-      return NextResponse.json(
-        { error: 'Enter a valid 8+ digit UPI UTR number for Email Reader verification.' },
-        { status: 400 }
-      );
-    }
+    return NextResponse.json(
+      {
+        error:
+          DIRECT_QR_MATCH_DISABLED_MESSAGE ||
+          'Add Tokens in Wallet via UPI QR, then join tournaments directly using Wallet Tokens.',
+        code: TOKEN_ENTRY_REQUIRED_CODE,
+      },
+      { status: 400 }
+    );
+  }
+  if (!parsed.data.tokenCurrency && isDirectQrMatchEntryAllowed() && cleanUtr.length > 0 && cleanUtr.length < 8) {
+    return NextResponse.json({ error: DIRECT_QR_MATCH_DISABLED_MESSAGE }, { status: 400 });
   }
 
   if (parsed.data.seatNumber) {
@@ -115,8 +115,8 @@ export async function POST(request: NextRequest) {
     {
       registration: data,
       message: parsed.data.tokenCurrency
-        ? `Entry submitted using ${parsed.data.tokenCurrency} Tokens! Free Fire UID verification takes under 10 minutes.`
-        : 'Your payment is under review. We will confirm within 10 minutes.',
+        ? `Confirmed! Paid ${parsed.data.tokenCurrency} Tokens from Wallet & joined match.`
+        : 'Confirmed! Your Free Fire seat is locked in this match.',
     },
     { status: 201 }
   );

@@ -295,6 +295,7 @@ export interface RoomSeatEntry {
   roster_players: Array<{ ign: string; uid: string }>;
   status: string;
   captain_id: string;
+  username?: string;
   team_side?: 'ally' | 'enemy';
   is_admin_assigned?: boolean;
 }

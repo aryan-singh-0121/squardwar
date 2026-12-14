@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { Plus, Copy, Trash2, Upload, QrCode, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save } from 'lucide-react';
+import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { slugify } from '@/lib/utilities/cn';
@@ -14,6 +14,7 @@ import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 import {
   calculatePrizeRecommendation,
   getRecommendedRoomSlots,
+  sanitizeMatchSlotCount,
 } from '@/lib/tournaments/prize-calculator';
 import type { GameMode, Tournament, TournamentMode } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -50,8 +51,23 @@ const PAID_MATCH_TEMPLATES: Array<{
     prizeTokens: 96,
     isTvT: false,
     banner: '/images/posters/lone-wolf-1v1.svg',
-    highlightsEn: '1v1 Solo Duel (2 Players Total) • Fixed Seat #1 vs #2',
+    highlightsEn: '1v1 Solo Duel (2 Players Total) • Tap Seat #1 or #2',
     rewardEn: '96 A Tokens Winner Takes All (4% Platform Fee)',
+  },
+  {
+    label: 'CS 2v2 Room (4 Players • 50 Tokens)',
+    titleEn: 'Clash Squad 2v2 Iron Cage',
+    titleHi: 'क्लैश स्क्वाड 2v2 रूम',
+    mode: 'duo',
+    gameMode: 'clash_squad',
+    map: 'Bermuda Clash',
+    slots: 4,
+    entryFee: 50,
+    prizeTokens: 192,
+    isTvT: false,
+    banner: '/images/posters/clash-squad.svg',
+    highlightsEn: '2v2 Clash Squad (4 Players Exact: 2 Team A vs 2 Team B)',
+    rewardEn: '192 A Tokens (Winning Side • 4% Platform Fee)',
   },
   {
     label: 'CS 4v4 Room (8 Players • 100 Tokens)',
@@ -170,7 +186,7 @@ export function AdminTournamentManager({
   const [mode, setMode] = useState<TournamentMode>('squad');
   const [customTeamSize, setCustomTeamSize] = useState(4);
   const [isTeamVsTeam, setIsTeamVsTeam] = useState(false);
-  const [gameMode, setGameMode] = useState<GameMode>('br_rank');
+  const [gameMode, setGameMode] = useState<GameMode>('cs_rank');
   const [map, setMap] = useState('Bermuda');
   const [status, setStatus] = useState<Tournament['status']>('draft');
   const [maximumSlots, setMaximumSlots] = useState(8);
@@ -219,7 +235,6 @@ export function AdminTournamentManager({
     setWinningPrizeTokens(advice.recommendedPrizePool);
     setRewardEn(advice.splitSummary);
   };
-  const [paymentQrUrl, setPaymentQrUrl] = useState('');
   const [iconUrl, setIconUrl] = useState('');
   const [highlightsEn, setHighlightsEn] = useState('');
   const [highlightsHi, setHighlightsHi] = useState('');
@@ -292,7 +307,6 @@ export function AdminTournamentManager({
     setMaximumSlots(t.maximum_slots);
     setEntryFee(t.entry_fee ?? 0);
     setWinningPrizeTokens(t.winning_prize_tokens ?? 0);
-    setPaymentQrUrl(t.payment_qr_url ?? '');
     setIconUrl(t.icon_url ?? '');
     setHighlightsEn(t.highlights_en ?? '');
     setHighlightsHi(t.highlights_hi ?? '');
@@ -349,7 +363,7 @@ export function AdminTournamentManager({
           game_mode: gameMode,
           entry_fee: entryFee,
           winning_prize_tokens: winningPrizeTokens,
-          payment_qr_url: paymentQrUrl || null,
+          payment_qr_url: null,
           icon_url: iconUrl || null,
           highlights_en: highlightsEn,
           highlights_hi: highlightsHi,
@@ -604,19 +618,17 @@ export function AdminTournamentManager({
                 onChange={(e) => {
                   const nextGm = e.target.value as GameMode;
                   setGameMode(nextGm);
-                  if (!editingId) {
-                    const nextSlots = getRecommendedRoomSlots(mode, nextGm, isTeamVsTeam);
-                    setMaximumSlots(nextSlots);
-                    syncRecommendedValues({ gm: nextGm, slots: nextSlots });
-                  }
+                  const nextSlots = getRecommendedRoomSlots(mode, nextGm, isTeamVsTeam);
+                  setMaximumSlots(nextSlots);
+                  syncRecommendedValues({ gm: nextGm, slots: nextSlots });
                 }}
                 className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
               >
-                <option value="custom">Custom (1v1 / Special)</option>
-                <option value="cs_rank">CS Rank (4v4 • 8P)</option>
-                <option value="br_rank">BR Rank (48P Map)</option>
-                <option value="battle_royale">Battle Royale (48P)</option>
-                <option value="clash_squad">Clash Squad (4v4 • 8P)</option>
+                <option value="custom">Custom (1v1 = 2P / 2v2 = 4P / 4v4 = 8P)</option>
+                <option value="cs_rank">CS Rank (4v4 = 8P)</option>
+                <option value="clash_squad">Clash Squad (2v2 = 4P / 4v4 = 8P)</option>
+                <option value="br_rank">BR Rank (Up to 48P Map)</option>
+                <option value="battle_royale">Battle Royale (Up to 48P)</option>
               </select>
             </div>
             <div className="space-y-1.5">
@@ -627,11 +639,9 @@ export function AdminTournamentManager({
                   const nextMode = e.target.value as TournamentMode;
                   setMode(nextMode);
                   setCustomTeamSize(nextMode === 'solo' ? 1 : nextMode === 'duo' ? 2 : 4);
-                  if (!editingId) {
-                    const nextSlots = getRecommendedRoomSlots(nextMode, gameMode, isTeamVsTeam);
-                    setMaximumSlots(nextSlots);
-                    syncRecommendedValues({ m: nextMode, slots: nextSlots });
-                  }
+                  const nextSlots = getRecommendedRoomSlots(nextMode, gameMode, isTeamVsTeam);
+                  setMaximumSlots(nextSlots);
+                  syncRecommendedValues({ m: nextMode, slots: nextSlots });
                 }}
                 className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
               >
@@ -659,15 +669,29 @@ export function AdminTournamentManager({
             </div>
             <div className="space-y-1.5">
               <Label>
-                Max Slots ({prizeAdvice.totalPlayers} Players Total{isTeamVsTeam ? ' • 2 Team Slots' : ''})
+                Max Seats ({prizeAdvice.totalPlayers} Players{isTeamVsTeam ? ' • 2 Team Slots' : ''})
               </Label>
               <Input
                 type="number"
-                min={1}
-                max={1000}
-                value={maximumSlots}
+                min={2}
+                max={48}
+                readOnly={
+                  isTeamVsTeam ||
+                  (mode !== 'custom' && (gameMode === 'custom' || gameMode === 'cs_rank' || gameMode === 'clash_squad'))
+                }
+                value={sanitizeMatchSlotCount({
+                  mode,
+                  gameMode,
+                  isTeamVsTeam,
+                  requestedSlots: maximumSlots,
+                })}
                 onChange={(e) => {
-                  const val = Number(e.target.value);
+                  const val = sanitizeMatchSlotCount({
+                    mode,
+                    gameMode,
+                    isTeamVsTeam,
+                    requestedSlots: Number(e.target.value),
+                  });
                   setMaximumSlots(val);
                   syncRecommendedValues({ slots: val });
                 }}
@@ -830,30 +854,6 @@ export function AdminTournamentManager({
                 />
                 <span>Auto-update Winning Prize when Entry Fee, Slots, or Profit % changes (manual override shows real-time profit)</span>
               </label>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label>Match / Tournament Payment QR Code URL</Label>
-              <div className="flex gap-2">
-                <Input
-                  value={paymentQrUrl}
-                  onChange={(e) => setPaymentQrUrl(e.target.value)}
-                  placeholder="https://... or upload QR"
-                />
-                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-slate-200 hover:border-cyan-400">
-                  <QrCode className="h-3.5 w-3.5" />
-                  <span>Upload QR</span>
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) uploadToBucket(f, 'match-assets', 'qr/tr-qr', setPaymentQrUrl);
-                    }}
-                  />
-                </label>
-              </div>
             </div>
 
             <div className="space-y-1.5">

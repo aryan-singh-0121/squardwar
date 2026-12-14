@@ -29,6 +29,40 @@ export function getRecommendedRoomSlots(
   return 8;
 }
 
+/**
+ * Enforces authentic Free Fire room capacities:
+ * - Team vs Team: 2 full team slots
+ * - Close combat (1v1 / 2v2 / 4v4 / CS / Custom): 2 (solo), 4 (duo), 8 (squad)
+ * - Battle Royale: 2..48 slots (default 48 / 24 / 12)
+ */
+export function sanitizeMatchSlotCount({
+  mode,
+  gameMode,
+  isTeamVsTeam = false,
+  requestedSlots,
+}: {
+  mode: TournamentMode;
+  gameMode: GameMode;
+  isTeamVsTeam?: boolean;
+  requestedSlots?: number;
+}): number {
+  if (isTeamVsTeam) return 2;
+
+  const isCloseCombat = gameMode === 'cs_rank' || gameMode === 'clash_squad' || gameMode === 'custom';
+  if (isCloseCombat) {
+    if (mode === 'solo') return 2;
+    if (mode === 'duo') return 4;
+    if (mode === 'squad') return 8;
+    const raw = Math.round(Number(requestedSlots) || 8);
+    const bounded = Math.min(8, Math.max(2, raw));
+    return bounded % 2 === 0 ? bounded : bounded + 1;
+  }
+
+  const fallback = getRecommendedRoomSlots(mode, gameMode, false);
+  const raw = Math.round(Number(requestedSlots) || fallback);
+  return Math.min(48, Math.max(2, raw));
+}
+
 export function getEstimatedPlayersCount(
   mode: TournamentMode,
   maximumSlots: number,

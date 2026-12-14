@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
-import { Trophy, Crosshair, Flame, Award, Hash, Wallet, Ticket, Users, Settings, History, ShieldCheck } from 'lucide-react';
+import { Trophy, Crosshair, Flame, Award, Hash, Wallet, Ticket, Settings, History, ShieldCheck } from 'lucide-react';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
@@ -10,8 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
-import { AccountReadinessChecklist } from '@/components/dashboard/account-readiness';
-import { DashboardOverviewExtras } from '@/components/dashboard/dashboard-overview-extras';
 
 export const dynamic = 'force-dynamic';
 
@@ -132,16 +130,16 @@ export default async function DashboardOverviewPage({
         </Card>
       </div>
 
-      {/* Organized Function Directory */}
+      {/* Essential Function Directory */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Link
-          href="/dashboard/teams"
+          href="/tournaments"
           className="ax-glass-card flex items-center gap-3 rounded-2xl border border-slate-800/90 p-4 transition hover:border-cyan-400/50"
         >
-          <Users className="h-5 w-5 shrink-0 text-cyan-400" />
+          <Trophy className="h-5 w-5 shrink-0 text-cyan-400" />
           <div>
-            <p className="text-sm font-bold text-white">My Teams</p>
-            <p className="text-[11px] text-slate-400">Solo / Duo / Squad</p>
+            <p className="text-sm font-bold text-white">Join Matches</p>
+            <p className="text-[11px] text-slate-400">1v1 / 2v2 / 4v4</p>
           </div>
         </Link>
         <Link
@@ -150,8 +148,8 @@ export default async function DashboardOverviewPage({
         >
           <History className="h-5 w-5 shrink-0 text-amber-400" />
           <div>
-            <p className="text-sm font-bold text-white">History</p>
-            <p className="text-[11px] text-slate-400">Matches &amp; Results</p>
+            <p className="text-sm font-bold text-white">Match History</p>
+            <p className="text-[11px] text-slate-400">Results &amp; Points</p>
           </div>
         </Link>
         <Link
@@ -161,7 +159,7 @@ export default async function DashboardOverviewPage({
           <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
           <div>
             <p className="text-sm font-bold text-white">FF Profile</p>
-            <p className="text-[11px] text-slate-400">UID &amp; Verification</p>
+            <p className="text-[11px] text-slate-400">IGN &amp; 10-Digit UID</p>
           </div>
         </Link>
         <Link
@@ -171,81 +169,76 @@ export default async function DashboardOverviewPage({
           <Settings className="h-5 w-5 shrink-0 text-violet-400" />
           <div>
             <p className="text-sm font-bold text-white">Settings</p>
-            <p className="text-[11px] text-slate-400">Refer, 2FA &amp; Support</p>
+            <p className="text-[11px] text-slate-400">OTP, 2FA &amp; Support</p>
           </div>
         </Link>
       </div>
 
-      {/* Secondary Stats, Checklist & Activity grouped neatly inside collapsible drawer */}
-      <DashboardOverviewExtras statsCountLabel={`${rankDisplay} • ${(historyRows ?? []).length} matches`}>
-        <AccountReadinessChecklist
-          hasEmail={Boolean(session.user.email)}
-          hasPhone={Boolean(session.user.phone)}
-          hasUid={Boolean(session.profile?.freefire_uid && session.profile?.game_nickname)}
-          hasTeams={(historyRows ?? []).length > 0}
-        />
-
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {stats.map((s) => (
-            <Card key={s.label}>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-400">{s.label}</span>
-                  <s.icon className={`h-4 w-4 ${s.color}`} />
-                </div>
-                <p className="mt-2 font-display text-2xl font-bold text-white">{s.value}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Tournament History</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(historyRows ?? []).length === 0 ? (
-              <p className="text-sm text-slate-400">
-                No tournament history yet.{' '}
-                <Link href="/tournaments" className="text-cyan-300 underline">
-                  Browse open tournaments
-                </Link>
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {(historyRows ?? []).map((item) => {
-                  const tr = Array.isArray(item.tournaments) ? item.tournaments[0] : item.tournaments;
-                  const tm = Array.isArray(item.teams) ? item.teams[0] : item.teams;
-                  const reg = Array.isArray(tm?.registrations) ? tm?.registrations[0] : tm?.registrations;
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-                    >
-                      <div>
-                        <p className="font-semibold text-white">
-                          {tr ? pickLocalized(locale, tr.title_en, tr.title_hi) : 'Tournament'}
-                        </p>
-                        <p className="text-xs text-slate-400">
-                          Team: {tm?.team_name} • {tr?.start_at ? formatDateTime(tr.start_at, locale) : ''}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Badge>{reg?.status ?? 'roster_draft'}</Badge>
-                        {tr?.slug && (
-                          <Button variant="outline" size="sm" asChild>
-                            <Link href={`/tournaments/${tr.slug}`}>View</Link>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+      {/* Player Stats Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map((s) => (
+          <Card key={s.label}>
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-400">{s.label}</span>
+                <s.icon className={`h-4 w-4 ${s.color}`} />
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </DashboardOverviewExtras>
+              <p className="mt-2 font-display text-2xl font-bold text-white">{s.value}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Recent Match Log */}
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+          <CardTitle className="text-lg">Recent Matches</CardTitle>
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/history">View All</Link>
+          </Button>
+        </CardHeader>
+        <CardContent>
+          {(historyRows ?? []).length === 0 ? (
+            <p className="text-sm text-slate-400">
+              No matches joined yet.{' '}
+              <Link href="/tournaments" className="text-cyan-300 underline">
+                Browse open matches
+              </Link>
+            </p>
+          ) : (
+            <div className="space-y-2.5">
+              {(historyRows ?? []).slice(0, 5).map((item) => {
+                const tr = Array.isArray(item.tournaments) ? item.tournaments[0] : item.tournaments;
+                const tm = Array.isArray(item.teams) ? item.teams[0] : item.teams;
+                const reg = Array.isArray(tm?.registrations) ? tm?.registrations[0] : tm?.registrations;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-white">
+                        {tr ? pickLocalized(locale, tr.title_en, tr.title_hi) : 'Tournament'}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {tm?.team_name} &bull; {tr?.start_at ? formatDateTime(tr.start_at, locale) : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge>{reg?.status ?? 'joined'}</Badge>
+                      {tr?.slug && (
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/tournaments/${tr.slug}`}>Room</Link>
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

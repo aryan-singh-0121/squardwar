@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { Users, UserPlus, Trash2, CheckCircle2, Lock, Upload, QrCode } from 'lucide-react';
-import { useRouter } from '@/i18n/navigation';
+import { Users, UserPlus, Trash2, CheckCircle2, Lock, Upload, Wallet } from 'lucide-react';
+import { Link, useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { pickLocalized, teamSizeForMode } from '@/lib/utilities/cn';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,7 +12,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 
 interface OpenTournamentOption {
   id: string;
@@ -77,8 +76,6 @@ export function TeamManager({
   const [teamTag, setTeamTag] = useState('');
   const [logoUrl, setLogoUrl] = useState('');
   const [memberInput, setMemberInput] = useState<Record<string, string>>({});
-  const [paymentRef, setPaymentRef] = useState<Record<string, string>>({});
-  const [paymentProofPath, setPaymentProofPath] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,22 +92,6 @@ export function TeamManager({
     }
     setLogoUrl(data.publicUrl);
     toast.success('Team logo verified & uploaded');
-  };
-
-  const handlePaymentProofUpload = async (teamId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('Screenshot must be under 5 MB.');
-      return;
-    }
-    const { data, error } = await uploadSecureImage({ bucket: 'payment-proofs', file });
-    if (error || !data) {
-      toast.error(error || 'Screenshot upload failed');
-      return;
-    }
-    setPaymentProofPath((prev) => ({ ...prev, [teamId]: data.path }));
-    toast.success('Payment screenshot verified & uploaded securely.');
   };
 
   const handleCreateTeam = async (e: React.FormEvent) => {
@@ -187,9 +168,8 @@ export function TeamManager({
   };
 
   const handleSubmitRegistration = async (tournamentId: string, teamId: string, entryFee: number) => {
-    const cleanRef = (paymentRef[teamId] ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    if (entryFee > 0 && cleanRef.length < 8) {
-      toast.error('Please scan the UPI QR and enter your valid 8+ digit UTR Transaction Reference ID.');
+    if (entryFee > 0) {
+      toast.info('Paid tournaments deduct Tokens directly from Wallet on the tournament page.');
       return;
     }
     setBusy(true);
@@ -200,8 +180,6 @@ export function TeamManager({
         body: JSON.stringify({
           tournamentId,
           teamId,
-          paymentReference: cleanRef || undefined,
-          paymentProofPath: paymentProofPath[teamId],
         }),
       });
       const data = await res.json();
@@ -276,7 +254,6 @@ export function TeamManager({
           const mode = team.tournaments?.mode ?? 'squad';
           const requiredSize = teamSizeForMode(mode, team.tournaments?.custom_team_size ?? 4);
           const entryFee = team.tournaments?.entry_fee ?? 0;
-          const qrUrl = team.tournaments?.payment_qr_url;
           const reg = team.registrations?.[0];
           const isCaptain = team.captain_id === userId;
           const isRegistered = reg && ['pending', 'approved'].includes(reg.status);
@@ -351,41 +328,18 @@ export function TeamManager({
                 )}
 
                 {isCaptain && !isRegistered && entryFee > 0 && (
-                  <div className="space-y-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
-                    <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
-                      <QrCode className="h-4 w-4" />
-                      <span>Entry Fee Payment Required: ₹{entryFee}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+                    <div className="flex items-center gap-2 font-semibold text-amber-200">
+                      <Wallet className="h-4 w-4 text-amber-400" />
+                      <span>Entry Fee ({entryFee} Tokens) is paid via Wallet on the Tournament Room page.</span>
                     </div>
-                    <div className="max-w-xs">
-                      <UpiPaymentQrCard
-                        amountInr={entryFee}
-                        note={`SquadWar ${team.team_name}`}
-                        customAdminQrUrl={qrUrl}
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <Input
-                        value={paymentRef[team.id] ?? ''}
-                        onChange={(e) => setPaymentRef((prev) => ({ ...prev, [team.id]: e.target.value }))}
-                        placeholder="Enter 12-digit UPI UTR / Transaction ID"
-                      />
-                      <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-200 hover:border-cyan-400">
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>
-                          {paymentProofPath[team.id] ? 'Payment Screenshot Ready' : 'Upload Payment Screenshot'}
-                        </span>
-                        <input
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          className="hidden"
-                          onChange={(e) => handlePaymentProofUpload(team.id, e)}
-                        />
-                      </label>
-                    </div>
+                    <Button size="sm" variant="outline" asChild>
+                      <Link href="/dashboard/wallet?tab=buy">Add Money in Wallet</Link>
+                    </Button>
                   </div>
                 )}
 
-                {isCaptain && !isRegistered && (
+                {isCaptain && !isRegistered && entryFee === 0 && (
                   <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
                     <p className="text-xs text-slate-400">
                       {team.team_members.length === requiredSize

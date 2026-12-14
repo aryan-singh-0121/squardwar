@@ -1,9 +1,12 @@
 'use client';
 
+import { useState } from 'react';
+import { ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { MatchRoomSeatGrid, type RoomSpecSummary } from '@/components/tournament/match-room-seat-grid';
+import { Button } from '@/components/ui/button';
 
 export function InteractiveRoomSeatMap({
   tournamentId,
@@ -29,6 +32,12 @@ export function InteractiveRoomSeatMap({
   roomInfo: RoomSpecSummary;
 }) {
   const router = useRouter();
+  const [pendingSwitchSeat, setPendingSwitchSeat] = useState<number | null>(null);
+  const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
+
+  const myJoinedSeat = currentUserId
+    ? roomSeats.find((s) => s.captain_id === currentUserId) ?? null
+    : null;
 
   const handleSeatClick = (seatNumber: number) => {
     if (!canRegister) {
@@ -46,14 +55,85 @@ export function InteractiveRoomSeatMap({
     );
   };
 
+  const handleSwitchSeatRequest = (targetSeat: number) => {
+    if (!canRegister) {
+      toast.info('Seat switching closes once registration ends or match starts.');
+      return;
+    }
+    if (!myJoinedSeat) {
+      handleSeatClick(targetSeat);
+      return;
+    }
+    setPendingSwitchSeat(targetSeat);
+  };
+
+  const confirmSeatSwitch = async () => {
+    if (!pendingSwitchSeat) return;
+    setSwitchingToSeat(pendingSwitchSeat);
+    try {
+      const res = await fetch('/api/v1/registrations/switch-seat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tournamentId, seatNumber: pendingSwitchSeat }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not switch seat.');
+        return;
+      }
+      toast.success(data.message || `Switched cleanly to Seat #${pendingSwitchSeat}!`);
+      setPendingSwitchSeat(null);
+      router.refresh();
+    } finally {
+      setSwitchingToSeat(null);
+    }
+  };
+
   return (
-    <MatchRoomSeatGrid
-      maximumSlots={maximumSlots}
-      roomSeats={roomSeats}
-      isTeamVsTeam={isTeamVsTeam}
-      currentUserId={currentUserId}
-      roomInfo={roomInfo}
-      onPickSeatTrigger={canRegister ? handleSeatClick : undefined}
-    />
+    <div className="space-y-3">
+      {pendingSwitchSeat !== null && myJoinedSeat && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/50 bg-cyan-500/10 px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 text-cyan-100">
+            <ArrowLeftRight className="h-4 w-4 text-cyan-300" />
+            <span>
+              Switch from <strong className="text-white">Seat #{myJoinedSeat.seat_number ?? 1}</strong> to open{' '}
+              <strong className="text-emerald-300">Seat #{pendingSwitchSeat}</strong>? (No extra fee)
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              disabled={switchingToSeat !== null}
+              onClick={confirmSeatSwitch}
+              className="gap-1.5"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{switchingToSeat ? 'Switching...' : `Confirm Seat #${pendingSwitchSeat}`}</span>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={switchingToSeat !== null}
+              onClick={() => setPendingSwitchSeat(null)}
+            >
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <MatchRoomSeatGrid
+        maximumSlots={maximumSlots}
+        roomSeats={roomSeats}
+        isTeamVsTeam={isTeamVsTeam}
+        currentUserId={currentUserId}
+        roomInfo={roomInfo}
+        switchingToSeat={switchingToSeat}
+        onPickSeatTrigger={canRegister && !myJoinedSeat ? handleSeatClick : undefined}
+        onSwitchSeatTrigger={canRegister && myJoinedSeat ? handleSwitchSeatRequest : undefined}
+      />
+    </div>
   );
 }

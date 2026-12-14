@@ -3,6 +3,7 @@ import { listPublicTournaments } from '@/features/tournaments/service';
 import { tournamentUpsertSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { sanitizeMatchSlotCount } from '@/lib/tournaments/prize-calculator';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
@@ -94,7 +95,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid payload' }, { status: 400 });
   }
 
-  const payload = parsed.data;
+  const payload = {
+    ...parsed.data,
+    maximum_slots: sanitizeMatchSlotCount({
+      mode: parsed.data.mode,
+      gameMode: parsed.data.game_mode,
+      isTeamVsTeam: Boolean(parsed.data.is_team_vs_team),
+      requestedSlots: parsed.data.maximum_slots,
+    }),
+    payment_qr_url: null,
+  };
   if (payload.id) {
     const { data, error } = await ctx.client
       .from('tournaments')
