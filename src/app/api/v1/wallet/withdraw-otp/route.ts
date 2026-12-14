@@ -39,7 +39,10 @@ function normalizeWithdrawPhone(raw: string | null | undefined): string | null {
   if (/^[0-9]{10}$/.test(cleaned)) {
     return `+91${cleaned}`;
   }
-  if (/^\+[1-9][0-9]{7,14}$/.test(cleaned)) {
+  if (/^\+91[0-9]{10}$/.test(cleaned)) {
+    return cleaned;
+  }
+  if (/^\+[1-9][0-9]{7,14}$/.test(cleaned) && !cleaned.startsWith('+91')) {
     return cleaned;
   }
   return null;
@@ -121,14 +124,23 @@ export async function POST(request: NextRequest) {
       if (error) {
         const isTrialUnverified = /21608|verified tester|during trial|unverified/i.test(error.message);
         const isUnsupported = /unsupported phone provider|phone_provider_disabled/i.test(error.message);
+        const isInvalidTo = /60200|invalid parameter\s+`?to`?|invalid phone/i.test(error.message);
         return NextResponse.json(
           {
-            code: isTrialUnverified ? 'TWILIO_TRIAL_UNVERIFIED' : isUnsupported ? 'PHONE_PROVIDER_UNCONFIGURED' : undefined,
-            error: isTrialUnverified
-              ? 'Mobile SMS is in trial mode for unverified numbers. Use Gmail 6-Digit OTP for instant verification.'
-              : isUnsupported
-                ? 'SMS OTP provider is currently inactive on Supabase. Choose Gmail 6-Digit OTP instead.'
-                : error.message,
+            code: isInvalidTo
+              ? 'INVALID_PHONE_NUMBER'
+              : isTrialUnverified
+                ? 'TWILIO_TRIAL_UNVERIFIED'
+                : isUnsupported
+                  ? 'PHONE_PROVIDER_UNCONFIGURED'
+                  : undefined,
+            error: isInvalidTo
+              ? 'Enter a valid 10-digit Indian phone number (+91) without extra digits.'
+              : isTrialUnverified
+                ? 'Mobile SMS is in trial mode for unverified numbers. Use Gmail 6-Digit OTP for instant verification.'
+                : isUnsupported
+                  ? 'SMS OTP provider is currently inactive on Supabase. Choose Gmail 6-Digit OTP instead.'
+                  : error.message,
           },
           { status: 400 }
         );
@@ -187,7 +199,10 @@ export async function POST(request: NextRequest) {
           });
         }
       }
-      return NextResponse.json({ error: mailRes.error }, { status: 502 });
+      return NextResponse.json(
+        { code: mailRes.authError ? 'SMTP_AUTH_FAILED' : undefined, error: mailRes.error },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({

@@ -44,6 +44,8 @@ export default function ForgotPasswordPage() {
   const [countryCode, setCountryCode] = useState('+91');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [sentPhone, setSentPhone] = useState<string | null>(null);
+  const [sentSenderLabel, setSentSenderLabel] = useState<string>('squardsupport@gmail.com');
+  const [offerEmailSwitch, setOfferEmailSwitch] = useState(false);
   const [step, setStep] = useState<'request' | 'verify' | 'done'>('request');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -91,8 +93,13 @@ export default function ForgotPasswordPage() {
 
     if (otpChannel === 'phone') {
       const cleanPhone = phoneNumber.replace(/\D/g, '');
-      if (cleanPhone.length < 8 || cleanPhone.length > 14) {
-        const msg = 'Enter a valid mobile number linked to your account.';
+      const expectedValid =
+        countryCode === '+91' ? /^[0-9]{10}$/.test(cleanPhone) : cleanPhone.length >= 8 && cleanPhone.length <= 14;
+      if (!expectedValid) {
+        const msg =
+          countryCode === '+91'
+            ? 'Enter a valid 10-digit Indian mobile number (+91).'
+            : 'Enter a valid mobile number linked to your account.';
         setErrorMessage(msg);
         toast.error(msg);
         return;
@@ -123,6 +130,9 @@ export default function ForgotPasswordPage() {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          const isTrialOrDisabled =
+            data.code === 'TWILIO_TRIAL_UNVERIFIED' || data.code === 'PHONE_PROVIDER_UNCONFIGURED';
+          setOfferEmailSwitch(isTrialOrDisabled);
           const msg =
             data.code === 'TWILIO_TRIAL_UNVERIFIED'
               ? 'This number is not verified on the SMS trial gateway yet. Use Gmail 6-Digit OTP instead.'
@@ -131,8 +141,10 @@ export default function ForgotPasswordPage() {
           toast.error(msg);
           return;
         }
+        setOfferEmailSwitch(false);
         setSentPhone(data.phone || `${countryCode}${cleanPhone}`);
-        setStep('verify');
+        setSentSenderLabel(data.sender || 'squardsupport@gmail.com');
+      setStep('verify');
         setCooldown(60);
         toast.success(`6-digit OTP sent to ${data.phone || `${countryCode}${cleanPhone}`}.`);
       } catch {
@@ -185,6 +197,7 @@ export default function ForgotPasswordPage() {
         return;
       }
 
+      setSentSenderLabel(data.sender || 'squardsupport@gmail.com');
       setStep('verify');
       setCooldown(60);
       toast.success(`If registered, a 6-digit OTP has been sent to ${targetEmail}.`);
@@ -240,6 +253,7 @@ export default function ForgotPasswordPage() {
           toast.error(msg);
           return;
         }
+        await supabase.auth.refreshSession().catch(() => null);
       } else {
         const { error: verifyErr } = await supabase.auth.verifyOtp({
           email: email.trim().toLowerCase(),
@@ -303,15 +317,30 @@ export default function ForgotPasswordPage() {
               : step === 'verify'
                 ? otpChannel === 'phone'
                   ? `Enter the 6-digit SMS OTP sent to ${sentPhone || phoneNumber} and set a new password.`
-                  : `Enter the 6-digit OTP sent from squardsupport@gmail.com to ${email} and set a new password.`
+                  : `Enter the 6-digit OTP sent via ${sentSenderLabel} to ${email} and set a new password.`
                 : 'Your password has been updated securely.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {errorMessage && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-              <span>{errorMessage}</span>
+            <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                <span>{errorMessage}</span>
+              </div>
+              {offerEmailSwitch && otpChannel === 'phone' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpChannel('email');
+                    setErrorMessage(null);
+                    setOfferEmailSwitch(false);
+                  }}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-400/15 px-2.5 py-1 text-[11px] font-bold text-amber-200 hover:bg-amber-400/25"
+                >
+                  <Mail className="h-3 w-3" /> Switch to Gmail 6-Digit OTP
+                </button>
+              )}
             </div>
           )}
 
@@ -488,8 +517,12 @@ export default function ForgotPasswordPage() {
                       id="resetPhone"
                       type="tel"
                       required
+                      maxLength={countryCode === '+91' ? 10 : 14}
                       value={phoneNumber}
-                      onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 14))}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '');
+                        setPhoneNumber(digits.slice(0, countryCode === '+91' ? 10 : 14));
+                      }}
                       placeholder="9876543210"
                     />
                   </div>

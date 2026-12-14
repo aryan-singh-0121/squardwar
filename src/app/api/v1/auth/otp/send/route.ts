@@ -67,18 +67,23 @@ export async function POST(request: NextRequest) {
     const isUnsupported = /unsupported phone provider|phone_provider_disabled/i.test(error.message);
     const isTrialUnverified =
       /21608|verified tester|during trial|unverified/i.test(error.message);
+    const isInvalidTo = /60200|invalid parameter\s+`?to`?|invalid phone/i.test(error.message);
     return NextResponse.json(
       {
-        code: isTrialUnverified
-          ? 'TWILIO_TRIAL_UNVERIFIED'
-          : isUnsupported
-            ? 'PHONE_PROVIDER_UNCONFIGURED'
-            : undefined,
-        error: isTrialUnverified
-          ? 'Mobile SMS is currently in Twilio Trial mode and only works for verified test numbers. Use Email & Password or Free 6-Digit Email Code for instant access.'
-          : isUnsupported
-            ? 'Mobile SMS OTP requires an active SMS provider. Please use Email & Password or Free 6-Digit Email Code below.'
-            : error.message,
+        code: isInvalidTo
+          ? 'INVALID_PHONE_NUMBER'
+          : isTrialUnverified
+            ? 'TWILIO_TRIAL_UNVERIFIED'
+            : isUnsupported
+              ? 'PHONE_PROVIDER_UNCONFIGURED'
+              : undefined,
+        error: isInvalidTo
+          ? 'Enter a valid 10-digit mobile number without country code duplication or extra digits.'
+          : isTrialUnverified
+            ? 'Mobile SMS is in Twilio Trial mode and only works for verified tester numbers. Use Gmail 6-Digit OTP for instant delivery.'
+            : isUnsupported
+              ? 'Mobile SMS OTP requires an active SMS provider. Please use Gmail 6-Digit OTP instead.'
+              : error.message,
       },
       { status: 400 }
     );

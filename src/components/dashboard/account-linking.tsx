@@ -370,6 +370,9 @@ export function AccountLinkingPanel({
               <img
                 src={localAvatar || resolveDefaultPlayerAvatar(userId || username)}
                 alt={username || 'Avatar'}
+                width={64}
+                height={64}
+                decoding="async"
                 className="h-16 w-16 rounded-xl border border-amber-400/60 bg-slate-950 object-cover"
               />
               <div className="min-w-0 flex-1 space-y-2">
@@ -395,7 +398,15 @@ export function AccountLinkingPanel({
                         localAvatar === src ? 'border-amber-400' : 'border-slate-800'
                       }`}
                     >
-                      <img src={src} alt={key} className="h-8 w-8 object-cover" />
+                      <img
+                        src={src}
+                        alt={key}
+                        width={32}
+                        height={32}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-8 w-8 object-cover"
+                      />
                     </button>
                   ))}
                 </div>

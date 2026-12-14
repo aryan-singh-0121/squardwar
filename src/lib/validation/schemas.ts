@@ -40,11 +40,21 @@ export const emailLoginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
-export const sendOtpSchema = z.object({
-  countryCode: z.string().trim().regex(/^\+[1-9][0-9]{0,3}$/, 'Invalid country code').default('+91'),
-  phoneNumber: z.string().trim().regex(/^[0-9]{6,14}$/, 'Enter a valid mobile number without spaces'),
-  captchaToken: z.string().optional(),
-});
+export const sendOtpSchema = z
+  .object({
+    countryCode: z.string().trim().regex(/^\+[1-9][0-9]{0,3}$/, 'Invalid country code').default('+91'),
+    phoneNumber: z.string().trim().regex(/^[0-9]{6,14}$/, 'Enter a valid mobile number without spaces'),
+    captchaToken: z.string().optional(),
+  })
+  .superRefine((val, ctx) => {
+    if (val.countryCode === '+91' && !/^[0-9]{10}$/.test(val.phoneNumber)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['phoneNumber'],
+        message: 'Enter a valid 10-digit Indian mobile number.',
+      });
+    }
+  });
 
 export const verifyOtpSchema = z.object({
   phone: phoneSchema,

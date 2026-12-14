@@ -266,7 +266,14 @@ export function ProfileForm({
             >
               {avatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatarUrl} alt={username} className="h-full w-full object-cover" />
+                <img
+                  src={avatarUrl}
+                  alt={username}
+                  width={56}
+                  height={56}
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
               ) : (
                 <div className="flex h-full w-full items-center justify-center font-display text-lg font-bold text-amber-300">
                   {(fullName || username).slice(0, 2).toUpperCase()}

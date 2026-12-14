@@ -88,6 +88,18 @@ export default function RootLayout({
           <link rel="dns-prefetch" href={supabasePreconnectOrigin} />
         )}
         <link rel="dns-prefetch" href="https://challenges.cloudflare.com" />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/llms.txt"
+          title="Squad War AI Context"
+        />
+        <link
+          rel="alternate"
+          type="text/plain"
+          href="/llms-full.txt"
+          title="Squad War Full AI Knowledge Base"
+        />
       </head>
       <body className="min-h-screen bg-[var(--ax-bg)] text-[var(--ax-text,#f8fafc)] antialiased selection:bg-amber-400/30 selection:text-white">
         {children}

@@ -217,6 +217,15 @@ export function WalletLedgerClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (
+          wdOtpChannel === 'phone' &&
+          (data.code === 'TWILIO_TRIAL_UNVERIFIED' || data.code === 'PHONE_PROVIDER_UNCONFIGURED')
+        ) {
+          toast.error('SMS OTP unavailable on trial number — switched to Gmail 6-Digit OTP.');
+          setWdOtpChannel('email');
+          setWdOtpSentTarget(null);
+          return;
+        }
         toast.error(data.error || 'Could not send withdrawal OTP.');
         return;
       }
@@ -580,6 +589,10 @@ export function WalletLedgerClient({
           <img
             src={ARENAX_CHARACTERS.queen}
             alt="Vault Security"
+            width={48}
+            height={48}
+            loading="lazy"
+            decoding="async"
             className="hidden h-12 w-12 rounded-xl border border-amber-400/60 bg-slate-950 object-cover sm:block"
           />
         </CardHeader>

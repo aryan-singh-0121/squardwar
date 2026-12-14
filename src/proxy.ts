@@ -111,6 +111,49 @@ function getApiRatePolicy(pathname: string): { bucket: string; max: number; wind
   return null;
 }
 
+function parseAcceptQuality(paramStr: string | undefined): number {
+  if (!paramStr) return 1;
+  const qMatch = paramStr.match(/;\s*q=([0-9.]+)/i);
+  if (!qMatch) return 1;
+  const parsed = Number.parseFloat(qMatch[1]);
+  return Number.isFinite(parsed) ? parsed : 1;
+}
+
+function prefersMarkdownOverHtml(acceptHeader: string): boolean {
+  if (!acceptHeader || !acceptHeader.toLowerCase().includes('text/markdown')) return false;
+  let markdownQ = -1;
+  let htmlQ = -1;
+  for (const part of acceptHeader.split(',')) {
+    const trimmed = part.trim().toLowerCase();
+    if (!trimmed) continue;
+    const [mediaType, ...params] = trimmed.split(';');
+    const q = parseAcceptQuality(params.join(';'));
+    const normalized = mediaType.trim();
+    if (normalized === 'text/markdown') {
+      markdownQ = Math.max(markdownQ, q);
+    } else if (normalized === 'text/html') {
+      htmlQ = Math.max(htmlQ, q);
+    }
+  }
+  return markdownQ > 0 && markdownQ >= htmlQ;
+}
+
+function appendVaryHeader(response: NextResponse, token: string) {
+  const existing = response.headers.get('Vary');
+  if (!existing) {
+    response.headers.set('Vary', token);
+    return;
+  }
+  const parts = existing
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!parts.some((p) => p.toLowerCase() === token.toLowerCase())) {
+    parts.push(token);
+    response.headers.set('Vary', parts.join(', '));
+  }
+}
+
 function applySecurityMetadataHeaders(response: NextResponse, pathname: string, cfRay: string | null) {
   if (cfRay) {
     response.headers.set('X-CF-Ray-Ref', cfRay);
@@ -137,6 +180,8 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
   } else {
     // Allow BFCache restoration on public pages while ensuring fresh server revalidation
     response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
+    appendVaryHeader(response, 'Accept');
+    response.headers.append('Link', '</llms.txt>; rel="alternate"; type="text/markdown"');
   }
 }
 
@@ -185,7 +230,12 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith('/auth/') ||
     pathname === '/offline' ||
     pathname === '/sw.js' ||
-    pathname === '/manifest.webmanifest'
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml' ||
+    pathname === '/google8008b6226c39aa3d.html'
   ) {
     const response = NextResponse.next();
     await updateSupabaseSession(request, response);
@@ -193,23 +243,29 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
-  // Show Login first for unauthenticated app root visits; send signed-in or guest-browse users straight to /en
-  if (pathname === '/') {
-    const hasAuthSession = request.cookies.getAll().some((c) => c.name.startsWith('sb-'));
-    const guestBrowse = request.cookies.get('ax_browse')?.value === '1';
-    const url = request.nextUrl.clone();
-    if (hasAuthSession || guestBrowse) {
-      url.pathname = '/en';
-      const response = NextResponse.redirect(url, { status: 307 });
-      response.headers.set('Vary', 'Cookie');
-      applySecurityMetadataHeaders(response, pathname, cf.cfRay);
-      return response;
+  const acceptHeader = request.headers.get('accept') ?? '';
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    prefersMarkdownOverHtml(acceptHeader)
+  ) {
+    const rewriteUrl = request.nextUrl.clone();
+    rewriteUrl.pathname = '/api/v1/public-markdown';
+    rewriteUrl.search = '';
+    rewriteUrl.searchParams.set('path', pathname);
+    const response = NextResponse.rewrite(rewriteUrl);
+    if (cf.cfRay) {
+      response.headers.set('X-CF-Ray-Ref', cf.cfRay);
     }
-    url.pathname = '/en/login';
-    url.searchParams.set('next', '/en');
-    const response = NextResponse.redirect(url, { status: 307 });
-    response.headers.set('Vary', 'Cookie');
-    applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+    response.headers.set('Vary', 'Accept');
+    return response;
+  }
+
+  // Permanent 308 redirect from bare root "/" to canonical English arena "/en"
+  if (pathname === '/') {
+    const url = request.nextUrl.clone();
+    url.pathname = '/en';
+    const response = NextResponse.redirect(url, { status: 308 });
+    applySecurityMetadataHeaders(response, '/en', cf.cfRay);
     return response;
   }
 
@@ -290,6 +346,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|google8008b6226c39aa3d\\.html|\\.well-known/|icons/|images/|logo/|offline|sw\\.js|manifest\\.webmanifest).*)',
+    '/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|llms\\.txt|llms-full\\.txt|google8008b6226c39aa3d\\.html|\\.well-known/|icons/|images/|logo/|offline|sw\\.js|manifest\\.webmanifest).*)',
   ],
 };

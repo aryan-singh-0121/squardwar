@@ -1,0 +1,156 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import robots from '@/app/robots';
+import {
+  buildLlmsFullTxt,
+  buildLlmsTxt,
+  buildMarkdownForPublicPath,
+} from '@/lib/seo/markdown-content';
+import { sendOtpSchema } from '@/lib/validation/schemas';
+import { hasCustomMailTransportConfigured } from '@/lib/auth/mail-otp';
+
+vi.mock('@/features/tournaments/service', () => ({
+  listPublicTournaments: vi.fn().mockResolvedValue({
+    items: [
+      {
+        id: 't-1',
+        slug: 'lone-wolf-1v1-test',
+        title_en: 'Lone Wolf 1v1 Test Cup',
+        title_hi: 'लोन वुल्फ 1v1',
+        description_en: 'Competitive 1v1 Lone Wolf match',
+        description_hi: '1v1 मैच',
+        mode: 'solo',
+        game_mode: 'custom',
+        map: 'Lone Wolf',
+        status: 'registration_open',
+        maximum_slots: 2,
+        reserved_slots: 1,
+        remaining_slots: 1,
+        entry_fee: 50,
+        winning_prize_tokens: 96,
+        registration_start: '2026-12-14T10:00:00.000Z',
+        registration_end: '2026-12-15T10:00:00.000Z',
+        roster_lock_at: null,
+        start_at: '2026-12-15T12:00:00.000Z',
+        timezone: 'Asia/Kolkata',
+        banner_url: null,
+        rules_en: 'Verified UID required.',
+        rules_hi: 'UID अनिवार्य है।',
+        reward_description_en: '96 A Tokens',
+        reward_description_hi: '96 A टोकन',
+        is_featured: true,
+        created_by: null,
+        created_at: '2026-12-14T09:00:00.000Z',
+        updated_at: '2026-12-14T09:00:00.000Z',
+      },
+    ],
+    total: 1,
+  }),
+  getTournamentDetailBySlug: vi.fn().mockResolvedValue(null),
+}));
+
+vi.mock('@/features/website-editor/service', () => ({
+  getPublishedSiteSettings: vi.fn().mockResolvedValue({
+    site_name: 'Squad War',
+    contact_config: {
+      supportEmail: 'squardsupport@gmail.com',
+      grievanceOfficer: 'Aryan Singh',
+      grievanceEmail: 'squardsupport@gmail.com',
+      responseHours: '24-48h',
+    },
+    homepage_config: {
+      faqs: [
+        {
+          questionEn: 'What are AR and A Tokens?',
+          questionHi: 'AR और A टोकन क्या हैं?',
+          answerEn: 'AR is for match play; A Tokens are withdrawable winnings.',
+          answerHi: 'AR खेलने के लिए और A टोकन निकासी के लिए हैं।',
+        },
+      ],
+    },
+  }),
+}));
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('AI Crawler Permissions & Agentic Markdown Negotiation', () => {
+  it('explicitly allows major AI search & assistant bots in robots.txt while protecting private admin routes', async () => {
+    const config = await robots();
+    const rules = Array.isArray(config.rules) ? config.rules : [config.rules];
+    expect(rules[0].userAgent).toBe('*');
+    expect(rules[0].allow).toContain('/llms.txt');
+    expect(rules[0].allow).toContain('/api/v1/tournaments');
+
+    for (const bot of [
+      'GPTBot',
+      'OAI-SearchBot',
+      'ChatGPT-User',
+      'ClaudeBot',
+      'PerplexityBot',
+      'Google-Extended',
+      'Applebot-Extended',
+      'Meta-ExternalAgent',
+    ]) {
+      const rule = rules.find((r) => r.userAgent === bot);
+      expect(rule, `Missing robots rule for ${bot}`).toBeDefined();
+      expect(rule?.allow).toContain('/en');
+      expect(rule?.allow).toContain('/llms.txt');
+      expect(rule?.disallow).toContain('/en/admin');
+    }
+  });
+
+  it('generates llms.txt and llms-full.txt with clear "When to Use This" guidance and live matches', async () => {
+    const llms = await buildLlmsTxt('https://squad-war-wheat.vercel.app');
+    expect(llms).toContain('## When to Use This');
+    expect(llms).toContain('Lone Wolf 1v1 Test Cup');
+    expect(llms).toContain('https://squad-war-wheat.vercel.app/api/v1/tournaments');
+    expect(llms).toContain('squardsupport@gmail.com');
+
+    const full = await buildLlmsFullTxt('https://squad-war-wheat.vercel.app');
+    expect(full).toContain('What are AR and A Tokens?');
+    expect(full).toContain('Detailed Tournament Breakdown (1 Active Lobbies)');
+  });
+
+  it('returns Markdown 200 for known public paths and Markdown 404 with helpful links for nonexistent paths', async () => {
+    const home = await buildMarkdownForPublicPath('/', 'https://squad-war-wheat.vercel.app');
+    expect(home.status).toBe(200);
+    expect(home.markdown).toContain('# Squad War');
+
+    const missing = await buildMarkdownForPublicPath(
+      '/__ora-404-probe-test',
+      'https://squad-war-wheat.vercel.app'
+    );
+    expect(missing.status).toBe(404);
+    expect(missing.markdown.length).toBeGreaterThan(20);
+    expect(missing.markdown).toContain('/llms.txt');
+    expect(missing.markdown).toContain('/sitemap.xml');
+  });
+});
+
+describe('OTP & Mail Transport Validation Guards', () => {
+  it('accepts valid 10-digit Indian +91 mobile numbers and blocks 13-digit malformed Twilio inputs', () => {
+    expect(
+      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '9876543210' }).success
+    ).toBe(true);
+    expect(
+      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '9293232323333' }).success
+    ).toBe(false);
+    expect(
+      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '12345' }).success
+    ).toBe(false);
+  });
+
+  it('detects when custom mail transport (Resend, SMTP, or Gmail App Password) is configured', () => {
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('SMTP_HOST', '');
+    vi.stubEnv('SMTP_USER', '');
+    vi.stubEnv('SMTP_PASS', '');
+    vi.stubEnv('GMAIL_SMTP_USER', '');
+    vi.stubEnv('GMAIL_APP_PASSWORD', '');
+    expect(hasCustomMailTransportConfigured()).toBe(false);
+
+    vi.stubEnv('RESEND_API_KEY', 're_test_123');
+    expect(hasCustomMailTransportConfigured()).toBe(true);
+  });
+});

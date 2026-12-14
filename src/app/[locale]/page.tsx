@@ -385,24 +385,93 @@ export default async function HomePage({
   };
 
   const siteUrl = getSiteUrl();
+  const supportEmail = settings.contact_config.supportEmail || 'squardsupport@gmail.com';
+  const sameAsLinks = [
+    settings.social_config?.youtube,
+    settings.social_config?.instagram,
+    settings.social_config?.discord,
+    settings.social_config?.x,
+  ].filter((url): url is string => typeof url === 'string' && /^https?:\/\//.test(url));
 
   const structuredData: Array<Record<string, unknown>> = [
     {
       '@context': 'https://schema.org',
       '@type': 'Organization',
       name: settings.site_name || 'Squad War',
+      alternateName: 'Squad War Arena',
       url: siteUrl,
       logo: `${siteUrl}/icons/icon-512.png`,
-      email: settings.contact_config.supportEmail,
+      description:
+        'Independent competitive Free Fire custom tournament arena in India featuring UID-verified Solo, Duo, Squad 4v4, Clash Squad, and 1v1 Lone Wolf lobbies.',
+      email: supportEmail,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'customer support',
+        email: supportEmail,
+        areaServed: 'IN',
+        availableLanguage: ['en', 'hi'],
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'New Delhi',
+        addressRegion: 'Delhi',
+        addressCountry: 'IN',
+      },
+      sameAs: sameAsLinks,
+      knowsAbout: [
+        'Free Fire Custom Tournaments',
+        'Free Fire 1v1 Lone Wolf',
+        'Clash Squad 4v4 Custom Rooms',
+        'Free Fire Battle Royale Solo Duo Squad',
+        'Esports Tournament Arena India',
+      ],
+      keywords:
+        'Squad War, Free Fire Custom Tournaments India, 1v1 Lone Wolf, Clash Squad 4v4, Free Fire Esports',
     },
     {
       '@context': 'https://schema.org',
       '@type': 'WebSite',
       name: settings.site_name || 'Squad War',
       url: `${siteUrl}/${locale}`,
-      inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+      inLanguage: 'en-IN',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: `${siteUrl}/en/tournaments?search={search_term_string}`,
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Squad War — Free Fire Custom Tournament Arena',
+      url: `${siteUrl}/${locale}`,
+      applicationCategory: 'GameApplication',
+      operatingSystem: 'Android, Web',
+      inLanguage: 'en-IN',
+      keywords:
+        'Free Fire Custom Tournaments, Solo BR, Duo BR, Squad 4v4, Lone Wolf 1v1, Squad War',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'INR',
+        description: 'Free-entry and AR/A Token competitive Free Fire custom lobbies',
+      },
     },
   ];
+
+  if (activeItems.length > 0) {
+    structuredData.push({
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: 'Active Free Fire Custom Tournaments on Squad War',
+      itemListElement: activeItems.slice(0, 10).map((item, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: item.title_en,
+        url: `${siteUrl}/en/tournaments/${item.slug}`,
+      })),
+    });
+  }
 
   return (
     <div className="overflow-x-clip">
@@ -428,6 +497,55 @@ export default async function HomePage({
           {sec.id === 'hero' && <HomeTournamentFilter tournaments={activeItems} />}
         </div>
       ))}
+
+      <section
+        aria-label="Free Fire Custom Tournament Guide"
+        className="mx-auto max-w-7xl px-4 pb-8 pt-2 sm:px-6 lg:px-8"
+      >
+        <div className="rounded-2xl border border-white/10 bg-[#0d111a]/90 p-5 sm:p-6">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-3xl space-y-1.5">
+              <h2 className="font-display text-base font-bold text-white sm:text-lg">
+                Free Fire Custom Tournament Arena India — Verified UIDs &amp; Fair Play
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+                Squad War organizes daily Free Fire Solo Battle Royale, Duo, 4v4 Clash Squad, and
+                1v1 Lone Wolf custom rooms across Bermuda, Purgatory, Kalahari, Alpine, and
+                Nexterra. Players reserve seats with verified Free Fire UIDs, receive encrypted Room
+                ID and Password alerts before drop time, compete fairly using play-only AR Tokens,
+                and earn withdrawable A Tokens backed by immutable result logs and support at{' '}
+                {supportEmail}.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+              <Link
+                href="/tournaments"
+                className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-amber-200 transition hover:bg-amber-500/20"
+              >
+                All Lobbies
+              </Link>
+              <Link
+                href="/winners"
+                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
+              >
+                Daily Winners
+              </Link>
+              <Link
+                href="/how-to-join"
+                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
+              >
+                How to Join
+              </Link>
+              <Link
+                href="/rules"
+                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
+              >
+                Fair Play Rules
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

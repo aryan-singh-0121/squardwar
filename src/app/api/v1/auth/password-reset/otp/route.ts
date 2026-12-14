@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
@@ -59,28 +60,63 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase Service Role is not configured.' }, { status: 503 });
   }
 
-  // Generate Supabase Auth numeric recovery OTP without sending Supabase link emails
+  // Generate Supabase Auth numeric recovery OTP first
   const { data: linkData, error: linkError } = await serviceDb.auth.admin.generateLink({
     type: 'recovery',
     email,
   });
 
+  let senderLabel = OTP_SENDER_EMAIL;
+  let via: string = 'gmail';
   const otpCode = linkData?.properties?.email_otp?.trim();
+
   if (!linkError && otpCode) {
     const mailResult = await sendSquadWarOtpEmail({
       toEmail: email,
       otpCode,
       purpose: 'recovery',
     });
-    if (!mailResult.ok) {
-      return NextResponse.json({ error: mailResult.error }, { status: 502 });
+
+    if (mailResult.ok) {
+      via = mailResult.provider;
+    } else {
+      // Automatic fallback to Supabase Auth's built-in recovery emailer when SMTP fails or credentials reject
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://squad-war-wheat.vercel.app';
+      let fallbackSent = false;
+      let fallbackError = mailResult.error;
+
+      if (supabaseUrl && supabaseAnonKey) {
+        const publicClient = createClient(supabaseUrl, supabaseAnonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { error: resetErr } = await publicClient.auth.resetPasswordForEmail(email, {
+          redirectTo: `${siteUrl}/en/reset-password`,
+        });
+        if (!resetErr) {
+          fallbackSent = true;
+          via = 'supabase_auth';
+          senderLabel = 'Supabase Auth Recovery Mail';
+        } else {
+          fallbackError = `${mailResult.error} Fallback error: ${resetErr.message}`;
+        }
+      }
+
+      if (!fallbackSent) {
+        return NextResponse.json(
+          { code: 'SMTP_AUTH_FAILED', error: fallbackError },
+          { status: 502 }
+        );
+      }
     }
   }
 
-  // Never disclose whether the email exists in the database
+  // Never disclose whether the email exists in the database when generateLink returned user-not-found
   const res = NextResponse.json({
     sent: true,
-    sender: OTP_SENDER_EMAIL,
+    sender: senderLabel,
+    via,
     codeLength: otpCode?.length || 6,
   });
   attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
