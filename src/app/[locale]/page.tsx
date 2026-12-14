@@ -17,17 +17,14 @@ import {
   getPlatformPublicTelemetry,
   listPublicTournaments,
 } from '@/features/tournaments/service';
-import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { pickLocalized } from '@/lib/utilities/cn';
 import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HomeTournamentFilter } from '@/components/tournament/home-tournament-filter';
-import {
-  FadeInView,
-  HeroReveal,
-} from '@/components/animations/motion-primitives';
+import { HeroReveal } from '@/components/animations/motion-primitives';
 import { LiveBroadcastTicker } from '@/components/animations/tournament-hud';
 
 export const dynamic = 'force-dynamic';
@@ -307,32 +304,35 @@ export default async function HomePage({
       case 'how_it_works': {
         const heading = sectionTitle(sec, tHome('sections.howItWorks'));
         return (
-          <section key="how_it_works" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-            <FadeInView>
-              <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
-                {heading.title}
-              </h2>
-              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <section key="how_it_works" className="mx-auto max-w-7xl px-4 py-3 pb-6 sm:px-6 lg:px-8">
+            <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-3.5 py-2.5 sm:px-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-bold text-white sm:text-base">
+                  {heading.title}
+                </h2>
+                <Link
+                  href="/how-to-join"
+                  className="text-xs font-medium text-amber-300 transition hover:text-amber-200"
+                >
+                  Guide &rarr;
+                </Link>
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {steps.map((step, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-white/[0.07] bg-[#0B101C]/95 p-3.5"
+                    className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#080B12] px-2.5 py-2"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400 font-display text-xs font-black text-slate-950">
-                        0{idx + 1}
-                      </span>
-                      <h3 className="truncate font-display text-sm font-bold text-white">
-                        {pickLocalized(locale, step.titleEn, step.titleHi)}
-                      </h3>
-                    </div>
-                    <p className="mt-2 line-clamp-2 text-[11px] leading-snug text-slate-400">
-                      {pickLocalized(locale, step.descEn, step.descHi)}
-                    </p>
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-400/15 font-mono text-[10px] font-bold text-amber-300">
+                      0{idx + 1}
+                    </span>
+                    <span className="text-[11px] font-semibold leading-tight text-slate-200 sm:text-xs">
+                      {pickLocalized(locale, step.titleEn, step.titleHi)}
+                    </span>
                   </div>
                 ))}
               </div>
-            </FadeInView>
+            </div>
           </section>
         );
       }
