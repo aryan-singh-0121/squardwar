@@ -44,6 +44,8 @@ export default async function LocaleLayout({
   const isAdminUser = isAnyAdmin(session.roles);
   const isAdminRoute =
     reqPath.includes('/admin') || reqPath.includes('/ffadmin') || reqPath.includes('/maintenance');
+  const isAuthVaultRoute =
+    reqPath.includes('/ffadmin') || reqPath.includes('/staff-admin') || reqPath.includes('/maintenance');
   const maintenanceEnabled = Boolean(
     settings.homepage_config.maintenance?.enabled || process.env.MAINTENANCE_MODE === 'true'
   );
@@ -129,15 +131,17 @@ export default async function LocaleLayout({
               supportEmail={settings.contact_config.supportEmail}
               discordUrl={settings.social_config.discord}
             >
-              <Navbar
-                siteName={settings.site_name}
-                logoUrl={settings.logo_url}
-                isLoggedIn={Boolean(session.user)}
-                userId={session.user?.id}
-                unreadNotifications={unreadCount}
-                username={session.profile?.username}
-                roles={session.roles}
-              />
+              {!isAuthVaultRoute && (
+                <Navbar
+                  siteName={settings.site_name}
+                  logoUrl={settings.logo_url}
+                  isLoggedIn={Boolean(session.user)}
+                  userId={session.user?.id}
+                  unreadNotifications={unreadCount}
+                  username={session.profile?.username}
+                  roles={session.roles}
+                />
+              )}
               <main className={`flex-1 ${isAdminRoute ? 'pb-4' : 'pb-16 lg:pb-0'}`}>{children}</main>
               {!isAdminRoute && <MobileBottomNav isLoggedIn={Boolean(session.user)} />}
             </MaintenanceClientGuard>

@@ -155,9 +155,9 @@ function buildPresetSchedule() {
   const now = Date.now();
   return {
     suffix: String(now).slice(-4),
-    regStartIso: new Date(now).toISOString().slice(0, 16),
-    regEndIso: new Date(now + 2 * 3_600_000).toISOString().slice(0, 16),
-    matchStartIso: new Date(now + 2.25 * 3_600_000).toISOString().slice(0, 16),
+    regStartIso: formatLocalInput(now),
+    regEndIso: formatLocalInput(now + 2 * 3_600_000),
+    matchStartIso: formatLocalInput(now + 2.25 * 3_600_000),
   };
 }
 

@@ -5,7 +5,7 @@ import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { ShieldAlert, Lock, KeyRound, RefreshCw, Eye, EyeOff, Flame, UserCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -107,10 +107,10 @@ export function FfadminLoginForm({
   };
 
   return (
-    <div className="ax-grid-bg flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+    <div className="ax-grid-bg flex min-h-screen items-center justify-center px-4 py-10">
       <Card className="ax-glow-border w-full max-w-lg rounded-2xl">
         <CardHeader className="space-y-2 border-b border-slate-800/80 pb-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant="warning">
               <Flame className="h-3.5 w-3.5" />
               <span>FFADMIN SECURITY GATE</span>
@@ -119,14 +119,11 @@ export function FfadminLoginForm({
               {isBlocked
                 ? `BLOCKED ${String(minsLeft).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`
                 : remainingAttempts !== null
-                  ? `${remainingAttempts}/5 ATTEMPTS LEFT`
-                  : '5 ATTEMPTS LIMIT'}
+                  ? `${remainingAttempts}/5 LEFT • Built by Aryan Singh`
+                  : 'Built by Aryan Singh'}
             </Badge>
           </div>
           <CardTitle className="text-3xl font-bold text-white">Squad War Admin Portal</CardTitle>
-          <CardDescription>
-            Authorized Free Fire Tournament Administrators only. 5 failed attempts trigger an automatic 1-hour ID block.
-          </CardDescription>
         </CardHeader>
 
         <CardContent className="pt-6">
@@ -169,13 +166,11 @@ export function FfadminLoginForm({
                 <Label htmlFor="ffadmin-pass" className="flex items-center gap-1.5">
                   <Lock className="h-3.5 w-3.5 text-amber-400" /> Password
                 </Label>
-                <span className="text-[11px] font-medium text-slate-400">
-                  {capsLockOn ? (
-                    <span className="text-amber-300">Caps Lock is ON (case-sensitive)</span>
-                  ) : (
-                    'Exact upper/lowercase required'
-                  )}
-                </span>
+                {capsLockOn && (
+                  <span className="text-[11px] font-medium text-amber-300">
+                    Caps Lock is ON
+                  </span>
+                )}
               </div>
               <div className="relative">
                 <Input
@@ -224,39 +219,40 @@ export function FfadminLoginForm({
               />
             </div>
 
-            <div className="space-y-2.5 rounded-xl border border-amber-400/30 bg-slate-950/80 p-4">
+            <div className="space-y-3 rounded-2xl border border-amber-400/25 bg-[#090D18]/90 p-4 shadow-inner">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="ffadmin-captcha" className="text-amber-200">
-                  Tactical Security Challenge (Solve Math)
+                <Label htmlFor="ffadmin-captcha" className="text-xs font-semibold uppercase tracking-wider text-amber-200">
+                  Security Verification
                 </Label>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-cyan-300">
-                  Anti-Bot Shield
-                </span>
+                <button
+                  type="button"
+                  onClick={loadCaptcha}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-amber-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                >
+                  <RefreshCw className="h-3 w-3" /> New Puzzle
+                </button>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 {captchaImg ? (
                   <img
                     src={captchaImg}
                     alt="Security Challenge"
-                    className="h-[58px] w-[224px] rounded-xl border border-amber-400/35 shadow-[0_0_20px_-8px_rgba(255,184,0,0.45)]"
+                    className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl border border-white/10 shadow-[0_10px_28px_-12px_rgba(245,158,11,0.45)]"
                   />
                 ) : (
-                  <div className="h-[58px] w-[224px] rounded-xl bg-slate-900" />
+                  <div className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl bg-slate-900" />
                 )}
-                <Button type="button" variant="outline" size="icon" onClick={loadCaptcha} title="New Challenge">
-                  <RefreshCw className="h-4 w-4 text-amber-300" />
-                </Button>
+                <Input
+                  id="ffadmin-captcha"
+                  inputMode="numeric"
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  required
+                  disabled={isBlocked}
+                  placeholder="Answer"
+                  className="h-14 flex-1 text-center font-mono text-lg font-bold tracking-widest"
+                />
               </div>
-              <Input
-                id="ffadmin-captcha"
-                inputMode="numeric"
-                value={captchaAnswer}
-                onChange={(e) => setCaptchaAnswer(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                required
-                disabled={isBlocked}
-                placeholder="Enter exact answer (e.g. 25)"
-                className="h-11 font-mono text-base tracking-widest"
-              />
             </div>
 
             <TurnstileWidget action="ffadmin_login" resetKey={turnstileResetKey} onToken={setTurnstileToken} />

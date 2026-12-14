@@ -220,9 +220,9 @@ export function Navbar({
           )}
           <LanguageSwitcher compact />
           <Link
-            href="/dashboard/profile"
-            aria-label="User Profile"
-            title={isLoggedIn && username ? `Profile (@${username})` : 'Player Profile & Settings'}
+            href={isLoggedIn ? '/dashboard/profile' : '/settings'}
+            aria-label={isLoggedIn ? 'User Profile' : 'Settings & Sign In'}
+            title={isLoggedIn && username ? `Profile (@${username})` : 'Settings & Account Sign In'}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/40 bg-slate-900 text-amber-300 transition hover:border-amber-300 hover:bg-slate-800"
           >
             {isLoggedIn && localAvatar ? (

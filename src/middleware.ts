@@ -115,6 +115,7 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
     pathname.includes('/ffadmin') ||
     pathname.includes('/staff-admin') ||
     pathname.includes('/dashboard') ||
+    pathname.includes('/settings') ||
     pathname.includes('/login') ||
     pathname.includes('/register') ||
     pathname.includes('/forgot-password') ||

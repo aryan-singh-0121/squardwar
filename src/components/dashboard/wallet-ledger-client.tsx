@@ -35,7 +35,7 @@ import { Badge } from '@/components/ui/badge';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
-import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
+import { isManualArTopupRequestEnabled, isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
@@ -145,8 +145,9 @@ export function WalletLedgerClient({
     : Math.min(10000, Math.max(10, Math.round((addAmountNum || 10) / 10) * 10));
   const cleanAddUtr = addUtr.replace(/\D/g, '').slice(0, 12);
   const realInrEnabled = isRealInrMovementEnabled();
+  const manualTopupEnabled = isManualArTopupRequestEnabled();
   const utrIsExact12 = /^[0-9]{12}$/.test(cleanAddUtr);
-  const canSlideAddCash = realInrEnabled && addAmountRuleOk && utrIsExact12;
+  const canSlideAddCash = manualTopupEnabled && addAmountRuleOk && utrIsExact12;
 
   const submitAddCash = async (): Promise<boolean> => {
     if (!canSlideAddCash) {
@@ -533,11 +534,11 @@ export function WalletLedgerClient({
                 </Button>
                 {!canSlideAddCash && (
                   <p className="text-[11px] text-slate-400">
-                    {!realInrEnabled
-                      ? 'Real ₹ deposits are currently paused until payment activation.'
+                    {!manualTopupEnabled
+                      ? 'Add Money requests are currently paused.'
                       : !addAmountRuleOk
                         ? 'Enter a multiple of ₹10 between ₹10 and ₹10,000.'
-                        : 'Enter your 12-digit UPI UTR / Reference number above to confirm.'}
+                        : 'Enter your exact 12-digit UPI UTR / Reference number above to send request for Admin verification.'}
                   </p>
                 )}
               </div>

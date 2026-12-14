@@ -654,27 +654,46 @@ export function AccountLinkingPanel({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
+            <div className="border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
               <p>
                 &copy; {new Date().getFullYear()} Squad War. Independent Community Esports Platform — not affiliated with, endorsed, or sponsored by Garena or Free Fire.
               </p>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={async () => {
-                  const supabase = createBrowserSupabaseClient();
-                  await supabase.auth.signOut();
-                  router.push('/');
-                  router.refresh();
-                }}
-              >
-                <LogOut className="h-3.5 w-3.5 text-rose-300" />
-                <span>Sign Out</span>
-              </Button>
             </div>
           </CardContent>
         )}
+      </Card>
+
+      {/* Always-visible Account Session & Sign Out Control in Settings */}
+      <Card className="border-rose-500/25 bg-[#0B101D]/95">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div>
+            <p className="font-display text-sm font-bold text-white">
+              Account Session {username ? `(@${username})` : ''}
+            </p>
+            <p className="text-xs text-slate-400">
+              Sign out safely from this device or switch your player account.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" asChild>
+              <Link href="/login">Switch Account</Link>
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={async () => {
+                const supabase = createBrowserSupabaseClient();
+                await supabase.auth.signOut();
+                router.push('/settings');
+                router.refresh();
+              }}
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </Button>
+          </div>
+        </CardContent>
       </Card>
     </div>
   );

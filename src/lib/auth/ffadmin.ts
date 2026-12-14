@@ -159,30 +159,36 @@ export function createCaptchaChallenge(): { token: string; svgDataUrl: string } 
   const payload = Buffer.from(JSON.stringify({ nonce, exp, answerHash })).toString('base64url');
   const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="224" height="58" viewBox="0 0 224 58">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="248" height="64" viewBox="0 0 248 64">
     <defs>
-      <linearGradient id="capBg" x1="0" y1="0" x2="224" y2="58" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#0B0D14"/>
-        <stop offset="100%" stop-color="#17111C"/>
+      <linearGradient id="capBg" x1="0" y1="0" x2="248" y2="64" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#090D1A"/>
+        <stop offset="55%" stop-color="#0F172A"/>
+        <stop offset="100%" stop-color="#191324"/>
       </linearGradient>
-      <linearGradient id="capGold" x1="0" y1="0" x2="224" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="#FFB800"/>
-        <stop offset="55%" stop-color="#FF7A00"/>
-        <stop offset="100%" stop-color="#FF2E4C"/>
+      <linearGradient id="capStroke" x1="0" y1="0" x2="248" y2="64" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.65"/>
+        <stop offset="50%" stop-color="#FB923C" stop-opacity="0.35"/>
+        <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.55"/>
+      </linearGradient>
+      <linearGradient id="pillGlow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1E293B"/>
+        <stop offset="100%" stop-color="#0F172A"/>
       </linearGradient>
     </defs>
-    <rect width="224" height="58" rx="10" fill="url(#capBg)" stroke="#FFB800" stroke-opacity="0.35" stroke-width="1.2"/>
-    <path d="M0 29H224M56 0V58M112 0V58M168 0V58" stroke="#FFB800" stroke-opacity="0.08" stroke-width="1"/>
-    <circle cx="28" cy="29" r="14" stroke="#FF7A00" stroke-opacity="0.4" stroke-dasharray="4 3" stroke-width="1.5"/>
-    <path d="M28 19V23M28 35V39M18 29H22M34 29H38" stroke="#FFB800" stroke-opacity="0.7" stroke-width="1.4"/>
-    <rect x="48" y="12" width="42" height="34" rx="7" fill="#131622" stroke="#FFB800" stroke-opacity="0.45"/>
-    <text x="69" y="36" text-anchor="middle" fill="#FFF3C4" font-family="monospace" font-weight="900" font-size="21">${a}</text>
-    <text x="105" y="36" text-anchor="middle" fill="#FF2E4C" font-family="monospace" font-weight="900" font-size="22">${op}</text>
-    <rect x="120" y="12" width="42" height="34" rx="7" fill="#131622" stroke="#FF7A00" stroke-opacity="0.45"/>
-    <text x="141" y="36" text-anchor="middle" fill="#FFB800" font-family="monospace" font-weight="900" font-size="21">${b}</text>
-    <text x="176" y="36" text-anchor="middle" fill="#94A3B8" font-family="monospace" font-weight="900" font-size="20">=</text>
-    <rect x="188" y="12" width="26" height="34" rx="7" fill="#1F1624" stroke="url(#capGold)" stroke-dasharray="3 2"/>
-    <text x="201" y="36" text-anchor="middle" fill="#22D3EE" font-family="monospace" font-weight="900" font-size="20">?</text>
+    <rect x="1" y="1" width="246" height="62" rx="14" fill="url(#capBg)" stroke="url(#capStroke)" stroke-width="1.4"/>
+    <path d="M18 0L54 64M86 0L122 64M154 0L190 64M214 0L248 60" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    <circle cx="24" cy="32" r="9" fill="#F59E0B" fill-opacity="0.12" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+    <path d="M24 26.5L28 29V33.2C28 35.4 26.3 37.3 24 38C21.7 37.3 20 35.4 20 33.2V29L24 26.5Z" fill="#FBBF24" fill-opacity="0.85"/>
+    <rect x="46" y="13" width="48" height="38" rx="10" fill="url(#pillGlow)" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="70" y="39" text-anchor="middle" fill="#FEF3C7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="22">${a}</text>
+    <circle cx="110" cy="32" r="11" fill="#F43F5E" fill-opacity="0.16" stroke="#FB7185" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="110" y="39" text-anchor="middle" fill="#FDA4AF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="900" font-size="20">${op}</text>
+    <rect x="126" y="13" width="48" height="38" rx="10" fill="url(#pillGlow)" stroke="#FB923C" stroke-opacity="0.45" stroke-width="1.2"/>
+    <text x="150" y="39" text-anchor="middle" fill="#FCD34D" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="22">${b}</text>
+    <text x="188" y="39" text-anchor="middle" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="800" font-size="20">=</text>
+    <rect x="200" y="13" width="34" height="38" rx="10" fill="#0C192C" stroke="#22D3EE" stroke-opacity="0.6" stroke-width="1.3"/>
+    <text x="217" y="39" text-anchor="middle" fill="#22D3EE" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="900" font-size="21">?</text>
   </svg>`;
 
   return {

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { buildUpiPaymentUri, isValidUpiId, SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
+import {
+  isDirectQrMatchEntryAllowed,
+  isManualArTopupRequestEnabled,
+  isRealInrMovementEnabled,
+} from '@/lib/utilities/payment-policy';
 
 const state = vi.hoisted(() => ({
   adminAuthorized: true,
@@ -139,5 +144,26 @@ describe('Admin-configured UPI ID & AR-Token QR Flow', () => {
       })
     );
     expect(unauthRes.status).toBe(403);
+  });
+
+  it('allows manual AR token UTR topup requests when NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED=true while real INR webhook remains gated', () => {
+    const prevManual = process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED;
+    const prevReal = process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+    try {
+      process.env.NEXT_PUBLIC_REAL_INR_ENABLED = 'false';
+      process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = 'false';
+      expect(isManualArTopupRequestEnabled()).toBe(false);
+      expect(isRealInrMovementEnabled()).toBe(false);
+
+      process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = 'true';
+      expect(isManualArTopupRequestEnabled()).toBe(true);
+      expect(isRealInrMovementEnabled()).toBe(false);
+      expect(isDirectQrMatchEntryAllowed()).toBe(false);
+    } finally {
+      if (prevManual === undefined) delete process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED;
+      else process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = prevManual;
+      if (prevReal === undefined) delete process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+      else process.env.NEXT_PUBLIC_REAL_INR_ENABLED = prevReal;
+    }
   });
 });

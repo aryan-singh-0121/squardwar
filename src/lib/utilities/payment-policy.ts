@@ -18,6 +18,13 @@ export function isRealInrMovementEnabled(): boolean {
   return process.env.NEXT_PUBLIC_REAL_INR_ENABLED?.trim().toLowerCase() === 'true';
 }
 
+export function isManualArTopupRequestEnabled(): boolean {
+  return (
+    isRealInrMovementEnabled() ||
+    process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED?.trim().toLowerCase() === 'true'
+  );
+}
+
 export function isDirectQrMatchEntryAllowed(): boolean {
   return (
     isRealInrMovementEnabled() &&
