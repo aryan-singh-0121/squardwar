@@ -6,6 +6,16 @@ import { Link, usePathname } from '@/i18n/navigation';
 export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
   const pathname = usePathname();
 
+  if (
+    pathname &&
+    (pathname.includes('/admin') ||
+      pathname.includes('/ffadmin') ||
+      pathname.includes('/staff-admin') ||
+      pathname.includes('/maintenance'))
+  ) {
+    return null;
+  }
+
   const items = isLoggedIn
     ? [
         { href: '/', label: 'Home', icon: Home },

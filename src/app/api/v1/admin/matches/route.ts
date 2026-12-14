@@ -4,6 +4,10 @@ import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import {
+  computeRoomReleaseIso,
+  notifyJoinedPlayersWithRoomCredentials,
+} from '@/features/tournaments/room-access';
 
 export async function POST(request: NextRequest) {
   const ctx = await getAuthorizedAdminContext('manage_matches');
@@ -88,15 +92,52 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid credentials' }, { status: 400 });
   }
 
+  const sendNow = body?.sendNow === true || body?.roomReleaseMode === 'now';
+  const { data: matchRow } = await ctx.client
+    .from('matches')
+    .select('id, match_number, map, scheduled_at, status, tournament_id, tournaments(title_en, slug)')
+    .eq('id', parsed.data.match_id)
+    .maybeSingle();
+
+  const releasePlan = sendNow
+    ? computeRoomReleaseIso({ scheduledAtIso: matchRow?.scheduled_at ?? parsed.data.release_at, mode: 'now' })
+    : null;
+  const effectiveReleaseAt = releasePlan?.releaseAtIso ?? parsed.data.release_at;
+
   const { error } = await upsertMatchRoomCredentials(ctx.client, {
     matchId: parsed.data.match_id,
     roomId: parsed.data.room_id,
     roomPassword: parsed.data.room_password,
-    releaseAt: parsed.data.release_at,
+    releaseAt: effectiveReleaseAt,
   });
 
   if (error) return NextResponse.json({ error }, { status: 400 });
-  return NextResponse.json({ saved: true });
+
+  let notifiedCount = 0;
+  if (sendNow && matchRow) {
+    await ctx.client
+      .from('matches')
+      .update({ status: 'room_released', room_release_at: effectiveReleaseAt })
+      .eq('id', matchRow.id);
+
+    const tr = Array.isArray(matchRow.tournaments) ? matchRow.tournaments[0] : matchRow.tournaments;
+    const pushed = await notifyJoinedPlayersWithRoomCredentials({
+      tournamentId: matchRow.tournament_id,
+      matchId: matchRow.id,
+      tournamentTitle: tr?.title_en ?? 'Tournament Match',
+      tournamentSlug: tr?.slug ?? null,
+      matchNumber: matchRow.match_number,
+      mapName: matchRow.map,
+      scheduledAt: matchRow.scheduled_at,
+      roomId: parsed.data.room_id,
+      roomPassword: parsed.data.room_password,
+      mode: 'now',
+    });
+    notifiedCount = pushed.notifiedCount;
+  }
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+  return NextResponse.json({ saved: true, notifiedCount });
 }
 
 export async function PATCH(request: NextRequest) {

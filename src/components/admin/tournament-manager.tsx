@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save } from 'lucide-react';
+import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { slugify } from '@/lib/utilities/cn';
@@ -14,6 +14,10 @@ import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 
 const DeclareWinnersPanel = dynamic(
   () => import('@/components/admin/declare-winners-panel').then((m) => m.DeclareWinnersPanel),
+  { ssr: false }
+);
+const TournamentInspectConsole = dynamic(
+  () => import('@/components/admin/tournament-inspect-console').then((m) => m.TournamentInspectConsole),
   { ssr: false }
 );
 import {
@@ -45,9 +49,9 @@ const PAID_MATCH_TEMPLATES: Array<{
   rewardEn: string;
 }> = [
   {
-    label: '1v1 Lone Wolf (2 Players • 50 Tokens)',
-    titleEn: 'Lone Wolf 1v1 Iron Cage',
-    titleHi: 'लोन वुल्फ 1v1 आयरन केज',
+    label: '1 vs 1 Custom (2 Players • 50 Tokens)',
+    titleEn: '1v1 Custom Iron Cage',
+    titleHi: '1v1 कस्टम आयरन केज',
     mode: 'solo',
     gameMode: 'custom',
     map: 'Lone Wolf',
@@ -56,28 +60,28 @@ const PAID_MATCH_TEMPLATES: Array<{
     prizeTokens: 96,
     isTvT: false,
     banner: '/images/posters/lone-wolf-1v1.svg',
-    highlightsEn: '1v1 Solo Duel (2 Players Total) • Tap Seat #1 or #2',
-    rewardEn: '96 A Tokens Winner Takes All (4% Platform Fee)',
+    highlightsEn: '1 vs 1 Custom Room (2 Players Total) • Tap Seat #1 or #2',
+    rewardEn: '96 A Tokens Winner Takes All (4% Owner Margin)',
   },
   {
-    label: 'CS 2v2 Room (4 Players • 50 Tokens)',
-    titleEn: 'Clash Squad 2v2 Iron Cage',
-    titleHi: 'क्लैश स्क्वाड 2v2 रूम',
+    label: '2 vs 2 Custom (4 Players • 50 Tokens)',
+    titleEn: '2v2 Custom Clash Room',
+    titleHi: '2v2 कस्टम क्लैश रूम',
     mode: 'duo',
-    gameMode: 'clash_squad',
+    gameMode: 'custom',
     map: 'Bermuda Clash',
     slots: 4,
     entryFee: 50,
     prizeTokens: 192,
     isTvT: false,
     banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '2v2 Clash Squad (4 Players Exact: 2 Team A vs 2 Team B)',
-    rewardEn: '192 A Tokens (Winning Side • 4% Platform Fee)',
+    highlightsEn: '2 vs 2 Custom Squad (4 Players Total: 2 Team A vs 2 Team B)',
+    rewardEn: '192 A Tokens Split Winning Side (4% Owner Margin)',
   },
   {
-    label: 'CS 4v4 Room (8 Players • 100 Tokens)',
-    titleEn: 'Clash Squad 4v4 Redzone',
-    titleHi: 'क्लैश स्क्वाड 4v4 रेडज़ोन',
+    label: '4 vs 4 Clash Squad (8 Players • 100 Tokens)',
+    titleEn: '4v4 Clash Squad Redzone',
+    titleHi: '4v4 क्लैश स्क्वाड रेडज़ोन',
     mode: 'squad',
     gameMode: 'cs_rank',
     map: 'Bermuda Clash',
@@ -86,68 +90,38 @@ const PAID_MATCH_TEMPLATES: Array<{
     prizeTokens: 768,
     isTvT: false,
     banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '4v4 Clash Squad (8 Players: 4 Ally vs 4 Enemy)',
-    rewardEn: '768 A Tokens (Winning Side + MVP • 4% Platform Fee)',
+    highlightsEn: '4 vs 4 Clash Squad (8 Players: 4 Team A vs 4 Team B)',
+    rewardEn: '768 A Tokens Split Winning Team (4% Owner Margin)',
   },
   {
-    label: '4v4 Team vs Team (2 Squads / 8P • 100 Tokens)',
-    titleEn: 'CS 4v4 Team vs Team Cup',
-    titleHi: 'CS 4v4 टीम बनाम टीम कप',
-    mode: 'squad',
-    gameMode: 'cs_rank',
-    map: 'Bermuda Clash',
-    slots: 2,
-    entryFee: 100,
-    prizeTokens: 190,
-    isTvT: true,
-    banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '2 Full 4v4 Squad Slots (8 Players) • Captain 1-Pay Entry',
-    rewardEn: '190 A Tokens Winner Takes All (5% Platform Fee)',
-  },
-  {
-    label: 'Solo BR 48-Slot (20 Tokens)',
-    titleEn: 'Bermuda Solo Survivor Room',
-    titleHi: 'बरमूडा सोलो सर्वाइवर रूम',
+    label: 'Solo BR Ranked (49 Players • 20 Tokens)',
+    titleEn: 'Solo BR Ranked Bermuda Cup',
+    titleHi: 'सोलो BR रैंक्ड बरमूडा कप',
     mode: 'solo',
     gameMode: 'br_rank',
     map: 'Bermuda',
-    slots: 48,
+    slots: 49,
     entryFee: 20,
-    prizeTokens: 922,
+    prizeTokens: 941,
     isTvT: false,
     banner: '/images/posters/bermuda-royale.svg',
-    highlightsEn: '48 Live Seats • Fixed Seat Choice • Instant Token Entry',
-    rewardEn: '922 A Tokens (#1: 461 • #2: 277 • #3: 184)',
+    highlightsEn: '49 Players Solo BR Ranked • Top Survivors Win Token Pool',
+    rewardEn: '941 A Tokens Top 3 Split (4% Owner Margin)',
   },
   {
-    label: 'Duo BR 24-Slot (40 Tokens)',
-    titleEn: 'Kalahari Duo Clash Room',
-    titleHi: 'कालाहारी डुओ क्लैश रूम',
+    label: 'Duo BR Ranked (49 Players • 30 Tokens)',
+    titleEn: 'Duo BR Ranked Kalahari Cup',
+    titleHi: 'डुओ BR रैंक्ड कालाहारी कप',
     mode: 'duo',
     gameMode: 'br_rank',
     map: 'Kalahari',
-    slots: 24,
-    entryFee: 40,
-    prizeTokens: 922,
+    slots: 49,
+    entryFee: 30,
+    prizeTokens: 1411,
     isTvT: false,
     banner: '/images/posters/kalahari-blitz.svg',
-    highlightsEn: '24 Duo Seats (48 Players) • Verified UIDs',
-    rewardEn: '922 A Tokens Split Top 3 (4% Platform Fee)',
-  },
-  {
-    label: 'Squad BR 12-Slot (50 Tokens)',
-    titleEn: 'Squad Championship Lobby',
-    titleHi: 'स्क्वाड चैंपियनशिप लॉबी',
-    mode: 'squad',
-    gameMode: 'br_rank',
-    map: 'Bermuda',
-    slots: 12,
-    entryFee: 50,
-    prizeTokens: 576,
-    isTvT: false,
-    banner: '/images/posters/booyah-grand-finals.svg',
-    highlightsEn: '12 Full Squad Slots (48 Players) • Anti-Bot Verified',
-    rewardEn: '576 A Tokens Winner Pool (4% Platform Fee)',
+    highlightsEn: '49 Players Duo BR Ranked • Verified FF UID Roster',
+    rewardEn: '1411 A Tokens Top 3 Split (4% Owner Margin)',
   },
 ];
 
@@ -173,6 +147,7 @@ export function AdminTournamentManager({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'list' | 'create'>(tournaments.length > 0 ? 'list' : 'create');
   const [winnerTarget, setWinnerTarget] = useState<Tournament | null>(null);
+  const [inspectTargetId, setInspectTargetId] = useState<string | null>(null);
   const [pauseTarget, setPauseTarget] = useState<Tournament | null>(null);
   const [pauseReason, setPauseReason] = useState('');
   const [confirmState, setConfirmState] = useState<{
@@ -259,6 +234,8 @@ export function AdminTournamentManager({
   const [autoCreateMatch, setAutoCreateMatch] = useState(true);
   const [customRoomId, setCustomRoomId] = useState('');
   const [customRoomPassword, setCustomRoomPassword] = useState('');
+  const [roomReleaseMode, setRoomReleaseMode] = useState<'now' | 'before_match'>('before_match');
+  const [roomReleaseMinutesBefore, setRoomReleaseMinutesBefore] = useState(20);
   const [busy, setBusy] = useState(false);
 
   const applyPaidTemplate = (tpl: (typeof PAID_MATCH_TEMPLATES)[number]) => {
@@ -387,6 +364,8 @@ export function AdminTournamentManager({
           autoCreateMatch: !editingId && autoCreateMatch,
           room_id: customRoomId.trim() || undefined,
           room_password: customRoomPassword.trim() || undefined,
+          roomReleaseMode,
+          roomReleaseMinutesBefore,
         }),
       });
       const data = await res.json();
@@ -679,7 +658,7 @@ export function AdminTournamentManager({
               <Input
                 type="number"
                 min={2}
-                max={48}
+                max={49}
                 readOnly={
                   isTeamVsTeam ||
                   (mode !== 'custom' && (gameMode === 'custom' || gameMode === 'cs_rank' || gameMode === 'clash_squad'))
@@ -999,9 +978,37 @@ export function AdminTournamentManager({
                     placeholder="e.g. FF9900"
                   />
                 </div>
+                <div className="space-y-1.5">
+                  <Label>Room Release Timing</Label>
+                  <select
+                    value={roomReleaseMode}
+                    onChange={(e) => setRoomReleaseMode(e.target.value as 'now' | 'before_match')}
+                    className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
+                  >
+                    <option value="before_match">Auto-Send Before Match Start</option>
+                    <option value="now">Send Directly Now (Instant Access)</option>
+                  </select>
+                </div>
+                {roomReleaseMode === 'before_match' && (
+                  <div className="space-y-1.5">
+                    <Label>Send Before Start Time</Label>
+                    <select
+                      value={String(roomReleaseMinutesBefore)}
+                      onChange={(e) => setRoomReleaseMinutesBefore(Number(e.target.value))}
+                      className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
+                    >
+                      <option value="5">5 minutes before start</option>
+                      <option value="10">10 minutes before start</option>
+                      <option value="15">15 minutes before start</option>
+                      <option value="20">20 minutes before start</option>
+                      <option value="30">30 minutes before start</option>
+                      <option value="60">60 minutes before start</option>
+                    </select>
+                  </div>
+                )}
               </div>
               <p className="text-[11px] text-slate-400">
-                Leave blank if you want to enter later. If filled now (or while editing below), joined players receive Room ID &amp; Password automatically 20 mins before match start.
+                Leave blank to enter later. Joined players automatically receive Room ID &amp; Password on the tournament page and notifications per your timing choice above.
               </p>
             </div>
             <div className="space-y-1.5">
@@ -1057,6 +1064,14 @@ export function AdminTournamentManager({
           </form>
         </CardContent>
       </Card>
+      )}
+
+      {inspectTargetId && (
+        <TournamentInspectConsole
+          tournamentId={inspectTargetId}
+          onClose={() => setInspectTargetId(null)}
+          onChanged={() => router.refresh()}
+        />
       )}
 
       {winnerTarget && (
@@ -1119,20 +1134,29 @@ export function AdminTournamentManager({
             return (
             <div
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-amber-500/40"
             >
-              <div>
-                <p className="font-semibold text-white">{t.title_en}</p>
+              <button
+                type="button"
+                onClick={() => setInspectTargetId(t.id)}
+                className="min-w-[240px] flex-1 text-left cursor-pointer group"
+              >
+                <p className="font-semibold text-white group-hover:text-amber-300 transition-colors">
+                  {t.title_en}
+                </p>
                 <p className="text-xs text-slate-400">
                   {t.game_mode.toUpperCase()} • {t.mode.toUpperCase()} • {t.map} • {t.maximum_slots} slots • Entry:{' '}
-                  {t.entry_fee ? `₹${t.entry_fee}` : 'FREE'} • Prize: {t.winning_prize_tokens ?? 0} Tokens
+                  {t.entry_fee ? `${t.entry_fee} Tokens` : 'FREE'} • Prize: {t.winning_prize_tokens ?? 0} Tokens
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-cyan-300/80 group-hover:text-cyan-200">
+                  Click to view joined players &amp; FF UIDs, edit Room ID/Pass, auto-fill payouts, or refund
                 </p>
                 {isPaused && pState?.reason && (
                   <p className="mt-1 text-xs font-semibold text-amber-300">
                     Paused Reason: {pState.reason}
                   </p>
                 )}
-              </div>
+              </button>
               <div className="flex flex-wrap items-center gap-2">
                 {roomCredentialsByTournament[t.id] && (
                   <Badge variant="purple">
@@ -1141,6 +1165,14 @@ export function AdminTournamentManager({
                 )}
                 {isPaused && <Badge variant="warning">PAUSED</Badge>}
                 <Badge>{t.status}</Badge>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setInspectTargetId(t.id)}
+                  className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+                >
+                  <Users className="h-3.5 w-3.5 text-cyan-300" /> Players &amp; Match Console
+                </Button>
                 <Button
                   size="sm"
                   variant="secondary"

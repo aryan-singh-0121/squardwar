@@ -2,18 +2,16 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import {
-  Calendar,
-  Clock,
   Coins,
   Crosshair,
-  Flame,
-  MapPin,
   Shield,
+  Sparkles,
   Trophy,
   Users,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getTournamentDetailBySlug } from '@/features/tournaments/service';
+import { getPlayerTournamentRoomAccess } from '@/features/tournaments/room-access';
 import { getAuthSessionContext } from '@/features/auth/session';
 import {
   formatDateTime,
@@ -30,6 +28,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SegmentedHudCountdown } from '@/components/animations/tournament-hud';
 import { QuickEnrollModal } from '@/components/tournament/quick-enroll-modal';
 import { InteractiveRoomSeatMap } from '@/components/tournament/interactive-room-seat-map';
+import { TournamentRoomAccessCard } from '@/components/tournament/tournament-room-access-card';
+import { TournamentRulesToggle } from '@/components/tournament/tournament-rules-toggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,13 +90,22 @@ export default async function TournamentDetailPage({
   const tCommon = await getTranslations('common');
 
   const { tournament, matches, scoringRules, roomSeats = [], leaderboard, pauseState } = detail;
+  const roomAccess = await getPlayerTournamentRoomAccess({
+    tournamentId: tournament.id,
+    userId: session.user?.id,
+    matches,
+  });
   const title = pickLocalized(locale, tournament.title_en, tournament.title_hi);
   const description = pickLocalized(locale, tournament.description_en, tournament.description_hi);
+  const highlights = pickLocalized(locale, tournament.highlights_en ?? '', tournament.highlights_hi ?? '');
   const rules = pickLocalized(locale, tournament.rules_en, tournament.rules_hi);
-  const parsedRules = (rules || '1. Valid 10-digit Free Fire UID mandatory.\n2. Room ID releases 20 mins before start.\n3. Anti-cheat & fair-play checks active.')
+  const parsedRules = (rules || '1. Valid 10-digit Free Fire UID mandatory.\n2. Room ID releases automatically before start.\n3. Anti-cheat & fair-play checks active.')
     .split(/\\n|\r?\n/)
     .map((line) => line.replace(/^\s*\d+[.)]\s*/, '').trim())
     .filter(Boolean);
+  const shortRuleTeaser = parsedRules[0]
+    ? `${parsedRules[0]} (${parsedRules.length} rule${parsedRules.length === 1 ? '' : 's'} — click "Read Rules" to expand)`
+    : 'Valid 10-digit Free Fire UID mandatory — click "Read Rules" to view all match rules.';
 
   const banner = optimizeStaticAssetPath(
     resolveTournamentPoster(tournament.banner_url, tournament.game_mode, tournament.map)
@@ -274,6 +283,23 @@ export default async function TournamentDetailPage({
         </div>
       </div>
 
+      {/* Joined Player Room ID, Password & Start Time Access (Private to Joined Users) */}
+      <TournamentRoomAccessCard
+        access={roomAccess}
+        timezone={tournament.timezone}
+        locale={locale}
+      />
+
+      {/* Match Highlights Strip */}
+      {highlights && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 sm:text-sm">
+          <span className="inline-flex items-center gap-1 rounded bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-amber-300">
+            <Sparkles className="h-3 w-3" /> Highlights
+          </span>
+          <span className="font-medium">{highlights}</span>
+        </div>
+      )}
+
       {/* Live Joined Players & Interactive Seat Switch Grid */}
       <Card className="ax-ff-frame border-cyan-400/30">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 pb-3">
@@ -311,35 +337,16 @@ export default async function TournamentDetailPage({
         </CardContent>
       </Card>
 
-      {/* Arranged Match Details: Rules & Scoring (Zero Repetition) */}
+      {/* Arranged Match Details: Rules Toggle & Scoring */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="ax-ff-frame border-amber-500/25">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 font-display text-lg uppercase text-white">
-              <Flame className="h-4 w-4 text-orange-400" />
-              <span>{t('labels.rules')}</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {parsedRules.map((ruleText, idx) => (
-              <div key={`${idx}-${ruleText.slice(0, 16)}`} className="flex items-start gap-2.5 text-xs text-slate-200 sm:text-sm">
-                <span className="font-mono font-bold text-amber-300">{idx + 1}.</span>
-                <p>{ruleText}</p>
-              </div>
-            ))}
-            <div className="mt-3 flex flex-wrap gap-4 border-t border-slate-800/80 pt-3 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-cyan-400" /> {tournament.map}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-amber-400" /> Reg closes {formatDateTime(tournament.registration_end, locale, tournament.timezone)}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-emerald-400" /> Room ID 20m pre-match
-              </span>
-            </div>
-          </CardContent>
-        </Card>
+        <TournamentRulesToggle
+          labelTitle={t('labels.rules')}
+          summaryLine={shortRuleTeaser}
+          rules={parsedRules}
+          mapName={tournament.map}
+          regEndLabel={formatDateTime(tournament.registration_end, locale, tournament.timezone)}
+          modeLabel={`${tournament.mode} • ${tournament.game_mode}`}
+        />
 
         <Card className="ax-ff-frame border-cyan-400/30">
           <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">

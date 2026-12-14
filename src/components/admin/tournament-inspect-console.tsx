@@ -1,0 +1,732 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  CheckCircle2,
+  Clock,
+  Coins,
+  Copy,
+  KeyRound,
+  RefreshCw,
+  Send,
+  ShieldAlert,
+  Sparkles,
+  Trophy,
+  Users,
+  X,
+  XCircle,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+import {
+  computeSideWinnerSplits,
+  type WinnerSplitPreset,
+} from '@/lib/tournaments/prize-calculator';
+import type { Tournament, TournamentStatus } from '@/types/database';
+
+interface InspectParticipantRow {
+  registrationId: string;
+  teamId: string;
+  teamName: string;
+  seatNumber: number;
+  side: 'A' | 'B';
+  userId: string;
+  username: string;
+  fullName: string;
+  playerIgn: string;
+  playerUid: string;
+  paymentAmount: number;
+  paymentCurrency: 'A' | 'AR' | null;
+  paymentStatus: string;
+  status: string;
+  submittedAt: string;
+}
+
+interface InspectResponsePayload {
+  tournament: Tournament;
+  primaryMatch: {
+    id: string;
+    match_number: number;
+    status: string;
+    scheduled_at: string;
+    room_release_at: string;
+  } | null;
+  roomSecret: {
+    room_id: string;
+    room_password: string;
+    release_at: string;
+  } | null;
+  participants: InspectParticipantRow[];
+  collection: {
+    joinedCount: number;
+    paidCount: number;
+    totalCollected: number;
+    aCollected: number;
+    arCollected: number;
+    sideACount: number;
+    sideBCount: number;
+  };
+}
+
+export function TournamentInspectConsole({
+  tournamentId,
+  onClose,
+  onChanged,
+}: {
+  tournamentId: string;
+  onClose: () => void;
+  onChanged?: () => void;
+}) {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<InspectResponsePayload | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Room ID / Password + release controls
+  const [roomId, setRoomId] = useState('');
+  const [roomPassword, setRoomPassword] = useState('');
+  const [roomReleaseMode, setRoomReleaseMode] = useState<'now' | 'before_match'>('before_match');
+  const [minutesBefore, setMinutesBefore] = useState(20);
+  const [statusDraft, setStatusDraft] = useState<TournamentStatus>('registration_open');
+  const [savingRoom, setSavingRoom] = useState(false);
+
+  // Margin + Side / Player reward assignment
+  const [ownerMarginPercent, setOwnerMarginPercent] = useState(4);
+  const [splitPreset, setSplitPreset] = useState<WinnerSplitPreset>('side_a');
+  const [rewardCurrency, setRewardCurrency] = useState<'A' | 'AR'>('A');
+  const [editedRewards, setEditedRewards] = useState<Record<string, string>>({});
+  const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+  const [releasingTokens, setReleasingTokens] = useState(false);
+
+  // Cancellation + refund state
+  const [cancelReason, setCancelReason] = useState('Cancelled by Admin — full token refund issued');
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  const applySplitPreset = useCallback(
+    (
+      preset: WinnerSplitPreset,
+      participants: InspectParticipantRow[],
+      entryFee: number,
+      marginPct: number,
+      totalPoolOverride?: number
+    ) => {
+      const result = computeSideWinnerSplits({
+        participants: participants.map((p) => ({
+          registrationId: p.registrationId,
+          userId: p.userId,
+          seatNumber: p.seatNumber,
+          playerIgn: p.playerIgn,
+          playerUid: p.playerUid,
+          sideOverride: p.side,
+        })),
+        entryFee,
+        ownerMarginPercent: marginPct,
+        preset,
+        totalPoolOverride,
+      });
+
+      const nextMap: Record<string, string> = {};
+      for (const p of result.payouts) {
+        nextMap[p.registrationId] = String(p.suggestedTokens);
+      }
+      setEditedRewards(nextMap);
+      setSplitPreset(preset);
+    },
+    []
+  );
+
+  const loadDetails = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`, {
+        cache: 'no-store',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(json.error || 'Could not load tournament details.');
+        return;
+      }
+
+      const payload = json as InspectResponsePayload;
+      setData(payload);
+      setStatusDraft(payload.tournament.status);
+      setRoomId(payload.roomSecret?.room_id ?? '');
+      setRoomPassword(payload.roomSecret?.room_password ?? '');
+
+      const isReleased =
+        payload.primaryMatch?.status === 'room_released' ||
+        payload.primaryMatch?.status === 'live';
+      setRoomReleaseMode(isReleased ? 'now' : 'before_match');
+
+      if (payload.primaryMatch?.scheduled_at && payload.primaryMatch?.room_release_at) {
+        const diffMins = Math.round(
+          (new Date(payload.primaryMatch.scheduled_at).getTime() -
+            new Date(payload.primaryMatch.room_release_at).getTime()) /
+            60_000
+        );
+        if (diffMins >= 1 && diffMins <= 240) {
+          setMinutesBefore(diffMins);
+        }
+      }
+
+      const defaultPreset: WinnerSplitPreset =
+        payload.tournament.game_mode === 'br_rank' || payload.tournament.game_mode === 'battle_royale'
+          ? 'top_3_br'
+          : 'side_a';
+
+      applySplitPreset(
+        defaultPreset,
+        payload.participants,
+        payload.tournament.entry_fee ?? 0,
+        4,
+        payload.collection.totalCollected > 0
+          ? payload.collection.totalCollected
+          : payload.participants.length * (payload.tournament.entry_fee ?? 0)
+      );
+    } catch {
+      setErrorMsg('Network error loading tournament details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [applySplitPreset, tournamentId]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void loadDetails();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadDetails]);
+
+  const effectiveCollected = useMemo(() => {
+    if (!data) return 0;
+    return data.collection.totalCollected > 0
+      ? data.collection.totalCollected
+      : data.participants.length * Math.max(0, data.tournament.entry_fee ?? 0);
+  }, [data]);
+
+  const marginSummary = useMemo(() => {
+    const margin = Math.min(30, Math.max(0, ownerMarginPercent));
+    const ownerTokens = Math.round((effectiveCollected * margin) / 100);
+    const distributable = Math.max(0, effectiveCollected - ownerTokens);
+    const assignedTotal = Object.values(editedRewards).reduce((sum, raw) => {
+      const n = Math.max(0, Math.round(Number(raw || 0)));
+      return Number.isFinite(n) ? sum + n : sum;
+    }, 0);
+    return {
+      margin,
+      ownerTokens,
+      distributable,
+      assignedTotal,
+      adminDelta: effectiveCollected - assignedTotal,
+    };
+  }, [effectiveCollected, ownerMarginPercent, editedRewards]);
+
+  const handleSaveRoomAndStatus = async (overrideMode?: 'now' | 'before_match') => {
+    if (!data) return;
+    const modeToUse = overrideMode ?? roomReleaseMode;
+    if ((modeToUse === 'now' || roomId || roomPassword) && (!roomId.trim() || !roomPassword.trim())) {
+      toast.error('Enter both Room ID and Room Password before saving or sending.');
+      return;
+    }
+
+    setSavingRoom(true);
+    try {
+      const res = await fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomId: roomId.trim(),
+          roomPassword: roomPassword.trim(),
+          roomReleaseMode: modeToUse,
+          roomReleaseMinutesBefore: minutesBefore,
+          status: statusDraft,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not save room settings');
+        return;
+      }
+
+      if (json.roomReleasedNow) {
+        toast.success(
+          `Room ID & Password sent live! ${json.notifiedCount ?? 0} joined player(s) notified.`
+        );
+      } else {
+        toast.success(
+          `Saved! Room auto-releases ${minutesBefore} min before match start.`
+        );
+      }
+      await loadDetails();
+      onChanged?.();
+    } finally {
+      setSavingRoom(false);
+    }
+  };
+
+  const winnerCandidates = useMemo(() => {
+    if (!data) return [];
+    return data.participants
+      .map((p) => {
+        const tokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
+        return { ...p, tokens };
+      })
+      .filter((p) => p.tokens > 0 && Boolean(p.userId))
+      .sort((a, b) => b.tokens - a.tokens)
+      .map((p, idx) => ({
+        rank: idx + 1,
+        userId: p.userId,
+        playerIgn: p.playerIgn,
+        playerUid: p.playerUid,
+        tokens: p.tokens,
+        tokenCurrency: rewardCurrency,
+        seatNumber: p.seatNumber,
+        side: p.side,
+      }));
+  }, [data, editedRewards, rewardCurrency]);
+
+  const handleReleaseWinners = async () => {
+    if (!data || winnerCandidates.length === 0) {
+      toast.error('Assign positive winning tokens to at least 1 entered player.');
+      return;
+    }
+
+    setReleasingTokens(true);
+    try {
+      const res = await fetch('/api/v1/admin/matches/winners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId: data.tournament.id,
+          matchId: data.primaryMatch?.id ?? null,
+          markCompleted: true,
+          note: `Match Payout (${marginSummary.margin}% Owner Margin • Total ${marginSummary.assignedTotal} ${rewardCurrency})`,
+          winners: winnerCandidates.map((w) => ({
+            rank: w.rank,
+            userId: w.userId,
+            playerIgn: w.playerIgn,
+            playerUid: w.playerUid,
+            tokens: w.tokens,
+            tokenCurrency: w.tokenCurrency,
+          })),
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not release winning tokens');
+        return;
+      }
+
+      toast.success(
+        `Released ${json.totalCredited ?? marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${winnerCandidates.length} player(s)!`
+      );
+      setConfirmReleaseOpen(false);
+      await loadDetails();
+      onChanged?.();
+    } finally {
+      setReleasingTokens(false);
+    }
+  };
+
+  const handleCancelAndRefund = async () => {
+    if (!data) return;
+    setCancelling(true);
+    try {
+      const res = await fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: cancelReason.trim() || 'Match cancelled by Admin' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not cancel and refund match');
+        return;
+      }
+
+      toast.success(
+        `Match cancelled! ${json.refundedCount ?? 0} player(s) refunded (${json.totalRefunded ?? 0} tokens returned).`
+      );
+      setConfirmCancelOpen(false);
+      await loadDetails();
+      onChanged?.();
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const copyText = (value: string, label: string) => {
+    if (!value) return;
+    navigator.clipboard.writeText(value);
+    toast.success(`${label} copied`);
+  };
+
+  return (
+    <div className="rounded-2xl border border-amber-500/40 bg-slate-950/95 p-4 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="warning">LIVE MATCH CONSOLE</Badge>
+            {data && (
+              <Badge variant={data.tournament.status === 'cancelled' ? 'danger' : data.tournament.status === 'completed' ? 'success' : 'default'}>
+                {data.tournament.status}
+              </Badge>
+            )}
+          </div>
+          <h3 className="mt-1.5 font-display text-xl font-bold text-white">
+            {data ? data.tournament.title_en : 'Loading Match Details...'}
+          </h3>
+          {data && (
+            <p className="mt-0.5 text-xs text-slate-400">
+              {data.tournament.mode.toUpperCase()} • {data.tournament.game_mode.toUpperCase()} • {data.tournament.map} •{' '}
+              {data.collection.joinedCount}/{data.tournament.maximum_slots} Joined • Entry {data.tournament.entry_fee} Tokens
+            </p>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => void loadDetails()} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={onClose}>
+            <X className="h-4 w-4" />
+            Close
+          </Button>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="mt-4 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-200">
+          {errorMsg}
+        </div>
+      )}
+
+      {loading && !data ? (
+        <div className="py-10 text-center text-sm text-slate-400">
+          Loading entered players, FF UIDs, room secrets, and wallet collection...
+        </div>
+      ) : data ? (
+        <div className="mt-5 space-y-6">
+          {/* Room ID, Password & Release Timing Controls */}
+          <div className="rounded-xl border border-amber-500/30 bg-slate-900/70 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-amber-400" />
+                <p className="text-sm font-semibold text-white">Room ID, Password & Release Schedule</p>
+              </div>
+              <select
+                value={statusDraft}
+                onChange={(e) => setStatusDraft(e.target.value as TournamentStatus)}
+                className="h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+              >
+                <option value="registration_open">registration_open (Accepting Players)</option>
+                <option value="published">published (Upcoming)</option>
+                <option value="live">live (Match In Progress)</option>
+                <option value="registration_closed">registration_closed (Ended / Locked)</option>
+                <option value="completed">completed</option>
+                <option value="cancelled">cancelled</option>
+                <option value="draft">draft</option>
+              </select>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-300">Room ID</Label>
+                <Input
+                  value={roomId}
+                  onChange={(e) => setRoomId(e.target.value)}
+                  placeholder="Enter Free Fire Room ID"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-300">Room Password</Label>
+                <Input
+                  value={roomPassword}
+                  onChange={(e) => setRoomPassword(e.target.value)}
+                  placeholder="Enter Room Password"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-300">Delivery Mode</Label>
+                <select
+                  value={roomReleaseMode}
+                  onChange={(e) => setRoomReleaseMode(e.target.value as 'now' | 'before_match')}
+                  className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
+                >
+                  <option value="now">Send Directly Now (Notify Joined)</option>
+                  <option value="before_match">Auto-Send Before Match Start</option>
+                </select>
+              </div>
+              <div className="space-y-1">
+                <Label className="text-xs text-slate-300">
+                  {roomReleaseMode === 'before_match' ? 'Minutes Before Match' : 'Immediate Push'}
+                </Label>
+                {roomReleaseMode === 'before_match' ? (
+                  <select
+                    value={String(minutesBefore)}
+                    onChange={(e) => setMinutesBefore(Number(e.target.value))}
+                    className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
+                  >
+                    <option value="5">5 min before start</option>
+                    <option value="10">10 min before start</option>
+                    <option value="15">15 min before start</option>
+                    <option value="20">20 min before start</option>
+                    <option value="30">30 min before start</option>
+                    <option value="60">60 min before start</option>
+                  </select>
+                ) : (
+                  <div className="flex h-10 items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-300">
+                    <Clock className="h-3.5 w-3.5" />
+                    Unlocks immediately on player page
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => void handleSaveRoomAndStatus()}
+                disabled={savingRoom}
+              >
+                {savingRoom ? 'Saving...' : 'Save Room & Schedule'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void handleSaveRoomAndStatus('now')}
+                disabled={savingRoom}
+              >
+                <Send className="h-3.5 w-3.5" />
+                Send Room ID & Password Now
+              </Button>
+            </div>
+          </div>
+
+          {/* Collection, Margin Auto-Fill & Editable Player Winning Tokens */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Coins className="h-4 w-4 text-emerald-400" />
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Entered Players ({data.participants.length}) & Winning Token Assignment
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    Collected: <strong className="text-white">{effectiveCollected}</strong> • Owner Margin{' '}
+                    <strong className="text-emerald-300">{marginSummary.margin}% (+{marginSummary.ownerTokens})</strong> • Player Pool{' '}
+                    <strong className="text-amber-300">{marginSummary.distributable} Tokens</strong>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Label className="text-xs text-slate-300">Admin Margin %</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={ownerMarginPercent}
+                  onChange={(e) => {
+                    const nextM = Math.min(30, Math.max(0, Number(e.target.value || 0)));
+                    setOwnerMarginPercent(nextM);
+                    applySplitPreset(splitPreset, data.participants, data.tournament.entry_fee ?? 0, nextM, effectiveCollected);
+                  }}
+                  className="h-8 w-20 text-center text-xs"
+                />
+                <select
+                  value={rewardCurrency}
+                  onChange={(e) => setRewardCurrency(e.target.value as 'A' | 'AR')}
+                  className="h-8 rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white"
+                >
+                  <option value="A">A Tokens (Withdrawable)</option>
+                  <option value="AR">AR Tokens (Bonus)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Quick Side / Rank Auto-Fill Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                Auto-Fill Rewards:
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant={splitPreset === 'side_a' ? 'default' : 'outline'}
+                onClick={() => applySplitPreset('side_a', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+              >
+                Team A (Side 1) Won ({data.collection.sideACount})
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={splitPreset === 'side_b' ? 'default' : 'outline'}
+                onClick={() => applySplitPreset('side_b', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+              >
+                Team B (Side 2) Won ({data.collection.sideBCount})
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={splitPreset === 'top_3_br' ? 'default' : 'outline'}
+                onClick={() => applySplitPreset('top_3_br', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+              >
+                Top 3 Split (50/30/20)
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={splitPreset === 'even_all' ? 'default' : 'outline'}
+                onClick={() => applySplitPreset('even_all', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+              >
+                Equal Both Sides
+              </Button>
+            </div>
+
+            {/* Entered Players List with FF UID + Editable Winning Token Box */}
+            {data.participants.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
+                <Users className="mx-auto mb-2 h-6 w-6 text-slate-600" />
+                No players have joined this tournament yet.
+              </div>
+            ) : (
+              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+                {data.participants.map((p) => (
+                  <div
+                    key={p.registrationId}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2.5"
+                  >
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                          Seat #{p.seatNumber}
+                        </span>
+                        <Badge variant={p.side === 'A' ? 'default' : 'purple'}>
+                          Team {p.side}
+                        </Badge>
+                        <span className="font-semibold text-white text-sm">{p.playerIgn}</span>
+                        <span className="text-xs text-slate-400">@{p.username}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
+                        <button
+                          type="button"
+                          onClick={() => copyText(p.playerUid, 'FF UID')}
+                          className="inline-flex items-center gap-1 font-mono text-cyan-300 hover:underline"
+                        >
+                          FF UID: {p.playerUid}
+                          <Copy className="h-3 w-3" />
+                        </button>
+                        <span>
+                          Paid: <strong className="text-slate-200">{p.paymentAmount} {p.paymentCurrency ?? 'Tokens'}</strong>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Label className="text-[11px] text-slate-400">Win Tokens:</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={10000}
+                        value={editedRewards[p.registrationId] ?? '0'}
+                        onChange={(e) =>
+                          setEditedRewards((prev) => ({
+                            ...prev,
+                            [p.registrationId]: e.target.value,
+                          }))
+                        }
+                        className="h-8 w-24 text-right font-mono text-sm font-bold text-emerald-300"
+                      />
+                      <span className="text-xs font-semibold text-slate-400">{rewardCurrency}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
+              <div className="text-xs text-slate-300">
+                Releasing <strong className="text-emerald-300">{marginSummary.assignedTotal} {rewardCurrency}</strong> across{' '}
+                <strong>{winnerCandidates.length}</strong> player(s) • Owner Benefit:{' '}
+                <strong className={marginSummary.adminDelta >= 0 ? 'text-amber-300' : 'text-red-300'}>
+                  {marginSummary.adminDelta >= 0 ? `+${marginSummary.adminDelta}` : marginSummary.adminDelta} Tokens
+                </strong>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setConfirmReleaseOpen(true)}
+                disabled={winnerCandidates.length === 0 || data.tournament.status === 'cancelled'}
+              >
+                <Trophy className="h-4 w-4" />
+                Release Winning Tokens
+              </Button>
+            </div>
+          </div>
+
+          {/* Cancel Match & Auto Refund Section */}
+          {data.tournament.status !== 'completed' && data.tournament.status !== 'cancelled' && (
+            <div className="rounded-xl border border-red-500/30 bg-red-950/15 p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="space-y-1 flex-1 min-w-[220px]">
+                <p className="flex items-center gap-1.5 text-sm font-semibold text-red-200">
+                  <ShieldAlert className="h-4 w-4 text-red-400" />
+                  Cancel Match & Auto-Refund All Entered Players
+                </p>
+                <Input
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="Cancellation reason shown in refund notification"
+                  className="h-8 text-xs"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirmCancelOpen(true)}
+              >
+                <XCircle className="h-4 w-4" />
+                Cancel Match & Refund ({data.collection.totalCollected} Tokens)
+              </Button>
+            </div>
+          )}
+
+          {data.tournament.status === 'completed' && (
+            <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              Match marked completed. Deleting a completed match will never claw back winner payouts.
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      <ConfirmActionDialog
+        open={confirmReleaseOpen}
+        title="Release Winning Tokens & Complete Match?"
+        description={`This will credit ${marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${winnerCandidates.length} selected player(s) (with 10,000 cap protection & duplicate-payout lock) and mark "${data?.tournament.title_en}" completed.`}
+        confirmLabel="Confirm & Release Tokens"
+        busy={releasingTokens}
+        onCancel={() => setConfirmReleaseOpen(false)}
+        onConfirm={() => void handleReleaseWinners()}
+      />
+
+      <ConfirmActionDialog
+        open={confirmCancelOpen}
+        title="Cancel Match & Refund Every Player?"
+        description={`Every paid player in "${data?.tournament.title_en}" (${data?.collection.paidCount ?? 0} paid entries totaling ${data?.collection.totalCollected ?? 0} Tokens) will receive an automatic idempotent A/AR token refund in their Wallet plus a push notification.`}
+        confirmLabel="Cancel Match & Refund All"
+        variant="danger"
+        busy={cancelling}
+        onCancel={() => setConfirmCancelOpen(false)}
+        onConfirm={() => void handleCancelAndRefund()}
+      />
+    </div>
+  );
+}

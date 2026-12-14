@@ -43,7 +43,10 @@ export default async function LocaleLayout({
   const reqPath = reqHeaders.get('x-ax-pathname') ?? '';
   const isAdminUser = isAnyAdmin(session.roles);
   const isAdminRoute =
-    reqPath.includes('/admin') || reqPath.includes('/ffadmin') || reqPath.includes('/maintenance');
+    reqPath.includes('/admin') ||
+    reqPath.includes('/ffadmin') ||
+    reqPath.includes('/staff-admin') ||
+    reqPath.includes('/maintenance');
   const isAuthVaultRoute =
     reqPath.includes('/ffadmin') || reqPath.includes('/staff-admin') || reqPath.includes('/maintenance');
   const maintenanceEnabled = Boolean(

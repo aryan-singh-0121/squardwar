@@ -6,6 +6,11 @@ import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { sanitizeMatchSlotCount } from '@/lib/tournaments/prize-calculator';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import {
+  computeRoomReleaseIso,
+  notifyJoinedPlayersWithRoomCredentials,
+  type RoomReleaseMode,
+} from '@/features/tournaments/room-access';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import {
   invalidateCloudflareEdgeCache,
@@ -90,6 +95,10 @@ export async function POST(request: NextRequest) {
   const autoCreateMatch = body?.autoCreateMatch !== false;
   const roomIdInput = typeof body?.room_id === 'string' ? body.room_id.trim() : '';
   const roomPasswordInput = typeof body?.room_password === 'string' ? body.room_password.trim() : '';
+  const roomReleaseMode: RoomReleaseMode = body?.roomReleaseMode === 'now' ? 'now' : 'before_match';
+  const roomReleaseMinutesBefore = Number.isFinite(Number(body?.roomReleaseMinutesBefore))
+    ? Number(body.roomReleaseMinutesBefore)
+    : 20;
   const parsed = tournamentUpsertSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid payload' }, { status: 400 });
@@ -122,19 +131,29 @@ export async function POST(request: NextRequest) {
     }
 
     let roomSaved = false;
+    let roomNotifiedCount = 0;
+    const releasePlan = computeRoomReleaseIso({
+      scheduledAtIso: data.start_at,
+      mode: roomReleaseMode,
+      minutesBefore: roomReleaseMinutesBefore,
+    });
+
     if (roomIdInput && roomPasswordInput) {
-      const startMs = new Date(data.start_at).getTime();
-      const releaseIso = new Date(startMs - 20 * 60_000).toISOString();
       const { data: existingMatch } = await ctx.client
         .from('matches')
-        .select('id, room_release_at')
+        .select('id, match_number, status, map, scheduled_at, room_release_at')
         .eq('tournament_id', data.id)
         .order('match_number', { ascending: true })
         .limit(1)
         .maybeSingle();
 
       let targetMatchId = existingMatch?.id ?? null;
-      let targetRelease = existingMatch?.room_release_at ?? releaseIso;
+      const desiredStatus =
+        releasePlan.isImmediate
+          ? 'room_released'
+          : existingMatch?.status === 'live' || existingMatch?.status === 'completed' || existingMatch?.status === 'cancelled'
+            ? existingMatch.status
+            : 'scheduled';
 
       if (!targetMatchId) {
         const { data: newMatch } = await ctx.client
@@ -145,13 +164,23 @@ export async function POST(request: NextRequest) {
             map: data.map,
             is_team_vs_team: Boolean(data.is_team_vs_team),
             scheduled_at: data.start_at,
-            room_release_at: releaseIso,
-            status: 'scheduled',
+            room_release_at: releasePlan.releaseAtIso,
+            status: desiredStatus,
           })
           .select('id, room_release_at')
           .maybeSingle();
         targetMatchId = newMatch?.id ?? null;
-        targetRelease = newMatch?.room_release_at ?? releaseIso;
+      } else {
+        await ctx.client
+          .from('matches')
+          .update({
+            scheduled_at: data.start_at,
+            map: data.map,
+            is_team_vs_team: Boolean(data.is_team_vs_team),
+            room_release_at: releasePlan.releaseAtIso,
+            status: desiredStatus,
+          })
+          .eq('id', targetMatchId);
       }
 
       if (targetMatchId) {
@@ -159,15 +188,31 @@ export async function POST(request: NextRequest) {
           matchId: targetMatchId,
           roomId: roomIdInput,
           roomPassword: roomPasswordInput,
-          releaseAt: targetRelease,
+          releaseAt: releasePlan.releaseAtIso,
         });
         roomSaved = !secretRes.error;
+
+        if (roomSaved && releasePlan.isImmediate) {
+          const pushed = await notifyJoinedPlayersWithRoomCredentials({
+            tournamentId: data.id,
+            matchId: targetMatchId,
+            tournamentTitle: data.title_en,
+            tournamentSlug: data.slug,
+            matchNumber: existingMatch?.match_number ?? 1,
+            mapName: data.map,
+            scheduledAt: data.start_at,
+            roomId: roomIdInput,
+            roomPassword: roomPasswordInput,
+            mode: 'now',
+          });
+          roomNotifiedCount = pushed.notifiedCount;
+        }
       }
     }
 
     revalidatePublicTag(CACHE_TAGS.tournaments);
     void invalidateCloudflareEdgeCache('public_tournaments_v1');
-    return NextResponse.json({ tournament: data, roomSaved });
+    return NextResponse.json({ tournament: data, roomSaved, roomNotifiedCount });
   }
 
   const { data, error } = await ctx.client
@@ -181,8 +226,14 @@ export async function POST(request: NextRequest) {
   let createdMatchId: string | null = null;
   let roomSaved = false;
   if (autoCreateMatch) {
-    const startMs = new Date(data.start_at).getTime();
-    const roomReleaseIso = new Date(startMs - 20 * 60_000).toISOString();
+    const releasePlan = computeRoomReleaseIso({
+      scheduledAtIso: data.start_at,
+      mode: roomReleaseMode,
+      minutesBefore: roomReleaseMinutesBefore,
+    });
+    const roomReleaseIso = releasePlan.releaseAtIso;
+    const matchStatus =
+      releasePlan.isImmediate && roomIdInput && roomPasswordInput ? 'room_released' : 'scheduled';
     const { data: matchRow } = await ctx.client
       .from('matches')
       .insert({
@@ -192,7 +243,7 @@ export async function POST(request: NextRequest) {
         is_team_vs_team: Boolean(data.is_team_vs_team),
         scheduled_at: data.start_at,
         room_release_at: roomReleaseIso,
-        status: 'scheduled',
+        status: matchStatus,
       })
       .select('id')
       .maybeSingle();

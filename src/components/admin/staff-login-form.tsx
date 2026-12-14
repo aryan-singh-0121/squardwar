@@ -102,10 +102,10 @@ export function StaffLoginForm({
   };
 
   return (
-    <div className="ax-grid-bg flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
+    <div className="ax-grid-bg flex min-h-screen items-center justify-center px-4 py-10">
       <Card className="ax-glow-border w-full max-w-lg rounded-2xl border-cyan-500/35">
         <CardHeader className="space-y-2 border-b border-slate-800/80 pb-5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge variant="default">
               <UserCog className="h-3.5 w-3.5" />
               <span>STAFF MATCH ADMIN PORTAL</span>
@@ -114,13 +114,13 @@ export function StaffLoginForm({
               {isBlocked
                 ? `BLOCKED ${String(minsLeft).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`
                 : remainingAttempts !== null
-                  ? `${remainingAttempts}/5 ATTEMPTS LEFT`
-                  : 'SCOPED MATCH OPS'}
+                  ? `${remainingAttempts}/5 LEFT • Built by Aryan Singh`
+                  : 'Built by Aryan Singh'}
             </Badge>
           </div>
           <CardTitle className="text-3xl font-bold text-white">Staff Admin Sign In</CardTitle>
           <CardDescription>
-            Sign in with the username, fixed Gmail, and password assigned by Father Admin to manage matches, rooms &amp; tournament reviews.
+            Sign in with your assigned username, Gmail, and password to manage matches &amp; rooms.
           </CardDescription>
         </CardHeader>
 
@@ -197,39 +197,40 @@ export function StaffLoginForm({
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-xl border border-cyan-400/30 bg-slate-950/80 p-4">
+            <div className="space-y-3 rounded-2xl border border-cyan-400/25 bg-[#090D18]/90 p-4 shadow-inner">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="staff-captcha" className="text-cyan-200">
-                  Security Verification (Solve Math)
+                <Label htmlFor="staff-captcha" className="text-xs font-semibold uppercase tracking-wider text-cyan-200">
+                  Security Verification
                 </Label>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-amber-300">
-                  Anti-Bot Shield
-                </span>
+                <button
+                  type="button"
+                  onClick={loadCaptcha}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-cyan-300 transition hover:border-cyan-400/50 hover:text-cyan-200"
+                >
+                  <RefreshCw className="h-3 w-3" /> New Puzzle
+                </button>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 {captchaImg ? (
                   <img
                     src={captchaImg}
                     alt="Staff Security Challenge"
-                    className="h-[58px] w-[224px] rounded-xl border border-cyan-400/35"
+                    className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl border border-white/10 shadow-[0_10px_28px_-12px_rgba(34,211,238,0.35)]"
                   />
                 ) : (
-                  <div className="h-[58px] w-[224px] rounded-xl bg-slate-900" />
+                  <div className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl bg-slate-900" />
                 )}
-                <Button type="button" variant="outline" size="icon" onClick={loadCaptcha} title="New Challenge">
-                  <RefreshCw className="h-4 w-4 text-cyan-300" />
-                </Button>
+                <Input
+                  id="staff-captcha"
+                  inputMode="numeric"
+                  value={captchaAnswer}
+                  onChange={(e) => setCaptchaAnswer(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  required
+                  disabled={isBlocked}
+                  placeholder="Answer"
+                  className="h-14 flex-1 text-center font-mono text-lg font-bold tracking-widest"
+                />
               </div>
-              <Input
-                id="staff-captcha"
-                inputMode="numeric"
-                value={captchaAnswer}
-                onChange={(e) => setCaptchaAnswer(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                required
-                disabled={isBlocked}
-                placeholder="Enter exact answer"
-                className="h-11 font-mono text-base tracking-widest"
-              />
             </div>
 
             <TurnstileWidget action="staff_admin_login" resetKey={turnstileResetKey} onToken={setTurnstileToken} />
