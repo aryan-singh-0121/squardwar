@@ -10,8 +10,7 @@ import { getAuthSessionContext } from '@/features/auth/session';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
 import { PwaRegister } from '@/components/layout/pwa-register';
-import { NotificationPopupManager } from '@/components/layout/notification-popup';
-import { ReferralRewardPopup } from '@/components/layout/referral-reward-popup';
+import { LazyAmbientPopups } from '@/components/layout/lazy-ambient-popups';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { MaintenanceClientGuard, MaintenanceScreen } from '@/components/layout/maintenance-screen';
 import { UmamiAnalyticsScript } from '@/components/analytics/umami-script';
@@ -54,15 +53,15 @@ export default async function LocaleLayout({
   const fontMap = {
     'inter-rajdhani': {
       body: 'var(--font-outfit), system-ui, sans-serif',
-      head: 'var(--font-oxanium), var(--font-chakra), sans-serif',
+      head: 'var(--font-oxanium), sans-serif',
     },
     'space-grotesk': {
-      body: 'var(--font-space), var(--font-outfit), system-ui, sans-serif',
-      head: 'var(--font-orbitron), var(--font-oxanium), sans-serif',
+      body: 'var(--font-outfit), system-ui, sans-serif',
+      head: 'var(--font-oxanium), sans-serif',
     },
     'system-esports': {
       body: 'var(--font-outfit), system-ui, -apple-system, Segoe UI, sans-serif',
-      head: 'var(--font-chakra), var(--font-oxanium), system-ui, sans-serif',
+      head: 'var(--font-oxanium), system-ui, sans-serif',
     },
   };
 
@@ -145,8 +144,7 @@ export default async function LocaleLayout({
           )}
         </div>
         <PwaRegister />
-        <NotificationPopupManager userId={session.user?.id} />
-        <ReferralRewardPopup isLoggedIn={Boolean(session.user)} />
+        <LazyAmbientPopups userId={session.user?.id} />
         <Toaster
           position="top-center"
           closeButton

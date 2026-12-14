@@ -1,6 +1,8 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
+import { CACHE_TAGS } from '@/lib/cache/tags';
 import { getIstTodayUtcRange } from '@/features/tournaments/service';
 
 export interface DailyLeaderboardPlayerRow {
@@ -15,7 +17,7 @@ export interface DailyLeaderboardPlayerRow {
   total_points: number;
 }
 
-export async function getDailyAllPlayersLeaderboard(
+async function fetchDailyAllPlayersLeaderboardRaw(
   limit = 200
 ): Promise<{ players: DailyLeaderboardPlayerRow[]; dateLabelIst: string }> {
   const { startIso, endIso } = getIstTodayUtcRange();
@@ -173,8 +175,20 @@ export async function getDailyAllPlayersLeaderboard(
   return { players, dateLabelIst: istDateLabel };
 }
 
-export async function getGlobalLeaderboards() {
-  const supabase = await createServerSupabaseClient();
+const getCachedDailyPlayersLeaderboard = unstable_cache(
+  async (limit: number) => fetchDailyAllPlayersLeaderboardRaw(limit),
+  ['arenax-daily-players-leaderboard-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+);
+
+export const getDailyAllPlayersLeaderboard = cache(async (limit = 200) => {
+  return process.env.VITEST
+    ? fetchDailyAllPlayersLeaderboardRaw(limit)
+    : getCachedDailyPlayersLeaderboard(limit);
+});
+
+async function fetchGlobalLeaderboardsRaw() {
+  const supabase = createPublicSupabaseClient() ?? createServiceRoleSupabaseClient();
   if (!supabase) {
     return { players: [], teams: [], tournaments: [] };
   }
@@ -206,3 +220,13 @@ export async function getGlobalLeaderboards() {
     tournaments: tournaments ?? [],
   };
 }
+
+const getCachedGlobalLeaderboards = unstable_cache(
+  fetchGlobalLeaderboardsRaw,
+  ['arenax-global-leaderboards-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+);
+
+export const getGlobalLeaderboards = cache(async () => {
+  return process.env.VITEST ? fetchGlobalLeaderboardsRaw() : getCachedGlobalLeaderboards();
+});

@@ -51,7 +51,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       secondaryCtaEn: 'Explore Tournaments',
       secondaryCtaHi: 'टूर्नामेंट देखें',
       secondaryCtaHref: '/tournaments',
-      backgroundImage: '/images/hero-arena-bg.jpg',
+      backgroundImage: '/images/hero-arena-bg.webp',
     },
     sections: [
       { id: 'hero', visible: true, order: 1 },

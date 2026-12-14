@@ -200,7 +200,7 @@ describe('ArenaX Validation & Security Primitives', () => {
     expect(res.success).toBe(true);
     if (res.success) {
       expect(res.data.site_name).toBe('ArenaX');
-      expect(res.data.homepage_config.hero.backgroundImage).toBe('/images/hero-arena-bg.jpg');
+      expect(res.data.homepage_config.hero.backgroundImage).toBe('/images/hero-arena-bg.webp');
     }
   });
 

@@ -82,6 +82,9 @@ function emptyTournamentResult(): {
   return { items: [], total: 0 };
 }
 
+const PUBLIC_TOURNAMENT_LIST_COLUMNS =
+  'id, slug, title_en, title_hi, description_en, description_hi, mode, game_mode, map, status, maximum_slots, registration_start, registration_end, roster_lock_at, start_at, timezone, banner_url, icon_url, custom_team_size, is_team_vs_team, entry_fee, winning_prize_tokens, highlights_en, highlights_hi, is_featured, created_by, created_at, updated_at';
+
 async function fetchPublicTournamentSnapshotRaw(): Promise<{
   items: TournamentWithSlots[];
   total: number;
@@ -98,7 +101,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 
   const { data: rows, count, error } = await supabase
     .from('tournaments')
-    .select('*', { count: 'exact' })
+    .select(PUBLIC_TOURNAMENT_LIST_COLUMNS, { count: 'exact' })
     .neq('status', 'draft')
     .order('start_at', { ascending: true })
     .range(0, 59);
@@ -141,6 +144,10 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     const remaining = counts?.remaining_slots ?? t.maximum_slots;
     return {
       ...t,
+      rules_en: '',
+      rules_hi: '',
+      reward_description_en: '',
+      reward_description_hi: '',
       reserved_slots: reserved,
       remaining_slots: remaining,
       status: resolveEffectiveTournamentStatus({
@@ -258,6 +265,10 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
     const remaining = counts?.remaining_slots ?? t.maximum_slots;
     return {
       ...t,
+      rules_en: '',
+      rules_hi: '',
+      reward_description_en: '',
+      reward_description_hi: '',
       reserved_slots: reserved,
       remaining_slots: remaining,
       status: resolveEffectiveTournamentStatus({
@@ -300,8 +311,8 @@ export interface RoomSeatEntry {
   is_admin_assigned?: boolean;
 }
 
-export const getTournamentDetailBySlug = cache(async (slug: string) => {
-  const supabase = await createServerSupabaseClient();
+async function fetchTournamentDetailBySlugRaw(slug: string) {
+  const supabase = createPublicSupabaseClient() ?? createServiceRoleSupabaseClient();
   if (!supabase) {
     return null;
   }
@@ -377,6 +388,18 @@ export const getTournamentDetailBySlug = cache(async (slug: string) => {
     leaderboard: leaderboard ?? [],
     pauseState: activePauseState,
   };
+}
+
+const getCachedTournamentDetailBySlug = unstable_cache(
+  async (slug: string) => fetchTournamentDetailBySlugRaw(slug),
+  ['arenax-tournament-detail-v1'],
+  { revalidate: 15, tags: [CACHE_TAGS.tournaments] }
+);
+
+export const getTournamentDetailBySlug = cache(async (slug: string) => {
+  return process.env.VITEST
+    ? fetchTournamentDetailBySlugRaw(slug)
+    : getCachedTournamentDetailBySlug(slug);
 });
 
 export interface DailyTopWinner {

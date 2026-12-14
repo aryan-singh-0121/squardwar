@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronDown, Radio, Timer } from 'lucide-react';
 import { LivePulseBeacon } from './motion-primitives';
 
@@ -44,10 +43,10 @@ export function TournamentCountdown({
   ];
 
   const boxTone = isCritical
-    ? 'border-rose-500/45 bg-rose-950/35 shadow-[0_0_24px_-6px_rgba(244,63,94,0.55)]'
+    ? 'border-rose-500/45 bg-rose-950/35'
     : isUrgent
-      ? 'border-amber-400/45 bg-[#090C18]/95 shadow-[0_0_22px_-8px_rgba(245,158,11,0.5)]'
-      : 'border-cyan-400/35 bg-[#050914]/92 shadow-[0_0_20px_-8px_rgba(34,211,238,0.4)]';
+      ? 'border-amber-400/45 bg-[#090C18]/95'
+      : 'border-cyan-400/35 bg-[#050914]/92';
 
   return (
     <div
@@ -64,11 +63,11 @@ export function TournamentCountdown({
                 : 'border-cyan-400/25 bg-cyan-500/10 text-cyan-300'
           }`}
         >
-          <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'animate-pulse' : ''}`} />
+          <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'motion-safe:animate-pulse' : ''}`} />
           {diff > 0 && (
             <span
               className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ${
-                isCritical ? 'bg-rose-400 animate-ping' : isUrgent ? 'bg-amber-400 animate-ping' : 'bg-cyan-400'
+                isCritical ? 'bg-rose-400 motion-safe:animate-ping' : isUrgent ? 'bg-amber-400 motion-safe:animate-ping' : 'bg-cyan-400'
               }`}
             />
           )}
@@ -94,16 +93,12 @@ export function TournamentCountdown({
               const isSeconds = idx === 3;
               return (
                 <div key={seg.unit} className="inline-flex items-center gap-1">
-                  <motion.span
-                    key={isSeconds ? `${seg.unit}-${seg.val}` : seg.unit}
-                    initial={isSeconds ? { scale: 1.08, y: -2, opacity: 0.75 } : false}
-                    animate={{ scale: 1, y: 0, opacity: 1 }}
-                    transition={{ duration: 0.18 }}
-                    className={`inline-flex items-baseline gap-0.5 rounded-md border px-2 py-1 font-mono tabular-nums ${
+                  <span
+                    className={`inline-flex items-baseline gap-0.5 rounded-md border px-2 py-1 font-mono tabular-nums transition-colors ${
                       isSeconds
                         ? isCritical
-                          ? 'border-rose-400/60 bg-rose-500/20 text-rose-100 shadow-[0_0_12px_-3px_rgba(244,63,94,0.75)]'
-                          : 'border-amber-400/50 bg-amber-500/15 text-amber-200 shadow-[0_0_10px_-3px_rgba(245,158,11,0.55)]'
+                          ? 'border-rose-400/60 bg-rose-500/20 text-rose-100'
+                          : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
                         : 'border-white/12 bg-white/[0.05] text-cyan-100'
                     }`}
                     suppressHydrationWarning
@@ -112,7 +107,7 @@ export function TournamentCountdown({
                       {seg.val}
                     </span>
                     <span className="text-[9px] font-bold uppercase text-slate-400">{seg.unit}</span>
-                  </motion.span>
+                  </span>
                   {idx < 3 && (
                     <span
                       className={`font-mono text-xs font-black ${
@@ -154,7 +149,6 @@ export function LiveBroadcastTicker({
   items: string[];
   liveCount?: number;
 }) {
-  const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -176,22 +170,13 @@ export function LiveBroadcastTicker({
           </div>
 
           <div className="relative h-6 min-w-0 flex-1 overflow-hidden">
-            <AnimatePresence mode="wait">
-              <motion.p
-                key={index}
-                initial={reduced ? undefined : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -10 }}
-                transition={{ duration: 0.35 }}
-                className="truncate text-xs font-semibold tracking-wide text-slate-200 sm:text-sm"
-              >
-                {items[index]}
-              </motion.p>
-            </AnimatePresence>
+            <p className="truncate text-xs font-semibold tracking-wide text-slate-200 transition-opacity duration-200 sm:text-sm">
+              {items[index]}
+            </p>
           </div>
         </div>
 
-        <div className="hidden items-center gap-1.5 text-xs font-mono text-cyan-300 sm:flex">
+        <div className="hidden items-center gap-1.5 font-mono text-xs text-cyan-300 sm:flex">
           <Radio className="h-3.5 w-3.5" />
           <span>24/7 CUSTOM LOBBIES</span>
         </div>
@@ -206,7 +191,6 @@ export function FaqAccordion({
   faqs: Array<{ question: string; answer: string }>;
 }) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
-  const reduced = useReducedMotion();
 
   return (
     <div className="space-y-3">
@@ -225,7 +209,7 @@ export function FaqAccordion({
               type="button"
               onClick={() => setOpenIdx(isOpen ? null : idx)}
               aria-expanded={isOpen}
-              className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left cursor-pointer"
+              className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left"
             >
               <span className="text-base font-semibold text-white sm:text-lg">{faq.question}</span>
               <ChevronDown
@@ -234,20 +218,11 @@ export function FaqAccordion({
                 }`}
               />
             </button>
-            <AnimatePresence initial={false}>
-              {isOpen && (
-                <motion.div
-                  initial={reduced ? undefined : { height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={reduced ? undefined : { height: 0, opacity: 0 }}
-                  transition={{ duration: 0.24 }}
-                >
-                  <p className="border-t border-slate-800/80 px-5 py-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-                    {faq.answer}
-                  </p>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {isOpen && (
+              <p className="border-t border-slate-800/80 px-5 py-4 text-sm leading-relaxed text-slate-300 sm:text-base">
+                {faq.answer}
+              </p>
+            )}
           </div>
         );
       })}
@@ -256,25 +231,7 @@ export function FaqAccordion({
 }
 
 export function AnimatedTelemetryNumber({ value }: { value: number }) {
-  const reduced = useReducedMotion();
-  const [display, setDisplay] = useState(value);
-
-  useEffect(() => {
-    if (reduced || value === 0) {
-      return;
-    }
-    let frame = 0;
-    const totalFrames = 20;
-    const timer = setInterval(() => {
-      frame += 1;
-      const progress = Math.min(1, frame / totalFrames);
-      setDisplay(Math.round(value * (1 - Math.pow(1 - progress, 3))));
-      if (frame >= totalFrames) clearInterval(timer);
-    }, 22);
-    return () => clearInterval(timer);
-  }, [value, reduced]);
-
-  return <span className="tabular-nums">{reduced ? value : display}</span>;
+  return <span className="tabular-nums">{value}</span>;
 }
 
 export function SegmentedHudCountdown({
@@ -308,7 +265,7 @@ export function SegmentedHudCountdown({
   return (
     <div
       className={`ax-ff-countdown-segment inline-flex flex-col items-center rounded-xl px-4 py-2.5 ${
-        isCritical ? 'border-rose-500/55 shadow-[0_0_24px_-6px_rgba(244,63,94,0.55)]' : ''
+        isCritical ? 'border-rose-500/55' : ''
       }`}
       suppressHydrationWarning
     >
@@ -317,7 +274,7 @@ export function SegmentedHudCountdown({
           isCritical ? 'text-rose-300' : 'text-amber-300'
         }`}
       >
-        <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'animate-pulse' : ''}`} />
+        <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'motion-safe:animate-pulse' : ''}`} />
         <span>{label}</span>
       </div>
       <div className="flex items-center gap-2 font-mono text-white tabular-nums" suppressHydrationWarning>
@@ -332,16 +289,12 @@ export function SegmentedHudCountdown({
         </div>
         <span className="text-xl font-black text-amber-400">:</span>
         <div className="flex flex-col items-center">
-          <motion.span
-            key={`hud-sec-${seconds}`}
-            initial={{ scale: 1.12, opacity: 0.7 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.2 }}
+          <span
             className={`text-xl font-black leading-none sm:text-2xl ${isCritical ? 'text-rose-300' : 'text-amber-300'}`}
             suppressHydrationWarning
           >
             {pad(seconds)}
-          </motion.span>
+          </span>
           <span className="mt-1 text-[9px] font-bold tracking-widest text-slate-400">SECONDS</span>
         </div>
       </div>

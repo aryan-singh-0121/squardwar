@@ -370,7 +370,7 @@ export const cmsSettingsSchema = z.object({
       secondaryCtaEn: z.string().trim().min(1).max(40).transform(stripUnsafeHtml),
       secondaryCtaHi: z.string().trim().min(1).max(40).transform(stripUnsafeHtml),
       secondaryCtaHref: z.string().optional().transform((v) => sanitizeSafeUrl(v) || '/tournaments'),
-      backgroundImage: z.string().transform((v) => sanitizeSafeUrl(v) || '/images/hero-arena-bg.jpg'),
+      backgroundImage: z.string().transform((v) => sanitizeSafeUrl(v) || '/images/hero-arena-bg.webp'),
     }),
     sections: z.array(
       z.object({

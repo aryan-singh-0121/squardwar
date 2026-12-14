@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { motion } from 'framer-motion';
 import {
   ShieldCheck,
   LogOut,
@@ -126,16 +125,11 @@ export function Navbar({
                   key={item.href}
                   href={item.href}
                   className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm ${
-                    active ? 'text-amber-200' : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
+                    active
+                      ? 'border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 text-amber-200'
+                      : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="navbar-active-pill"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-lg border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 shadow-[0_0_16px_-6px_rgba(255,184,0,0.5)]"
-                    />
-                  )}
                   <item.icon
                     className={`hidden h-3.5 w-3.5 shrink-0 2xl:block ${active ? 'text-amber-300' : 'text-slate-400'}`}
                   />

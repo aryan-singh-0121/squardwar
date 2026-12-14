@@ -1,7 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
 export function SquadWarLogo({
   siteName = 'Squad War',
   customLogoUrl,
@@ -23,10 +21,8 @@ export function SquadWarLogo({
   }
 
   return (
-    <motion.div
-      whileHover={{ scale: 1.03 }}
-      transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-      className="group flex shrink-0 items-center gap-2 sm:gap-2.5 select-none"
+    <div
+      className="group flex shrink-0 items-center gap-2 transition-transform duration-200 hover:scale-[1.03] sm:gap-2.5 select-none"
     >
       {/* Pro Esports Winged Flame Crest */}
       <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-amber-400/55 bg-gradient-to-br from-[#1d1227] via-[#0c0f1c] to-[#060811] shadow-[0_0_24px_-4px_rgba(255,140,0,0.65)] transition group-hover:border-amber-300 group-hover:shadow-[0_0_32px_-2px_rgba(255,184,0,0.9)] sm:h-10 sm:w-10">
@@ -86,6 +82,6 @@ export function SquadWarLogo({
           </span>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

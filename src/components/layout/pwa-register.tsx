@@ -48,12 +48,11 @@ export function PwaRegister() {
       // Ignore storage access errors in restricted modes
     }
 
+    let swTimer: ReturnType<typeof setTimeout> | null = null;
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js', { scope: '/' })
-        .catch(() => {
-          // Ignore registration errors in unsupported environments
-        });
+      swTimer = setTimeout(() => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      }, 1500);
     }
 
     const handleBeforeInstallPrompt = (e: Event) => {
@@ -62,7 +61,10 @@ export function PwaRegister() {
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => {
+      if (swTimer) clearTimeout(swTimer);
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    };
   }, []);
 
   useEffect(() => {

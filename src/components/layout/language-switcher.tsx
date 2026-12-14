@@ -1,7 +1,6 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { motion } from 'framer-motion';
 import { Globe } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 
@@ -33,17 +32,12 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
             key={opt.id}
             href={pathname}
             locale={opt.id}
-            className={`relative z-10 rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider transition-colors ${
-              active ? 'text-slate-950' : 'text-slate-300 hover:text-amber-200'
+            className={`relative z-10 rounded-full px-3 py-1 font-display text-xs font-bold tracking-wider transition-all ${
+              active
+                ? 'bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 text-slate-950 shadow-[0_0_12px_rgba(255,184,0,0.45)]'
+                : 'text-slate-300 hover:text-amber-200'
             }`}
           >
-            {active && (
-              <motion.span
-                layoutId={compact ? 'lang-pill-mobile' : 'lang-pill-desktop'}
-                transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                className="absolute inset-0 -z-10 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-orange-500 shadow-[0_0_12px_rgba(255,184,0,0.55)]"
-              />
-            )}
             <span>{opt.label}</span>
           </Link>
         );

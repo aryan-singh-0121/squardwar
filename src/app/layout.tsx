@@ -1,12 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import {
-  Oxanium,
-  Orbitron,
-  Outfit,
-  Chakra_Petch,
-  Space_Grotesk,
-  JetBrains_Mono,
-} from 'next/font/google';
+import { Oxanium, Outfit, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
 const outfit = Outfit({
@@ -23,30 +16,6 @@ const oxanium = Oxanium({
   display: 'swap',
 });
 
-const orbitron = Orbitron({
-  subsets: ['latin'],
-  weight: ['700'],
-  variable: '--font-orbitron',
-  display: 'swap',
-  preload: false,
-});
-
-const chakraPetch = Chakra_Petch({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-chakra',
-  display: 'swap',
-  preload: false,
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '700'],
-  variable: '--font-space',
-  display: 'swap',
-  preload: false,
-});
-
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   weight: ['500', '700'],
@@ -54,6 +23,16 @@ const jetbrainsMono = JetBrains_Mono({
   display: 'swap',
   preload: false,
 });
+
+const supabasePreconnectOrigin = (() => {
+  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+})();
 
 const gscVerificationTokens = (process.env.NEXT_PUBLIC_GSC_VERIFICATION_TOKEN ?? '')
   .split(',')
@@ -102,8 +81,17 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${outfit.variable} ${oxanium.variable} ${orbitron.variable} ${chakraPetch.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
+      className={`${outfit.variable} ${oxanium.variable} ${jetbrainsMono.variable} dark`}
     >
+      <head>
+        {supabasePreconnectOrigin && (
+          <>
+            <link rel="preconnect" href={supabasePreconnectOrigin} crossOrigin="anonymous" />
+            <link rel="dns-prefetch" href={supabasePreconnectOrigin} />
+          </>
+        )}
+        <link rel="dns-prefetch" href="https://challenges.cloudflare.com" />
+      </head>
       <body className="min-h-screen bg-[var(--ax-bg)] text-[var(--ax-text,#f8fafc)] antialiased selection:bg-amber-400/30 selection:text-white">
         {children}
       </body>
