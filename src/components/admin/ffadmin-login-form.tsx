@@ -107,15 +107,25 @@ export function FfadminLoginForm({
   };
 
   return (
-    <div className="ax-grid-bg flex min-h-screen items-center justify-center px-4 py-10">
-      <Card className="ax-glow-border w-full max-w-lg rounded-2xl">
-        <CardHeader className="space-y-2 border-b border-slate-800/80 pb-5">
+    <div className="flex min-h-screen items-center justify-center bg-white px-4 py-10 text-slate-900">
+      <Card className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white bg-none text-slate-900 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.14)] backdrop-blur-none">
+        <CardHeader className="space-y-2 border-b border-slate-200 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant="warning">
-              <Flame className="h-3.5 w-3.5" />
+            <Badge
+              variant="warning"
+              className="border border-amber-200 bg-amber-50 text-amber-800"
+            >
+              <Flame className="h-3.5 w-3.5 text-amber-600" />
               <span>FFADMIN SECURITY GATE</span>
             </Badge>
-            <Badge variant={isBlocked ? 'danger' : 'muted'}>
+            <Badge
+              variant={isBlocked ? 'danger' : 'muted'}
+              className={
+                isBlocked
+                  ? 'border border-rose-200 bg-rose-50 text-rose-800'
+                  : 'border border-slate-200 bg-slate-100 text-slate-700'
+              }
+            >
               {isBlocked
                 ? `BLOCKED ${String(minsLeft).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`
                 : remainingAttempts !== null
@@ -123,17 +133,17 @@ export function FfadminLoginForm({
                   : 'Built by Aryan Singh'}
             </Badge>
           </div>
-          <CardTitle className="text-3xl font-bold text-white">Squad War Admin Portal</CardTitle>
+          <CardTitle className="text-3xl font-bold text-slate-900">Squad War Admin Portal</CardTitle>
         </CardHeader>
 
         <CardContent className="pt-6">
           {errorMsg && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-500/45 bg-rose-500/15 p-3.5 text-sm text-rose-200">
-              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-sm text-rose-800">
+              <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
               <div>
                 <p className="font-semibold">{errorMsg}</p>
                 {isBlocked && (
-                  <p className="mt-1 font-mono text-xs text-amber-300">
+                  <p className="mt-1 font-mono text-xs text-rose-700">
                     Unlocks in {String(minsLeft).padStart(2, '0')}m : {String(remSecs).padStart(2, '0')}s
                   </p>
                 )}
@@ -143,8 +153,8 @@ export function FfadminLoginForm({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="ffadmin-user" className="flex items-center gap-1.5">
-                <UserCheck className="h-3.5 w-3.5 text-amber-400" /> Admin Username
+              <Label htmlFor="ffadmin-user" className="flex items-center gap-1.5 text-slate-700">
+                <UserCheck className="h-3.5 w-3.5 text-amber-600" /> Admin Username
               </Label>
               <Input
                 id="ffadmin-user"
@@ -157,17 +167,17 @@ export function FfadminLoginForm({
                 required
                 disabled={isBlocked}
                 placeholder="Enter admin username"
-                className="h-11 text-base"
+                className="h-11 border-slate-300 !bg-white text-base !text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-amber-500"
               />
             </div>
 
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="ffadmin-pass" className="flex items-center gap-1.5">
-                  <Lock className="h-3.5 w-3.5 text-amber-400" /> Password
+                <Label htmlFor="ffadmin-pass" className="flex items-center gap-1.5 text-slate-700">
+                  <Lock className="h-3.5 w-3.5 text-amber-600" /> Password
                 </Label>
                 {capsLockOn && (
-                  <span className="text-[11px] font-medium text-amber-300">
+                  <span className="text-[11px] font-medium text-amber-700">
                     Caps Lock is ON
                   </span>
                 )}
@@ -186,13 +196,13 @@ export function FfadminLoginForm({
                   required
                   disabled={isBlocked}
                   placeholder="••••••••"
-                  className="h-11 pr-10 text-base"
+                  className="h-11 border-slate-300 !bg-white pr-10 text-base !text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-amber-500"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
                   aria-label="Toggle password visibility"
-                  className="absolute right-3 top-3 text-slate-400 hover:text-white cursor-pointer"
+                  className="absolute right-3 top-3 cursor-pointer text-slate-500 hover:text-slate-900"
                 >
                   {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                 </button>
@@ -200,8 +210,8 @@ export function FfadminLoginForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ffadmin-code" className="flex items-center gap-1.5">
-                <KeyRound className="h-3.5 w-3.5 text-amber-400" /> 6-Digit Security Passcode
+              <Label htmlFor="ffadmin-code" className="flex items-center gap-1.5 text-slate-700">
+                <KeyRound className="h-3.5 w-3.5 text-amber-600" /> 6-Digit Security Passcode
               </Label>
               <Input
                 id="ffadmin-code"
@@ -215,19 +225,19 @@ export function FfadminLoginForm({
                 maxLength={6}
                 disabled={isBlocked}
                 placeholder="••••••"
-                className="h-11 text-center font-mono text-lg tracking-[0.5em]"
+                className="h-11 border-slate-300 !bg-white text-center font-mono text-lg tracking-[0.5em] !text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-amber-500"
               />
             </div>
 
-            <div className="space-y-3 rounded-2xl border border-amber-400/25 bg-[#090D18]/90 p-4 shadow-inner">
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="ffadmin-captcha" className="text-xs font-semibold uppercase tracking-wider text-amber-200">
+                <Label htmlFor="ffadmin-captcha" className="text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Security Verification
                 </Label>
                 <button
                   type="button"
                   onClick={loadCaptcha}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-[11px] font-medium text-amber-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-slate-400 hover:bg-slate-100"
                 >
                   <RefreshCw className="h-3 w-3" /> New Puzzle
                 </button>
@@ -237,10 +247,10 @@ export function FfadminLoginForm({
                   <img
                     src={captchaImg}
                     alt="Security Challenge"
-                    className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl border border-white/10 shadow-[0_10px_28px_-12px_rgba(245,158,11,0.45)]"
+                    className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl border border-slate-300 shadow-sm"
                   />
                 ) : (
-                  <div className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl bg-slate-900" />
+                  <div className="h-[64px] w-full max-w-[248px] shrink-0 rounded-xl bg-slate-200" />
                 )}
                 <Input
                   id="ffadmin-captcha"
@@ -250,12 +260,17 @@ export function FfadminLoginForm({
                   required
                   disabled={isBlocked}
                   placeholder="Answer"
-                  className="h-14 flex-1 text-center font-mono text-lg font-bold tracking-widest"
+                  className="h-14 flex-1 border-slate-300 !bg-white text-center font-mono text-lg font-bold tracking-widest !text-slate-900 placeholder:text-slate-400 hover:border-slate-400 focus-visible:border-amber-500"
                 />
               </div>
             </div>
 
-            <TurnstileWidget action="ffadmin_login" resetKey={turnstileResetKey} onToken={setTurnstileToken} />
+            <TurnstileWidget
+              action="ffadmin_login"
+              theme="light"
+              resetKey={turnstileResetKey}
+              onToken={setTurnstileToken}
+            />
 
             <Button type="submit" size="lg" className="w-full text-base" disabled={loading || isBlocked}>
               {isBlocked
@@ -266,9 +281,9 @@ export function FfadminLoginForm({
             </Button>
           </form>
 
-          <p className="mt-4 text-center text-xs text-slate-400">
+          <p className="mt-4 text-center text-xs text-slate-600">
             Sub-Admin / Match Staff?{' '}
-            <Link href="/staff-admin" className="font-semibold text-cyan-300 hover:underline">
+            <Link href="/staff-admin" className="font-semibold text-amber-700 hover:underline">
               Open Staff Match Login (/staff-admin)
             </Link>
           </p>

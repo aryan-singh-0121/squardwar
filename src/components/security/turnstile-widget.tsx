@@ -29,11 +29,13 @@ const SCRIPT_ID = 'cf-turnstile-api-script';
 export function TurnstileWidget({
   action = 'squadwar_auth',
   size = 'normal',
+  theme = 'dark',
   resetKey = 0,
   onToken,
 }: {
   action?: string;
   size?: 'normal' | 'compact' | 'flexible';
+  theme?: 'light' | 'dark' | 'auto';
   resetKey?: number;
   onToken: (token: string) => void;
 }) {
@@ -68,7 +70,7 @@ export function TurnstileWidget({
       }
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        theme: 'dark',
+        theme,
         size,
         action,
         callback: (token: string) => {
@@ -123,7 +125,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, action, size]);
+  }, [siteKey, action, size, theme]);
 
   useEffect(() => {
     if (!siteKey || !resetKey || !widgetIdRef.current || !window.turnstile) return;
@@ -147,7 +149,11 @@ export function TurnstileWidget({
         </div>
       </div>
       {widgetError && (
-        <div className="flex items-center justify-between gap-2 text-[10px] text-amber-300">
+        <div
+          className={`flex items-center justify-between gap-2 text-[10px] ${
+            theme === 'light' ? 'text-amber-700' : 'text-amber-300'
+          }`}
+        >
           <span className="flex items-center gap-1">
             <ShieldCheck className="h-3 w-3 shrink-0" />
             <span>Verification check paused — click Retry</span>
@@ -164,7 +170,9 @@ export function TurnstileWidget({
                 }
               }
             }}
-            className="inline-flex cursor-pointer items-center gap-1 font-semibold text-amber-200 hover:underline"
+            className={`inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline ${
+              theme === 'light' ? 'text-amber-800' : 'text-amber-200'
+            }`}
           >
             <RefreshCw className="h-2.5 w-2.5" /> Retry
           </button>

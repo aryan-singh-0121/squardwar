@@ -43,13 +43,12 @@ export default async function LocaleLayout({
 
   const reqPath = reqHeaders.get('x-ax-pathname') ?? '';
   const isAdminUser = isAnyAdmin(session.roles);
-  const isAdminRoute =
+  const isAdminPanelRoute =
     reqPath.includes('/admin') ||
     reqPath.includes('/ffadmin') ||
-    reqPath.includes('/staff-admin') ||
-    reqPath.includes('/maintenance');
-  const isAuthVaultRoute =
-    reqPath.includes('/ffadmin') || reqPath.includes('/staff-admin') || reqPath.includes('/maintenance');
+    reqPath.includes('/staff-admin');
+  const isFfadminPage = reqPath.includes('/ffadmin');
+  const isAdminRoute = isAdminPanelRoute || reqPath.includes('/maintenance');
   const maintenanceEnabled = Boolean(
     settings.homepage_config.maintenance?.enabled || process.env.MAINTENANCE_MODE === 'true'
   );
@@ -58,16 +57,16 @@ export default async function LocaleLayout({
 
   const fontMap = {
     'inter-rajdhani': {
-      body: 'var(--font-outfit), system-ui, sans-serif',
-      head: 'var(--font-oxanium), sans-serif',
+      body: 'var(--font-jakarta), system-ui, -apple-system, sans-serif',
+      head: 'var(--font-space-grotesk), var(--font-jakarta), sans-serif',
     },
     'space-grotesk': {
-      body: 'var(--font-outfit), system-ui, sans-serif',
-      head: 'var(--font-oxanium), sans-serif',
+      body: 'var(--font-jakarta), system-ui, -apple-system, sans-serif',
+      head: 'var(--font-space-grotesk), var(--font-jakarta), sans-serif',
     },
     'system-esports': {
-      body: 'var(--font-outfit), system-ui, -apple-system, Segoe UI, sans-serif',
-      head: 'var(--font-oxanium), system-ui, sans-serif',
+      body: 'var(--font-jakarta), system-ui, -apple-system, Segoe UI, sans-serif',
+      head: 'var(--font-space-grotesk), var(--font-jakarta), system-ui, sans-serif',
     },
   };
 
@@ -97,28 +96,38 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider messages={messages} locale={locale}>
       <div
-        style={{ ...themeVars, fontFamily: selectedFont.body }}
-        className="relative isolate flex min-h-screen flex-col bg-[var(--ax-bg)] text-[var(--ax-text)]"
+        style={{
+          ...themeVars,
+          fontFamily: selectedFont.body,
+          ...(isFfadminPage
+            ? { backgroundColor: '#ffffff', color: '#0f172a', colorScheme: 'light' }
+            : {}),
+        }}
+        className={`relative isolate flex min-h-screen flex-col ${
+          isFfadminPage ? 'bg-white text-slate-900' : 'bg-[var(--ax-bg)] text-[var(--ax-text)]'
+        }`}
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        >
-          <picture className="block h-full w-full">
-            <source srcSet="/images/arena-page-bg.avif" type="image/avif" />
-            <img
-              src="/images/arena-page-bg.webp"
-              alt=""
-              width={576}
-              height={324}
-              loading="lazy"
-              fetchPriority="low"
-              decoding="async"
-              className="h-full w-full object-cover object-center opacity-15"
-            />
-          </picture>
-          <div className="absolute inset-0 bg-[#060913]/85" />
-        </div>
+        {!isAdminPanelRoute && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+          >
+            <picture className="block h-full w-full">
+              <source srcSet="/images/arena-page-bg.avif" type="image/avif" />
+              <img
+                src="/images/arena-page-bg.webp"
+                alt=""
+                width={576}
+                height={324}
+                loading="lazy"
+                fetchPriority="low"
+                decoding="async"
+                className="h-full w-full object-cover object-center opacity-15"
+              />
+            </picture>
+            <div className="absolute inset-0 bg-[#060913]/85" />
+          </div>
+        )}
         <div className="relative z-10 flex min-h-screen flex-col">
           {maintenanceEnabled && !isAdminUser && !isAdminRoute && reqPath ? (
             <MaintenanceScreen

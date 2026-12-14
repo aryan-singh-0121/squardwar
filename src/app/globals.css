@@ -11,8 +11,8 @@
   --ax-text: #f8fafc;
   --ax-muted: #94a3b8;
   --ax-radius: 10px;
-  --ax-font-body: var(--font-outfit), var(--font-space), system-ui, -apple-system, sans-serif;
-  --ax-font-head: var(--font-oxanium), var(--font-orbitron), var(--font-chakra), system-ui, sans-serif;
+  --ax-font-body: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --ax-font-head: var(--font-space-grotesk), var(--font-jakarta), system-ui, sans-serif;
 }
 
 @theme inline {
