@@ -116,15 +116,6 @@ export default async function HomePage({
     tickerItems.push(pickLocalized(locale, a.title_en, a.title_hi))
   );
 
-  const steps = settings.homepage_config.steps?.length
-    ? settings.homepage_config.steps
-    : [1, 2, 3, 4].map((num) => ({
-        titleEn: tHome(`steps.step${num}Title`),
-        titleHi: tHome(`steps.step${num}Title`),
-        descEn: tHome(`steps.step${num}Desc`),
-        descHi: tHome(`steps.step${num}Desc`),
-      }));
-
   const orderedSections = [...settings.homepage_config.sections]
     .filter((s) => s.visible)
     .sort((a, b) => a.order - b.order);
@@ -338,42 +329,7 @@ export default async function HomePage({
         );
       }
 
-      case 'how_it_works': {
-        const heading = sectionTitle(sec, tHome('sections.howItWorks'));
-        return (
-          <section key="how_it_works" className="mx-auto max-w-7xl px-4 py-3 pb-6 sm:px-6 lg:px-8">
-            <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-3.5 py-2.5 sm:px-4">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-sm font-bold text-white sm:text-base">
-                  {heading.title}
-                </h2>
-                <Link
-                  href="/how-to-join"
-                  className="text-xs font-medium text-amber-300 transition hover:text-amber-200"
-                >
-                  Guide &rarr;
-                </Link>
-              </div>
-              <div className="mt-2 grid grid-cols-2 gap-2 lg:grid-cols-4">
-                {steps.map((step, idx) => (
-                  <div
-                    key={idx}
-                    className="flex items-center gap-2 rounded-lg border border-white/[0.06] bg-[#080B12] px-2.5 py-2"
-                  >
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-400/15 font-mono text-[10px] font-bold text-amber-300">
-                      0{idx + 1}
-                    </span>
-                    <span className="text-[11px] font-semibold leading-tight text-slate-200 sm:text-xs">
-                      {pickLocalized(locale, step.titleEn, step.titleHi)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      }
-
+      case 'how_it_works':
       case 'announcements':
       case 'faq':
       case 'contact':
@@ -497,55 +453,6 @@ export default async function HomePage({
           {sec.id === 'hero' && <HomeTournamentFilter tournaments={activeItems} />}
         </div>
       ))}
-
-      <section
-        aria-label="Free Fire Custom Tournament Guide"
-        className="mx-auto max-w-7xl px-4 pb-8 pt-2 sm:px-6 lg:px-8"
-      >
-        <div className="rounded-2xl border border-white/10 bg-[#0d111a]/90 p-5 sm:p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="max-w-3xl space-y-1.5">
-              <h2 className="font-display text-base font-bold text-white sm:text-lg">
-                Free Fire Custom Tournament Arena India — Verified UIDs &amp; Fair Play
-              </h2>
-              <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
-                Squad War organizes daily Free Fire Solo Battle Royale, Duo, 4v4 Clash Squad, and
-                1v1 Lone Wolf custom rooms across Bermuda, Purgatory, Kalahari, Alpine, and
-                Nexterra. Players reserve seats with verified Free Fire UIDs, receive encrypted Room
-                ID and Password alerts before drop time, compete fairly using play-only AR Tokens,
-                and earn withdrawable A Tokens backed by immutable result logs and support at{' '}
-                {supportEmail}.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2 text-xs font-semibold">
-              <Link
-                href="/tournaments"
-                className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-amber-200 transition hover:bg-amber-500/20"
-              >
-                All Lobbies
-              </Link>
-              <Link
-                href="/winners"
-                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
-              >
-                Daily Winners
-              </Link>
-              <Link
-                href="/how-to-join"
-                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
-              >
-                How to Join
-              </Link>
-              <Link
-                href="/rules"
-                className="rounded-xl border border-white/10 bg-slate-900/80 px-3 py-2 text-slate-200 transition hover:border-amber-400/30 hover:text-white"
-              >
-                Fair Play Rules
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
