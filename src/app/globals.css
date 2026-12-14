@@ -126,14 +126,11 @@ body {
 }
 
 .ax-grid-bg {
-  background-color: transparent;
+  background-color: #070912;
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(255, 122, 0, 0.14), transparent 38%),
-    radial-gradient(circle at 88% 22%, rgba(255, 46, 76, 0.12), transparent 36%),
-    radial-gradient(circle at 50% 85%, rgba(255, 184, 0, 0.08), transparent 44%),
-    linear-gradient(to right, color-mix(in srgb, var(--ax-primary) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--ax-secondary) 6%, transparent) 1px, transparent 1px);
-  background-size: auto, auto, auto, 48px 48px, 48px 48px;
+    radial-gradient(circle at 12% 8%, rgba(255, 122, 0, 0.08), transparent 42%),
+    radial-gradient(circle at 88% 22%, rgba(255, 46, 76, 0.06), transparent 40%),
+    radial-gradient(circle at 50% 85%, rgba(255, 184, 0, 0.05), transparent 48%);
 }
 
 .ax-broadcast-beam {

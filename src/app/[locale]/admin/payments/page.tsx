@@ -34,10 +34,10 @@ export default async function AdminPaymentsPage({
       ? db
           .from('wallet_topup_requests')
           .select(
-            'id, user_id, amount_inr, utr_number, upi_id, status, email_verified, created_at, profiles:profiles!wallet_topup_requests_user_id_fkey(username, game_nickname)'
+            'id, user_id, order_code, amount_inr, utr_number, upi_id, status, email_verified, admin_note, created_at, profiles:profiles!wallet_topup_requests_user_id_fkey(username, game_nickname)'
           )
           .order('created_at', { ascending: false })
-          .limit(60)
+          .limit(200)
       : Promise.resolve({ data: [] }),
     getPublishedSiteSettings(false),
   ]);

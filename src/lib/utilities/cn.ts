@@ -118,6 +118,15 @@ export function resolveEffectiveTournamentStatus(
     return 'completed';
   }
 
+  // Auto-transition to live ("Tournament Started") as soon as scheduled start time arrives
+  if (
+    Number.isFinite(startMs) &&
+    nowMs >= startMs &&
+    (status === 'published' || status === 'registration_open' || status === 'registration_closed' || status === 'live')
+  ) {
+    return 'live';
+  }
+
   if (status === 'registration_open') {
     if (Number.isFinite(regEndMs) && nowMs >= regEndMs) {
       return 'registration_closed';
@@ -128,6 +137,27 @@ export function resolveEffectiveTournamentStatus(
   }
 
   return status;
+}
+
+export function getTournamentStatusLabel(status: string | null | undefined): string {
+  switch (status) {
+    case 'registration_open':
+      return 'Registration Started';
+    case 'registration_closed':
+      return 'Registration Closed';
+    case 'live':
+      return 'Tournament Started';
+    case 'completed':
+      return 'Tournament Closed';
+    case 'cancelled':
+      return 'Cancelled';
+    case 'published':
+      return 'Upcoming';
+    case 'draft':
+      return 'Draft';
+    default:
+      return 'Registration Started';
+  }
 }
 
 export const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [

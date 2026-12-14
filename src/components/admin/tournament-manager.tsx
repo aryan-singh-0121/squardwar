@@ -159,10 +159,8 @@ export function AdminTournamentManager({
   } | null>(null);
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [titleEn, setTitleEn] = useState('');
-  const [titleHi, setTitleHi] = useState('');
   const [slug, setSlug] = useState('');
   const [descriptionEn, setDescriptionEn] = useState('');
-  const [descriptionHi, setDescriptionHi] = useState('');
   const [mode, setMode] = useState<TournamentMode>('squad');
   const [customTeamSize, setCustomTeamSize] = useState(4);
   const [isTeamVsTeam, setIsTeamVsTeam] = useState(false);
@@ -217,18 +215,12 @@ export function AdminTournamentManager({
   };
   const [iconUrl, setIconUrl] = useState('');
   const [highlightsEn, setHighlightsEn] = useState('');
-  const [highlightsHi, setHighlightsHi] = useState('');
   const [registrationStart, setRegistrationStart] = useState(() => new Date().toISOString().slice(0, 16));
-  const [registrationEnd, setRegistrationEnd] = useState(() =>
-    new Date(Date.now() + 86400_000 * 3).toISOString().slice(0, 16)
-  );
   const [startAt, setStartAt] = useState(() =>
     new Date(Date.now() + 86400_000 * 4).toISOString().slice(0, 16)
   );
   const [rulesEn, setRulesEn] = useState('');
-  const [rulesHi, setRulesHi] = useState('');
   const [rewardEn, setRewardEn] = useState('');
-  const [rewardHi, setRewardHi] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   const [isFeatured, setIsFeatured] = useState(true);
   const [autoCreateMatch, setAutoCreateMatch] = useState(true);
@@ -239,11 +231,10 @@ export function AdminTournamentManager({
   const [busy, setBusy] = useState(false);
 
   const applyPaidTemplate = (tpl: (typeof PAID_MATCH_TEMPLATES)[number]) => {
-    const { suffix, regStartIso, regEndIso, matchStartIso } = buildPresetSchedule();
+    const { suffix, regStartIso, matchStartIso } = buildPresetSchedule();
 
     setEditingId(undefined);
     setTitleEn(`${tpl.titleEn} #${suffix}`);
-    setTitleHi(`${tpl.titleHi} #${suffix}`);
     setSlug(`${slugify(tpl.titleEn)}-${suffix}`);
     setMode(tpl.mode);
     setCustomTeamSize(tpl.mode === 'solo' ? 1 : tpl.mode === 'duo' ? 2 : 4);
@@ -256,15 +247,10 @@ export function AdminTournamentManager({
     setWinningPrizeTokens(tpl.prizeTokens);
     setBannerUrl(tpl.banner);
     setHighlightsEn(tpl.highlightsEn);
-    setHighlightsHi(tpl.highlightsEn);
     setDescriptionEn(`Pick your fixed room seat and join using A or AR Tokens. ${tpl.highlightsEn}.`);
-    setDescriptionHi(`अपनी फिक्स्ड सीट चुनें और A या AR टोकन से जॉइन करें।`);
-    setRulesEn('1. Verified Free Fire IGN & UID mandatory.\n2. Seat choice is fixed once locked.\n3. Room ID & Password unlock 20 minutes before start.');
-    setRulesHi('1. सही Free Fire IGN व UID अनिवार्य।\n2. एक बार चुनी गई सीट लॉक रहती है।\n3. मैच से 20 मिनट पहले रूम आईडी मिलेगी।');
+    setRulesEn('1. Verified Free Fire IGN & UID mandatory.\n2. Seat choice is fixed once locked.\n3. Room ID & Password unlock before match start.');
     setRewardEn(tpl.rewardEn);
-    setRewardHi(tpl.rewardEn);
     setRegistrationStart(regStartIso);
-    setRegistrationEnd(regEndIso);
     setStartAt(matchStartIso);
     setIsFeatured(true);
     setAutoCreateMatch(true);
@@ -276,10 +262,8 @@ export function AdminTournamentManager({
   const loadForEdit = (t: Tournament, duplicate = false) => {
     setEditingId(duplicate ? undefined : t.id);
     setTitleEn(duplicate ? `${t.title_en} Copy` : t.title_en);
-    setTitleHi(duplicate ? `${t.title_hi} कॉपी` : t.title_hi);
     setSlug(duplicate ? `${t.slug}-copy-${tournaments.length + 1}` : t.slug);
     setDescriptionEn(t.description_en);
-    setDescriptionHi(t.description_hi);
     setMode(t.mode);
     setCustomTeamSize(t.custom_team_size ?? 4);
     setIsTeamVsTeam(Boolean(t.is_team_vs_team));
@@ -291,14 +275,10 @@ export function AdminTournamentManager({
     setWinningPrizeTokens(t.winning_prize_tokens ?? 0);
     setIconUrl(t.icon_url ?? '');
     setHighlightsEn(t.highlights_en ?? '');
-    setHighlightsHi(t.highlights_hi ?? '');
     setRegistrationStart(t.registration_start.slice(0, 16));
-    setRegistrationEnd(t.registration_end.slice(0, 16));
     setStartAt(t.start_at.slice(0, 16));
     setRulesEn(t.rules_en);
-    setRulesHi(t.rules_hi);
     setRewardEn(t.reward_description_en);
-    setRewardHi(t.reward_description_hi);
     setBannerUrl(t.banner_url ?? '');
     setIsFeatured(t.is_featured);
     const savedCreds = duplicate ? undefined : roomCredentialsByTournament[t.id];
@@ -329,6 +309,10 @@ export function AdminTournamentManager({
   const saveTournamentPayload = async (overrideStatus?: Tournament['status']) => {
     setBusy(true);
     try {
+      const resolvedStartIso = new Date(startAt).toISOString();
+      const resolvedRegStartIso = editingId
+        ? new Date(registrationStart).toISOString()
+        : new Date().toISOString();
       const res = await fetch('/api/v1/tournaments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -336,9 +320,9 @@ export function AdminTournamentManager({
           id: editingId,
           slug: slug || slugify(titleEn),
           title_en: titleEn,
-          title_hi: titleHi,
+          title_hi: titleEn,
           description_en: descriptionEn,
-          description_hi: descriptionHi,
+          description_hi: descriptionEn,
           mode,
           custom_team_size: customTeamSize,
           is_team_vs_team: isTeamVsTeam,
@@ -348,17 +332,17 @@ export function AdminTournamentManager({
           payment_qr_url: null,
           icon_url: iconUrl || null,
           highlights_en: highlightsEn,
-          highlights_hi: highlightsHi,
+          highlights_hi: highlightsEn,
           map,
           status: overrideStatus ?? status,
           maximum_slots: maximumSlots,
-          registration_start: new Date(registrationStart).toISOString(),
-          registration_end: new Date(registrationEnd).toISOString(),
-          start_at: new Date(startAt).toISOString(),
+          registration_start: resolvedRegStartIso,
+          registration_end: resolvedStartIso,
+          start_at: resolvedStartIso,
           rules_en: rulesEn,
-          rules_hi: rulesHi,
+          rules_hi: rulesEn,
           reward_description_en: rewardEn,
-          reward_description_hi: rewardHi,
+          reward_description_hi: rewardEn,
           banner_url: bannerUrl || null,
           is_featured: isFeatured,
           autoCreateMatch: !editingId && autoCreateMatch,
@@ -530,7 +514,7 @@ export function AdminTournamentManager({
         </p>
       </div>
 
-      {activeTab === 'create' && (
+      {activeTab === 'create' && !inspectTargetId && !winnerTarget && (
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -560,8 +544,8 @@ export function AdminTournamentManager({
             </div>
           )}
           <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label>Title (English)</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Tournament Title *</Label>
               <Input
                 value={titleEn}
                 onChange={(e) => {
@@ -570,10 +554,6 @@ export function AdminTournamentManager({
                 }}
                 required
               />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Title (Hindi)</Label>
-              <Input value={titleHi} onChange={(e) => setTitleHi(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label>URL Slug</Label>
@@ -864,39 +844,23 @@ export function AdminTournamentManager({
               </div>
             </div>
 
-            <div className="sm:col-span-2 grid gap-4 lg:grid-cols-3">
+            <div className="space-y-2 sm:col-span-2">
               <QuickDateTimePicker
-                label="Registration Start"
-                value={registrationStart}
-                onChange={setRegistrationStart}
-                accent="cyan"
-                presets={[
-                  { label: 'Now', getValue: () => formatLocalInput(Date.now()) },
-                  { label: '+1h', getValue: () => formatLocalInput(Date.now() + 3_600_000) },
-                ]}
-              />
-              <QuickDateTimePicker
-                label="Registration Closes"
-                value={registrationEnd}
-                onChange={setRegistrationEnd}
-                accent="amber"
-                presets={[
-                  { label: '+2h', getValue: () => formatLocalInput(Date.now() + 2 * 3_600_000) },
-                  { label: 'Today 8 PM', getValue: () => buildClockPreset(0, 20, 0) },
-                  { label: '+1 Day', getValue: () => buildClockPreset(1, 20, 0) },
-                ]}
-              />
-              <QuickDateTimePicker
-                label="Tournament Start Time"
+                label="Tournament Start Time (Auto-closes when seats fill or start time arrives)"
                 value={startAt}
                 onChange={setStartAt}
                 accent="violet"
                 presets={[
-                  { label: '+2.5h', getValue: () => formatLocalInput(Date.now() + 2.5 * 3_600_000) },
+                  { label: '+30m', getValue: () => formatLocalInput(Date.now() + 30 * 60_000) },
+                  { label: '+1h', getValue: () => formatLocalInput(Date.now() + 3_600_000) },
+                  { label: 'Today 8 PM', getValue: () => buildClockPreset(0, 20, 0) },
                   { label: 'Today 9 PM', getValue: () => buildClockPreset(0, 21, 0) },
                   { label: 'Tomorrow 8 PM', getValue: () => buildClockPreset(1, 20, 0) },
                 ]}
               />
+              <p className="text-[11px] text-slate-400">
+                Single fixed start schedule shown on countdown. Registration closes automatically once all seats fill or match starts.
+              </p>
             </div>
 
             <div className="space-y-2 sm:col-span-2">
@@ -1011,37 +975,21 @@ export function AdminTournamentManager({
                 Leave blank to enter later. Joined players automatically receive Room ID &amp; Password on the tournament page and notifications per your timing choice above.
               </p>
             </div>
-            <div className="space-y-1.5">
-              <Label>Highlights (EN)</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Match Highlights</Label>
               <Textarea value={highlightsEn} onChange={(e) => setHighlightsEn(e.target.value)} placeholder="Key match highlights, stream info, tie-breakers..." />
             </div>
-            <div className="space-y-1.5">
-              <Label>Highlights (HI)</Label>
-              <Textarea value={highlightsHi} onChange={(e) => setHighlightsHi(e.target.value)} placeholder="मैच हाइलाइट्स..." />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Description (EN)</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Description</Label>
               <Textarea value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Description (HI)</Label>
-              <Textarea value={descriptionHi} onChange={(e) => setDescriptionHi(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Rules (EN)</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Rules (Click-to-read by players)</Label>
               <Textarea value={rulesEn} onChange={(e) => setRulesEn(e.target.value)} />
             </div>
-            <div className="space-y-1.5">
-              <Label>Rules (HI)</Label>
-              <Textarea value={rulesHi} onChange={(e) => setRulesHi(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Rewards Summary (EN)</Label>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Rewards Summary</Label>
               <Input value={rewardEn} onChange={(e) => setRewardEn(e.target.value)} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>Rewards Summary (HI)</Label>
-              <Input value={rewardHi} onChange={(e) => setRewardHi(e.target.value)} />
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button
@@ -1066,6 +1014,25 @@ export function AdminTournamentManager({
       </Card>
       )}
 
+      {(inspectTargetId || winnerTarget) && (
+        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setInspectTargetId(null);
+              setWinnerTarget(null);
+            }}
+          >
+            &larr; Back to All Tournaments
+          </Button>
+          <span className="text-xs text-slate-400">
+            Focused Match Management View
+          </span>
+        </div>
+      )}
+
       {inspectTargetId && (
         <TournamentInspectConsole
           tournamentId={inspectTargetId}
@@ -1088,7 +1055,7 @@ export function AdminTournamentManager({
         />
       )}
 
-      {activeTab === 'list' && (
+      {activeTab === 'list' && !inspectTargetId && !winnerTarget && (
       <Card>
         <CardHeader>
           <CardTitle>All Created Tournaments ({tournaments.length})</CardTitle>

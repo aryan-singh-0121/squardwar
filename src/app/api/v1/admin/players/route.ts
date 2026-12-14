@@ -4,6 +4,8 @@ import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { isUuid } from '@/lib/utilities/upload-security';
+import { listPlayerReportsForUser } from '@/features/tournaments/player-reports';
+import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import {
   getAllUserAdminControls,
   getUserAdminControl,
@@ -48,18 +50,31 @@ export async function GET(request: NextRequest) {
     { data: disputes },
     { data: tickets },
     { data: auditLogs },
+    { data: captainTeams },
+    { data: memberRows },
+    { data: supportConvos },
+    playerReports,
     controlState,
     authResult,
   ] = await Promise.all([
     db.from('profiles').select('*').eq('id', targetUserId).maybeSingle(),
     db.from('user_roles').select('role, created_at').eq('user_id', targetUserId),
     db.from('token_wallets').select('*').eq('user_id', targetUserId).maybeSingle(),
-    db.from('token_transactions').select('*').eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(25),
+    db.from('token_transactions').select('*').eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(60),
     db.from('withdrawal_requests').select('*').eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(20),
     db.from('wallet_topup_requests').select('*').eq('user_id', targetUserId).order('created_at', { ascending: false }).limit(20),
     db.from('result_disputes').select('*').eq('submitted_by', targetUserId).order('created_at', { ascending: false }).limit(20),
-    db.from('match_tickets').select('id, ticket_code, tournament_id, status, issued_at').eq('user_id', targetUserId).order('issued_at', { ascending: false }).limit(20),
+    db.from('match_tickets').select('id, ticket_code, tournament_id, status, issued_at').eq('user_id', targetUserId).order('issued_at', { ascending: false }).limit(25),
     db.from('admin_activity_logs').select('*').eq('target_id', targetUserId).order('created_at', { ascending: false }).limit(20),
+    db.from('teams').select('id').eq('captain_id', targetUserId).limit(100),
+    db.from('team_members').select('team_id').eq('user_id', targetUserId).limit(100),
+    db
+      .from('support_conversations')
+      .select('id, subject, category, status, last_message_at, created_at, support_messages(id, sender_role, body, created_at)')
+      .eq('user_id', targetUserId)
+      .order('last_message_at', { ascending: false })
+      .limit(25),
+    listPlayerReportsForUser(targetUserId),
     getUserAdminControl(targetUserId, db),
     serviceDb ? serviceDb.auth.admin.getUserById(targetUserId).catch(() => null) : Promise.resolve(null),
   ]);
@@ -67,6 +82,126 @@ export async function GET(request: NextRequest) {
   if (profileErr || !profile) {
     return NextResponse.json({ error: 'User profile not found' }, { status: 404 });
   }
+
+  const allTeamIds = Array.from(
+    new Set([
+      ...(captainTeams ?? []).map((t) => String(t.id)),
+      ...(memberRows ?? []).map((m) => String(m.team_id)),
+    ])
+  ).filter(Boolean);
+
+  const [{ data: regRows }, { data: matchResultRows }] =
+    allTeamIds.length > 0
+      ? await Promise.all([
+          db
+            .from('registrations')
+            .select(
+              'id, tournament_id, team_id, status, seat_number, payment_amount, payment_reference, payment_status, submitted_ff_ign, submitted_ff_uid, submitted_at, tournaments(id, title_en, slug, mode, game_mode, map, status, start_at, winning_prize_tokens)'
+            )
+            .in('team_id', allTeamIds)
+            .order('submitted_at', { ascending: false })
+            .limit(60),
+          db
+            .from('match_results')
+            .select('match_id, team_id, placement, kills, total_points')
+            .in('team_id', allTeamIds)
+            .limit(60),
+        ])
+      : [{ data: [] }, { data: [] }];
+
+  const txRows = transactions ?? [];
+  const wonByTournament = new Map<string, number>();
+  let totalWonTokens = 0;
+  let totalEntrySpent = 0;
+  for (const tx of txRows) {
+    const amt = Math.max(0, Number(tx.amount ?? 0));
+    if (tx.tx_type === 'win_reward_credited') {
+      totalWonTokens += amt;
+      if (tx.tournament_id) {
+        wonByTournament.set(
+          String(tx.tournament_id),
+          (wonByTournament.get(String(tx.tournament_id)) ?? 0) + amt
+        );
+      }
+    } else if (['match_entry', 'entry_fee_paid', 'ar_entry_fee_spent'].includes(tx.tx_type)) {
+      totalEntrySpent += amt;
+    }
+  }
+
+  const joinedMatches = (regRows ?? []).map((r) => {
+    const tr = Array.isArray(r.tournaments) ? r.tournaments[0] : r.tournaments;
+    const tId = String(r.tournament_id);
+    const tStatus = String(tr?.status ?? 'published');
+    const wonAmt = wonByTournament.get(tId) ?? 0;
+    const isCancelledOrRefunded =
+      r.status === 'cancelled' ||
+      r.payment_status === 'refunded' ||
+      tStatus === 'cancelled';
+
+    let outcome: 'won' | 'lost' | 'active' | 'cancelled' = 'active';
+    if (wonAmt > 0) {
+      outcome = 'won';
+    } else if (isCancelledOrRefunded) {
+      outcome = 'cancelled';
+    } else if (tStatus === 'completed') {
+      outcome = 'lost';
+    }
+
+    const resRow = (matchResultRows ?? []).find((mr) => mr.team_id === r.team_id);
+    return {
+      registrationId: r.id,
+      tournamentId: tId,
+      tournamentTitle: tr?.title_en ?? 'Tournament Match',
+      tournamentSlug: tr?.slug ?? null,
+      mode: tr?.mode ?? 'squad',
+      gameMode: tr?.game_mode ?? 'cs_rank',
+      map: tr?.map ?? 'Bermuda',
+      tournamentStatus: tStatus,
+      startAt: tr?.start_at ?? r.submitted_at,
+      seatNumber: r.seat_number ?? null,
+      submittedIgn: r.submitted_ff_ign ?? profile.game_nickname ?? profile.username,
+      submittedUid: r.submitted_ff_uid ?? profile.freefire_uid ?? '',
+      entryPaid: Number(r.payment_amount ?? 0),
+      currency: r.payment_reference === 'AR-TOKEN-ENTRY' ? 'AR' : r.payment_reference === 'A-TOKEN-ENTRY' ? 'A' : null,
+      registrationStatus: r.status,
+      outcome,
+      wonTokens: wonAmt,
+      placement: resRow?.placement ?? null,
+      kills: resRow?.kills ?? null,
+    };
+  });
+
+  const feedbackThreads = (supportConvos ?? []).map((c) => ({
+    id: c.id,
+    subject: c.subject,
+    category: c.category,
+    status: c.status,
+    lastMessageAt: c.last_message_at,
+    createdAt: c.created_at,
+    messages: Array.isArray(c.support_messages) ? c.support_messages : [],
+  }));
+
+  const feedbackCount = feedbackThreads.reduce(
+    (sum, c) => sum + c.messages.filter((m: { sender_role?: string }) => m.sender_role !== 'admin').length,
+    0
+  );
+
+  const stats = {
+    matchesJoined: joinedMatches.length,
+    matchesWon: joinedMatches.filter((m) => m.outcome === 'won').length,
+    matchesLost: joinedMatches.filter((m) => m.outcome === 'lost').length,
+    totalWonTokens,
+    totalEntrySpent,
+    feedbackCount,
+    reportsSubmittedCount: playerReports.submittedByUser.length,
+    reportsAgainstCount: playerReports.againstUser.length,
+  };
+
+  const normalizedTransactions = txRows.map((tx) => ({
+    ...tx,
+    description: tx.note || tx.tx_type,
+    amount: tx.direction === 'debit' ? -Math.abs(Number(tx.amount ?? 0)) : Number(tx.amount ?? 0),
+  }));
 
   const { data: allIds } = await db.from('profiles').select('id').limit(1000);
   const resolvedCodes = resolveUniqueCodesForUsers(
@@ -94,7 +229,11 @@ export async function GET(request: NextRequest) {
       user_code: resolvedCodes[targetUserId] ?? controlState.user_code,
     },
     wallet: wallet ?? null,
-    transactions: transactions ?? [],
+    stats,
+    joinedMatches,
+    feedbackThreads,
+    playerReports,
+    transactions: normalizedTransactions,
     withdrawals: withdrawals ?? [],
     topups: topups ?? [],
     disputes: disputes ?? [],
@@ -119,7 +258,8 @@ export async function PATCH(request: NextRequest) {
       | 'toggle_freeze'
       | 'restore_all'
       | 'add_review'
-      | 'send_notification';
+      | 'send_notification'
+      | 'adjust_tokens';
     accountStatus?: AccountStatus;
     isPaused?: boolean;
     withdrawPaused?: boolean;
@@ -130,6 +270,9 @@ export async function PATCH(request: NextRequest) {
     notificationTitle?: string;
     notificationMessage?: string;
     reason?: string;
+    tokenCurrency?: 'A' | 'AR';
+    direction?: 'credit' | 'debit';
+    amount?: number;
   } | null;
 
   if (!body?.userId || !isUuid(body.userId)) {
@@ -315,6 +458,72 @@ export async function PATCH(request: NextRequest) {
     });
 
     return NextResponse.json({ sent: true, push });
+  }
+
+  if (action === 'adjust_tokens') {
+    const payoutCtx = await getAuthorizedAdminContext('manage_wallet_payouts', {
+      inlineTotpCode: request.headers.get('x-admin-totp'),
+    });
+    if (!payoutCtx.authorized || !payoutCtx.client) {
+      return NextResponse.json(
+        {
+          error: payoutCtx.mfaRequired
+            ? 'Google Authenticator / Vault TOTP (AAL2) required to edit player token balances.'
+            : 'Forbidden',
+        },
+        { status: 403 }
+      );
+    }
+
+    const tokenCurrency = body.tokenCurrency === 'AR' ? 'AR' : 'A';
+    const direction = body.direction === 'debit' ? 'debit' : 'credit';
+    const amount = Math.round(Number(body.amount ?? 0));
+    const adjustReason = (body.reason ?? '').trim();
+
+    if (!Number.isFinite(amount) || amount < 1 || amount > 10_000) {
+      return NextResponse.json(
+        { error: 'Token adjustment amount must be between 1 and 10,000.' },
+        { status: 400 }
+      );
+    }
+    if (adjustReason.length < 5) {
+      return NextResponse.json(
+        { error: 'Audit reason (5+ characters) is required when editing tokens.' },
+        { status: 400 }
+      );
+    }
+
+    if (direction === 'credit') {
+      const capCheck = await assertTreasuryCanIssue(payoutCtx.client, tokenCurrency, amount);
+      if (!capCheck.allowed) {
+        return NextResponse.json(
+          { error: capCheck.message, code: capCheck.code, treasury: capCheck.status },
+          { status: 400 }
+        );
+      }
+    }
+
+    const { data: walletRow, error: adjErr } = await payoutCtx.client.rpc('admin_adjust_wallet', {
+      p_user_id: body.userId,
+      p_direction: direction,
+      p_amount: amount,
+      p_reason: adjustReason,
+      p_token_currency: tokenCurrency,
+      p_idempotency_key: `player_panel_${body.userId}_${Date.now()}`,
+    });
+
+    if (adjErr) {
+      return NextResponse.json({ error: adjErr.message }, { status: 400 });
+    }
+
+    await sendWebPushToUsers([body.userId], {
+      title: `Wallet Updated: ${direction === 'credit' ? '+' : '-'}${amount} ${tokenCurrency} Tokens`,
+      body: adjustReason,
+      url: '/en/dashboard/wallet',
+      tag: `adj-${body.userId}`,
+    });
+
+    return NextResponse.json({ wallet: walletRow });
   }
 
   return NextResponse.json({ error: 'Unsupported action' }, { status: 400 });

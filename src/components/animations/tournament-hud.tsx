@@ -84,8 +84,8 @@ export function TournamentCountdown({
         )}
 
         {diff === 0 ? (
-          <span className="rounded-md border border-rose-500/40 bg-rose-500/20 px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-rose-300">
-            CLOSED
+          <span className="rounded-md border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-emerald-300">
+            STARTED / LIVE
           </span>
         ) : (
           <div className="flex items-center gap-1" suppressHydrationWarning>
@@ -271,12 +271,18 @@ export function SegmentedHudCountdown({
     >
       <div
         className={`mb-1.5 flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest ${
-          isCritical ? 'text-rose-300' : 'text-amber-300'
+          diff === 0 ? 'text-emerald-300' : isCritical ? 'text-rose-300' : 'text-amber-300'
         }`}
       >
         <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'motion-safe:animate-pulse' : ''}`} />
-        <span>{label}</span>
+        <span>{diff === 0 ? 'STATUS' : label}</span>
       </div>
+      {diff === 0 ? (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 font-mono text-xs font-extrabold tracking-wider text-emerald-200">
+          <LivePulseBeacon color="bg-emerald-400" />
+          <span>TOURNAMENT STARTED</span>
+        </div>
+      ) : (
       <div className="flex items-center gap-2 font-mono text-white tabular-nums" suppressHydrationWarning>
         <div className="flex flex-col items-center">
           <span className="text-xl font-black leading-none sm:text-2xl" suppressHydrationWarning>{pad(totalHours)}</span>
@@ -298,6 +304,7 @@ export function SegmentedHudCountdown({
           <span className="mt-1 text-[9px] font-bold tracking-widest text-slate-400">SECONDS</span>
         </div>
       </div>
+      )}
       {diff > 0 && (
         <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-slate-800/90">
           <div

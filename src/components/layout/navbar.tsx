@@ -11,17 +11,16 @@ import {
   Scale,
   Mail,
   Download,
-  UserRound,
+  Settings,
 } from 'lucide-react';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
-import { LanguageSwitcher } from './language-switcher';
 import { Button } from '@/components/ui/button';
 import type { AdminRole } from '@/types/database';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
-import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
+import { ARENAX_CHARACTERS, resolveDefaultPlayerAvatar } from '@/lib/utilities/posters';
 import { LiveNotificationBell } from './notification-bell';
 import { SquadWarLogo } from './brand-logo';
 
@@ -101,6 +100,18 @@ export function Navbar({
     router.refresh();
   };
 
+  if (
+    pathname &&
+    (pathname.includes('/admin') ||
+      pathname.includes('/ffadmin') ||
+      pathname.includes('/staff-admin') ||
+      pathname.includes('/maintenance'))
+  ) {
+    return null;
+  }
+
+  const avatarSrc = localAvatar || resolveDefaultPlayerAvatar(userId || username || 'squad-war-guest');
+
   return (
     <header
       data-webview={isMobileWebView ? 'true' : undefined}
@@ -142,7 +153,6 @@ export function Navbar({
         </div>
 
         <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
-          <LanguageSwitcher compact />
           <a
             href={SQUADWAR_APK_DOWNLOAD_URL}
             target="_blank"
@@ -156,13 +166,13 @@ export function Navbar({
           {isLoggedIn && userId ? (
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
-              <Button variant="outline" size="sm" asChild className="h-9 gap-1.5 px-2.5">
+              <Button variant="outline" size="sm" asChild className="h-9 gap-2 px-2.5 border-amber-400/35 bg-slate-900/80 hover:border-amber-300">
                 <Link href="/dashboard/profile">
-                  {localAvatar ? (
-                    <img src={localAvatar} alt="Profile Avatar" className="h-5 w-5 shrink-0 rounded-full object-cover" />
-                  ) : (
-                    <UserRound className="h-4 w-4 shrink-0 text-amber-300" />
-                  )}
+                  <img
+                    src={avatarSrc}
+                    alt="Profile Avatar"
+                    className="h-6 w-6 shrink-0 rounded-full border border-amber-400/60 object-cover"
+                  />
                   <span className="max-w-[96px] truncate 2xl:max-w-[130px]">
                     {username ? `@${username}` : 'Profile'}
                   </span>
@@ -218,22 +228,22 @@ export function Navbar({
           {isLoggedIn && userId && (
             <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
           )}
-          <LanguageSwitcher compact />
           <Link
             href={isLoggedIn ? '/dashboard/profile' : '/settings'}
             aria-label={isLoggedIn ? 'User Profile' : 'Settings & Sign In'}
             title={isLoggedIn && username ? `Profile (@${username})` : 'Settings & Account Sign In'}
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-amber-400/40 bg-slate-900 text-amber-300 transition hover:border-amber-300 hover:bg-slate-800"
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/60 bg-slate-900 p-0.5 text-amber-300 shadow-[0_0_12px_rgba(255,184,0,0.25)] transition hover:scale-105 hover:border-amber-300"
           >
-            {isLoggedIn && localAvatar ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={localAvatar} alt="User Profile" className="h-full w-full object-cover" />
-            ) : isLoggedIn && username ? (
-              <span className="font-display text-[11px] font-bold uppercase text-amber-200">
-                {username.slice(0, 2)}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={avatarSrc}
+              alt={isLoggedIn ? 'User Profile Avatar' : 'Player Profile & Settings'}
+              className="h-full w-full rounded-full object-cover"
+            />
+            {!isLoggedIn && (
+              <span className="absolute -right-0.5 -bottom-0.5 flex h-4 w-4 items-center justify-center rounded-full border border-slate-950 bg-amber-400 text-slate-950 shadow">
+                <Settings className="h-2.5 w-2.5" />
               </span>
-            ) : (
-              <UserRound className="h-4 w-4" />
             )}
           </Link>
         </div>

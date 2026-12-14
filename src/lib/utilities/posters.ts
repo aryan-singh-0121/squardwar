@@ -183,3 +183,22 @@ export function resolveCharacterForMode(mode: string, gameMode?: string): string
   if (mode === 'duo') return ARENAX_CHARACTERS.rusher;
   return ARENAX_CHARACTERS.queen;
 }
+
+const AVATAR_POOL = [
+  ARENAX_CHARACTERS.captain,
+  ARENAX_CHARACTERS.striker,
+  ARENAX_CHARACTERS.sniper,
+  ARENAX_CHARACTERS.rusher,
+  ARENAX_CHARACTERS.queen,
+  ARENAX_CHARACTERS.samurai,
+] as const;
+
+export function resolveDefaultPlayerAvatar(seed?: string | null): string {
+  const key = (seed ?? '').trim();
+  if (!key) return AVATAR_POOL[0];
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_POOL[hash % AVATAR_POOL.length];
+}

@@ -4,6 +4,12 @@ import {
   sanitizeMatchSlotCount,
 } from '@/lib/tournaments/prize-calculator';
 import { computeRoomReleaseIso } from '@/features/tournaments/room-access';
+import {
+  getTournamentStatusLabel,
+  resolveEffectiveTournamentStatus,
+} from '@/lib/utilities/cn';
+import { isReportWindowOpen } from '@/features/tournaments/player-reports';
+import { isWithdrawalRequestEnabled } from '@/lib/utilities/payment-policy';
 
 describe('49-player BR slots, Side winner splits & Room release schedule', () => {
   it('supports up to 49 players in Solo BR Ranked and Duo BR Ranked while keeping 1v1/2v2/4v4 exact', () => {
@@ -56,5 +62,60 @@ describe('49-player BR slots, Side winner splits & Room release schedule', () =>
     });
     expect(before30.isImmediate).toBe(false);
     expect(before30.releaseAtIso).toBe('2026-12-20T11:30:00.000Z');
+  });
+
+  it('auto-transitions tournament status at start_at, closes reg on zero seats, and opens report button at +10m', () => {
+    const startIso = '2026-12-20T12:00:00.000Z';
+    const regEndIso = '2026-12-20T12:00:00.000Z';
+
+    expect(
+      resolveEffectiveTournamentStatus(
+        { status: 'registration_open', registration_end: regEndIso, start_at: startIso, remaining_slots: 2 },
+        Date.parse('2026-12-20T11:50:00.000Z')
+      )
+    ).toBe('registration_open');
+
+    expect(
+      resolveEffectiveTournamentStatus(
+        { status: 'registration_open', registration_end: regEndIso, start_at: startIso, remaining_slots: 0 },
+        Date.parse('2026-12-20T11:50:00.000Z')
+      )
+    ).toBe('registration_closed');
+
+    const atStart = resolveEffectiveTournamentStatus(
+      { status: 'registration_open', registration_end: regEndIso, start_at: startIso, remaining_slots: 2 },
+      Date.parse('2026-12-20T12:00:00.000Z')
+    );
+    expect(atStart).toBe('live');
+    expect(getTournamentStatusLabel(atStart)).toBe('Tournament Started');
+
+    expect(
+      resolveEffectiveTournamentStatus(
+        { status: 'live', registration_end: regEndIso, start_at: startIso, remaining_slots: 0 },
+        Date.parse('2026-12-20T16:05:00.000Z')
+      )
+    ).toBe('completed');
+    expect(getTournamentStatusLabel('completed')).toBe('Tournament Closed');
+
+    expect(isReportWindowOpen(startIso, Date.parse('2026-12-20T12:09:59.000Z'))).toBe(false);
+    expect(isReportWindowOpen(startIso, Date.parse('2026-12-20T12:10:00.000Z'))).toBe(true);
+  });
+
+  it('allows A-token withdrawals when manual AR topups or real INR are enabled', () => {
+    const prevReal = process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+    const prevManual = process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED;
+    try {
+      process.env.NEXT_PUBLIC_REAL_INR_ENABLED = 'false';
+      process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = 'false';
+      expect(isWithdrawalRequestEnabled()).toBe(false);
+
+      process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = 'true';
+      expect(isWithdrawalRequestEnabled()).toBe(true);
+    } finally {
+      if (prevReal === undefined) delete process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+      else process.env.NEXT_PUBLIC_REAL_INR_ENABLED = prevReal;
+      if (prevManual === undefined) delete process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED;
+      else process.env.NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED = prevManual;
+    }
   });
 });

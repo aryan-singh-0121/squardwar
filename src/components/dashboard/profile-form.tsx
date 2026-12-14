@@ -45,7 +45,7 @@ export function ProfileForm({
   const [username, setUsername] = useState(profile.username ?? '');
   const [freefireUid, setFreefireUid] = useState(profile.freefire_uid ?? '');
   const [gameNickname, setGameNickname] = useState(profile.game_nickname ?? '');
-  const [preferredLanguage, setPreferredLanguage] = useState<'en' | 'hi'>(
+  const [preferredLanguage] = useState<'en' | 'hi'>(
     profile.preferred_language ?? 'en'
   );
   const [contactEmail, setContactEmail] = useState(verifiedEmail ?? '');
@@ -424,16 +424,13 @@ export function ProfileForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="prefLang">Preferred Language</Label>
-              <select
+              <Label htmlFor="prefLang">App Language</Label>
+              <Input
                 id="prefLang"
-                value={preferredLanguage}
-                onChange={(e) => setPreferredLanguage(e.target.value as 'en' | 'hi')}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
-              >
-                <option value="en">English</option>
-                <option value="hi">हिन्दी (Hindi)</option>
-              </select>
+                value="English"
+                readOnly
+                className="h-10 cursor-not-allowed text-slate-300"
+              />
             </div>
 
             <div className="flex items-end">

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, X } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ export function InteractiveRoomSeatMap({
   isTeamVsTeam,
   currentUserId,
   roomInfo,
+  startAtIso,
 }: {
   tournamentId: string;
   tournamentSlug: string;
@@ -30,14 +31,35 @@ export function InteractiveRoomSeatMap({
   isTeamVsTeam: boolean;
   currentUserId?: string;
   roomInfo: RoomSpecSummary;
+  startAtIso?: string | null;
 }) {
   const router = useRouter();
   const [pendingSwitchSeat, setPendingSwitchSeat] = useState<number | null>(null);
   const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
+  const [reportedUserIds, setReportedUserIds] = useState<string[]>([]);
 
   const myJoinedSeat = currentUserId
     ? roomSeats.find((s) => s.captain_id === currentUserId) ?? null
     : null;
+
+  useEffect(() => {
+    if (!myJoinedSeat || !tournamentId) return;
+    let active = true;
+    const t = setTimeout(() => {
+      void fetch(`/api/v1/tournaments/report?tournamentId=${encodeURIComponent(tournamentId)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (active && d && Array.isArray(d.reportedUserIds)) {
+            setReportedUserIds(d.reportedUserIds as string[]);
+          }
+        })
+        .catch(() => {});
+    }, 0);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [myJoinedSeat, tournamentId]);
 
   const handleSeatClick = (seatNumber: number) => {
     if (!canRegister) {
@@ -130,6 +152,11 @@ export function InteractiveRoomSeatMap({
         isTeamVsTeam={isTeamVsTeam}
         currentUserId={currentUserId}
         roomInfo={roomInfo}
+        tournamentId={tournamentId}
+        startAtIso={startAtIso}
+        isJoined={Boolean(myJoinedSeat)}
+        reportedUserIds={reportedUserIds}
+        onReportSubmitted={(uid) => setReportedUserIds((prev) => [...prev, uid])}
         switchingToSeat={switchingToSeat}
         onPickSeatTrigger={canRegister && !myJoinedSeat ? handleSeatClick : undefined}
         onSwitchSeatTrigger={canRegister && myJoinedSeat ? handleSwitchSeatRequest : undefined}

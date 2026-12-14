@@ -7,7 +7,6 @@ import { ensureUniqueUserCode } from '@/features/admin/user-controls';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import { ProfileSettingsHub } from '@/components/dashboard/profile-settings-hub';
-import { LanguageSwitcher } from '@/components/layout/language-switcher';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -82,13 +81,15 @@ export default async function SettingsPage() {
         </CardContent>
       </Card>
 
-      {/* Language & App */}
+      {/* App & Android APK */}
       <Card className="border-white/[0.08] bg-[#0B101C]/95">
         <CardHeader className="pb-3">
           <CardTitle className="text-base text-white">App Language &amp; Android APK</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-3">
-          <LanguageSwitcher />
+          <span className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200">
+            Language: English
+          </span>
           <a
             href={SQUADWAR_APK_DOWNLOAD_URL}
             target="_blank"

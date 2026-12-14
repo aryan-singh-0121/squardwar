@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
-import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
+import { isManualArTopupRequestEnabled, isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -69,6 +69,7 @@ export function UpiPaymentsPanel({
     utrReference: string | null;
   } | null>(null);
   const realInrEnabled = isRealInrMovementEnabled();
+  const autoVerifyActive = realInrEnabled || isManualArTopupRequestEnabled();
   const [busy, setBusy] = useState(false);
 
   const [confirmState, setConfirmState] = useState<{
@@ -161,7 +162,7 @@ export function UpiPaymentsPanel({
         body: JSON.stringify({
           topup_id: topupId,
           status,
-          admin_note: adminNote || `Verified against ${activeUpiId} UPI receipt`,
+          admin_note: adminNote.trim(),
         }),
       });
       const data = await res.json();
@@ -181,7 +182,7 @@ export function UpiPaymentsPanel({
   };
 
   const handleTopupDecision = (tp: EnrichedTopup, status: 'approved' | 'rejected') => {
-    setActionReason(status === 'rejected' ? 'UTR not matched in UPI statement' : '');
+    setActionReason('');
     setConfirmState({
       title:
         status === 'approved'
@@ -193,11 +194,14 @@ export function UpiPaymentsPanel({
           : `Cancel add-money request for @${tp.profiles?.username ?? 'player'} (UTR: ${tp.utr_number}).`,
       confirmLabel: status === 'approved' ? 'Confirm & Credit AR Tokens' : 'Confirm Cancel',
       variant: status === 'approved' ? 'primary' : 'danger',
-      showReason: status === 'rejected',
-      requireReason: status === 'rejected',
-      reasonPlaceholder: 'UTR not found in bank statement...',
+      showReason: true,
+      requireReason: false,
+      reasonPlaceholder:
+        status === 'approved'
+          ? 'Optional verification note...'
+          : 'Optional cancel reason (e.g. UTR mismatch)...',
       onConfirm: async (r) => {
-        await executeTopupDecision(tp.id, status, r || `Verified against ${activeUpiId} UPI receipt`);
+        await executeTopupDecision(tp.id, status, r.trim());
       },
     });
   };
@@ -209,8 +213,10 @@ export function UpiPaymentsPanel({
     if (!q) return true;
     return (
       (tp.utr_number ?? '').toLowerCase().includes(q) ||
+      (tp.order_code ?? '').toLowerCase().includes(q) ||
       (tp.profiles?.username ?? '').toLowerCase().includes(q) ||
-      (tp.profiles?.game_nickname ?? '').toLowerCase().includes(q)
+      (tp.profiles?.game_nickname ?? '').toLowerCase().includes(q) ||
+      String(tp.amount_inr ?? '').includes(q)
     );
   });
 
@@ -234,8 +240,8 @@ export function UpiPaymentsPanel({
             <Input
               value={utrSearch}
               onChange={(e) => setUtrSearch(e.target.value)}
-              placeholder="Search UTR or @username..."
-              className="h-9 w-full sm:w-56"
+              placeholder="Search UTR, order #, @user, ₹..."
+              className="h-9 w-full sm:w-64"
             />
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -272,10 +278,15 @@ export function UpiPaymentsPanel({
                     <span className="text-cyan-300">+₹{tp.amount_inr} AR Tokens</span>
                   </p>
                   <p className="font-mono text-xs text-amber-300">
-                    UTR: {tp.utr_number} &bull; UPI: {tp.upi_id}
-                    {tp.email_verified ? ' • Email Auto-Verified' : ''}
+                    UTR: {tp.utr_number}
+                    {tp.order_code ? ` • Order: ${tp.order_code}` : ''}
+                    {' • UPI: '}{tp.upi_id}
+                    {tp.email_verified ? ' • Auto-Verified' : ''}
                   </p>
-                  <p className="text-xs text-slate-400">{new Date(tp.created_at).toLocaleString()}</p>
+                  <p className="text-xs text-slate-400">
+                    {new Date(tp.created_at).toLocaleString()}
+                    {tp.admin_note ? ` • Note: ${tp.admin_note}` : ''}
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
@@ -343,8 +354,8 @@ export function UpiPaymentsPanel({
               <span>Gmail &amp; upiagent Webhook Bridge</span>
             </CardTitle>
             <div className="flex items-center gap-2">
-              <Badge variant={realInrEnabled ? 'success' : 'warning'}>
-                {realInrEnabled ? 'LIVE AUTO-CREDIT' : 'STAGING ONLY'}
+              <Badge variant={autoVerifyActive ? 'success' : 'warning'}>
+                {autoVerifyActive ? 'AUTO-VERIFY ACTIVE' : 'STAGING ONLY'}
               </Badge>
               <Button
                 type="button"
@@ -395,7 +406,7 @@ export function UpiPaymentsPanel({
                 <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => testEmailAlertParser(true)}>
                   Dry-Run Parse Alert
                 </Button>
-                {realInrEnabled && (
+                {autoVerifyActive && (
                   <Button type="button" size="sm" disabled={busy} onClick={() => testEmailAlertParser(false)}>
                     Verify &amp; Match UTR Now
                   </Button>

@@ -134,7 +134,7 @@ export default async function LocaleLayout({
               supportEmail={settings.contact_config.supportEmail}
               discordUrl={settings.social_config.discord}
             >
-              {!isAuthVaultRoute && (
+              {!isAdminRoute && (
                 <Navbar
                   siteName={settings.site_name}
                   logoUrl={settings.logo_url}

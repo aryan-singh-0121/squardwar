@@ -114,10 +114,13 @@ export default async function TournamentDetailPage({
 
   const isPaused = Boolean(pauseState?.isPaused);
   const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
+  const nowMs = Date.parse(new Date().toISOString());
+  const startMs = Date.parse(tournament.start_at);
   const canRegister =
     !isPaused &&
     effectiveStatus === 'registration_open' &&
-    tournament.remaining_slots > 0;
+    tournament.remaining_slots > 0 &&
+    (!Number.isFinite(startMs) || nowMs < startMs);
 
   const formatLabel =
     tournament.mode === 'solo'
@@ -199,7 +202,21 @@ export default async function TournamentDetailPage({
         <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/75 to-transparent" />
         <div className="relative -mt-28 p-5 sm:p-7">
           <div className="flex flex-wrap gap-2">
-            <Badge>{t(`statuses.${effectiveStatus}`)}</Badge>
+            <Badge
+              variant={
+                effectiveStatus === 'live'
+                  ? 'danger'
+                  : effectiveStatus === 'registration_open'
+                    ? 'success'
+                    : effectiveStatus === 'completed'
+                      ? 'purple'
+                      : effectiveStatus === 'cancelled'
+                        ? 'muted'
+                        : 'warning'
+              }
+            >
+              {t(`statuses.${effectiveStatus}`)}
+            </Badge>
             <Badge variant="purple">{formatLabel}</Badge>
             <Badge variant="muted">{tournament.map}</Badge>
           </div>
@@ -236,9 +253,9 @@ export default async function TournamentDetailPage({
                 <Button size="lg" variant="secondary" disabled>
                   {isPaused
                     ? 'PAUSED BY ADMIN'
-                    : tournament.remaining_slots <= 0
-                      ? t('labels.slotsFull')
-                      : t(`statuses.${tournament.status}`)}
+                    : effectiveStatus === 'registration_closed' && tournament.remaining_slots <= 0
+                      ? 'Slots Full — Registration Closed'
+                      : t(`statuses.${effectiveStatus}`)}
                 </Button>
                 {isPaused && pauseState?.reason && (
                   <p className="text-xs text-amber-200">{pauseState.reason}</p>
@@ -323,6 +340,7 @@ export default async function TournamentDetailPage({
             roomSeats={roomSeats}
             isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
             currentUserId={session.user?.id}
+            startAtIso={tournament.start_at}
             roomInfo={{
               title,
               map: tournament.map,

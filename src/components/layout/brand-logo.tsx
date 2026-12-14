@@ -77,8 +77,8 @@ export function SquadWarLogo({
         </div>
         <div className="mt-0.5 hidden items-center gap-1 whitespace-nowrap min-[430px]:flex sm:gap-1.5">
           <span className="h-[2px] w-2.5 shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-rose-500 sm:w-3" />
-          <span className="font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-amber-300/90 sm:text-[9px] sm:tracking-[0.2em]">
-            FF TOURNAMENT ARENA
+          <span className="font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-amber-300/90 sm:text-[9px] sm:tracking-[0.18em]">
+            Powered by Aryan Singh
           </span>
         </div>
       </div>

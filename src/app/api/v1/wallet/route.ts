@@ -10,7 +10,7 @@ import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import {
-  isRealInrMovementEnabled,
+  isWithdrawalRequestEnabled,
   REAL_INR_DISABLED_CODE,
   REAL_INR_DISABLED_MESSAGE,
 } from '@/lib/utilities/payment-policy';
@@ -92,7 +92,7 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  if (!isRealInrMovementEnabled()) {
+  if (!isWithdrawalRequestEnabled()) {
     return NextResponse.json(
       { error: REAL_INR_DISABLED_MESSAGE, code: REAL_INR_DISABLED_CODE },
       { status: 403 }

@@ -25,6 +25,10 @@ export function isManualArTopupRequestEnabled(): boolean {
   );
 }
 
+export function isWithdrawalRequestEnabled(): boolean {
+  return isRealInrMovementEnabled() || isManualArTopupRequestEnabled();
+}
+
 export function isDirectQrMatchEntryAllowed(): boolean {
   return (
     isRealInrMovementEnabled() &&

@@ -102,10 +102,10 @@
     "statuses": {
       "draft": "Draft",
       "published": "Upcoming",
-      "registration_open": "Registration Open",
+      "registration_open": "Registration Started",
       "registration_closed": "Registration Closed",
-      "live": "Live",
-      "completed": "Completed",
+      "live": "Tournament Started",
+      "completed": "Tournament Closed",
       "cancelled": "Cancelled"
     },
     "labels": {

@@ -35,11 +35,14 @@ import { Badge } from '@/components/ui/badge';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
-import { isManualArTopupRequestEnabled, isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
+import {
+  isManualArTopupRequestEnabled,
+  isWithdrawalRequestEnabled,
+} from '@/lib/utilities/payment-policy';
 import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
 
 const WITHDRAW_PRESETS = [50, 100, 150, 200, 500, 1000];
-const TOPUP_PRESETS = [10, 50, 100, 500];
+const TOPUP_PRESETS = [10, 20, 50, 100, 200, 500, 1000];
 
 type WalletSectionTab = 'all' | 'buy' | 'history' | 'withdraw' | 'refer';
 
@@ -90,6 +93,8 @@ export function WalletLedgerClient({
 
   // Withdrawal OTP Verification & Permanent Profile Lock state
   const [wdOtpChannel, setWdOtpChannel] = useState<'email' | 'phone'>(registeredEmail ? 'email' : 'phone');
+  const [wdOtpEmailInput, setWdOtpEmailInput] = useState(registeredEmail);
+  const [wdOtpPhoneInput, setWdOtpPhoneInput] = useState(registeredPhone || defaultPhone);
   const [wdOtpCode, setWdOtpCode] = useState('');
   const [wdOtpSentTarget, setWdOtpSentTarget] = useState<string | null>(null);
   const [wdOtpBusy, setWdOtpBusy] = useState(false);
@@ -139,19 +144,17 @@ export function WalletLedgerClient({
   }, [sectionTab, addAmount, upiId, accountHolderName, phoneNumber]);
 
   const addAmountNum = Math.round(Number(addAmount) || 0);
-  const addAmountRuleOk = addAmountNum >= 10 && addAmountNum <= 10000 && addAmountNum % 10 === 0;
-  const qrTargetAmount = addAmountRuleOk
-    ? addAmountNum
-    : Math.min(10000, Math.max(10, Math.round((addAmountNum || 10) / 10) * 10));
+  const addAmountRuleOk = Number.isInteger(addAmountNum) && addAmountNum >= 10 && addAmountNum <= 10000;
+  const qrTargetAmount = Math.min(10000, Math.max(10, addAmountNum || 100));
   const cleanAddUtr = addUtr.replace(/\D/g, '').slice(0, 12);
-  const realInrEnabled = isRealInrMovementEnabled();
+  const withdrawalEnabled = isWithdrawalRequestEnabled();
   const manualTopupEnabled = isManualArTopupRequestEnabled();
   const utrIsExact12 = /^[0-9]{12}$/.test(cleanAddUtr);
   const canSlideAddCash = manualTopupEnabled && addAmountRuleOk && utrIsExact12;
 
   const submitAddCash = async (): Promise<boolean> => {
     if (!canSlideAddCash) {
-      toast.error('Enter a multiple of ₹10 (₹10–₹10,000) and an exact 12-digit UPI UTR number.');
+      toast.error('Enter an amount (₹10–₹10,000) and an exact 12-digit UPI UTR number.');
       return false;
     }
     setAddBusy(true);
@@ -232,20 +235,35 @@ export function WalletLedgerClient({
   const numericAmount = Number(amount);
   const amountRuleOk = Number.isInteger(numericAmount) && numericAmount >= 50 && numericAmount % 50 === 0;
 
+  const activeOtpEmail = (registeredEmail || wdOtpEmailInput).trim();
+  const activeOtpPhone = (registeredPhone || wdOtpPhoneInput || phoneNumber).trim();
+
   const handleSendWithdrawOtp = async () => {
+    if (wdOtpChannel === 'email' && !activeOtpEmail) {
+      toast.error('Enter your Gmail address to receive the 6-digit OTP.');
+      return;
+    }
+    if (wdOtpChannel === 'phone' && !activeOtpPhone) {
+      toast.error('Enter your 10-digit phone number (+91) to receive the SMS OTP.');
+      return;
+    }
     setWdOtpBusy(true);
     try {
       const res = await fetch('/api/v1/wallet/withdraw-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'send', channel: wdOtpChannel }),
+        body: JSON.stringify({
+          action: 'send',
+          channel: wdOtpChannel,
+          ...(wdOtpChannel === 'email' ? { email: activeOtpEmail } : { phoneNumber: activeOtpPhone }),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || 'Could not send withdrawal OTP.');
         return;
       }
-      setWdOtpSentTarget(data.targetMasked || (wdOtpChannel === 'email' ? registeredEmail : registeredPhone));
+      setWdOtpSentTarget(data.targetMasked || (wdOtpChannel === 'email' ? activeOtpEmail : activeOtpPhone));
       toast.success(`6-digit OTP sent to ${data.targetMasked || wdOtpChannel}!`);
     } finally {
       setWdOtpBusy(false);
@@ -255,7 +273,7 @@ export function WalletLedgerClient({
   const handleVerifyWithdrawOtp = async () => {
     const clean = wdOtpCode.replace(/\D/g, '').slice(0, 6);
     if (clean.length !== 6) {
-      toast.error('Enter the 6-digit OTP sent to your registered Gmail/Phone.');
+      toast.error('Enter the 6-digit OTP sent to your Gmail/Phone.');
       return;
     }
     setWdOtpBusy(true);
@@ -263,7 +281,12 @@ export function WalletLedgerClient({
       const res = await fetch('/api/v1/wallet/withdraw-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'verify', channel: wdOtpChannel, code: clean }),
+        body: JSON.stringify({
+          action: 'verify',
+          channel: wdOtpChannel,
+          code: clean,
+          ...(wdOtpChannel === 'email' ? { email: activeOtpEmail } : { phoneNumber: activeOtpPhone }),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -464,12 +487,12 @@ export function WalletLedgerClient({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="add-cash-amount">Amount in ₹ (Multiple of 10) *</Label>
+                <Label htmlFor="add-cash-amount">Amount in ₹ (₹10–₹10,000) *</Label>
                 <Input
                   id="add-cash-amount"
                   type="number"
                   min={10}
-                  step={10}
+                  step={1}
                   max={10000}
                   value={addAmount}
                   onChange={(e) => {
@@ -481,7 +504,7 @@ export function WalletLedgerClient({
                   className="font-mono"
                 />
                 {addAmount.length > 0 && !addAmountRuleOk && (
-                  <p className="text-[11px] text-amber-300">Multiples of ₹10 only (₹10–₹10,000).</p>
+                  <p className="text-[11px] text-amber-300">Enter whole rupees between ₹10 and ₹10,000.</p>
                 )}
               </div>
 
@@ -537,7 +560,7 @@ export function WalletLedgerClient({
                     {!manualTopupEnabled
                       ? 'Add Money requests are currently paused.'
                       : !addAmountRuleOk
-                        ? 'Enter a multiple of ₹10 between ₹10 and ₹10,000.'
+                        ? 'Enter any whole amount between ₹10 and ₹10,000.'
                         : 'Enter your exact 12-digit UPI UTR / Reference number above to send request for Admin verification.'}
                   </p>
                 )}
@@ -650,64 +673,92 @@ export function WalletLedgerClient({
             </div>
 
             {!wdOtpVerifiedSession && (
-              <div className="grid gap-3 pt-1 sm:grid-cols-12 sm:items-end">
-                <div className="flex gap-2 sm:col-span-4">
-                  <button
-                    type="button"
-                    disabled={!registeredEmail}
-                    onClick={() => setWdOtpChannel('email')}
-                    className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition disabled:opacity-40 ${
-                      wdOtpChannel === 'email'
-                        ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
-                    }`}
-                  >
-                    <Mail className="mr-1 inline h-3.5 w-3.5" /> Gmail OTP
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!registeredPhone}
-                    onClick={() => setWdOtpChannel('phone')}
-                    className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition disabled:opacity-40 ${
-                      wdOtpChannel === 'phone'
-                        ? 'border-violet-400/60 bg-violet-500/20 text-violet-200'
-                        : 'border-slate-700 bg-slate-950 text-slate-300'
-                    }`}
-                  >
-                    <Phone className="mr-1 inline h-3.5 w-3.5" /> Phone OTP
-                  </button>
+              <div className="space-y-2.5 pt-1">
+                <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
+                  <div className="flex gap-2 sm:col-span-4">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWdOtpChannel('email');
+                        setWdOtpSentTarget(null);
+                      }}
+                      className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                        wdOtpChannel === 'email'
+                          ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
+                          : 'border-slate-700 bg-slate-950 text-slate-300'
+                      }`}
+                    >
+                      <Mail className="mr-1 inline h-3.5 w-3.5" /> Gmail OTP
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWdOtpChannel('phone');
+                        setWdOtpSentTarget(null);
+                      }}
+                      className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
+                        wdOtpChannel === 'phone'
+                          ? 'border-violet-400/60 bg-violet-500/20 text-violet-200'
+                          : 'border-slate-700 bg-slate-950 text-slate-300'
+                      }`}
+                    >
+                      <Phone className="mr-1 inline h-3.5 w-3.5" /> Phone OTP
+                    </button>
+                  </div>
+
+                  <div className="sm:col-span-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={handleSendWithdrawOtp}
+                      disabled={
+                        wdOtpBusy ||
+                        (wdOtpChannel === 'email' ? !activeOtpEmail : !activeOtpPhone)
+                      }
+                      className="w-full"
+                    >
+                      {wdOtpSentTarget ? 'Resend OTP' : 'Send 6-Digit OTP'}
+                    </Button>
+                  </div>
+
+                  <div className="flex gap-2 sm:col-span-5">
+                    <Input
+                      value={wdOtpCode}
+                      onChange={(e) => setWdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="Enter 6-digit OTP"
+                      maxLength={6}
+                      className="font-mono tracking-[0.25em]"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleVerifyWithdrawOtp}
+                      disabled={wdOtpBusy || wdOtpCode.replace(/\D/g, '').length !== 6}
+                    >
+                      Verify &amp; Lock
+                    </Button>
+                  </div>
                 </div>
 
-                <div className="sm:col-span-3">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={handleSendWithdrawOtp}
-                    disabled={wdOtpBusy || (!registeredEmail && !registeredPhone)}
-                    className="w-full"
-                  >
-                    {wdOtpSentTarget ? 'Resend OTP' : 'Send 6-Digit OTP'}
-                  </Button>
-                </div>
-
-                <div className="flex gap-2 sm:col-span-5">
+                {wdOtpChannel === 'email' && !registeredEmail && (
                   <Input
-                    value={wdOtpCode}
-                    onChange={(e) => setWdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="Enter 6-digit OTP"
-                    maxLength={6}
-                    className="font-mono tracking-[0.25em]"
+                    type="email"
+                    value={wdOtpEmailInput}
+                    onChange={(e) => setWdOtpEmailInput(e.target.value)}
+                    placeholder="Enter your Gmail address for OTP (e.g. player@gmail.com)"
+                    className="h-9 text-xs"
                   />
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleVerifyWithdrawOtp}
-                    disabled={wdOtpBusy || wdOtpCode.replace(/\D/g, '').length !== 6}
-                  >
-                    Verify &amp; Lock
-                  </Button>
-                </div>
+                )}
+                {wdOtpChannel === 'phone' && !registeredPhone && (
+                  <Input
+                    type="tel"
+                    value={wdOtpPhoneInput}
+                    onChange={(e) => setWdOtpPhoneInput(e.target.value.replace(/[^0-9+]/g, ''))}
+                    placeholder="Enter 10-digit Phone Number (+919876543210)"
+                    className="h-9 font-mono text-xs"
+                  />
+                )}
               </div>
             )}
 
@@ -806,10 +857,10 @@ export function WalletLedgerClient({
               </p>
               <Button
                 type="submit"
-                disabled={!realInrEnabled || !wdOtpVerifiedSession || busy || availableToWithdraw < 50 || !amountRuleOk}
+                disabled={!withdrawalEnabled || !wdOtpVerifiedSession || busy || availableToWithdraw < 50 || !amountRuleOk}
                 className="ax-ff-btn-gold border-0 px-6"
               >
-                {!realInrEnabled
+                {!withdrawalEnabled
                   ? 'Withdrawals Disabled'
                   : !wdOtpVerifiedSession
                     ? 'Verify OTP Above First'

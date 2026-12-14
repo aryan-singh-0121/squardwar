@@ -85,10 +85,7 @@ export const walletTopupRequestSchema = z.object({
     .number()
     .int('Enter a whole rupee amount')
     .min(10, 'Minimum Add Cash amount is ₹10')
-    .max(10000, 'Maximum Add Cash amount is ₹10,000 (Fixed 10,000 Token Pool cap)')
-    .refine((v) => v % 10 === 0, {
-      message: 'Add Money amount must be a multiple of ₹10 (₹10, ₹20, ₹50, ₹100...)',
-    }),
+    .max(10000, 'Maximum Add Cash amount is ₹10,000 (Fixed 10,000 Token Pool cap)'),
   utr_number: utrNumberSchema,
   payment_proof_path: z.string().trim().max(300).optional(),
   idempotency_key: z.string().trim().max(80).optional(),
@@ -339,7 +336,7 @@ export const cmsSettingsSchema = z.object({
     borderRadius: z.string().trim().max(16),
     cardStyle: z.enum(['glass', 'solid', 'bordered']),
     glowIntensity: z.enum(['none', 'subtle', 'esports']).optional().default('esports'),
-    showGridPattern: z.boolean().optional().default(true),
+    showGridPattern: z.boolean().optional().default(false),
   }),
   homepage_config: z.object({
     showTicker: z.boolean().optional().default(true),

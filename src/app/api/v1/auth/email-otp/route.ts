@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Security verification failed. Refresh and retry.' }, { status: 400 });
   }
 
-  const appPassword = process.env.GMAIL_APP_PASSWORD?.trim();
+  const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
   if (!appPassword) {
     // Fall back to Supabase Auth OTP delivery using the project's Custom SMTP & 6-digit {{ .Token }} template
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();

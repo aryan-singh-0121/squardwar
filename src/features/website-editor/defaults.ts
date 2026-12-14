@@ -18,7 +18,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     borderRadius: '10px',
     cardStyle: 'glass',
     glowIntensity: 'esports',
-    showGridPattern: true,
+    showGridPattern: false,
   },
   homepage_config: {
     showTicker: true,

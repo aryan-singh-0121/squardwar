@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
@@ -15,13 +16,34 @@ const withdrawOtpSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('send'),
     channel: z.enum(['email', 'phone']).default('email'),
+    email: z.string().trim().email('Enter a valid Gmail / email address.').optional(),
+    phoneNumber: z.string().trim().max(24).optional(),
   }),
   z.object({
     action: z.literal('verify'),
     channel: z.enum(['email', 'phone']).default('email'),
+    email: z.string().trim().email('Enter a valid Gmail / email address.').optional(),
+    phoneNumber: z.string().trim().max(24).optional(),
     code: z.string().trim().regex(/^[0-9]{6}$/, 'Enter the valid 6-digit OTP code.'),
   }),
 ]);
+
+function isSyntheticEmail(email: string | null | undefined): boolean {
+  return !email || /@users\.squadwar\.local$/i.test(email.trim());
+}
+
+function normalizeWithdrawPhone(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw.trim().replace(/[\s\-()]/g, '');
+  if (!cleaned) return null;
+  if (/^[0-9]{10}$/.test(cleaned)) {
+    return `+91${cleaned}`;
+  }
+  if (/^\+[1-9][0-9]{7,14}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return null;
+}
 
 function maskEmail(email: string): string {
   const [local, domain] = email.split('@');
@@ -70,17 +92,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase service role is not configured.' }, { status: 503 });
   }
 
+  const registeredPhone = auth.user.phone?.trim() || '';
+  const requestedPhone = normalizeWithdrawPhone(parsed.data.phoneNumber);
+  const targetPhone = registeredPhone || requestedPhone || '';
+
+  const accountEmail = auth.user.email?.trim().toLowerCase() || '';
+  const accountHasRealEmail = Boolean(accountEmail && !isSyntheticEmail(accountEmail));
+  const requestedEmail = parsed.data.email?.trim().toLowerCase() || '';
+  const targetEmail = accountHasRealEmail
+    ? accountEmail
+    : !isSyntheticEmail(requestedEmail)
+      ? requestedEmail
+      : '';
+
   if (parsed.data.action === 'send') {
     if (parsed.data.channel === 'phone') {
-      const registeredPhone = auth.user.phone?.trim();
-      if (!registeredPhone) {
+      if (!targetPhone) {
         return NextResponse.json(
-          { error: 'No registered phone number on this account. Use your registered Gmail OTP instead.' },
+          { error: 'Enter a valid 10-digit phone number (+91) or switch to Gmail OTP.' },
           { status: 400 }
         );
       }
 
-      const { error } = await supabase.auth.signInWithOtp({ phone: registeredPhone });
+      const isAlreadyLinked = Boolean(registeredPhone && targetPhone === registeredPhone);
+      const { error } = isAlreadyLinked
+        ? await supabase.auth.signInWithOtp({ phone: targetPhone })
+        : await supabase.auth.updateUser({ phone: targetPhone });
       if (error) {
         const isTrialUnverified = /21608|verified tester|during trial|unverified/i.test(error.message);
         const isUnsupported = /unsupported phone provider|phone_provider_disabled/i.test(error.message);
@@ -88,8 +125,10 @@ export async function POST(request: NextRequest) {
           {
             code: isTrialUnverified ? 'TWILIO_TRIAL_UNVERIFIED' : isUnsupported ? 'PHONE_PROVIDER_UNCONFIGURED' : undefined,
             error: isTrialUnverified
-              ? 'Mobile SMS is in trial mode for this number. Choose Gmail 6-Digit OTP for instant withdrawal verification.'
-              : error.message,
+              ? 'Mobile SMS is in trial mode for unverified numbers. Use Gmail 6-Digit OTP for instant verification.'
+              : isUnsupported
+                ? 'SMS OTP provider is currently inactive on Supabase. Choose Gmail 6-Digit OTP instead.'
+                : error.message,
           },
           { status: 400 }
         );
@@ -98,14 +137,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({
         sent: true,
         channel: 'phone',
-        targetMasked: maskPhone(registeredPhone),
+        mode: isAlreadyLinked ? 'sms' : 'phone_change',
+        targetMasked: maskPhone(targetPhone),
       });
     }
 
-    const registeredEmail = auth.user.email?.trim().toLowerCase();
-    if (!registeredEmail) {
+    if (!targetEmail) {
       return NextResponse.json(
-        { error: 'No registered Gmail/email on this account. Choose Mobile OTP instead.' },
+        { error: 'Enter a valid Gmail address or switch to Phone OTP.' },
         { status: 400 }
       );
     }
@@ -122,32 +161,53 @@ export async function POST(request: NextRequest) {
     }
 
     const mailRes = await sendSquadWarOtpEmail({
-      toEmail: registeredEmail,
+      toEmail: targetEmail,
       otpCode,
       purpose: 'withdraw',
     });
     if (!mailRes.ok) {
+      // Fall back to Supabase Auth email OTP when SMTP fails/missing and account owns this email
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
+      if (accountHasRealEmail && targetEmail === accountEmail && supabaseUrl && supabaseAnonKey) {
+        const publicClient = createClient(supabaseUrl, supabaseAnonKey, {
+          auth: { persistSession: false, autoRefreshToken: false },
+        });
+        const { error: supaEmailErr } = await publicClient.auth.signInWithOtp({
+          email: targetEmail,
+          options: { shouldCreateUser: false },
+        });
+        if (!supaEmailErr) {
+          return NextResponse.json({
+            sent: true,
+            channel: 'email',
+            targetMasked: maskEmail(targetEmail),
+            sender: OTP_SENDER_EMAIL,
+            via: 'supabase_email_otp',
+          });
+        }
+      }
       return NextResponse.json({ error: mailRes.error }, { status: 502 });
     }
 
     return NextResponse.json({
       sent: true,
       channel: 'email',
-      targetMasked: maskEmail(registeredEmail),
+      targetMasked: maskEmail(targetEmail),
       sender: OTP_SENDER_EMAIL,
     });
   }
 
   // action === 'verify'
   if (parsed.data.channel === 'phone') {
-    const registeredPhone = auth.user.phone?.trim();
-    if (!registeredPhone) {
-      return NextResponse.json({ error: 'No registered phone number on account.' }, { status: 400 });
+    if (!targetPhone) {
+      return NextResponse.json({ error: 'Enter your phone number to verify SMS OTP.' }, { status: 400 });
     }
+    const isAlreadyLinked = Boolean(registeredPhone && targetPhone === registeredPhone);
     const { error } = await supabase.auth.verifyOtp({
-      phone: registeredPhone,
+      phone: targetPhone,
       token: parsed.data.code,
-      type: 'sms',
+      type: isAlreadyLinked ? 'sms' : 'phone_change',
     });
     if (error) {
       return NextResponse.json({ error: error.message || 'Invalid or expired SMS OTP.' }, { status: 400 });
@@ -163,13 +223,25 @@ export async function POST(request: NextRequest) {
     p_code: parsed.data.code,
     p_purpose: 'withdrawal_otp',
   });
-  if (verifyErr || !verifiedOk) {
+
+  let isEmailVerified = Boolean(!verifyErr && verifiedOk);
+  if (!isEmailVerified && accountHasRealEmail && targetEmail === accountEmail) {
+    const { error: supaVerifyErr } = await supabase.auth.verifyOtp({
+      email: targetEmail,
+      token: parsed.data.code,
+      type: 'email',
+    });
+    isEmailVerified = !supaVerifyErr;
+  }
+
+  if (!isEmailVerified) {
     return NextResponse.json(
       { error: verifyErr?.message || 'Invalid or expired 6-digit withdrawal OTP.' },
       { status: 400 }
     );
   }
 
+  await lockVerifiedProfileIdentity(auth.user.id, 'withdrawal_otp');
   const res = NextResponse.json({ verified: true, locked: true, channel: 'email' });
   attachWithdrawOtpGrantCookie(res, auth.user.id);
   return res;

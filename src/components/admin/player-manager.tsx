@@ -18,6 +18,10 @@ import {
   Eye,
   X,
   RotateCcw,
+  Coins,
+  Trophy,
+  MessageSquare,
+  Flag,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import type { AccountStatus, AdminRole, Profile } from '@/types/database';
@@ -103,6 +107,64 @@ interface FullUserInspectPayload {
     status: string;
     issued_at: string;
   }>;
+  stats?: {
+    matchesJoined: number;
+    matchesWon: number;
+    matchesLost: number;
+    totalWonTokens: number;
+    totalEntrySpent: number;
+    feedbackCount: number;
+    reportsSubmittedCount: number;
+    reportsAgainstCount: number;
+  };
+  joinedMatches?: Array<{
+    registrationId: string;
+    tournamentId: string;
+    tournamentTitle: string;
+    mode: string;
+    map: string;
+    tournamentStatus: string;
+    startAt: string;
+    seatNumber: number | null;
+    submittedIgn: string;
+    submittedUid: string;
+    entryPaid: number;
+    currency: 'A' | 'AR' | null;
+    outcome: 'won' | 'lost' | 'active' | 'cancelled';
+    wonTokens: number;
+    placement: number | null;
+    kills: number | null;
+  }>;
+  feedbackThreads?: Array<{
+    id: string;
+    subject: string;
+    category: string;
+    status: string;
+    lastMessageAt: string;
+    messages: Array<{ id: string; sender_role: string; body: string; created_at: string }>;
+  }>;
+  playerReports?: {
+    submittedByUser: Array<{
+      id: string;
+      tournamentTitle: string;
+      reportedUsername: string;
+      reportedFfIgn: string;
+      reportedFfUid: string;
+      reasonCategory: string;
+      reasonDetail: string;
+      status: string;
+      createdAt: string;
+    }>;
+    againstUser: Array<{
+      id: string;
+      tournamentTitle: string;
+      reporterUsername: string;
+      reasonCategory: string;
+      reasonDetail: string;
+      status: string;
+      createdAt: string;
+    }>;
+  };
   auditLogs: Array<{
     id: string;
     action: string;
@@ -134,6 +196,10 @@ export function AdminPlayerManager({
   const [riskRating, setRiskRating] = useState('5');
   const [notifTitle, setNotifTitle] = useState('');
   const [notifMessage, setNotifMessage] = useState('');
+  const [adjustCurrency, setAdjustCurrency] = useState<'A' | 'AR'>('AR');
+  const [adjustDirection, setAdjustDirection] = useState<'credit' | 'debit'>('credit');
+  const [adjustAmount, setAdjustAmount] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [confirmState, setConfirmState] = useState<{
     title: string;
@@ -540,16 +606,105 @@ export function AdminPlayerManager({
                 </p>
               </div>
               <div>
-                <p className="text-slate-400">Matches, Tickets &amp; Reports</p>
+                <p className="text-slate-400">Matches, Feedback &amp; Reports</p>
                 <p className="mt-1 font-semibold text-white">
-                  Tickets: {inspectedUser.tickets.length} • Reports: {inspectedUser.disputes.length}
+                  Joined: {inspectedUser.stats?.matchesJoined ?? 0} &bull;{' '}
+                  <span className="text-emerald-300">Won: {inspectedUser.stats?.matchesWon ?? 0}</span> &bull;{' '}
+                  <span className="text-rose-300">Lost: {inspectedUser.stats?.matchesLost ?? 0}</span>
                 </p>
                 <p className="text-slate-400">
-                  Last sign-in:{' '}
-                  {inspectedUser.authUser?.last_sign_in_at
-                    ? new Date(inspectedUser.authUser.last_sign_in_at).toLocaleDateString()
-                    : 'N/A'}
+                  Feedback: {inspectedUser.stats?.feedbackCount ?? 0} &bull; Reports In/Out:{' '}
+                  <span className="text-rose-300">{inspectedUser.stats?.reportsAgainstCount ?? 0}</span>/
+                  {inspectedUser.stats?.reportsSubmittedCount ?? 0}
                 </p>
+              </div>
+            </div>
+
+            {/* Direct Admin Token Editor (Increase / Decrease A or AR Tokens) */}
+            <div className="space-y-3 rounded-xl border border-amber-500/35 bg-amber-950/15 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
+                  <Coins className="h-4 w-4" /> Edit Player Token Balance (Increase / Decrease)
+                </p>
+                <span className="text-xs text-slate-300">
+                  Current: <strong className="text-emerald-300">{inspectedUser.wallet?.balance ?? 0} A</strong> &bull;{' '}
+                  <strong className="text-cyan-300">{inspectedUser.wallet?.ar_balance ?? 0} AR</strong>
+                </span>
+              </div>
+              <div className="grid gap-2.5 sm:grid-cols-12">
+                <select
+                  value={adjustCurrency}
+                  onChange={(e) => setAdjustCurrency(e.target.value === 'A' ? 'A' : 'AR')}
+                  className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-white sm:col-span-2"
+                >
+                  <option value="AR">AR Tokens (Play)</option>
+                  <option value="A">A Tokens (Withdrawable)</option>
+                </select>
+                <select
+                  value={adjustDirection}
+                  onChange={(e) => setAdjustDirection(e.target.value === 'debit' ? 'debit' : 'credit')}
+                  className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-semibold text-white sm:col-span-2"
+                >
+                  <option value="credit">+ Increase</option>
+                  <option value="debit">- Decrease</option>
+                </select>
+                <Input
+                  type="number"
+                  min={1}
+                  max={10000}
+                  value={adjustAmount}
+                  onChange={(e) => setAdjustAmount(e.target.value)}
+                  placeholder="Tokens (1-10000)"
+                  className="h-9 font-mono text-xs sm:col-span-2"
+                />
+                <Input
+                  value={adjustReason}
+                  onChange={(e) => setAdjustReason(e.target.value)}
+                  placeholder="Audit reason (min 5 chars, e.g. Match correction / refund)"
+                  className="h-9 text-xs sm:col-span-4"
+                />
+                <Button
+                  size="sm"
+                  disabled={busyId === inspectedUser.profile.id}
+                  onClick={() => {
+                    const amt = Math.round(Number(adjustAmount || 0));
+                    if (!Number.isFinite(amt) || amt < 1 || amt > 10000) {
+                      toast.error('Enter token amount between 1 and 10,000.');
+                      return;
+                    }
+                    if (adjustReason.trim().length < 5) {
+                      toast.error('Enter an audit reason (at least 5 characters).');
+                      return;
+                    }
+                    setActionReason('');
+                    setConfirmState({
+                      title: `${adjustDirection === 'credit' ? 'Increase (+)' : 'Decrease (-)'} ${amt} ${adjustCurrency} Tokens?`,
+                      description: `${adjustDirection === 'credit' ? 'Credit' : 'Debit'} ${amt} ${adjustCurrency} Tokens ${adjustDirection === 'credit' ? 'to' : 'from'} @${inspectedUser.profile.username} (#${inspectedUser.userCode}). Reason: "${adjustReason.trim()}"`,
+                      confirmLabel: `Confirm ${adjustDirection === 'credit' ? 'Increase' : 'Decrease'}`,
+                      variant: adjustDirection === 'debit' ? 'danger' : 'primary',
+                      onConfirm: async () => {
+                        const ok = await runModerationAction(
+                          inspectedUser.profile.id,
+                          {
+                            action: 'adjust_tokens',
+                            tokenCurrency: adjustCurrency,
+                            direction: adjustDirection,
+                            amount: amt,
+                            reason: adjustReason.trim(),
+                          },
+                          `Updated wallet (${adjustDirection === 'credit' ? '+' : '-'}${amt} ${adjustCurrency})`
+                        );
+                        if (ok) {
+                          setAdjustAmount('');
+                          setAdjustReason('');
+                        }
+                      },
+                    });
+                  }}
+                  className="h-9 sm:col-span-2"
+                >
+                  Apply Tokens
+                </Button>
               </div>
             </div>
 
@@ -850,28 +1005,120 @@ export function AdminPlayerManager({
               </div>
             </div>
 
-            {/* Reports/Disputes & Recent Wallet Transactions */}
+            {/* Joined Matches, Wins, Losses, Feedback & Reports History */}
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs">
+                <p className="flex items-center gap-2 font-bold uppercase tracking-wider text-cyan-300">
+                  <Trophy className="h-4 w-4" /> Matches Joined ({inspectedUser.joinedMatches?.length ?? 0}) &bull;{' '}
+                  <span className="text-emerald-300">{inspectedUser.stats?.matchesWon ?? 0}W</span> /{' '}
+                  <span className="text-rose-300">{inspectedUser.stats?.matchesLost ?? 0}L</span>
+                </p>
+                {!inspectedUser.joinedMatches || inspectedUser.joinedMatches.length === 0 ? (
+                  <p className="text-slate-500">This user has not joined any tournaments yet.</p>
+                ) : (
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {inspectedUser.joinedMatches.map((m) => (
+                      <div key={m.registrationId} className="rounded-lg border border-slate-800 bg-slate-950/75 p-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-white">{m.tournamentTitle}</span>
+                          <Badge
+                            variant={
+                              m.outcome === 'won'
+                                ? 'success'
+                                : m.outcome === 'lost'
+                                  ? 'danger'
+                                  : m.outcome === 'cancelled'
+                                    ? 'muted'
+                                    : 'warning'
+                            }
+                          >
+                            {m.outcome === 'won' ? `WON +${m.wonTokens} A` : m.outcome.toUpperCase()}
+                          </Badge>
+                        </div>
+                        <p className="mt-1 font-mono text-[11px] text-slate-400">
+                          Seat #{m.seatNumber ?? '?'} &bull; {m.mode.toUpperCase()} &bull; {m.map} &bull; Entry:{' '}
+                          {m.entryPaid} {m.currency ?? 'Tokens'} &bull; IGN: {m.submittedIgn} ({m.submittedUid})
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs">
+                <p className="flex items-center gap-2 font-bold uppercase tracking-wider text-violet-300">
+                  <MessageSquare className="h-4 w-4" /> Feedback &amp; Support Messages ({inspectedUser.stats?.feedbackCount ?? 0})
+                </p>
+                {!inspectedUser.feedbackThreads || inspectedUser.feedbackThreads.length === 0 ? (
+                  <p className="text-slate-500">No support messages or feedback submitted by this user.</p>
+                ) : (
+                  <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {inspectedUser.feedbackThreads.map((th) => (
+                      <div key={th.id} className="rounded-lg border border-slate-800 bg-slate-950/75 p-2.5 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-white">{th.subject}</span>
+                          <Badge variant="muted">{th.category} &bull; {th.status}</Badge>
+                        </div>
+                        {th.messages.slice(-3).map((msg) => (
+                          <p key={msg.id} className="text-slate-300">
+                            <span className="font-mono text-[10px] text-cyan-300 uppercase">[{msg.sender_role}] </span>
+                            {msg.body}
+                          </p>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Player Reports (Against & Submitted) + Disputes + Recent Wallet Transactions */}
             <div className="grid gap-4 lg:grid-cols-2">
               <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs">
                 <p className="flex items-center gap-2 font-bold uppercase tracking-wider text-rose-300">
-                  <FileWarning className="h-4 w-4" /> Reports &amp; Disputes ({inspectedUser.disputes.length})
+                  <Flag className="h-4 w-4" /> Player Reports ({inspectedUser.stats?.reportsAgainstCount ?? 0} Against /{' '}
+                  {inspectedUser.stats?.reportsSubmittedCount ?? 0} Sent) &amp; Disputes ({inspectedUser.disputes.length})
                 </p>
-                {inspectedUser.disputes.length === 0 ? (
-                  <p className="text-slate-500">No disputes or reports associated with this player.</p>
-                ) : (
-                  inspectedUser.disputes.map((d) => (
+                <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  {inspectedUser.playerReports?.againstUser.map((rp) => (
+                    <div key={rp.id} className="rounded-lg border border-rose-500/30 bg-rose-950/20 p-2.5">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="danger">REPORTED BY @{rp.reporterUsername}</Badge>
+                        <span className="text-slate-400">{new Date(rp.createdAt).toLocaleDateString()}</span>
+                      </div>
+                      <p className="mt-1 font-semibold text-white">{rp.tournamentTitle} ({rp.reasonCategory})</p>
+                      <p className="mt-0.5 text-slate-200">{rp.reasonDetail}</p>
+                    </div>
+                  ))}
+                  {inspectedUser.playerReports?.submittedByUser.map((rp) => (
+                    <div key={rp.id} className="rounded-lg border border-amber-500/25 bg-amber-950/15 p-2.5">
+                      <div className="flex items-center justify-between">
+                        <Badge variant="warning">SENT AGAINST @{rp.reportedUsername}</Badge>
+                        <span className="text-slate-400">{new Date(rp.createdAt).toLocaleDateString()}</span>
+                      </div>
+                      <p className="mt-1 font-semibold text-white">{rp.tournamentTitle} ({rp.reasonCategory})</p>
+                      <p className="mt-0.5 text-slate-200">{rp.reasonDetail}</p>
+                    </div>
+                  ))}
+                  {inspectedUser.disputes.map((d) => (
                     <div key={d.id} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5">
                       <div className="flex items-center justify-between">
                         <Badge variant={d.status === 'resolved' || d.status === 'accepted' ? 'success' : 'warning'}>
-                          {d.status}
+                          Dispute: {d.status}
                         </Badge>
                         <span className="text-slate-500">{new Date(d.created_at).toLocaleDateString()}</span>
                       </div>
                       <p className="mt-1 text-slate-200">{d.reason}</p>
                       {d.resolution && <p className="mt-1 text-cyan-300">Resolution: {d.resolution}</p>}
                     </div>
-                  ))
-                )}
+                  ))}
+                  {(!inspectedUser.playerReports ||
+                    (inspectedUser.playerReports.againstUser.length === 0 &&
+                      inspectedUser.playerReports.submittedByUser.length === 0)) &&
+                    inspectedUser.disputes.length === 0 && (
+                      <p className="text-slate-500">No player reports or disputes associated with this player.</p>
+                    )}
+                </div>
               </div>
 
               <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-xs">

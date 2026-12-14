@@ -7,6 +7,7 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import {
+  isManualArTopupRequestEnabled,
   isRealInrMovementEnabled,
   REAL_INR_DISABLED_CODE,
   REAL_INR_DISABLED_MESSAGE,
@@ -150,6 +151,7 @@ export async function POST(request: NextRequest) {
       trustedSender: isTrustedPaymentSenderEmail(parsed.data.senderEmail),
       validUtr: isValidBankUtrReference(extracted.utrReference),
       realInrEnabled: isRealInrMovementEnabled(),
+      manualTopupAutoVerifyEnabled: isManualArTopupRequestEnabled(),
       valid: Boolean(
         isTrustedPaymentSenderEmail(parsed.data.senderEmail) &&
           isValidBankUtrReference(extracted.utrReference) &&
@@ -159,7 +161,9 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  if (!isRealInrMovementEnabled()) {
+  const realInrEnabled = isRealInrMovementEnabled();
+  const manualTopupAutoVerifyEnabled = isManualArTopupRequestEnabled();
+  if (!realInrEnabled && !manualTopupAutoVerifyEnabled) {
     return NextResponse.json(
       { error: REAL_INR_DISABLED_MESSAGE, code: REAL_INR_DISABLED_CODE },
       { status: 403 }
@@ -357,6 +361,13 @@ export async function POST(request: NextRequest) {
         ? 'Ambiguous match: multiple pending orders match this UTR & amount. Flagged for manual review.'
         : 'No exact UTR + amount + trusted sender match found. Held for manual review.',
     });
+  }
+
+  if (!realInrEnabled) {
+    return NextResponse.json(
+      { error: REAL_INR_DISABLED_MESSAGE, code: REAL_INR_DISABLED_CODE },
+      { status: 403 }
+    );
   }
 
   const { error: updateErr } = await supabase

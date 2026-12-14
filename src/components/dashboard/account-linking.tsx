@@ -25,8 +25,8 @@ import {
   LogOut,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
-import { Link, usePathname, useRouter } from '@/i18n/navigation';
-import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
+import { Link, useRouter } from '@/i18n/navigation';
+import { ARENAX_CHARACTERS, resolveDefaultPlayerAvatar } from '@/lib/utilities/posters';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
 import type { SiteSettings } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -69,7 +69,6 @@ export function AccountLinkingPanel({
   siteSettings?: SiteSettings;
 }) {
   const locale = useLocale();
-  const pathname = usePathname();
   const router = useRouter();
 
   const avatarStorageKey = userId ? `arenax_local_avatar_${userId}` : 'arenax_local_avatar_guest';
@@ -369,7 +368,7 @@ export function AccountLinkingPanel({
 
             <div className="flex flex-wrap items-center gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
               <img
-                src={localAvatar || ARENAX_CHARACTERS.queen}
+                src={localAvatar || resolveDefaultPlayerAvatar(userId || username)}
                 alt={username || 'Avatar'}
                 className="h-16 w-16 rounded-xl border border-amber-400/60 bg-slate-950 object-cover"
               />
@@ -464,9 +463,9 @@ export function AccountLinkingPanel({
           <div className="flex items-center gap-3">
             <Gift className="h-5 w-5 text-cyan-400" />
             <div>
-              <p className="font-display text-base font-bold text-white">Refer &amp; Earn + App Language</p>
+              <p className="font-display text-base font-bold text-white">Refer &amp; Earn</p>
               <p className="text-xs text-slate-400">
-                Code: {referralCode || 'Auto'} &bull; Language: {locale === 'hi' ? 'हिन्दी' : 'English'}
+                Code: {referralCode || 'Auto'} &bull; Invite friends &amp; earn +9 AR Tokens
               </p>
             </div>
           </div>
@@ -479,30 +478,6 @@ export function AccountLinkingPanel({
         {openSection === 'refer' && (
           <CardContent className="space-y-5 border-t border-slate-800/80 pt-5">
             <ReferralRewardsPanel initialReferralCode={referralCode} />
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-white">
-                <Globe className="h-4 w-4 text-cyan-400" />
-                <span>Interface Language</span>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={locale === 'en' ? 'default' : 'outline'}
-                  onClick={() => router.replace(pathname, { locale: 'en' })}
-                >
-                  English
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={locale === 'hi' ? 'default' : 'outline'}
-                  onClick={() => router.replace(pathname, { locale: 'hi' })}
-                >
-                  हिन्दी (Hindi)
-                </Button>
-              </div>
-            </div>
           </CardContent>
         )}
       </Card>

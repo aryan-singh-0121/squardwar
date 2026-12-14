@@ -17,7 +17,7 @@ export async function sendSquadWarOtpEmail({
   otpCode: string;
   purpose: 'login' | 'recovery' | 'withdraw';
 }): Promise<{ ok: true } | { ok: false; error: string }> {
-  const appPassword = process.env.GMAIL_APP_PASSWORD?.trim();
+  const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
   if (!appPassword) {
     return { ok: false, error: 'Gmail SMTP password is not configured.' };
   }

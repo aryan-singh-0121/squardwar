@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Calendar, MapPin, Trophy, Users, Clock, ArrowRight, Coins } from 'lucide-react';
+import { Calendar, MapPin, Trophy, Users, ArrowRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
 import { formatDateTime, pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
@@ -53,8 +53,7 @@ export function TournamentCard({
   );
 
   const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
-  const countdownTarget =
-    effectiveStatus === 'registration_open' ? tournament.registration_end : tournament.start_at;
+  const countdownTarget = tournament.start_at;
 
   const entryFee = tournament.entry_fee ?? 0;
   const prizeTokens = tournament.winning_prize_tokens ?? 0;
@@ -149,12 +148,6 @@ export function TournamentCard({
                     total: tournament.maximum_slots,
                   })
                 : t('labels.slotsFull')}
-            </span>
-          </div>
-          <div className="col-span-2 flex items-center gap-2 text-xs text-slate-400">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span className="truncate" suppressHydrationWarning>
-              {t('labels.regDeadline')}: {formatDateTime(tournament.registration_end, locale, tournament.timezone)}
             </span>
           </div>
           <div className="col-span-2 flex items-center gap-2 text-xs text-slate-400">

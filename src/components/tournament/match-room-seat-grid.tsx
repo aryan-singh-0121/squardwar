@@ -1,9 +1,12 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ArrowLeftRight, CheckCircle2, Flag, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users, X } from 'lucide-react';
+import { toast } from 'sonner';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 
 export interface RoomSpecSummary {
   title?: string;
@@ -35,6 +38,11 @@ export function MatchRoomSeatGrid({
   roomInfo,
   compact = false,
   showRoomSidebar = false,
+  tournamentId,
+  startAtIso,
+  isJoined = false,
+  reportedUserIds = [],
+  onReportSubmitted,
 }: {
   maximumSlots: number;
   roomSeats: RoomSeatEntry[];
@@ -49,8 +57,81 @@ export function MatchRoomSeatGrid({
   roomInfo?: RoomSpecSummary;
   compact?: boolean;
   showRoomSidebar?: boolean;
+  tournamentId?: string;
+  startAtIso?: string | null;
+  isJoined?: boolean;
+  reportedUserIds?: string[];
+  onReportSubmitted?: (reportedUserId: string) => void;
 }) {
   const [sideFilter, setSideFilter] = useState<'all' | 'ally' | 'enemy'>('all');
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [reportTarget, setReportTarget] = useState<RoomSeatEntry | null>(null);
+  const [reportCategory, setReportCategory] = useState<
+    'cheating_hack' | 'teaming_unfair' | 'abusive_behavior' | 'fake_uid_impersonation' | 'no_show_griefing' | 'other'
+  >('cheating_hack');
+  const [reportReason, setReportReason] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
+  const [localReportedIds, setLocalReportedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setNowMs(Date.now()), 0);
+    const interval = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => {
+      clearTimeout(t);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const reportWindowOpen = useMemo(() => {
+    if (!startAtIso) return false;
+    const startMs = Date.parse(startAtIso);
+    if (!Number.isFinite(startMs)) return false;
+    return nowMs >= startMs + 10 * 60_000;
+  }, [nowMs, startAtIso]);
+
+  const reportedSet = useMemo(
+    () => new Set([...reportedUserIds, ...localReportedIds]),
+    [reportedUserIds, localReportedIds]
+  );
+
+  const submitPlayerReport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tournamentId || !reportTarget?.captain_id) return;
+    if (reportReason.trim().length < 5) {
+      toast.error('Please enter a short reason (at least 5 characters).');
+      return;
+    }
+
+    setReportBusy(true);
+    try {
+      const res = await fetch('/api/v1/tournaments/report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId,
+          reportedUserId: reportTarget.captain_id,
+          reportedSeatNumber: reportTarget.seat_number ?? null,
+          reportedFfUid: reportTarget.player_uid ?? '',
+          reportedFfIgn: reportTarget.player_ign ?? reportTarget.team_name ?? '',
+          reasonCategory: reportCategory,
+          reasonDetail: reportReason.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not submit player report');
+        return;
+      }
+      const targetUid = String(reportTarget.captain_id);
+      setLocalReportedIds((prev) => [...prev, targetUid]);
+      onReportSubmitted?.(targetUid);
+      setReportTarget(null);
+      setReportReason('');
+      toast.success('Player report sent to Admin for review.');
+    } finally {
+      setReportBusy(false);
+    }
+  };
 
   const seatMap = useMemo(() => {
     const map = new Map<number, RoomSeatEntry>();
@@ -352,16 +433,39 @@ export function MatchRoomSeatGrid({
                           </p>
                         </div>
                       </div>
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
-                          isMine
-                            ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
-                            : sideBadgeColor
-                        }`}
-                      >
-                        <Lock className="h-2.5 w-2.5" />
-                        {isMine ? 'YOU' : seatSide === 'enemy' ? 'ENEMY' : 'SIDE A'}
-                      </span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {isJoined && !isMine && occupied.captain_id && tournamentId && reportWindowOpen && (
+                          reportedSet.has(occupied.captain_id) ? (
+                            <span className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-emerald-300">
+                              Reported
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReportTarget(occupied);
+                                setReportCategory('cheating_hack');
+                                setReportReason('');
+                              }}
+                              title="Report this player"
+                              className="inline-flex cursor-pointer items-center gap-1 rounded border border-rose-500/50 bg-rose-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-rose-200 transition hover:bg-rose-500/30"
+                            >
+                              <Flag className="h-2.5 w-2.5" />
+                              Report
+                            </button>
+                          )
+                        )}
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase ${
+                            isMine
+                              ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
+                              : sideBadgeColor
+                          }`}
+                        >
+                          <Lock className="h-2.5 w-2.5" />
+                          {isMine ? 'YOU' : seatSide === 'enemy' ? 'ENEMY' : 'SIDE A'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 );
@@ -473,6 +577,72 @@ export function MatchRoomSeatGrid({
           </div>
         </div>
       </div>
+
+      {reportTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={submitPlayerReport}
+            className="w-full max-w-md space-y-4 rounded-2xl border border-rose-500/40 bg-[#0B101C] p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="flex items-center gap-1.5 font-display text-lg font-bold text-white">
+                  <Flag className="h-4 w-4 text-rose-400" />
+                  <span>Report Player: {reportTarget.player_ign || reportTarget.team_name}</span>
+                </p>
+                <p className="mt-0.5 font-mono text-xs text-slate-400">
+                  {reportTarget.username ? `@${reportTarget.username}` : 'Player'} • UID: {reportTarget.player_uid || 'N/A'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReportTarget(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">Report Reason Category *</label>
+              <select
+                value={reportCategory}
+                onChange={(e) => setReportCategory(e.target.value as typeof reportCategory)}
+                className="h-10 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+              >
+                <option value="cheating_hack">Cheating / Aimbot / Wallhack</option>
+                <option value="teaming_unfair">Teaming / Unfair Play</option>
+                <option value="abusive_behavior">Abusive / Toxic Behavior</option>
+                <option value="fake_uid_impersonation">Fake Free Fire UID / Wrong Account</option>
+                <option value="no_show_griefing">Match Griefing / Rule Violation</option>
+                <option value="other">Other Reason</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-300">Describe Reason / Details *</label>
+              <Textarea
+                rows={3}
+                value={reportReason}
+                onChange={(e) => setReportReason(e.target.value)}
+                required
+                minLength={5}
+                maxLength={600}
+                placeholder="Write clear reason (round/kill details, unfair play, etc.)..."
+              />
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => setReportTarget(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="destructive" size="sm" disabled={reportBusy}>
+                {reportBusy ? 'Submitting...' : 'Submit Report'}
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
