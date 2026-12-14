@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
-import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { Ticket, Key, Lock, Copy, Sparkles, Clock, Crown, ShieldCheck, Coins } from 'lucide-react';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
-import { ARENAX_CHARACTERS, resolveTournamentPoster } from '@/lib/utilities/posters';
+import {
+  ARENAX_CHARACTERS,
+  optimizeStaticAssetPath,
+  resolveTournamentPoster,
+} from '@/lib/utilities/posters';
 import { SegmentedHudCountdown } from '@/components/animations/tournament-hud';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -115,18 +118,27 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
             const msUntilStart = startMs > 0 ? startMs - nowMs : 0;
             const inOneHourEntryWindow = startMs > 0 && msUntilStart > 0 && msUntilStart <= 3_600_000;
             const revealed = tkt.matchId ? secrets[tkt.matchId] : undefined;
-            const poster = resolveTournamentPoster(tkt.posterUrl, tkt.gameMode, tkt.map);
+            const poster = optimizeStaticAssetPath(
+              resolveTournamentPoster(tkt.posterUrl, tkt.gameMode, tkt.map)
+            );
+            const iconSrc = optimizeStaticAssetPath(tkt.iconUrl) || ARENAX_CHARACTERS.captain;
 
             return (
-              <motion.div
+              <div
                 key={tkt.id}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl"
+                className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl transition-all duration-200"
               >
                 {/* Ticket Top Banner */}
                 <div className="relative h-40 w-full overflow-hidden">
-                  <img src={poster} alt={tkt.tournamentTitleEn} className="h-full w-full object-cover" />
+                  <img
+                    src={poster}
+                    alt={tkt.tournamentTitleEn}
+                    width={720}
+                    height={405}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#08090F] via-[#08090F]/55 to-transparent" />
                   <div className="absolute top-3.5 left-4 flex flex-wrap items-center gap-2">
                     <Badge variant="success">
@@ -138,8 +150,12 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
                     </Badge>
                   </div>
                   <img
-                    src={tkt.iconUrl || ARENAX_CHARACTERS.captain}
+                    src={iconSrc}
                     alt="Match Character"
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
                     className="absolute right-4 bottom-3 h-12 w-12 rounded-xl border-2 border-amber-400 bg-slate-950 object-cover shadow-xl"
                   />
                   <div className="absolute bottom-3 left-4">
@@ -202,11 +218,7 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
                       VIP Pass active. Room credentials unlock automatically once the admin assigns Match Room #1.
                     </div>
                   ) : revealed ? (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      className="grid gap-3 rounded-xl border-2 border-emerald-400/50 bg-emerald-500/10 p-4 sm:grid-cols-2"
-                    >
+                    <div className="grid gap-3 rounded-xl border-2 border-emerald-400/50 bg-emerald-500/10 p-4 sm:grid-cols-2">
                       <div className="flex items-center justify-between">
                         <div>
                           <p className="font-mono text-[10px] font-bold uppercase text-emerald-300">CUSTOM ROOM ID</p>
@@ -239,7 +251,7 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
                           <Copy className="h-4 w-4 text-emerald-300" />
                         </Button>
                       </div>
-                    </motion.div>
+                    </div>
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-slate-950/80 p-3.5">
                       <span className="flex items-center gap-1.5 text-xs text-slate-300">
@@ -260,7 +272,7 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
                     </div>
                   )}
                 </div>
-              </motion.div>
+              </div>
             );
           })}
         </div>

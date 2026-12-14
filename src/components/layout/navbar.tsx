@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import {
   ShieldCheck,
@@ -18,11 +19,14 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { Button } from '@/components/ui/button';
 import type { AdminRole } from '@/types/database';
 import { isAnyAdmin } from '@/lib/permissions/roles';
-import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
 import { ARENAX_CHARACTERS, resolveDefaultPlayerAvatar } from '@/lib/utilities/posters';
-import { LiveNotificationBell } from './notification-bell';
 import { SquadWarLogo } from './brand-logo';
+
+const LiveNotificationBell = dynamic(
+  () => import('./notification-bell').then((m) => m.LiveNotificationBell),
+  { ssr: false }
+);
 
 interface NavbarProps {
   siteName: string;
@@ -93,6 +97,7 @@ export function Navbar({
   const handleLogout = async () => {
     const { configured } = getSupabasePublicConfig();
     if (configured) {
+      const { createBrowserSupabaseClient } = await import('@/lib/supabase/client');
       const supabase = createBrowserSupabaseClient();
       await supabase.auth.signOut();
     }
@@ -171,6 +176,9 @@ export function Navbar({
                   <img
                     src={avatarSrc}
                     alt="Profile Avatar"
+                    width={24}
+                    height={24}
+                    decoding="async"
                     className="h-6 w-6 shrink-0 rounded-full border border-amber-400/60 object-cover"
                   />
                   <span className="max-w-[96px] truncate 2xl:max-w-[130px]">
@@ -238,6 +246,9 @@ export function Navbar({
             <img
               src={avatarSrc}
               alt={isLoggedIn ? 'User Profile Avatar' : 'Player Profile & Settings'}
+              width={36}
+              height={36}
+              decoding="async"
               className="h-full w-full rounded-full object-cover"
             />
             {!isLoggedIn && (

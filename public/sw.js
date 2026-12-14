@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arenax-public-v5';
+const CACHE_NAME = 'arenax-public-v6';
 const CACHE_TTL_MS = 10 * 24 * 60 * 60 * 1000; // Auto-clear cached assets every 10 days
 const CACHE_META_PATH = '/__sw_cache_epoch__';
 const SAFE_STATIC_ASSETS = [

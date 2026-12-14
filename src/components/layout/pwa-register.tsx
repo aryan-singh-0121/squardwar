@@ -87,7 +87,7 @@ export function PwaRegister() {
     <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-cyan-400/30 bg-[#0b1224]/95 p-4 shadow-2xl backdrop-blur-xl">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h4 className="font-display text-base font-bold text-white">{t('installTitle')}</h4>
+          <p className="font-display text-base font-bold text-white">{t('installTitle')}</p>
           <p className="mt-1 text-xs text-slate-300">{t('installDesc')}</p>
         </div>
         <button

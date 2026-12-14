@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Gift, Copy, Share2, X, Coins, Sparkles, ArrowRight, Trophy, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useLocale } from 'next-intl';
@@ -84,68 +83,49 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
     toast.success('Referral link copied! Earn +9 AR per signup + 5% AR on wins.');
   };
 
-  if (suppressedRoute) return null;
+  if (suppressedRoute || !open) return null;
 
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0, y: 48, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 36, scale: 0.92 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
-          className="fixed right-3 bottom-20 z-40 w-[calc(100%-1.5rem)] max-w-xs sm:right-4 sm:max-w-sm lg:bottom-6"
+    <div className="fixed right-3 bottom-20 z-40 w-[calc(100%-1.5rem)] max-w-xs animate-in fade-in slide-in-from-bottom-4 duration-300 sm:right-4 sm:max-w-sm lg:bottom-6">
+      <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-br from-[#191220] via-[#100d18] to-[#08090f] p-5 shadow-[0_24px_60px_-15px_rgba(255,122,0,0.55)]">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Dismiss referral popup"
+          className="absolute top-3 right-3 z-20 cursor-pointer rounded-lg border border-slate-700/80 bg-slate-900/90 p-1.5 text-slate-300 transition hover:border-amber-400/50 hover:text-white"
         >
-          <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl border border-amber-400/50 bg-gradient-to-br from-[#191220] via-[#100d18] to-[#08090f] p-5 shadow-[0_24px_60px_-15px_rgba(255,122,0,0.55)]">
-            {/* Animated ember sweep shimmer */}
-            <motion.div
+          <X className="h-3.5 w-3.5" />
+        </button>
+
+        <div className="relative flex items-center gap-3.5 pr-6">
+          <div className="relative shrink-0">
+            <div
               aria-hidden="true"
-              animate={{ x: ['-120%', '220%'] }}
-              transition={{ duration: 3.4, repeat: Infinity, repeatDelay: 2.2, ease: 'easeInOut' }}
-              className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-amber-400/12 to-transparent"
+              className="absolute -inset-1 rounded-2xl border border-dashed border-amber-400/60 motion-safe:animate-[spin_10s_linear_infinite]"
             />
+            <img
+              src={ARENAX_CHARACTERS.queen}
+              alt="Booyah Bonus"
+              width={60}
+              height={60}
+              loading="lazy"
+              decoding="async"
+              className="relative h-15 w-15 rounded-xl border-2 border-amber-400 bg-slate-950 object-cover shadow-lg"
+            />
+          </div>
 
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Dismiss referral popup"
-              className="absolute top-3 right-3 z-20 cursor-pointer rounded-lg border border-slate-700/80 bg-slate-900/90 p-1.5 text-slate-300 transition hover:border-amber-400/50 hover:text-white"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-
-            <div className="relative flex items-center gap-3.5 pr-6">
-              <div className="relative shrink-0">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-                  className="absolute -inset-1 rounded-2xl border border-dashed border-amber-400/60"
-                />
-                <motion.img
-                  animate={{ y: [0, -2, 0] }}
-                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                  src={ARENAX_CHARACTERS.queen}
-                  alt="Booyah Bonus"
-                  className="relative h-15 w-15 rounded-xl border-2 border-amber-400 bg-slate-950 object-cover shadow-lg"
-                />
-              </div>
-
-              <div>
-                <motion.div
-                  animate={{ scale: [1, 1.04, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                  className="inline-block"
-                >
-                  <Badge variant="warning" className="mb-1 border-amber-400/50 bg-amber-500/20">
-                    <Gift className="mr-1 h-3 w-3 text-amber-300" />
-                    {isLoggedIn ? 'REFER & EARN +9 AR' : '9 FREE AR TOKENS DROP'}
-                  </Badge>
-                </motion.div>
-                <h3 className="ax-booyah-text font-display text-xl font-black uppercase leading-tight">
-                  {isLoggedIn ? 'Invite Squads. Win A Tokens!' : 'Join Free & Claim 9 AR!'}
-                </h3>
-              </div>
+          <div>
+            <div className="inline-block">
+              <Badge variant="warning" className="mb-1 border-amber-400/50 bg-amber-500/20">
+                <Gift className="mr-1 h-3 w-3 text-amber-300" />
+                {isLoggedIn ? 'REFER & EARN +9 AR' : '9 FREE AR TOKENS DROP'}
+              </Badge>
             </div>
+            <h3 className="ax-booyah-text font-display text-xl font-black uppercase leading-tight">
+              {isLoggedIn ? 'Invite Squads. Win A Tokens!' : 'Join Free & Claim 9 AR!'}
+            </h3>
+          </div>
+        </div>
 
             {/* 3-Step Visual Economy Strip */}
             <div className="relative mt-3.5 grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
@@ -199,7 +179,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
                 <p className="leading-relaxed text-slate-300">
                   Play matches using free <strong className="text-cyan-300">AR Tokens</strong> and win tournament <strong className="text-emerald-300">A Token</strong> rewards!
                 </p>
-                <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <div className="transition-transform hover:scale-[1.02] active:scale-[0.98]">
                   <Button size="sm" asChild className="ax-ff-btn-gold w-full border-0 text-xs">
                     <Link href="/register" onClick={() => setOpen(false)}>
                       <Sparkles className="h-3.5 w-3.5" />
@@ -207,12 +187,10 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>
-                </motion.div>
+                </div>
               </div>
             )}
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 }

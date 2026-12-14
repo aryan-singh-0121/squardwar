@@ -13,6 +13,8 @@ const umamiOrigin = (() => {
   }
 })();
 
+const isHttpsDeployment = process.env.VERCEL === '1' || process.env.ENFORCE_HTTPS === 'true';
+
 const cspHeader = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com ${umamiOrigin}`,
@@ -25,7 +27,7 @@ const cspHeader = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'self'",
-  ...(process.env.NODE_ENV === 'production' ? ['upgrade-insecure-requests'] : []),
+  ...(isHttpsDeployment ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
 const securityHeaders = [
@@ -36,7 +38,9 @@ const securityHeaders = [
   { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
-  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  ...(isHttpsDeployment
+    ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
+    : []),
   { key: 'Content-Security-Policy', value: cspHeader },
 ];
 
@@ -44,6 +48,7 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   experimental: {
+    inlineCss: true,
     optimizePackageImports: [
       'lucide-react',
       'framer-motion',
@@ -56,6 +61,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2678400,
     remotePatterns: [
       {
         protocol: 'https',
@@ -76,6 +82,24 @@ const nextConfig: NextConfig = {
       {
         source: '/(.*)',
         headers: securityHeaders,
+      },
+      {
+        source: '/(en|hi)',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
+        ],
+      },
+      {
+        source: '/(en|hi)/(tournaments|winners|leaderboard|rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses|solo-tournaments|duo-tournaments|squad-tournaments)/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
+        ],
+      },
+      {
+        source: '/(en|hi)/(tournaments|winners|leaderboard|rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses|solo-tournaments|duo-tournaments|squad-tournaments)',
+        headers: [
+          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
+        ],
       },
       {
         source: '/(images|icons|logo)/:path*',

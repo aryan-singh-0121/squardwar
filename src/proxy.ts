@@ -8,6 +8,7 @@ import {
   verifyCloudflareOriginRequest,
 } from './lib/security/cloudflare';
 import { checkSharedRateLimit } from './lib/utilities/rate-limit';
+import { isStaffAllowedAdminPath } from '@/lib/permissions/roles';
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -23,8 +24,6 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
   }
   return bytes;
 }
-
-import { isStaffAllowedAdminPath } from '@/lib/permissions/roles';
 
 async function verifyFfadminCookieEdge(token: string | undefined | null): Promise<{
   valid: boolean;
@@ -103,6 +102,12 @@ function getApiRatePolicy(pathname: string): { bucket: string; max: number; wind
   if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/wallet')) return { bucket: 'api_wallet', max: 45, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/registrations')) return { bucket: 'api_reg', max: 30, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/tournaments/report')) return { bucket: 'api_report', max: 15, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/disputes')) return { bucket: 'api_disputes', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/support/')) return { bucket: 'api_support', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/uploads')) return { bucket: 'api_uploads', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/profile')) return { bucket: 'api_profile', max: 35, windowMs: 60_000 };
   return null;
 }
 
@@ -129,10 +134,13 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
     if (!pathname.startsWith('/api/v1/tournaments')) {
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
+  } else {
+    // Allow BFCache restoration on public pages while ensuring fresh server revalidation
+    response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
   }
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   const cf = resolveCloudflareContext(request.headers);
@@ -281,5 +289,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|google8008b6226c39aa3d\\.html|\\.well-known/|icons/|images/|logo/|offline|sw\\.js|manifest\\.webmanifest).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|robots\\.txt|sitemap\\.xml|google8008b6226c39aa3d\\.html|\\.well-known/|icons/|images/|logo/|offline|sw\\.js|manifest\\.webmanifest).*)',
+  ],
 };

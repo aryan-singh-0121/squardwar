@@ -42,10 +42,12 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
         {items.map((item) => {
           const active =
             pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
+          const shouldPrefetch = isLoggedIn || !item.href.startsWith('/dashboard') ? undefined : false;
           return (
             <Link
               key={item.href}
               href={item.href}
+              prefetch={shouldPrefetch}
               className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
                 active ? 'text-amber-300' : 'text-slate-400 hover:text-white'
               }`}

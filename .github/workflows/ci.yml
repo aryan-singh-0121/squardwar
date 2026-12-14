@@ -33,6 +33,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
 
+      - name: Verify no environment secrets tracked
+        run: |
+          if git ls-files | grep -E '^\.env(\.|$)' | grep -v '^\.env\.example$'; then
+            echo "ERROR: .env secret file tracked in Git!"
+            exit 1
+          fi
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high || true
+
       - name: Run ESLint
         run: npm run lint -- --quiet
 

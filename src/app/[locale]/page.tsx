@@ -142,21 +142,58 @@ export default async function HomePage({
             ? '/images/hero-arena-bg.webp'
             : hero.backgroundImage;
         const heroBg = optimizeStaticAssetPath(rawHeroBg);
+        const isDefaultHeroArt = heroBg === '/images/hero-arena-bg.webp';
         return (
           <section
             key="hero"
             className="relative overflow-hidden border-b border-white/[0.08] bg-[#080B12]"
           >
-            <img
-              src={heroBg}
-              alt=""
-              width={1024}
-              height={576}
-              fetchPriority="high"
-              decoding="async"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-60"
-            />
+            {isDefaultHeroArt ? (
+              <>
+                <link
+                  rel="preload"
+                  as="image"
+                  type="image/avif"
+                  href="/images/hero-arena-bg-sm.avif"
+                  media="(max-width: 640px)"
+                  fetchPriority="high"
+                />
+                <link
+                  rel="preload"
+                  as="image"
+                  type="image/avif"
+                  href="/images/hero-arena-bg.avif"
+                  media="(min-width: 641px)"
+                  fetchPriority="high"
+                />
+                <picture className="pointer-events-none absolute inset-0 block h-full w-full">
+                  <source media="(max-width: 640px)" srcSet="/images/hero-arena-bg-sm.avif" type="image/avif" />
+                  <source media="(max-width: 640px)" srcSet="/images/hero-arena-bg-sm.webp" type="image/webp" />
+                  <source srcSet="/images/hero-arena-bg.avif" type="image/avif" />
+                  <img
+                    src="/images/hero-arena-bg.webp"
+                    alt=""
+                    width={1024}
+                    height={576}
+                    fetchPriority="high"
+                    decoding="async"
+                    aria-hidden="true"
+                    className="h-full w-full object-cover object-center opacity-60"
+                  />
+                </picture>
+              </>
+            ) : (
+              <img
+                src={heroBg}
+                alt=""
+                width={1024}
+                height={576}
+                fetchPriority="high"
+                decoding="async"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-60"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-b from-[#080B12]/70 via-[#080B12]/65 to-[#080B12]" />
 
             <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">

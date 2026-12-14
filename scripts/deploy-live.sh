@@ -18,9 +18,10 @@ echo "3/5 Building production bundle cleanly..."
 npm run build
 
 echo "4/5 Committing & pushing changes..."
+COMMIT_MSG="${1:-chore: update Squad War ($(date '+%Y-%m-%d %H:%M'))}"
 if [ -n "$(git status --porcelain)" ]; then
   git add -A
-  git commit -m "chore: update Squad War ($(date '+%Y-%m-%d %H:%M'))"
+  git commit -m "$COMMIT_MSG"
 fi
 
 if git remote get-url origin >/dev/null 2>&1; then

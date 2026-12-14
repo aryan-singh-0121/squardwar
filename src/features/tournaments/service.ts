@@ -643,7 +643,7 @@ async function fetchPlatformPublicTelemetryRaw() {
 const getCachedPlatformTelemetry = unstable_cache(
   fetchPlatformPublicTelemetryRaw,
   ['arenax-platform-telemetry-v2'],
-  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getPlatformPublicTelemetry = cache(async () => {

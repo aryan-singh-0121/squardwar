@@ -25,38 +25,6 @@
   --font-sans: var(--ax-font-body);
   --font-display: var(--ax-font-head);
   --font-mono: var(--font-mono), ui-monospace, monospace;
-  --animate-shimmer-slide: shimmer-slide var(--speed) ease-in-out infinite alternate;
-  --animate-spin-around: spin-around calc(var(--speed) * 2) infinite linear;
-  --animate-spotlight: spotlight 2s ease 0.4s 1 forwards;
-  @keyframes shimmer-slide {
-  to {
-    transform: translate(calc(100cqw - 100%), 0);
-    }
-  }
-  @keyframes spin-around {
-  0% {
-    transform: translateZ(0) rotate(0);
-    }
-  15%, 35% {
-    transform: translateZ(0) rotate(90deg);
-    }
-  65%, 85% {
-    transform: translateZ(0) rotate(270deg);
-    }
-  100% {
-    transform: translateZ(0) rotate(360deg);
-    }
-  }
-  @keyframes spotlight {
-  0% {
-    opacity: 0;
-    transform: translate(-72%, -62%) scale(0.5);
-    }
-  100% {
-    opacity: 1;
-    transform: translate(-50%, -40%) scale(1);
-    }
-  }
 }
 
 html {
@@ -113,20 +81,6 @@ body {
   backdrop-filter: blur(18px);
 }
 
-.ax-solid-card {
-  background-color: var(--ax-surface);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.ax-booyah-text {
-  color: #fef3c7;
-}
-
-.ax-glow-border {
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.75);
-}
-
 .ax-ff-frame {
   position: relative;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -155,82 +109,7 @@ body {
   box-shadow: 0 10px 24px -8px rgba(245, 158, 11, 0.62);
 }
 
-.ax-ff-btn-crimson {
-  background: #231117;
-  border: 1px solid rgba(244, 63, 94, 0.45);
-  color: #ffe4e6;
-  border-radius: 12px;
-}
-
 .ax-ff-countdown-segment {
   background: #0a0d16;
   border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.ax-ff-vs-badge {
-  color: #fbbf24;
-}
-
-@keyframes axEsportsSweep {
-  0% {
-    transform: translateX(-140%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(260%) skewX(-18deg);
-  }
-}
-
-.ax-esports-shine {
-  position: relative;
-  overflow: hidden;
-}
-
-.ax-esports-shine::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 38%;
-  background: linear-gradient(90deg, transparent, rgba(255, 210, 100, 0.14), transparent);
-  transform: translateX(-140%) skewX(-18deg);
-  pointer-events: none;
-}
-
-.ax-esports-shine:hover::after {
-  animation: axEsportsSweep 0.85s ease-out forwards;
-}
-
-.ax-esports-rank-pill {
-  background: linear-gradient(90deg, rgba(255, 122, 0, 0.22), rgba(255, 46, 76, 0.18));
-  border: 1px solid rgba(255, 184, 0, 0.45);
-  box-shadow: 0 0 16px -6px rgba(255, 122, 0, 0.55);
-}
-
-@keyframes axShimmerSweep {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-
-.ax-magic-pill {
-  background: linear-gradient(
-    110deg,
-    rgba(255, 184, 0, 0.10) 25%,
-    rgba(255, 245, 200, 0.22) 45%,
-    rgba(255, 122, 0, 0.12) 65%
-  );
-  background-size: 250% 100%;
-  animation: axShimmerSweep 6s linear infinite;
-}
-
-.ax-spotlight-card {
-  position: relative;
-  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.ax-spotlight-card:hover {
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.85);
 }

@@ -104,16 +104,19 @@ export default async function LocaleLayout({
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
         >
-          <img
-            src="/images/arena-page-bg.webp"
-            alt=""
-            width={1024}
-            height={576}
-            loading="lazy"
-            fetchPriority="low"
-            decoding="async"
-            className="h-full w-full object-cover object-center opacity-15"
-          />
+          <picture className="block h-full w-full">
+            <source srcSet="/images/arena-page-bg.avif" type="image/avif" />
+            <img
+              src="/images/arena-page-bg.webp"
+              alt=""
+              width={576}
+              height={324}
+              loading="lazy"
+              fetchPriority="low"
+              decoding="async"
+              className="h-full w-full object-cover object-center opacity-15"
+            />
+          </picture>
           <div className="absolute inset-0 bg-[#060913]/85" />
         </div>
         <div className="relative z-10 flex min-h-screen flex-col">

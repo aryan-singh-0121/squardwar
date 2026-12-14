@@ -85,10 +85,7 @@ export default function RootLayout({
     >
       <head>
         {supabasePreconnectOrigin && (
-          <>
-            <link rel="preconnect" href={supabasePreconnectOrigin} crossOrigin="anonymous" />
-            <link rel="dns-prefetch" href={supabasePreconnectOrigin} />
-          </>
+          <link rel="dns-prefetch" href={supabasePreconnectOrigin} />
         )}
         <link rel="dns-prefetch" href="https://challenges.cloudflare.com" />
       </head>
