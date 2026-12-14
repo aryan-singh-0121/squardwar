@@ -428,6 +428,11 @@ export const cmsSettingsSchema = z.object({
     grievanceOfficer: z.string().trim().max(100).transform(stripUnsafeHtml),
     grievanceEmail: z.string().trim().email(),
     responseHours: z.string().trim().max(60).transform(stripUnsafeHtml),
+    merchantUpiId: z
+      .string()
+      .trim()
+      .regex(/^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$/, 'Enter a valid UPI ID (e.g. name@bank)')
+      .optional(),
   }),
   social_config: z.object({
     discord: z.string().optional().transform((v) => sanitizeSafeUrl(v)),

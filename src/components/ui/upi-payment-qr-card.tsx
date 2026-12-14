@@ -4,235 +4,173 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowUpRight,
   Check,
   Copy,
+  ExternalLink,
+  IndianRupee,
   QrCode,
-  ShieldCheck,
-  Smartphone,
-  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { buildUpiPaymentUri, SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
+import { buildUpiPaymentUri, isValidUpiId, SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 export function UpiPaymentQrCard({
   amountInr,
-  note = 'Squad War A-Token',
   upiId = SQUAD_WAR_UPI_ID,
-  customAdminQrUrl,
+  note = 'Squad War AR-Token',
 }: {
   amountInr: number;
-  note?: string;
   upiId?: string;
-  customAdminQrUrl?: string | null;
+  note?: string;
 }) {
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [isGenerating, setIsGenerating] = useState<boolean>(true);
+  const safeAmount = Math.max(10, Math.min(10000, Math.round(Number(amountInr) || 100)));
+  const cleanUpi = isValidUpiId(upiId) ? upiId.trim() : SQUAD_WAR_UPI_ID;
+  const upiUri = buildUpiPaymentUri({ amountInr: safeAmount, upiId: cleanUpi, note });
+  const [qrResult, setQrResult] = useState<{ uri: string; dataUrl: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const safeAmount = Math.max(1, Math.round(Number(amountInr) || 0));
-  const upiUri = buildUpiPaymentUri({ amountInr: safeAmount, note, upiId });
+  const generating = !qrResult || qrResult.uri !== upiUri;
+  const qrDataUrl = qrResult?.uri === upiUri ? qrResult.dataUrl : '';
 
   useEffect(() => {
     let active = true;
-    const minAnimTimer = new Promise((resolve) => setTimeout(resolve, 460));
-    const genPromise = QRCode.toDataURL(upiUri, {
-      width: 512,
-      margin: 2,
-      errorCorrectionLevel: 'H',
-      color: {
-        dark: '#060913',
-        light: '#FFFFFF',
-      },
-    });
 
-    const startTimer = setTimeout(() => {
-      if (active) setIsGenerating(true);
-    }, 0);
-
-    Promise.all([genPromise, minAnimTimer])
-      .then(([url]) => {
+    const generateQr = async () => {
+      try {
+        const [url] = await Promise.all([
+          QRCode.toDataURL(upiUri, {
+            width: 340,
+            margin: 2,
+            errorCorrectionLevel: 'H',
+            color: {
+              dark: '#0B1120',
+              light: '#FFFFFF',
+            },
+          }),
+          new Promise((resolve) => setTimeout(resolve, 260)),
+        ]);
         if (active) {
-          setQrDataUrl(url);
-          setIsGenerating(false);
+          setQrResult({ uri: upiUri, dataUrl: url });
         }
-      })
-      .catch(() => {
-        if (active) setIsGenerating(false);
-      });
+      } catch {
+        if (active) {
+          setQrResult({ uri: upiUri, dataUrl: '' });
+        }
+      }
+    };
 
+    void generateQr();
     return () => {
       active = false;
-      clearTimeout(startTimer);
     };
   }, [upiUri]);
 
   const copyUpi = () => {
-    navigator.clipboard.writeText(upiId);
+    navigator.clipboard.writeText(cleanUpi);
     setCopied(true);
-    toast.success(`UPI ID copied: ${upiId}`);
+    toast.success(`Copied UPI ID: ${cleanUpi}`);
     setTimeout(() => setCopied(false), 1800);
   };
 
-  // Prefer dynamic high-DPI QR generated directly from UPI ID + exact amount
-  const isDefaultSvg = !customAdminQrUrl || customAdminQrUrl.includes('/images/qr/arenax-upi-qr.svg');
-  const displayQr = !isDefaultSvg && customAdminQrUrl ? customAdminQrUrl : qrDataUrl;
-
   return (
-    <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl p-4 sm:p-5 text-center">
+    <div className="rounded-2xl border border-slate-700/80 bg-[#0D1322] p-4 sm:p-5">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <motion.div
-          key={`badge-${safeAmount}`}
-          initial={{ scale: 0.9, opacity: 0.6 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.25 }}
-        >
-          <Badge variant="warning" className="font-mono text-[11px]">
-            <QrCode className="mr-1 h-3.5 w-3.5" />
-            ₹{safeAmount} &rarr; +{safeAmount} A TOKENS
-          </Badge>
-        </motion.div>
-        <Badge variant="success" className="font-mono text-[10px]">
-          <ShieldCheck className="mr-1 h-3 w-3" />
-          VERIFIED UPI QR
+        <div className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-xs font-bold text-cyan-200">
+          <IndianRupee className="h-3.5 w-3.5 text-cyan-300" />
+          <span>
+            ₹{safeAmount} &rarr; +{safeAmount} AR Tokens
+          </span>
+        </div>
+        <Badge variant="success" className="text-[11px]">
+          <QrCode className="h-3 w-3" /> UPI QR
         </Badge>
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={safeAmount}
-          initial={{ scale: 0.88, opacity: 0, rotateX: 10 }}
-          animate={{ scale: 1, opacity: 1, rotateX: 0 }}
-          exit={{ scale: 0.92, opacity: 0 }}
-          transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-          className="relative mx-auto w-fit overflow-hidden rounded-2xl border-2 border-amber-400/85 bg-white p-3 shadow-[0_0_42px_rgba(255,184,0,0.34)]"
-        >
-          <div className="relative h-52 w-52 sm:h-56 sm:w-56">
-            {displayQr ? (
-              <img
-                src={displayQr}
-                alt={`Pay ₹${safeAmount} to ${upiId}`}
-                width={512}
-                height={512}
-                style={{ imageRendering: 'pixelated' }}
-                className={`h-full w-full object-contain transition-opacity duration-200 ${
-                  isGenerating ? 'opacity-25 blur-[2px]' : 'opacity-100'
-                }`}
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center rounded-xl bg-slate-100 text-xs font-semibold text-slate-700">
-                Generating UPI QR...
-              </div>
-            )}
-
-            {/* Center Animated 'A' Token Emblem (safe with errorCorrectionLevel 'H') */}
-            {!isGenerating && displayQr && (
+      <div className="flex flex-col items-center">
+        <div className="relative flex h-[230px] w-[230px] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3">
+          <AnimatePresence mode="wait">
+            {generating || !qrDataUrl ? (
               <motion.div
-                initial={{ scale: 0.4, opacity: 0 }}
-                animate={{ scale: [1, 1.07, 1], opacity: 1 }}
-                transition={{
-                  scale: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' },
-                  opacity: { duration: 0.25 },
-                }}
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                key="qr-loading"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.16 }}
+                className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-slate-100 p-4 text-center"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 shadow-[0_0_18px_rgba(255,140,0,0.75)] ring-2 ring-amber-400/70">
-                  <motion.span
-                    animate={{ rotateY: [0, 360] }}
-                    transition={{ duration: 4.5, repeat: Infinity, ease: 'linear' }}
-                    className="font-display text-xl font-black tracking-tight text-slate-950 select-none"
-                  >
-                    A
-                  </motion.span>
+                <RefreshCw className="h-6 w-6 animate-spin text-slate-700" />
+                <div className="w-full space-y-1.5">
+                  <p className="text-xs font-bold text-slate-800">
+                    Generating QR for ₹{safeAmount}
+                  </p>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <motion.div
+                      initial={{ x: '-100%' }}
+                      animate={{ x: '100%' }}
+                      transition={{ duration: 0.75, repeat: Infinity, ease: 'easeInOut' }}
+                      className="h-full w-1/2 rounded-full bg-emerald-500"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.div
+                key={`${safeAmount}-${cleanUpi}`}
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="relative flex h-full w-full items-center justify-center"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrDataUrl}
+                  alt={`UPI QR to pay ₹${safeAmount} to ${cleanUpi}`}
+                  className="h-full w-full rounded-lg object-contain"
+                />
+                <div className="pointer-events-none absolute flex h-9 w-9 items-center justify-center rounded-lg border-2 border-white bg-[#0B1120]">
+                  <span className="font-display text-xs font-black tracking-tight text-cyan-300">
+                    AR
+                  </span>
                 </div>
               </motion.div>
             )}
-
-            {/* Dynamic QR Generating Overlay */}
-            <AnimatePresence>
-              {isGenerating && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-xl bg-slate-950/70 backdrop-blur-[1px]"
-                >
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 0.9, repeat: Infinity, ease: 'linear' }}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-amber-400 bg-amber-400/20 font-display text-xl font-black text-amber-300 shadow-[0_0_24px_rgba(255,184,0,0.65)]"
-                  >
-                    A
-                  </motion.div>
-                  <span className="font-mono text-[11px] font-bold tracking-wider text-amber-200">
-                    Generating ₹{safeAmount} QR...
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Burst pulse ring on amount update */}
-          <motion.div
-            key={`ring-${safeAmount}`}
-            initial={{ scale: 0.65, opacity: 0.85 }}
-            animate={{ scale: 1.32, opacity: 0 }}
-            transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border-4 border-amber-400"
-          />
-
-          {/* Subtle laser scan beam */}
-          <motion.div
-            aria-hidden="true"
-            animate={{ y: [0, 212, 0] }}
-            transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute top-3 right-3 left-3 h-0.5 bg-gradient-to-r from-transparent via-amber-500 to-transparent shadow-[0_0_10px_#FF7A00]"
-          />
-        </motion.div>
-      </AnimatePresence>
-
-      <motion.p
-        key={`status-${safeAmount}-${isGenerating ? 'gen' : 'ready'}`}
-        initial={{ opacity: 0, y: 4 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mt-3 inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-300"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-        <span>
-          {isGenerating ? `Encoding ₹${safeAmount} UPI QR...` : `High-DPI QR ready for ₹${safeAmount}`}
-        </span>
-      </motion.p>
-
-      <div className="mt-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/85 px-3 py-2 text-xs">
-          <span className="truncate font-mono font-bold text-amber-300">{upiId}</span>
-          <button
-            type="button"
-            onClick={copyUpi}
-            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-amber-400/15 px-2.5 py-1 font-semibold text-amber-200 transition hover:bg-amber-400/25"
-          >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copied ? 'Copied' : 'Copy UPI'}</span>
-          </button>
+          </AnimatePresence>
         </div>
 
-        <Button
-          size="lg"
-          asChild
-          className="h-11 w-full gap-2 rounded-xl border-0 bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-sm font-extrabold text-slate-950 shadow-[0_8px_28px_-6px_rgba(255,184,0,0.6)] transition-transform hover:brightness-105 active:scale-[0.99]"
-        >
-          <a href={upiUri}>
-            <Smartphone className="h-4 w-4 shrink-0" />
-            <span>Pay ₹{safeAmount} Directly</span>
-            <ArrowUpRight className="h-4 w-4 shrink-0" />
+        <div className="mt-3.5 w-full space-y-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/90 px-3 py-2 text-xs">
+            <span className="truncate font-mono text-slate-200">{cleanUpi}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={copyUpi}
+              className="h-7 shrink-0 px-2 text-slate-200 hover:bg-slate-800"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </Button>
+          </div>
+
+          <a
+            href={upiUri}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-emerald-400 active:scale-[0.98]"
+          >
+            <span>Pay ₹{safeAmount} via UPI App</span>
+            <ExternalLink className="h-4 w-4" />
           </a>
-        </Button>
-        <p className="font-mono text-[10px] tracking-wide text-slate-400">
-          Opens GPay &bull; PhonePe &bull; Paytm &bull; BHIM with ₹{safeAmount} prefilled
-        </p>
+
+          <p className="text-center text-[11px] leading-relaxed text-slate-400">
+            Scan QR in GPay, PhonePe, Paytm or BHIM &bull; Enter 12-digit UTR &amp; confirm.
+          </p>
+        </div>
       </div>
     </div>
   );

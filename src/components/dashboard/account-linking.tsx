@@ -19,10 +19,15 @@ import {
   ChevronUp,
   Gift,
   Headphones,
+  BookOpen,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
+import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
+import type { SiteSettings } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,7 +36,7 @@ import { Badge } from '@/components/ui/badge';
 import { MfaPanel } from '@/components/auth/mfa-panel';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 
-type SettingsAccordionKey = 'profile' | 'security' | 'refer' | 'support' | null;
+type SettingsAccordionKey = 'profile' | 'security' | 'refer' | 'support' | 'policy' | null;
 
 export function AccountLinkingPanel({
   userId,
@@ -46,6 +51,7 @@ export function AccountLinkingPanel({
   currentPhone,
   identities = [],
   isAdmin = false,
+  siteSettings,
 }: {
   userId?: string;
   username?: string;
@@ -59,6 +65,7 @@ export function AccountLinkingPanel({
   currentPhone?: string;
   identities?: Array<{ provider?: string; identity_id?: string }>;
   isAdmin?: boolean;
+  siteSettings?: SiteSettings;
 }) {
   const locale = useLocale();
   const pathname = usePathname();
@@ -530,6 +537,109 @@ export function AccountLinkingPanel({
             <Button type="button" variant="outline" onClick={() => router.push('/contact')}>
               Grievance &amp; Contact
             </Button>
+          </CardContent>
+        )}
+      </Card>
+
+      {/* Accordion 5: Policy, Guides & Legal (Moved cleanly from global footer) */}
+      <Card className="overflow-hidden border-slate-800/90">
+        <button
+          type="button"
+          onClick={() => toggleSection('policy')}
+          className="flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="flex items-center gap-3">
+            <BookOpen className="h-5 w-5 text-cyan-400" />
+            <div>
+              <p className="font-display text-base font-bold text-white">Policy &amp; Guides</p>
+              <p className="text-xs text-slate-400">
+                Rules, How to Join, FAQs, Privacy, Terms, Licenses &amp; Official Channels
+              </p>
+            </div>
+          </div>
+          {openSection === 'policy' ? (
+            <ChevronUp className="h-4 w-4 text-slate-400" />
+          ) : (
+            <ChevronDown className="h-4 w-4 text-slate-400" />
+          )}
+        </button>
+        {openSection === 'policy' && (
+          <CardContent className="space-y-5 border-t border-slate-800/80 pt-5 text-xs">
+            <div className="grid gap-5 sm:grid-cols-3">
+              <div className="space-y-2">
+                <p className="font-display text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Guides &amp; Arenas
+                </p>
+                <div className="flex flex-col gap-1.5 text-slate-400">
+                  <Link href="/how-to-join" className="hover:text-amber-300">How to Join a Match</Link>
+                  <Link href="/rules" className="hover:text-amber-300">Rules &amp; Fair Play</Link>
+                  <Link href="/faq" className="hover:text-amber-300">FAQs</Link>
+                  <Link href="/about" className="hover:text-amber-300">About Squad War</Link>
+                  <Link href="/winners" className="hover:text-amber-300">Winners &amp; Daily Ranks</Link>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="font-display text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Legal &amp; Security
+                </p>
+                <div className="flex flex-col gap-1.5 text-slate-400">
+                  <Link href="/terms" className="hover:text-amber-300">Terms &amp; Conditions</Link>
+                  <Link href="/privacy-policy" className="hover:text-amber-300">Privacy Policy</Link>
+                  <Link href="/licenses" className="hover:text-amber-300">Licenses &amp; Security</Link>
+                  <Link href="/contact" className="hover:text-amber-300">Grievance Desk</Link>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <p className="font-display text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  Support &amp; App
+                </p>
+                <p className="text-slate-300">
+                  Support:{' '}
+                  <a
+                    href={`mailto:${siteSettings?.contact_config?.supportEmail ?? 'squardsupport@gmail.com'}`}
+                    className="text-amber-300 hover:underline"
+                  >
+                    {siteSettings?.contact_config?.supportEmail ?? 'squardsupport@gmail.com'}
+                  </a>
+                </p>
+                {siteSettings?.social_config && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {Object.entries(siteSettings.social_config).map(([name, url]) =>
+                      url ? (
+                        <a
+                          key={name}
+                          href={url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] capitalize text-slate-200 hover:border-amber-400/50"
+                        >
+                          <Globe className="h-3 w-3 text-cyan-400" />
+                          <span>{name}</span>
+                          <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+                        </a>
+                      ) : null
+                    )}
+                  </div>
+                )}
+                <a
+                  href={SQUADWAR_APK_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3 py-2 font-semibold text-cyan-200 hover:bg-cyan-500/20"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>Download Android App (APK)</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
+              <p>
+                &copy; {new Date().getFullYear()} Squad War. Independent Community Esports Platform — not affiliated with, endorsed, or sponsored by Garena or Free Fire.
+              </p>
+            </div>
           </CardContent>
         )}
       </Card>

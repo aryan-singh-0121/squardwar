@@ -11,7 +11,6 @@ import {
   LogOut,
   Home,
   Trophy,
-  BarChart3,
   Crown,
   Scale,
   Mail,
@@ -91,8 +90,7 @@ export function Navbar({
   const navLinks = [
     { href: '/', label: t('home'), icon: Home },
     { href: '/tournaments', label: t('tournaments'), icon: Trophy },
-    { href: '/leaderboard', label: t('leaderboard'), icon: BarChart3 },
-    { href: '/winners', label: t('winners'), icon: Crown },
+    { href: '/winners', label: 'Winners & Ranks', icon: Crown },
     { href: '/rules', label: t('rules'), icon: Scale },
     { href: '/contact', label: t('contact'), icon: Mail },
   ];

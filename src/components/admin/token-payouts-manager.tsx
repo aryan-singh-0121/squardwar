@@ -14,6 +14,7 @@ import {
   MailCheck,
   Copy,
   Terminal,
+  IndianRupee,
 } from 'lucide-react';
 import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
@@ -67,6 +68,7 @@ export function AdminTokenPayoutsManager({
   auditLogs = [],
   matchEntries = [],
   treasuryStatus,
+  merchantUpiId = SQUAD_WAR_UPI_ID,
   defaultSection = 'all',
 }: {
   players: Array<{ id: string; username: string; game_nickname: string | null }>;
@@ -79,10 +81,14 @@ export function AdminTokenPayoutsManager({
   auditLogs?: WalletAuditLog[];
   matchEntries?: MatchEntrySummary[];
   treasuryStatus?: TreasuryPoolStatus;
+  merchantUpiId?: string;
   defaultSection?: 'all' | 'upi' | 'withdrawals' | 'adjust' | 'ledger';
 }) {
   const router = useRouter();
   const [sectionTab, setSectionTab] = useState<'all' | 'upi' | 'withdrawals' | 'adjust' | 'ledger'>(defaultSection);
+  const [activeUpiId, setActiveUpiId] = useState(merchantUpiId);
+  const [upiDraft, setUpiDraft] = useState(merchantUpiId);
+  const [upiSaving, setUpiSaving] = useState(false);
   const [topupFilter, setTopupFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('pending');
   const [utrSearch, setUtrSearch] = useState('');
   const [userId, setUserId] = useState(players[0]?.id ?? '');
@@ -317,16 +323,16 @@ export function AdminTokenPayoutsManager({
         body: JSON.stringify({
           topup_id: topupId,
           status,
-          admin_note: adminNote || 'Verified against amarmgr229-2@okhdfcbank UPI receipt',
+          admin_note: adminNote || `Verified against ${activeUpiId} UPI receipt`,
         }),
       });
       const data = await res.json();
-      if (!res.ok) toast.error(data.error || 'Could not update Add Cash request');
+      if (!res.ok) toast.error(data.error || 'Could not update Add Money request');
       else {
         toast.success(
           status === 'approved'
-            ? 'Add Cash verified & A Tokens credited to player!'
-            : 'Add Cash request cancelled.'
+            ? 'Payment confirmed & AR Tokens credited to player!'
+            : 'Add Money request cancelled.'
         );
         router.refresh();
       }
@@ -335,24 +341,52 @@ export function AdminTokenPayoutsManager({
     }
   };
 
+  const saveMerchantUpiId = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = upiDraft.trim();
+    if (!clean || !clean.includes('@')) {
+      toast.error('Enter a valid UPI ID such as yourname@okhdfcbank');
+      return;
+    }
+    setUpiSaving(true);
+    try {
+      const res = await fetch('/api/v1/admin/upi', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ merchantUpiId: clean }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Could not save receiver UPI ID');
+        return;
+      }
+      setActiveUpiId(data.merchantUpiId);
+      setUpiDraft(data.merchantUpiId);
+      toast.success(`Receiver UPI ID updated to ${data.merchantUpiId}`);
+      router.refresh();
+    } finally {
+      setUpiSaving(false);
+    }
+  };
+
   const handleTopupDecision = (tp: EnrichedTopup, status: 'approved' | 'rejected') => {
     setActionReason(status === 'rejected' ? 'UTR not matched in UPI statement' : '');
     setConfirmState({
       title:
         status === 'approved'
-          ? `Confirm UPI Credit (+₹${tp.amount_inr} A Tokens)?`
-          : `Reject Add Cash Request (#${tp.utr_number})?`,
+          ? `Confirm UPI Credit (+₹${tp.amount_inr} AR Tokens)?`
+          : `Cancel Add Money Request (#${tp.utr_number})?`,
       description:
         status === 'approved'
-          ? `Credit ${tp.amount_inr} A Tokens to @${tp.profiles?.username ?? 'player'} after verifying UTR ${tp.utr_number}.`
-          : `Reject top-up request for @${tp.profiles?.username ?? 'player'} (UTR: ${tp.utr_number}).`,
-      confirmLabel: status === 'approved' ? 'Confirm & Credit Tokens' : 'Confirm Rejection',
+          ? `Credit ${tp.amount_inr} non-withdrawable AR Play Tokens to @${tp.profiles?.username ?? 'player'} after verifying UTR ${tp.utr_number}.`
+          : `Cancel add-money request for @${tp.profiles?.username ?? 'player'} (UTR: ${tp.utr_number}).`,
+      confirmLabel: status === 'approved' ? 'Confirm & Credit AR Tokens' : 'Confirm Cancel',
       variant: status === 'approved' ? 'primary' : 'danger',
       showReason: status === 'rejected',
       requireReason: status === 'rejected',
       reasonPlaceholder: 'UTR not found in bank statement...',
       onConfirm: async (r) => {
-        await executeTopupDecision(tp.id, status, r || 'Verified against amarmgr229-2@okhdfcbank UPI receipt');
+        await executeTopupDecision(tp.id, status, r || `Verified against ${activeUpiId} UPI receipt`);
       },
     });
   };
@@ -579,9 +613,36 @@ export function AdminTokenPayoutsManager({
         ))}
       </div>
 
-      {/* Automated Bank Alert Email Verification (amarmgr229-2@okhdfcbank <- amarmgr229@gmail.com) */}
+      {/* Admin Receiver UPI ID Configuration & Automated Bank Alert Email Verification */}
       {showUpi && (
       <>
+      <Card className="border-amber-500/35 bg-[#0D1322]">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-base text-amber-300">
+            <IndianRupee className="h-4 w-4" />
+            <span>Receiver UPI ID for Player QR Codes</span>
+          </CardTitle>
+          <CardDescription className="text-slate-300">
+            Every player QR in Add Money generates dynamically from this UPI ID. Current active UPI:{' '}
+            <strong className="font-mono text-white">{activeUpiId}</strong>
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={saveMerchantUpiId} className="flex flex-wrap items-center gap-2.5">
+            <Input
+              value={upiDraft}
+              onChange={(e) => setUpiDraft(e.target.value)}
+              placeholder="yourname@okhdfcbank"
+              required
+              className="max-w-sm font-mono text-sm"
+            />
+            <Button type="submit" size="sm" disabled={upiSaving}>
+              {upiSaving ? 'Saving...' : 'Save Receiver UPI'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
+
       <Card className="ax-ff-frame border-cyan-500/40">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -594,7 +655,7 @@ export function AdminTokenPayoutsManager({
             </Badge>
           </div>
           <CardDescription className="text-slate-300">
-            Connected Receiver UPI: <strong className="font-mono text-amber-300">{SQUAD_WAR_UPI_ID}</strong> &bull;
+            Connected Receiver UPI: <strong className="font-mono text-amber-300">{activeUpiId}</strong> &bull;
             Bank-Alert Gmail: <strong className="font-mono text-cyan-200">amarmgr229@gmail.com</strong> &bull;
             Endpoint: <code className="text-xs text-slate-200">POST /api/v1/payments/email-verify</code>
           </CardDescription>
@@ -670,8 +731,8 @@ export function AdminTokenPayoutsManager({
         </CardContent>
       </Card>
 
-      {/* Wallet Add Cash (A Token Top-Up) Review */}
-      <Card className="ax-ff-frame border-emerald-500/35">
+      {/* Wallet Add Money (AR Token Top-Up) Review */}
+      <Card className="border-emerald-500/35 bg-[#0D1322]">
         <CardHeader className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -682,7 +743,7 @@ export function AdminTokenPayoutsManager({
                 </span>
               </CardTitle>
               <CardDescription className="text-slate-300 mt-1">
-                Users pay on <strong>{SQUAD_WAR_UPI_ID}</strong> &amp; submit their 12-digit UTR in Wallet. Verify &amp; approve below to release A Tokens from the 10,000 Vault.
+                Users pay on <strong>{activeUpiId}</strong> &amp; submit their 12-digit UTR in Wallet. Confirm below to credit AR Play Tokens (users win matches to convert AR into withdrawable A Tokens).
               </CardDescription>
             </div>
             <Input
@@ -721,7 +782,7 @@ export function AdminTokenPayoutsManager({
                 <div>
                   <p className="font-semibold text-white">
                     @{tp.profiles?.username ?? 'player'} &mdash;{' '}
-                    <span className="text-emerald-300">+₹{tp.amount_inr} A Tokens</span>
+                    <span className="text-cyan-300">+₹{tp.amount_inr} AR Tokens</span>
                   </p>
                   <p className="font-mono text-xs text-amber-300">
                     UTR: {tp.utr_number} &bull; UPI: {tp.upi_id}
@@ -738,7 +799,7 @@ export function AdminTokenPayoutsManager({
                   {tp.status === 'pending' && (
                     <>
                       <Button size="sm" disabled={busy} onClick={() => handleTopupDecision(tp, 'approved')}>
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Verify &amp; Credit A Tokens
+                        <CheckCircle2 className="h-3.5 w-3.5" /> Confirm &amp; Credit AR Tokens
                       </Button>
                       <Button
                         size="sm"

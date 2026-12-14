@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getTreasuryStatus } from '@/features/wallet/treasury';
+import { getPublishedSiteSettings } from '@/features/website-editor/service';
+import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { AdminTokenPayoutsManager } from '@/components/admin/token-payouts-manager';
 import type { TokenTransaction, TokenWallet, Tournament, WalletAuditLog } from '@/types/database';
 
@@ -69,7 +71,11 @@ export default async function AdminPaymentsPage({
     balanceMap[w.user_id] = w.balance;
   });
 
-  const treasuryStatus = await getTreasuryStatus(db);
+  const [treasuryStatus, siteSettings] = await Promise.all([
+    getTreasuryStatus(db),
+    getPublishedSiteSettings(false),
+  ]);
+  const liveUpiId = siteSettings.contact_config?.merchantUpiId?.trim() || SQUAD_WAR_UPI_ID;
 
   return (
     <div className="space-y-4">
@@ -78,8 +84,8 @@ export default async function AdminPaymentsPage({
           Payments, UPI Collection &amp; Auto-Verification Center
         </h1>
         <p className="mt-1 text-xs text-slate-300 sm:text-sm">
-          Merchant UPI: <strong className="text-amber-300">amarmgr229-2@okhdfcbank</strong> • Bank Alert Gmail:{' '}
-          <strong className="text-cyan-300">amarmgr229@gmail.com</strong> • Manage UPI top-ups, match entry UTR verification, and webhook testing.
+          Merchant UPI: <strong className="text-amber-300">{liveUpiId}</strong> • Bank Alert Gmail:{' '}
+          <strong className="text-cyan-300">amarmgr229@gmail.com</strong> • Manage UPI AR-Token top-ups, match entry UTR verification, and webhook testing.
         </p>
       </div>
 
@@ -94,6 +100,7 @@ export default async function AdminPaymentsPage({
         auditLogs={(auditLogs ?? []) as WalletAuditLog[]}
         matchEntries={(matchEntries ?? []) as never[]}
         treasuryStatus={treasuryStatus}
+        merchantUpiId={liveUpiId}
         defaultSection="upi"
       />
     </div>

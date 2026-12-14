@@ -2,6 +2,8 @@ import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getTreasuryStatus } from '@/features/wallet/treasury';
+import { getPublishedSiteSettings } from '@/features/website-editor/service';
+import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { AdminTokenPayoutsManager } from '@/components/admin/token-payouts-manager';
 import type { TokenTransaction, TokenWallet, Tournament, WalletAuditLog } from '@/types/database';
 
@@ -69,7 +71,10 @@ export default async function AdminPayoutsPage({
     balanceMap[w.user_id] = w.balance;
   });
 
-  const treasuryStatus = await getTreasuryStatus(db);
+  const [treasuryStatus, siteSettings] = await Promise.all([
+    getTreasuryStatus(db),
+    getPublishedSiteSettings(false),
+  ]);
 
   return (
     <AdminTokenPayoutsManager
@@ -83,6 +88,7 @@ export default async function AdminPayoutsPage({
       auditLogs={(auditLogs ?? []) as WalletAuditLog[]}
       matchEntries={(matchEntries ?? []) as never[]}
       treasuryStatus={treasuryStatus}
+      merchantUpiId={siteSettings.contact_config?.merchantUpiId?.trim() || SQUAD_WAR_UPI_ID}
       defaultSection="withdrawals"
     />
   );

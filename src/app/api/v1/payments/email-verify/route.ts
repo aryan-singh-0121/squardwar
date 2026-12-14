@@ -307,7 +307,7 @@ export async function POST(request: NextRequest) {
   }
 
   if (matchedTopup) {
-    const treasuryCheck = await assertTreasuryCanIssue(supabase, 'A', matchedTopup.amount_inr);
+    const treasuryCheck = await assertTreasuryCanIssue(supabase, 'AR', matchedTopup.amount_inr);
     if (!treasuryCheck.allowed) {
       return NextResponse.json(
         { error: treasuryCheck.message, code: treasuryCheck.code },
@@ -332,8 +332,8 @@ export async function POST(request: NextRequest) {
       .eq('id', matchedTopup.id);
 
     await sendWebPushToUsers([matchedTopup.user_id], {
-      title: `+${matchedTopup.amount_inr} A Tokens Credited!`,
-      body: `Add Cash payment ₹${matchedTopup.amount_inr} (UTR ${normalizedUtr}) confirmed automatically.`,
+      title: `+${matchedTopup.amount_inr} AR Tokens Credited!`,
+      body: `Add Money payment ₹${matchedTopup.amount_inr} (UTR ${normalizedUtr}) confirmed. AR Tokens credited for match play.`,
       url: '/en/dashboard/wallet',
       tag: `topup-${matchedTopup.id}`,
     });

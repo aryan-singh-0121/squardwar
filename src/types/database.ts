@@ -455,6 +455,7 @@ export interface SiteSettings {
     grievanceOfficer: string;
     grievanceEmail: string;
     responseHours: string;
+    merchantUpiId?: string;
   };
   social_config: {
     discord?: string;

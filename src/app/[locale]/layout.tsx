@@ -9,7 +9,6 @@ import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
-import { Footer } from '@/components/layout/footer';
 import { PwaRegister } from '@/components/layout/pwa-register';
 import { NotificationPopupManager } from '@/components/layout/notification-popup';
 import { ReferralRewardPopup } from '@/components/layout/referral-reward-popup';
@@ -108,10 +107,9 @@ export default async function LocaleLayout({
             loading="lazy"
             fetchPriority="low"
             decoding="async"
-            className="h-full w-full object-cover object-center opacity-50"
+            className="h-full w-full object-cover object-center opacity-15"
           />
-          <div className="absolute inset-0 bg-gradient-to-b from-[#07080d]/55 via-[#0b0714]/62 to-[#07080d]/88" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(255,122,0,0.18),transparent_48%),radial-gradient(circle_at_85%_20%,rgba(168,85,247,0.20),transparent_48%)]" />
+          <div className="absolute inset-0 bg-[#060913]/85" />
         </div>
         <div className="relative z-10 flex min-h-screen flex-col">
           {maintenanceEnabled && !isAdminUser && !isAdminRoute && reqPath ? (
@@ -142,7 +140,6 @@ export default async function LocaleLayout({
                 roles={session.roles}
               />
               <main className="flex-1 pb-16 lg:pb-0">{children}</main>
-              <Footer settings={settings} />
               <MobileBottomNav isLoggedIn={Boolean(session.user)} />
             </MaintenanceClientGuard>
           )}

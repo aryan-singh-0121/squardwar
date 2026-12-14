@@ -1,9 +1,15 @@
 export const SQUAD_WAR_UPI_ID = 'amarmgr229-2@okhdfcbank';
 export const SQUAD_WAR_UPI_NAME = 'Squad War';
 
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$/;
+
+export function isValidUpiId(upi: string | null | undefined): boolean {
+  return Boolean(upi && UPI_ID_REGEX.test(upi.trim()));
+}
+
 export function buildUpiPaymentUri({
   amountInr,
-  note = 'Squad War A-Token',
+  note = 'Squad War AR-Token',
   upiId = SQUAD_WAR_UPI_ID,
 }: {
   amountInr: number;
@@ -11,8 +17,9 @@ export function buildUpiPaymentUri({
   upiId?: string;
 }): string {
   const safeAmount = Math.max(1, Math.round(amountInr));
+  const cleanUpi = isValidUpiId(upiId) ? upiId.trim() : SQUAD_WAR_UPI_ID;
   const params = new URLSearchParams({
-    pa: upiId,
+    pa: cleanUpi,
     pn: SQUAD_WAR_UPI_NAME,
     am: String(safeAmount),
     cu: 'INR',

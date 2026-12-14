@@ -9,12 +9,7 @@ import {
   Mail,
   Sparkles,
   AlertTriangle,
-  ShieldCheck,
-  Smartphone,
-  Lock,
   Crown,
-  LogIn,
-  UserPlus,
   LayoutDashboard,
   Wallet,
 } from 'lucide-react';
@@ -218,64 +213,30 @@ export default async function HomePage({
                     {pickLocalized(locale, hero.descriptionEn, hero.descriptionHi)}
                   </p>
 
-                  <div className={`mt-8 flex flex-wrap gap-3 ${isSplit ? '' : 'justify-center'}`}>
-                    {session.user ? (
+                  <div className={`mt-6 flex flex-wrap gap-3 ${isSplit ? '' : 'justify-center'}`}>
+                    <Button size="lg" className="h-11 gap-2 px-5 text-sm sm:text-base" asChild>
+                      <Link href={hero.secondaryCtaHref || '/tournaments'}>
+                        <Trophy className="h-4 w-4" />
+                        <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    </Button>
+                    {session.user && (
                       <>
-                        <Button size="lg" className="h-12 gap-2.5 px-5 text-sm sm:text-base" asChild>
-                          <Link href="/tournaments">
-                            <Trophy className="h-4 w-4" />
-                            <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
-                            <ChevronRight className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button size="lg" variant="outline" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                        <Button size="lg" variant="outline" className="h-11 gap-2 px-4 text-sm" asChild>
                           <Link href="/dashboard">
                             <LayoutDashboard className="h-4 w-4 text-amber-300" />
                             <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
                           </Link>
                         </Button>
-                        <Button size="lg" variant="secondary" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
+                        <Button size="lg" variant="secondary" className="h-11 gap-2 px-4 text-sm" asChild>
                           <Link href="/dashboard/wallet">
                             <Wallet className="h-4 w-4 text-cyan-300" />
                             <span>{locale === 'hi' ? 'वॉलेट' : 'Wallet'}</span>
                           </Link>
                         </Button>
                       </>
-                    ) : (
-                      <>
-                        <Button size="lg" variant="outline" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
-                          <Link href="/login">
-                            <LogIn className="h-4 w-4 text-cyan-300" />
-                            <span>{locale === 'hi' ? 'लॉगिन' : 'Login'}</span>
-                          </Link>
-                        </Button>
-                        <Button size="lg" className="h-12 gap-2.5 px-5 text-sm sm:text-base" asChild>
-                          <Link href={hero.primaryCtaHref || '/register'}>
-                            <UserPlus className="h-4 w-4" />
-                            <span>{locale === 'hi' ? 'रजिस्टर' : 'Register'}</span>
-                            <ChevronRight className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button size="lg" variant="secondary" className="h-12 gap-2 px-5 text-sm sm:text-base" asChild>
-                          <Link href={hero.secondaryCtaHref || '/tournaments'}>
-                            <Trophy className="h-4 w-4 text-amber-300" />
-                            <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
-                          </Link>
-                        </Button>
-                      </>
                     )}
-                  </div>
-
-                  <div className={`mt-8 flex flex-wrap gap-2.5 text-xs sm:text-sm ${isSplit ? '' : 'justify-center'}`}>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/12 px-3 py-1.5 font-medium text-amber-200 backdrop-blur-md">
-                      <ShieldCheck className="h-4 w-4 text-amber-400" /> A &amp; AR Token Lobbies
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 font-medium text-cyan-200 backdrop-blur-md">
-                      <Smartphone className="h-4 w-4 text-cyan-300" /> +91 OTP &amp; Email Auth
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/35 bg-rose-500/12 px-3 py-1.5 font-medium text-rose-200 backdrop-blur-md">
-                      <Lock className="h-4 w-4 text-rose-400" /> Private Room Security
-                    </span>
                   </div>
                 </HeroReveal>
 
@@ -353,29 +314,31 @@ export default async function HomePage({
       case 'registration_open': {
         const heading = sectionTitle(sec, tHome('sections.registrationOpen'), tHome('sections.registrationOpenSub'));
         return (
-          <section key="registration_open" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
+          <section key="registration_open" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                    {heading.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
+                </div>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/tournaments?status=registration_open">{tCommon('all')}</Link>
+                </Button>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/tournaments?status=registration_open">{tCommon('all')}</Link>
-              </Button>
+              {openResult.items.length === 0 ? (
+                <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-8 text-center text-sm text-slate-400">
+                  {tCommon('noResults')}
+                </div>
+              ) : (
+                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                  {openResult.items.map((item, i) => (
+                    <TournamentCard key={item.id} tournament={item} index={i} />
+                  ))}
+                </div>
+              )}
             </div>
-            {openResult.items.length === 0 ? (
-              <div className="ax-glass-card rounded-xl p-10 text-center text-base text-slate-400">
-                {tCommon('noResults')}
-              </div>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {openResult.items.map((item, i) => (
-                  <TournamentCard key={item.id} tournament={item} index={i} />
-                ))}
-              </div>
-            )}
           </section>
         );
       }
@@ -384,25 +347,27 @@ export default async function HomePage({
         if (liveResult.items.length === 0) return null;
         const heading = sectionTitle(sec, tHome('sections.liveMatches'), tHome('sections.liveMatchesSub'));
         return (
-          <section key="live_matches" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <div className="mb-1.5 flex items-center gap-2 text-rose-400">
-                  <LivePulseBeacon color="bg-rose-500" label="LIVE BROADCAST" />
+          <section key="live_matches" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="mb-1 flex items-center gap-2 text-rose-400">
+                    <LivePulseBeacon color="bg-rose-500" label="LIVE" />
+                  </div>
+                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                    {heading.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
                 </div>
-                <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/tournaments?status=live">{tCommon('all')}</Link>
+                </Button>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/tournaments?status=live">{tCommon('all')}</Link>
-              </Button>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {liveResult.items.map((item, i) => (
-                <TournamentCard key={item.id} tournament={item} index={i} />
-              ))}
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {liveResult.items.map((item, i) => (
+                  <TournamentCard key={item.id} tournament={item} index={i} />
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -412,22 +377,24 @@ export default async function HomePage({
         if (upcomingResult.items.length === 0) return null;
         const heading = sectionTitle(sec, tHome('sections.upcoming'), tHome('sections.upcomingSub'));
         return (
-          <section key="upcoming" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
+          <section key="upcoming" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                    {heading.title}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
+                </div>
+                <Button variant="outline" size="sm" asChild>
+                  <Link href="/tournaments?status=published">{tCommon('all')}</Link>
+                </Button>
               </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/tournaments?status=published">{tCommon('all')}</Link>
-              </Button>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {upcomingResult.items.map((item, i) => (
-                <TournamentCard key={item.id} tournament={item} index={i} />
-              ))}
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {upcomingResult.items.map((item, i) => (
+                  <TournamentCard key={item.id} tournament={item} index={i} />
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -437,17 +404,19 @@ export default async function HomePage({
         if (featuredTournaments.length === 0) return null;
         const heading = sectionTitle(sec, tHome('sections.featured'), tHome('sections.featuredSub'));
         return (
-          <section key="featured" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8">
-              <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                {heading.title}
-              </h2>
-              <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
-            </div>
-            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {featuredTournaments.map((item, i) => (
-                <TournamentCard key={item.id} tournament={item} index={i} />
-              ))}
+          <section key="featured" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <div className="rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-6">
+              <div className="mb-5">
+                <h2 className="font-display text-2xl font-bold text-white sm:text-3xl">
+                  {heading.title}
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">{heading.subtitle}</p>
+              </div>
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                {featuredTournaments.map((item, i) => (
+                  <TournamentCard key={item.id} tournament={item} index={i} />
+                ))}
+              </div>
             </div>
           </section>
         );
@@ -471,7 +440,7 @@ export default async function HomePage({
                 <p className="mt-1 text-sm text-slate-400 sm:text-base">{heading.subtitle}</p>
               </div>
               <Button variant="outline" size="sm" asChild>
-                <Link href="/leaderboard">{tCommon('viewDetails')}</Link>
+                <Link href="/winners">{tCommon('viewDetails')}</Link>
               </Button>
             </div>
             {telemetry.topPlayers.length === 0 ? (
@@ -561,27 +530,26 @@ export default async function HomePage({
       case 'how_it_works': {
         const heading = sectionTitle(sec, tHome('sections.howItWorks'));
         return (
-          <section key="how_it_works" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+          <section key="how_it_works" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
             <FadeInView>
-              <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
+              <h2 className="font-display text-xl font-bold text-white sm:text-2xl">
                 {heading.title}
               </h2>
-              <div className="relative mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {steps.map((step, idx) => (
                   <div
                     key={idx}
-                    className="ax-glass-card ax-spotlight-card relative rounded-2xl p-6"
+                    className="rounded-xl border border-white/[0.07] bg-[#0B101C]/95 p-3.5"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--ax-primary)] to-[var(--ax-secondary)] font-display text-xl font-bold text-slate-950">
+                    <div className="flex items-center gap-2.5">
+                      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-400 font-display text-xs font-black text-slate-950">
                         0{idx + 1}
-                      </div>
-                      <span className="font-mono text-xs uppercase text-cyan-400/75">STAGE 0{idx + 1}</span>
+                      </span>
+                      <h3 className="truncate font-display text-sm font-bold text-white">
+                        {pickLocalized(locale, step.titleEn, step.titleHi)}
+                      </h3>
                     </div>
-                    <h3 className="mt-5 font-display text-xl font-bold text-white">
-                      {pickLocalized(locale, step.titleEn, step.titleHi)}
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                    <p className="mt-2 line-clamp-2 text-[11px] leading-snug text-slate-400">
                       {pickLocalized(locale, step.descEn, step.descHi)}
                     </p>
                   </div>

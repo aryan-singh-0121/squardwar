@@ -75,7 +75,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const treasuryCheck = await assertTreasuryCanIssue(supabase, 'A', parsed.data.amount_inr);
+  const treasuryCheck = await assertTreasuryCanIssue(supabase, 'AR', parsed.data.amount_inr);
   if (!treasuryCheck.allowed) {
     return NextResponse.json(
       { error: treasuryCheck.message, code: treasuryCheck.code, treasury: treasuryCheck.status },
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json(
     {
       topup: data,
-      message: 'Add Cash request submitted! Your A Tokens will be credited once verified via Email Reader / Admin within 10 minutes.',
+      message: 'Add Money request submitted! Admin will confirm and credit AR Tokens to your wallet.',
     },
     { status: 201 }
   );
@@ -137,7 +137,7 @@ export async function PATCH(request: NextRequest) {
     if (pendingTopup && pendingTopup.status === 'pending') {
       const treasuryCheck = await assertTreasuryCanIssue(
         ctx.client,
-        'A',
+        'AR',
         Number(pendingTopup.amount_inr ?? 0)
       );
       if (!treasuryCheck.allowed) {
@@ -162,8 +162,8 @@ export async function PATCH(request: NextRequest) {
     await sendWebPushToUsers([data.user_id], {
       title:
         parsed.data.status === 'approved'
-          ? `+${data.amount_inr} A Tokens Credited!`
-          : `Add Cash Request Cancelled (₹${data.amount_inr})`,
+          ? `+${data.amount_inr} AR Tokens Credited!`
+          : `Add Money Request Cancelled (₹${data.amount_inr})`,
       body:
         parsed.data.status === 'approved'
           ? `Your ₹${data.amount_inr} payment (UTR: ${data.utr_number}) is verified!`

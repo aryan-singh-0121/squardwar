@@ -1,6 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { isAnyAdmin } from '@/lib/permissions/roles';
+import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { AccountLinkingPanel } from '@/components/dashboard/account-linking';
 
 export const dynamic = 'force-dynamic';
@@ -10,13 +11,16 @@ export default async function DashboardSettingsPage() {
   if (!session.user) return null;
 
   const supabase = await createServerSupabaseClient();
-  const { data: profileExtra } = supabase
-    ? await supabase
-        .from('profiles')
-        .select('referral_code')
-        .eq('id', session.user.id)
-        .maybeSingle()
-    : { data: null };
+  const [{ data: profileExtra }, siteSettings] = await Promise.all([
+    supabase
+      ? supabase
+          .from('profiles')
+          .select('referral_code')
+          .eq('id', session.user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    getPublishedSiteSettings(false),
+  ]);
 
   return (
     <AccountLinkingPanel
@@ -32,6 +36,7 @@ export default async function DashboardSettingsPage() {
       currentPhone={session.user.phone}
       identities={session.user.identities ?? []}
       isAdmin={isAnyAdmin(session.roles)}
+      siteSettings={siteSettings}
     />
   );
 }

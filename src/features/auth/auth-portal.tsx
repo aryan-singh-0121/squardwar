@@ -841,11 +841,11 @@ export function AuthPortal({
               </div>
               <div>
                 <Link
-                  href="/"
+                  href="/tournaments"
                   onClick={() => writeClientCookie('ax_browse', '1', 30)}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-cyan-300/90 hover:text-cyan-200 hover:underline"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3 py-1.5 text-[11px] font-semibold text-cyan-200 transition hover:bg-cyan-500/20"
                 >
-                  <span>Browse Home &amp; Active Lobbies</span>
+                  <span>Explore Live Tournaments</span>
                   <ArrowRight className="h-3 w-3" />
                 </Link>
               </div>

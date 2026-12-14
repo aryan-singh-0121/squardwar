@@ -33,7 +33,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
-import { SlideToConfirmButton } from '@/components/ui/slide-to-confirm';
+import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
 import { isRealInrMovementEnabled } from '@/lib/utilities/payment-policy';
 import { readClientCookie, writeClientCookie } from '@/lib/utilities/client-cookies';
@@ -58,6 +58,7 @@ export function WalletLedgerClient({
   identityLocked = false,
   registeredEmail = '',
   registeredPhone = '',
+  merchantUpiId = SQUAD_WAR_UPI_ID,
 }: {
   initialTab?: WalletSectionTab;
   wallet: TokenWallet;
@@ -74,6 +75,7 @@ export function WalletLedgerClient({
   identityLocked?: boolean;
   registeredEmail?: string;
   registeredPhone?: string;
+  merchantUpiId?: string;
 }) {
   const locale = useLocale();
   const router = useRouter();
@@ -169,7 +171,7 @@ export function WalletLedgerClient({
       }
       setAddSubmittedUtr(cleanAddUtr);
       setAddUtr('');
-      toast.success(`₹${addAmountNum} Add Cash submitted! Crediting A Tokens after review (under 10 mins).`);
+      toast.success(`₹${addAmountNum} payment submitted! +${addAmountNum} AR Tokens credit after Admin approval.`);
       router.refresh();
       return true;
     } finally {
@@ -365,7 +367,7 @@ export function WalletLedgerClient({
 
       {/* Essential Token Balances Only (A Tokens & AR Tokens) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="ax-ff-frame ax-ff-ember-glow relative overflow-hidden rounded-2xl p-5 transition-transform hover:-translate-y-0.5">
+        <div className="relative overflow-hidden rounded-2xl border border-amber-500/35 bg-[#0D1322] p-5">
           <div className="flex items-center justify-between text-xs font-bold uppercase text-amber-300">
             <span className="flex items-center gap-1.5">
               <Wallet className="h-4 w-4" /> A Tokens
@@ -420,17 +422,17 @@ export function WalletLedgerClient({
         </div>
       </div>
 
-      {/* Add Money / Buy A Tokens (amarmgr229-2@okhdfcbank UPI QR + UTR + Confirm) */}
+      {/* Add Money / Buy AR Tokens (Admin-Configured UPI QR + 12-digit UTR + Confirm) */}
       {showBuySection && (
-      <Card id="buy-tokens" className="ax-ff-frame ax-ff-ember-glow border-amber-400/45">
+      <Card id="buy-tokens" className="border-slate-700/80 bg-[#0D1322]">
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="flex items-center gap-2 text-2xl">
               <PlusCircle className="h-5 w-5 text-emerald-400" />
-              <span className="ax-booyah-text font-display uppercase">Add Money (₹1 = 1 A Token)</span>
+              <span className="font-display uppercase text-white">Add Money (₹1 = 1 AR Token)</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Enter amount (×10) &rarr; Pay QR &rarr; Submit 12-digit UTR for auto or admin approval.
+              Enter ₹ amount &rarr; Pay generated QR &rarr; Enter 12-digit UTR &rarr; Confirm. Play matches to win withdrawable A Tokens.
             </CardDescription>
           </div>
         </CardHeader>
@@ -503,38 +505,48 @@ export function WalletLedgerClient({
             </div>
 
             {addSubmittedUtr ? (
-              <div className="flex items-start gap-3 rounded-xl border border-emerald-400/50 bg-emerald-500/15 p-4 text-xs text-emerald-100">
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-4 text-xs text-emerald-100">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
                 <div>
                   <p className="font-bold text-emerald-200">
-                    Request Sent (UTR: {addSubmittedUtr})
+                    Payment Request Sent (UTR: {addSubmittedUtr})
                   </p>
                   <p className="mt-1">
-                    A Tokens credit automatically on match or admin approval.
+                    Sent to Admin Payments. AR Tokens credit to your wallet once approved — play matches to convert wins into A Tokens.
                   </p>
                 </div>
               </div>
             ) : (
-              <SlideToConfirmButton
-                label={`Slide to Add ₹${qrTargetAmount} A Tokens`}
-                confirmedLabel="Submitting UTR for Verification..."
-                disabled={!canSlideAddCash}
-                disabledReason={
-                  !realInrEnabled
-                    ? 'Real ₹ deposits disabled until payment provider activation'
-                    : !addAmountRuleOk
-                      ? 'Enter a multiple of ₹10 (₹10–₹10,000)'
-                      : 'Enter exact 12-digit UTR number to unlock slider'
-                }
-                busy={addBusy}
-                onConfirm={submitAddCash}
-              />
+              <div className="space-y-2">
+                <Button
+                  type="button"
+                  disabled={!canSlideAddCash || addBusy}
+                  onClick={() => void submitAddCash()}
+                  className="min-h-12 w-full rounded-xl bg-amber-500 text-sm font-bold text-slate-950 transition hover:bg-amber-400 active:scale-[0.99] disabled:bg-slate-800 disabled:text-slate-400"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>
+                    {addBusy
+                      ? 'Sending Payment Request...'
+                      : `Confirm & Send ₹${qrTargetAmount} (+${qrTargetAmount} AR)`}
+                  </span>
+                </Button>
+                {!canSlideAddCash && (
+                  <p className="text-[11px] text-slate-400">
+                    {!realInrEnabled
+                      ? 'Real ₹ deposits are currently paused until payment activation.'
+                      : !addAmountRuleOk
+                        ? 'Enter a multiple of ₹10 between ₹10 and ₹10,000.'
+                        : 'Enter your 12-digit UPI UTR / Reference number above to confirm.'}
+                  </p>
+                )}
+              </div>
             )}
 
             {topups.length > 0 && (
               <div className="space-y-2 border-t border-slate-800/80 pt-3">
                 <p className="font-mono text-[11px] font-bold uppercase text-slate-400">
-                  Recent Add Cash Requests
+                  Recent Add Money Requests
                 </p>
                 <div className="space-y-2">
                   {topups.slice(0, 5).map((tp) => (
@@ -543,7 +555,7 @@ export function WalletLedgerClient({
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/75 px-3 py-2 text-xs"
                     >
                       <div>
-                        <span className="font-bold text-white">+₹{tp.amount_inr} A Tokens</span>{' '}
+                        <span className="font-bold text-white">+₹{tp.amount_inr} ({tp.amount_inr} AR Tokens)</span>{' '}
                         <span className="font-mono text-amber-300">• UTR: {tp.utr_number}</span>
                         {tp.email_verified && (
                           <span className="ml-1.5 text-emerald-300">(Email Verified)</span>
@@ -570,7 +582,8 @@ export function WalletLedgerClient({
           <div className="lg:col-span-6">
             <UpiPaymentQrCard
               amountInr={qrTargetAmount}
-              note={`SquadWar Add ₹${qrTargetAmount}`}
+              upiId={merchantUpiId}
+              note={`SquadWar Add ${qrTargetAmount} AR`}
             />
           </div>
         </CardContent>
@@ -827,7 +840,7 @@ export function WalletLedgerClient({
               >
                 <div>
                   <p className="font-semibold text-white">
-                    ₹{tp.amount_inr} &rarr; +{tp.amount_inr} A Tokens
+                    ₹{tp.amount_inr} &rarr; +{tp.amount_inr} AR Tokens
                     {tp.order_code ? ` (${tp.order_code})` : ''}
                   </p>
                   <p className="font-mono text-xs text-slate-400">

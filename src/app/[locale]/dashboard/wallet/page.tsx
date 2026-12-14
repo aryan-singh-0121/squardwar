@@ -3,6 +3,8 @@ import { getAuthSessionContext } from '@/features/auth/session';
 import { getDaysAgoIso } from '@/lib/utilities/cn';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
 import { WalletLedgerClient } from '@/components/dashboard/wallet-ledger-client';
+import { getPublishedSiteSettings } from '@/features/website-editor/service';
+import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import type { TokenTransaction, TokenWallet, WalletTopupRequest, WithdrawalRequest } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
@@ -27,7 +29,14 @@ export default async function DashboardWalletPage({
 
   const since30Days = getDaysAgoIso(30);
 
-  const [{ data: wallet }, { data: transactions }, { data: withdrawals }, { data: topups }, { data: profile }] =
+  const [
+    { data: wallet },
+    { data: transactions },
+    { data: withdrawals },
+    { data: topups },
+    { data: profile },
+    siteSettings,
+  ] =
     await Promise.all([
       supabase.from('token_wallets').select('*').eq('user_id', session.user.id).maybeSingle(),
       supabase
@@ -50,6 +59,7 @@ export default async function DashboardWalletPage({
         .order('created_at', { ascending: false })
         .limit(30),
       supabase.from('profiles').select('referral_code').eq('id', session.user.id).maybeSingle(),
+      getPublishedSiteSettings(false),
     ]);
 
   // Only invoke welcome wallet claim RPC when the wallet row does not exist yet
@@ -110,6 +120,7 @@ export default async function DashboardWalletPage({
       identityLocked={Boolean(session.profile?.identity_locked)}
       registeredEmail={session.user.email ?? ''}
       registeredPhone={session.user.phone ?? ''}
+      merchantUpiId={siteSettings.contact_config?.merchantUpiId?.trim() || SQUAD_WAR_UPI_ID}
     />
   );
 }

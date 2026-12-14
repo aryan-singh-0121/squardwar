@@ -177,7 +177,7 @@ export function TournamentExplorer({
           e.preventDefault();
           applyFilters({ page: 1 });
         }}
-        className="ax-ff-frame ax-ff-ember-glow space-y-4 rounded-2xl p-4 sm:p-5"
+        className="space-y-4 rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-4 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
