@@ -142,7 +142,10 @@ export function TurnstileWidget({
   }
 
   return (
-    <div className="my-1.5 space-y-1">
+    <div
+      className="my-1.5 space-y-1"
+      style={theme === 'light' ? { colorScheme: 'light' } : undefined}
+    >
       <div className="min-h-[54px]">
         <div className="origin-top-left scale-[0.88] sm:scale-[0.94]">
           <div ref={containerRef} id={`cf-turnstile-${reactId.replace(/:/g, '')}`} />

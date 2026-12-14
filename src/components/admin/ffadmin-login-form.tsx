@@ -5,7 +5,6 @@ import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { ShieldAlert, Lock, KeyRound, RefreshCw, Eye, EyeOff, Flame, UserCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -107,9 +106,15 @@ export function FfadminLoginForm({
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-white px-4 py-10 text-slate-900">
-      <Card className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white bg-none text-slate-900 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.14)] backdrop-blur-none">
-        <CardHeader className="space-y-2 border-b border-slate-200 pb-5">
+    <div
+      style={{ backgroundColor: '#ffffff', color: '#0f172a', colorScheme: 'light' }}
+      className="flex min-h-screen items-center justify-center bg-white px-4 py-10 text-slate-900"
+    >
+      <section
+        style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
+        className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.12)]"
+      >
+        <div className="flex flex-col space-y-2 border-b border-slate-200 p-6 pb-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Badge
               variant="warning"
@@ -133,10 +138,12 @@ export function FfadminLoginForm({
                   : 'Built by Aryan Singh'}
             </Badge>
           </div>
-          <CardTitle className="text-3xl font-bold text-slate-900">Squad War Admin Portal</CardTitle>
-        </CardHeader>
+          <h1 className="font-display text-3xl font-bold tracking-wide text-slate-900">
+            Squad War Admin Portal
+          </h1>
+        </div>
 
-        <CardContent className="pt-6">
+        <div className="p-6">
           {errorMsg && (
             <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-sm text-rose-800">
               <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
@@ -265,14 +272,21 @@ export function FfadminLoginForm({
               </div>
             </div>
 
-            <TurnstileWidget
-              action="ffadmin_login"
-              theme="light"
-              resetKey={turnstileResetKey}
-              onToken={setTurnstileToken}
-            />
+            <div style={{ colorScheme: 'light' }} className="rounded-xl bg-white">
+              <TurnstileWidget
+                action="ffadmin_login"
+                theme="light"
+                resetKey={turnstileResetKey}
+                onToken={setTurnstileToken}
+              />
+            </div>
 
-            <Button type="submit" size="lg" className="w-full text-base" disabled={loading || isBlocked}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full text-base focus-visible:ring-offset-white"
+              disabled={loading || isBlocked}
+            >
               {isBlocked
                 ? `Blocked for 1 Hour (${minsLeft}m ${remSecs}s)`
                 : loading
@@ -287,8 +301,8 @@ export function FfadminLoginForm({
               Open Staff Match Login (/staff-admin)
             </Link>
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }
