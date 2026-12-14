@@ -23,19 +23,29 @@ export default async function AdminPlayersPage({
   const serviceClient = createServiceRoleSupabaseClient();
   const db = serviceClient ?? serverClient;
 
-  const [{ data: profileRows }, controlsMap, authUsersList] = db
+  const [{ data: profileRows }, { data: roleRows }, controlsMap, authUsersList] = db
     ? await Promise.all([
-        db.from('profiles').select('*, user_roles(role)').order('created_at', { ascending: false }).limit(60),
+        db.from('profiles').select('*').order('created_at', { ascending: false }).limit(200),
+        db.from('user_roles').select('user_id, role'),
         getAllUserAdminControls(db),
         serviceClient
-          ? serviceClient.auth.admin.listUsers({ page: 1, perPage: 80 }).catch(() => null)
+          ? serviceClient.auth.admin.listUsers({ page: 1, perPage: 200 }).catch(() => null)
           : Promise.resolve(null),
       ])
     : [
         { data: [] },
+        { data: [] },
         {} as Record<string, UserAdminControlState>,
         null,
       ];
+
+  const rolesByUser = new Map<string, Array<{ role: string }>>();
+  for (const r of roleRows ?? []) {
+    const uid = String(r.user_id);
+    const list = rolesByUser.get(uid) ?? [];
+    list.push({ role: String(r.role) });
+    rolesByUser.set(uid, list);
+  }
 
   const profiles = profileRows ?? [];
   const playerIds = profiles.map((p) => String(p.id)).filter(Boolean);
@@ -71,6 +81,7 @@ export default async function AdminPlayersPage({
     const authMeta = authByUser.get(id);
     return {
       ...p,
+      user_roles: rolesByUser.get(id) ?? [],
       user_code: codeMap[id] ?? ctrl?.user_code ?? '000000',
       email: authMeta?.email ?? null,
       phone: authMeta?.phone ?? null,
