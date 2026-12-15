@@ -13,10 +13,7 @@ export const freefireUidSchema = z
   .trim()
   .regex(/^[0-9]{6,15}$/, 'Free Fire UID must be 6 to 15 digits');
 
-export const freefireUid10Schema = z
-  .string()
-  .trim()
-  .regex(/^[0-9]{10}$/, 'Enter your exact 10-digit Free Fire UID');
+export const freefireUid10Schema = freefireUidSchema;
 
 export const phoneSchema = z
   .string()
@@ -125,7 +122,7 @@ export const quickTournamentEntrySchema = z.object({
     .min(2, 'Free Fire IGN must be at least 2 characters')
     .max(40, 'Free Fire IGN cannot exceed 40 characters')
     .transform(stripUnsafeHtml),
-  freefireUid: freefireUid10Schema,
+  freefireUid: freefireUidSchema,
   paymentReference: z.string().trim().max(80).optional().default(''),
   paymentProofPath: z.string().trim().max(300).optional(),
   teamName: z.string().trim().max(48).optional().transform((v) => (v ? stripUnsafeHtml(v) : '')),
@@ -136,7 +133,7 @@ export const quickTournamentEntrySchema = z.object({
     .array(
       z.object({
         ign: z.string().trim().min(2).max(40).transform(stripUnsafeHtml),
-        uid: freefireUid10Schema,
+        uid: freefireUidSchema,
       })
     )
     .max(12)
@@ -176,6 +173,7 @@ export const tournamentUpsertSchema = z.object({
   is_team_vs_team: z.boolean().optional().default(false),
   entry_fee: z.coerce.number().int().min(0).max(10000).default(0),
   winning_prize_tokens: z.coerce.number().int().min(0).max(10000).default(0),
+  per_kill_tokens: z.coerce.number().int().min(0).max(1000).optional().default(0),
   payment_qr_url: z.string().nullable().optional().transform((v) => (v ? sanitizeSafeUrl(v) || null : null)),
   icon_url: z.string().nullable().optional().transform((v) => (v ? sanitizeSafeUrl(v) || null : null)),
   highlights_en: z.string().trim().max(2000).optional().default('').transform(stripUnsafeHtml),

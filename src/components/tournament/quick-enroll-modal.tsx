@@ -36,6 +36,7 @@ export function QuickEnrollModal({
   isTeamVsTeam = false,
   teamSize = 4,
   maximumSlots = 48,
+  perKillTokens = 0,
   roomSeats = [],
   entryFee,
   winningPrizeTokens,
@@ -56,6 +57,7 @@ export function QuickEnrollModal({
   isTeamVsTeam?: boolean;
   teamSize?: number;
   maximumSlots?: number;
+  perKillTokens?: number;
   roomSeats?: RoomSeatEntry[];
   entryFee: number;
   winningPrizeTokens: number;
@@ -121,12 +123,20 @@ export function QuickEnrollModal({
   const [selectedSeat, setSelectedSeat] = useState<number>(firstOpenSeat);
   const [lockedSeatResult, setLockedSeatResult] = useState<number | null>(null);
   const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
+  const isBrTeamSlot = (gameMode === 'br_rank' || gameMode === 'battle_royale') && teamSize > 1;
+  const requiresTeamRoster = Boolean(isTeamVsTeam || isBrTeamSlot);
   const [freefireIgn, setFreefireIgn] = useState(defaultIgn ?? '');
-  const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 10));
+  const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 15));
   const [teamName, setTeamName] = useState('');
   const [teammates, setTeammates] = useState<Array<{ ign: string; uid: string }>>(() =>
-    isTeamVsTeam ? Array.from({ length: Math.max(0, teamSize - 1) }, () => ({ ign: '', uid: '' })) : []
+    requiresTeamRoster ? Array.from({ length: Math.max(0, teamSize - 1) }, () => ({ ign: '', uid: '' })) : []
   );
+
+  const resolvedTeammates = useMemo(() => {
+    const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
+    if (teammates.length === needed) return teammates;
+    return Array.from({ length: needed }, (_, idx) => teammates[idx] ?? { ign: '', uid: '' });
+  }, [requiresTeamRoster, teamSize, teammates]);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [payMethod, setPayMethod] = useState<'AR' | 'A'>('A');
@@ -167,13 +177,13 @@ export function QuickEnrollModal({
       .catch(() => {});
   }, [open, isSignedIn, entryFee]);
 
-  const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 10);
+  const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 15);
   const ignValid = freefireIgn.trim().length >= 2;
-  const uidValid = /^[0-9]{10}$/.test(cleanUid);
+  const uidValid = /^[0-9]{6,15}$/.test(cleanUid);
   const teamNameValid = !isTeamVsTeam || teamName.trim().length >= 2;
   const teammatesValid =
-    !isTeamVsTeam ||
-    teammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{10}$/.test(p.uid.replace(/\D/g, '')));
+    !requiresTeamRoster ||
+    resolvedTeammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{6,15}$/.test(p.uid.replace(/\D/g, '')));
   const tokenBalanceOk =
     entryFee <= 0 || (payMethod === 'AR' ? arBalance >= entryFee : aBalance >= entryFee);
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
@@ -193,7 +203,7 @@ export function QuickEnrollModal({
       return false;
     }
     if (!uidValid) {
-      toast.error('Enter your exact 10-digit Free Fire UID.');
+      toast.error('Enter a valid 6–15 digit Free Fire UID.');
       return false;
     }
     if (!teamNameValid) {
@@ -201,7 +211,7 @@ export function QuickEnrollModal({
       return false;
     }
     if (!teammatesValid) {
-      toast.error(`Enter valid IGN & 10-digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
+      toast.error(`Enter valid IGN & 6–15 digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
       return false;
     }
     if (!tokenBalanceOk) {
@@ -211,10 +221,10 @@ export function QuickEnrollModal({
 
     setBusy(true);
     try {
-      const rosterPlayers = isTeamVsTeam
+      const rosterPlayers = requiresTeamRoster
         ? [
             { ign: freefireIgn.trim(), uid: cleanUid },
-            ...teammates.map((p) => ({ ign: p.ign.trim(), uid: p.uid.replace(/\D/g, '').slice(0, 10) })),
+            ...resolvedTeammates.map((p) => ({ ign: p.ign.trim(), uid: p.uid.replace(/\D/g, '').slice(0, 15) })),
           ]
         : undefined;
 
@@ -355,9 +365,14 @@ export function QuickEnrollModal({
               <div className="mb-5 flex items-start justify-between gap-4 border-b border-amber-500/20 pb-4">
                 <div>
                   <Badge variant="warning" className="mb-2">
-                    {isTeamVsTeam ? `TEAM VS TEAM (${teamSize}v${teamSize})` : mode.toUpperCase()} •{' '}
-                    {entryFee > 0 ? `${entryFee} TOKENS ENTRY` : 'FREE ENTRY'} •{' '}
+                    {isTeamVsTeam
+                      ? `TEAM VS TEAM (${teamSize}v${teamSize})`
+                      : isBrTeamSlot
+                        ? `BR TEAM (${teamSize}P SLOT • 1 PAYS)`
+                        : mode.toUpperCase()}{' '}
+                    • {entryFee > 0 ? `${entryFee} TOKENS ENTRY` : 'FREE ENTRY'} •{' '}
                     {winningPrizeTokens} A PRIZE POOL
+                    {perKillTokens > 0 ? ` • ${perKillTokens} A / KILL` : ''}
                   </Badge>
                   <h2 className="ax-booyah-text font-display text-2xl font-black uppercase sm:text-3xl">
                     {tournamentTitle}
@@ -532,29 +547,29 @@ export function QuickEnrollModal({
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="quick-ff-uid">
-                          10-Digit Free Fire UID ({cleanUid.length}/10) *
+                          Free Fire UID ({cleanUid.length}/6–15 digits) *
                         </Label>
                         <Input
                           id="quick-ff-uid"
                           inputMode="numeric"
-                          maxLength={10}
+                          maxLength={15}
                           value={cleanUid}
-                          onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                          onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
                           required
-                          placeholder="Exact 10 digits"
+                          placeholder="6–15 digit Free Fire UID"
                           className="font-mono tracking-wider"
                         />
                         {cleanUid.length > 0 && !uidValid && (
-                          <p className="text-[11px] text-amber-300">{10 - cleanUid.length} digits remaining</p>
+                          <p className="text-[11px] text-amber-300">Enter 6–15 digits ({Math.max(0, 6 - cleanUid.length)} more minimum)</p>
                         )}
                       </div>
                     </div>
 
-                    {(mode !== 'solo' || isTeamVsTeam) && (
+                    {(mode !== 'solo' || requiresTeamRoster) && (
                       <div className="space-y-1.5">
                         <Label htmlFor="quick-team-name">
                           <Users className="mr-1 inline h-3.5 w-3.5 text-amber-400" />
-                          {isTeamVsTeam ? 'Team Name *' : 'Squad / Duo Name (Optional)'}
+                          {isTeamVsTeam ? 'Team Name *' : `${teamSize}P Squad / Duo Name (Optional)`}
                         </Label>
                         <Input
                           id="quick-team-name"
@@ -566,39 +581,43 @@ export function QuickEnrollModal({
                       </div>
                     )}
 
-                    {isTeamVsTeam && teammates.length > 0 && (
+                    {requiresTeamRoster && resolvedTeammates.length > 0 && (
                       <div className="space-y-2 rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
                         <p className="text-xs font-bold text-amber-300">
-                          Teammates ({teammates.length} Players • 10-Digit UIDs)
+                          Team Roster ({resolvedTeammates.length + 1} Players • 1 Player Pays Entry • 6–15 Digit UIDs)
                         </p>
                         <div className="space-y-2">
-                          {teammates.map((player, idx) => (
+                          {resolvedTeammates.map((player, idx) => (
                             <div key={idx} className="grid gap-2 sm:grid-cols-2">
                               <Input
                                 aria-label={`Teammate ${idx + 2} IGN`}
                                 value={player.ign}
                                 onChange={(e) =>
-                                  setTeammates((prev) =>
-                                    prev.map((item, i) => (i === idx ? { ...item, ign: e.target.value } : item))
-                                  )
+                                  setTeammates((prev) => {
+                                    const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
+                                    const base = Array.from({ length: needed }, (_, i) => prev[i] ?? { ign: '', uid: '' });
+                                    return base.map((item, i) => (i === idx ? { ...item, ign: e.target.value } : item));
+                                  })
                                 }
                                 required
                                 placeholder={`Player ${idx + 2} FF Name *`}
                               />
                               <Input
-                                aria-label={`Teammate ${idx + 2} 10-Digit UID`}
+                                aria-label={`Teammate ${idx + 2} UID`}
                                 inputMode="numeric"
-                                maxLength={10}
+                                maxLength={15}
                                 value={player.uid}
                                 onChange={(e) =>
-                                  setTeammates((prev) =>
-                                    prev.map((item, i) =>
-                                      i === idx ? { ...item, uid: e.target.value.replace(/\D/g, '').slice(0, 10) } : item
-                                    )
-                                  )
+                                  setTeammates((prev) => {
+                                    const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
+                                    const base = Array.from({ length: needed }, (_, i) => prev[i] ?? { ign: '', uid: '' });
+                                    return base.map((item, i) =>
+                                      i === idx ? { ...item, uid: e.target.value.replace(/\D/g, '').slice(0, 15) } : item
+                                    );
+                                  })
                                 }
                                 required
-                                placeholder={`10-digit UID *`}
+                                placeholder={`6–15 digit UID *`}
                                 className="font-mono"
                               />
                             </div>
@@ -686,9 +705,9 @@ export function QuickEnrollModal({
                           {!seatValid
                             ? 'Select an open seat first'
                             : !ignValid || !uidValid
-                              ? 'Enter Free Fire Name & exact 10-digit UID'
+                              ? 'Enter Free Fire Name & 6–15 digit UID'
                               : !teamNameValid || !teammatesValid
-                                ? 'Complete Team Name & 10-digit teammate UIDs'
+                                ? 'Complete Team details & 6–15 digit teammate UIDs'
                                 : `Need ${entryFee} A or AR Tokens in Wallet`}
                         </p>
                       )}

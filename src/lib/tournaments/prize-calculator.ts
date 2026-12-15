@@ -7,6 +7,8 @@ export interface PrizeRecommendation {
   marginPercent: number;
   ownerProfitTokens: number;
   recommendedPrizePool: number;
+  perKillTokens: number;
+  estimatedMaxKillPool: number;
   realizedMarginPercent: number;
   splitSummary: string;
 }
@@ -67,10 +69,12 @@ export function getEstimatedPlayersCount(
   mode: TournamentMode,
   maximumSlots: number,
   isTeamVsTeam = false,
-  customTeamSize = 4
+  customTeamSize = 4,
+  gameMode?: GameMode
 ): number {
   const safeSlots = Math.max(1, maximumSlots);
-  if (isTeamVsTeam) {
+  const isBrRoom = gameMode === 'br_rank' || gameMode === 'battle_royale';
+  if (isTeamVsTeam || isBrRoom) {
     const teamSize = mode === 'duo' ? 2 : mode === 'solo' ? 1 : Math.max(1, customTeamSize || 4);
     return safeSlots * teamSize;
   }
@@ -84,10 +88,11 @@ export function calculatePrizeRecommendation({
   entryFee,
   maximumSlots,
   mode,
-  gameMode: _gameMode,
+  gameMode,
   isTeamVsTeam = false,
   customTeamSize = 4,
   marginPercent = 4,
+  perKillTokens = 0,
 }: {
   entryFee: number;
   maximumSlots: number;
@@ -96,12 +101,15 @@ export function calculatePrizeRecommendation({
   isTeamVsTeam?: boolean;
   customTeamSize?: number;
   marginPercent?: number;
+  perKillTokens?: number;
 }): PrizeRecommendation {
   const safeFee = Math.max(0, Math.round(entryFee || 0));
   const payingSlots = Math.max(1, Math.round(maximumSlots || 1));
-  const totalPlayers = getEstimatedPlayersCount(mode, payingSlots, isTeamVsTeam, customTeamSize);
+  const totalPlayers = getEstimatedPlayersCount(mode, payingSlots, isTeamVsTeam, customTeamSize, gameMode);
   const rawMargin = Number.isFinite(Number(marginPercent)) ? Number(marginPercent) : 4;
   const clampedMargin = Math.min(30, Math.max(0, rawMargin));
+  const safePerKill = Math.max(0, Math.round(perKillTokens || 0));
+  const estimatedMaxKillPool = Math.max(0, totalPlayers - 1) * safePerKill;
 
   const totalCollected = safeFee * payingSlots;
   if (totalCollected <= 0) {
@@ -111,9 +119,14 @@ export function calculatePrizeRecommendation({
       totalCollected: 0,
       marginPercent: clampedMargin,
       ownerProfitTokens: 0,
-      recommendedPrizePool: 100,
+      recommendedPrizePool: safePerKill > 0 ? estimatedMaxKillPool : 100,
+      perKillTokens: safePerKill,
+      estimatedMaxKillPool,
       realizedMarginPercent: 0,
-      splitSummary: 'Free Promotional Pool (Sponsor / Welcome Pool)',
+      splitSummary:
+        safePerKill > 0
+          ? `${safePerKill} A / Kill + Bonus Prize Pool`
+          : 'Free Promotional Pool (Sponsor / Welcome Pool)',
     };
   }
 
@@ -126,7 +139,12 @@ export function calculatePrizeRecommendation({
     totalCollected > 0 ? Number(((ownerProfitTokens / totalCollected) * 100).toFixed(1)) : 0;
 
   let splitSummary = `${recommendedPrizePool} A Tokens Winner Takes All`;
-  if (!isTeamVsTeam && payingSlots > 8) {
+  if (safePerKill > 0 && totalPlayers >= 12) {
+    const booyahBonus = Math.max(0, recommendedPrizePool - estimatedMaxKillPool);
+    splitSummary = `${safePerKill} A / Kill • Up to ${estimatedMaxKillPool} A Kill Pool${
+      booyahBonus > 0 ? ` + ${booyahBonus} A Booyah Bonus` : ''
+    }`;
+  } else if (!isTeamVsTeam && payingSlots > 8) {
     const first = Math.round(recommendedPrizePool * 0.5);
     const second = Math.round(recommendedPrizePool * 0.3);
     const third = Math.max(0, recommendedPrizePool - first - second);
@@ -144,6 +162,8 @@ export function calculatePrizeRecommendation({
     marginPercent: clampedMargin,
     ownerProfitTokens,
     recommendedPrizePool,
+    perKillTokens: safePerKill,
+    estimatedMaxKillPool,
     realizedMarginPercent,
     splitSummary,
   };

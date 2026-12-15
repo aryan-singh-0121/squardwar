@@ -74,8 +74,8 @@ vi.mock('@/lib/cache/tags', () => ({
 
 import { POST as postSwitchSeat } from '@/app/api/v1/registrations/switch-seat/route';
 
-describe('10-Digit Free Fire UID & Atomic Open Seat Switching', () => {
-  it('enforces exact 10-digit Free Fire UID on quickTournamentEntrySchema', () => {
+describe('Unfixed Free Fire UID (6-15 digits) & Atomic Open Seat Switching', () => {
+  it('accepts flexible 6-15 digit Free Fire UIDs on quickTournamentEntrySchema and rejects invalid ones', () => {
     const base = {
       tournamentId: '550e8400-e29b-41d4-a716-446655440099',
       freefireIgn: 'ARYAN_OP',
@@ -83,9 +83,12 @@ describe('10-Digit Free Fire UID & Atomic Open Seat Switching', () => {
       seatNumber: 1,
     };
 
+    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '123456' }).success).toBe(true);
+    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '21459876' }).success).toBe(true);
     expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '2145987612' }).success).toBe(true);
-    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '214598761' }).success).toBe(false);
-    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '21459876123' }).success).toBe(false);
+    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '214598761234' }).success).toBe(true);
+    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '12345' }).success).toBe(false);
+    expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '1234567890123456' }).success).toBe(false);
     expect(quickTournamentEntrySchema.safeParse({ ...base, freefireUid: '214598761a' }).success).toBe(false);
   });
 

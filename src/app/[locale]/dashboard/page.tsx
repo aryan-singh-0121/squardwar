@@ -159,7 +159,7 @@ export default async function DashboardOverviewPage({
           <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
           <div>
             <p className="text-sm font-bold text-white">FF Profile</p>
-            <p className="text-[11px] text-slate-400">IGN &amp; 10-Digit UID</p>
+            <p className="text-[11px] text-slate-400">IGN &amp; FF UID</p>
           </div>
         </Link>
         <Link

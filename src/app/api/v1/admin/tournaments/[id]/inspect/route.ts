@@ -34,6 +34,7 @@ export interface InspectParticipant {
   fullName: string;
   playerIgn: string;
   playerUid: string;
+  rosterPlayers?: Array<{ ign: string; uid: string }>;
   paymentAmount: number;
   paymentCurrency: 'A' | 'AR' | null;
   paymentStatus: string;
@@ -65,7 +66,7 @@ export async function GET(
       ctx.client
         .from('registrations')
         .select(
-          'id, team_id, status, seat_number, submitted_ff_ign, submitted_ff_uid, payment_amount, payment_status, payment_reference, submitted_at, teams(id, team_name, captain_id)'
+          'id, team_id, status, seat_number, submitted_ff_ign, submitted_ff_uid, roster_players, payment_amount, payment_status, payment_reference, submitted_at, teams(id, team_name, captain_id)'
         )
         .eq('tournament_id', tournamentId)
         .order('seat_number', { ascending: true, nullsFirst: false })
@@ -123,6 +124,9 @@ export async function GET(
       fullName: profile?.full_name || profile?.game_nickname || profile?.username || 'Player',
       playerIgn: r.submitted_ff_ign || profile?.game_nickname || profile?.username || 'Player',
       playerUid: r.submitted_ff_uid || profile?.freefire_uid || 'N/A',
+      rosterPlayers: Array.isArray(r.roster_players)
+        ? (r.roster_players as Array<{ ign: string; uid: string }>)
+        : [],
       paymentAmount: Number(r.payment_amount ?? 0),
       paymentCurrency: currency,
       paymentStatus: r.payment_status ?? 'not_required',

@@ -82,6 +82,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: DIRECT_QR_MATCH_DISABLED_MESSAGE }, { status: 400 });
   }
 
+  const { data: tourney } = await supabase
+    .from('tournaments')
+    .select('id, mode, game_mode, custom_team_size, is_team_vs_team')
+    .eq('id', parsed.data.tournamentId)
+    .maybeSingle();
+
+  const effectiveTeamSize = Math.max(1, Number(tourney?.custom_team_size ?? 1));
+  const isBrTeamSlot =
+    (tourney?.game_mode === 'br_rank' || tourney?.game_mode === 'battle_royale') &&
+    effectiveTeamSize > 1;
+  const requiresFullTeamRoster = Boolean(tourney?.is_team_vs_team || isBrTeamSlot);
+  const rosterInput = parsed.data.rosterPlayers ?? [];
+
+  if (requiresFullTeamRoster && effectiveTeamSize > 1 && rosterInput.length < effectiveTeamSize) {
+    return NextResponse.json(
+      {
+        error: `Enter all ${effectiveTeamSize} player IGNs & 6–15 digit UIDs for this ${effectiveTeamSize}-player team slot (1 player pays entry).`,
+      },
+      { status: 400 }
+    );
+  }
+
+  const normalizedTeamName =
+    parsed.data.teamName?.trim() ||
+    (requiresFullTeamRoster ? `${parsed.data.freefireIgn.trim()}'s Team` : '');
+
   if (parsed.data.seatNumber) {
     const adminAssigned = await getAdminAssignedRoomSeats(parsed.data.tournamentId);
     if (adminAssigned.some((s) => s.seat_number === parsed.data.seatNumber)) {
@@ -98,10 +124,10 @@ export async function POST(request: NextRequest) {
     p_ff_uid: parsed.data.freefireUid,
     p_payment_reference: cleanUtr || null,
     p_payment_proof_path: parsed.data.paymentProofPath || null,
-    p_team_name: parsed.data.teamName || null,
+    p_team_name: normalizedTeamName || null,
     p_token_currency: parsed.data.tokenCurrency ?? null,
     p_idempotency_key: parsed.data.idempotencyKey ?? null,
-    p_roster_players: parsed.data.rosterPlayers ?? [],
+    p_roster_players: rosterInput,
     p_seat_number: parsed.data.seatNumber ?? null,
   });
 

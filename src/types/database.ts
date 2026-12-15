@@ -80,6 +80,7 @@ export interface Tournament {
   is_team_vs_team?: boolean;
   entry_fee?: number;
   winning_prize_tokens?: number;
+  per_kill_tokens?: number;
   highlights_en?: string;
   highlights_hi?: string;
   rules_en: string;
@@ -251,6 +252,7 @@ export interface Match {
   is_team_vs_team?: boolean;
   entry_fee?: number;
   winning_prize_tokens?: number;
+  per_kill_tokens?: number;
   payment_qr_url?: string | null;
   poster_url?: string | null;
   icon_url?: string | null;

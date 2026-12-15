@@ -462,7 +462,7 @@ export function AdminMatchManager({
             <span>Room Players &amp; Joined Free Fire UIDs</span>
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Live roster of players who joined this match with their self-submitted Free Fire IGN &amp; 10-digit UID (manual admin UID editing is disabled).
+            Live roster of players who joined this match with their self-submitted Free Fire IGN &amp; 6–15 digit UID (manual admin UID editing is disabled).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">

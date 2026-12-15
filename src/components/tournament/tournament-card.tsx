@@ -101,6 +101,11 @@ export function TournamentCard({
                 <span>Win {prizeTokens} A</span>
               </span>
             )}
+            {(tournament.per_kill_tokens ?? 0) > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-1 font-mono font-bold text-cyan-200 backdrop-blur-sm">
+                <span>+{tournament.per_kill_tokens} A / Kill</span>
+              </span>
+            )}
 
             <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 font-mono font-bold text-emerald-300 backdrop-blur-sm">
               <Coins className="h-3.5 w-3.5 text-emerald-300" />

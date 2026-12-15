@@ -9,6 +9,8 @@ import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 
 interface WinnerEntryInput {
   rank: number;
+  seatNumber?: number | null;
+  kills?: number;
   userId?: string | null;
   playerIgn: string;
   playerUid?: string;
@@ -27,82 +29,138 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Valid tournamentId required' }, { status: 400 });
   }
 
-  const [{ data: registrations }, { data: tickets }, { data: profiles }, adminSeats] = await Promise.all([
+  const [{ data: tournament }, { data: registrations }, { data: tickets }, adminSeats] = await Promise.all([
+    db
+      .from('tournaments')
+      .select(
+        'id, title_en, mode, game_mode, maximum_slots, custom_team_size, is_team_vs_team, entry_fee, winning_prize_tokens, per_kill_tokens, status'
+      )
+      .eq('id', tournamentId)
+      .maybeSingle(),
     db
       .from('registrations')
-      .select('id, seat_number, submitted_ff_ign, submitted_ff_uid, status, team_id, teams(captain_id, team_name)')
+      .select(
+        'id, seat_number, submitted_ff_ign, submitted_ff_uid, roster_players, payment_amount, payment_status, status, team_id, teams(captain_id, team_name)'
+      )
       .eq('tournament_id', tournamentId)
       .in('status', ['approved', 'pending'])
+      .order('seat_number', { ascending: true, nullsFirst: false })
       .order('submitted_at', { ascending: true }),
     db
       .from('match_tickets')
       .select('user_id, ticket_code, status')
       .eq('tournament_id', tournamentId)
       .limit(120),
-    db
-      .from('profiles')
-      .select('id, username, game_nickname, freefire_uid')
-      .eq('account_status', 'active')
-      .order('created_at', { ascending: false })
-      .limit(200),
     getAdminAssignedRoomSeats(tournamentId),
   ]);
 
+  if (!tournament) {
+    return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
+  }
+
+  const participantUserIds = Array.from(
+    new Set(
+      [
+        ...(registrations ?? []).map((r) => {
+          const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
+          return tm?.captain_id ? String(tm.captain_id) : '';
+        }),
+        ...(tickets ?? []).map((t) => String(t.user_id || '')),
+        ...adminSeats.map((s) => String(s.user_id || '')),
+      ].filter((id) => isUuid(id))
+    )
+  );
+
+  const profileMap = new Map<
+    string,
+    { username: string; game_nickname: string | null; freefire_uid: string | null }
+  >();
+  if (participantUserIds.length > 0) {
+    const { data: matchProfiles } = await db
+      .from('profiles')
+      .select('id, username, game_nickname, freefire_uid')
+      .in('id', participantUserIds);
+    for (const prof of matchProfiles ?? []) {
+      profileMap.set(String(prof.id), {
+        username: prof.username,
+        game_nickname: prof.game_nickname,
+        freefire_uid: prof.freefire_uid,
+      });
+    }
+  }
+
   const participants: Array<{
     key: string;
+    teamId?: string;
     seatNumber: number | null;
     playerIgn: string;
     playerUid: string;
     userId: string | null;
+    username?: string;
     teamName: string;
+    rosterPlayers?: Array<{ ign: string; uid: string }>;
+    paymentAmount?: number;
     source: string;
   }> = [];
 
   for (const r of registrations ?? []) {
     const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
+    const captainId = tm?.captain_id ? String(tm.captain_id) : null;
+    const prof = captainId ? profileMap.get(captainId) : undefined;
     participants.push({
       key: `reg_${r.id}`,
+      teamId: r.team_id ? String(r.team_id) : undefined,
       seatNumber: r.seat_number ?? null,
-      playerIgn: r.submitted_ff_ign || tm?.team_name || 'Joined Player',
-      playerUid: r.submitted_ff_uid || '',
-      userId: tm?.captain_id ? String(tm.captain_id) : null,
+      playerIgn: r.submitted_ff_ign || tm?.team_name || prof?.game_nickname || 'Joined Player',
+      playerUid: r.submitted_ff_uid || prof?.freefire_uid || '',
+      userId: captainId,
+      username: prof?.username,
       teamName: tm?.team_name || '',
+      rosterPlayers: Array.isArray(r.roster_players)
+        ? (r.roster_players as Array<{ ign: string; uid: string }>)
+        : [],
+      paymentAmount: Number(r.payment_amount ?? 0),
       source: `Registration (${r.status})`,
     });
   }
 
   for (const s of adminSeats) {
     if (!participants.some((p) => p.seatNumber === s.seat_number)) {
+      const prof = s.user_id ? profileMap.get(s.user_id) : undefined;
       participants.push({
         key: `seat_${s.seat_number}`,
         seatNumber: s.seat_number,
         playerIgn: s.player_ign,
         playerUid: s.player_uid,
         userId: s.user_id ?? null,
+        username: prof?.username,
         teamName: s.team_name ?? '',
+        rosterPlayers: [],
         source: `Room Seat #${s.seat_number}`,
       });
     }
   }
 
-  const ticketUserIds = new Set((tickets ?? []).map((t) => String(t.user_id)));
-  for (const prof of profiles ?? []) {
-    if (ticketUserIds.has(String(prof.id)) && !participants.some((p) => p.userId === prof.id)) {
+  for (const ticket of tickets ?? []) {
+    const uid = String(ticket.user_id);
+    if (!participants.some((p) => p.userId === uid)) {
+      const prof = profileMap.get(uid);
       participants.push({
-        key: `ticket_${prof.id}`,
+        key: `ticket_${uid}`,
         seatNumber: null,
-        playerIgn: prof.game_nickname || prof.username,
-        playerUid: prof.freefire_uid || '',
-        userId: String(prof.id),
-        teamName: prof.username,
+        playerIgn: prof?.game_nickname || prof?.username || 'Ticket Player',
+        playerUid: prof?.freefire_uid || '',
+        userId: uid,
+        username: prof?.username,
+        teamName: prof?.username || 'Match Ticket',
         source: 'Match Ticket',
       });
     }
   }
 
   return NextResponse.json({
+    tournament,
     participants,
-    registeredPlayers: profiles ?? [],
   });
 }
 
@@ -138,14 +196,49 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Select at least 1 declared winner.' }, { status: 400 });
   }
 
-  const { data: tournament } = await db
-    .from('tournaments')
-    .select('id, title_en, status')
-    .eq('id', body.tournamentId)
-    .maybeSingle();
+  const [{ data: tournament }, { data: joinedRegs }, { data: joinedTickets }, adminSeats] = await Promise.all([
+    db.from('tournaments').select('id, title_en, status, per_kill_tokens').eq('id', body.tournamentId).maybeSingle(),
+    db
+      .from('registrations')
+      .select('team_id, teams(captain_id)')
+      .eq('tournament_id', body.tournamentId)
+      .in('status', ['approved', 'pending']),
+    db.from('match_tickets').select('user_id').eq('tournament_id', body.tournamentId),
+    getAdminAssignedRoomSeats(body.tournamentId),
+  ]);
 
   if (!tournament) {
     return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
+  }
+
+  const allowedUserIds = new Set<string>();
+  const teamByUserId = new Map<string, string>();
+  for (const r of joinedRegs ?? []) {
+    const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
+    const capId = tm?.captain_id ? String(tm.captain_id) : '';
+    if (isUuid(capId)) {
+      allowedUserIds.add(capId);
+      if (r.team_id) teamByUserId.set(capId, String(r.team_id));
+    }
+  }
+  for (const tk of joinedTickets ?? []) {
+    if (isUuid(String(tk.user_id || ''))) allowedUserIds.add(String(tk.user_id));
+  }
+  for (const st of adminSeats) {
+    if (st.user_id && isUuid(st.user_id)) allowedUserIds.add(st.user_id);
+  }
+
+  for (const w of body.winners) {
+    const t = Math.max(0, Math.round(Number(w.tokens) || 0));
+    const k = Math.max(0, Math.round(Number(w.kills) || 0));
+    if (w.userId && isUuid(w.userId) && (t > 0 || k > 0) && !allowedUserIds.has(w.userId)) {
+      return NextResponse.json(
+        {
+          error: `Player "${w.playerIgn || w.userId}" has not joined this tournament. Winners must be selected from this match's entered players only.`,
+        },
+        { status: 400 }
+      );
+    }
   }
 
   let plannedTotalA = 0;
@@ -172,21 +265,52 @@ export async function POST(request: NextRequest) {
   }
 
   const matchScope = body.matchId && isUuid(body.matchId) ? body.matchId : body.tournamentId;
-  const releasedAccounts: Array<{ rank: number; userId: string; playerIgn: string; tokens: number; currency: string }> = [];
+  const releasedAccounts: Array<{
+    rank: number;
+    kills: number;
+    userId: string;
+    playerIgn: string;
+    tokens: number;
+    currency: string;
+  }> = [];
   const errors: string[] = [];
 
   for (const w of body.winners) {
     const tokens = Math.max(0, Math.round(Number(w.tokens) || 0));
+    const kills = Math.max(0, Math.min(200, Math.round(Number(w.kills) || 0)));
     const currency = w.tokenCurrency === 'AR' ? 'AR' : 'A';
     const rank = Math.max(1, Math.round(Number(w.rank) || 1));
 
-    if (!w.userId || !isUuid(w.userId) || tokens <= 0) {
+    if (!w.userId || !isUuid(w.userId)) {
+      continue;
+    }
+
+    if (body.matchId && isUuid(body.matchId)) {
+      const teamId = teamByUserId.get(w.userId);
+      if (teamId) {
+        await db.from('match_results').upsert(
+          {
+            match_id: body.matchId,
+            team_id: teamId,
+            placement: rank,
+            kills,
+            booyah_count: rank === 1 && tokens > 0 ? 1 : 0,
+            prize_tokens_awarded: tokens,
+            notes: `${kills} kills • +${tokens} ${currency}`,
+          },
+          { onConflict: 'match_id,team_id' }
+        );
+      }
+    }
+
+    if (tokens <= 0) {
       continue;
     }
 
     const idempotencyKey = `win_decl_${matchScope}_r${rank}_${w.userId}`;
+    const killTag = kills > 0 ? ` (${kills} Kills)` : '';
     const rewardNote =
-      body.note?.trim() || `Rank #${rank} Winner Reward — ${tournament.title_en}`;
+      body.note?.trim() || `Rank #${rank}${killTag} Winner Reward — ${tournament.title_en}`;
 
     if (currency === 'AR') {
       const { error } = await db.rpc('admin_adjust_wallet', {
@@ -199,7 +323,7 @@ export async function POST(request: NextRequest) {
       });
       if (error) errors.push(`Rank #${rank} (${w.playerIgn}): ${error.message}`);
       else {
-        releasedAccounts.push({ rank, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
+        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
       }
     } else {
       const { error } = await db.rpc('approve_win_reward_tokens', {
@@ -212,7 +336,7 @@ export async function POST(request: NextRequest) {
       });
       if (error) errors.push(`Rank #${rank} (${w.playerIgn}): ${error.message}`);
       else {
-        releasedAccounts.push({ rank, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
+        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
       }
     }
   }
@@ -228,9 +352,9 @@ export async function POST(request: NextRequest) {
       releasedAccounts.map((acc) => ({
         user_id: acc.userId,
         type: 'token_reward',
-        title_en: `BOOYAH! Rank #${acc.rank} — +${acc.tokens} ${acc.currency} Tokens Credited!`,
+        title_en: `BOOYAH! Rank #${acc.rank}${acc.kills > 0 ? ` (${acc.kills} Kills)` : ''} — +${acc.tokens} ${acc.currency} Tokens Credited!`,
         title_hi: `BOOYAH! रैंक #${acc.rank} — +${acc.tokens} ${acc.currency} टोकन आपके वॉलेट में आए!`,
-        message_en: `Congratulations ${acc.playerIgn}! Admin confirmed win for ${tournament.title_en}. Check your Wallet.`,
+        message_en: `Congratulations ${acc.playerIgn}! Admin confirmed win${acc.kills > 0 ? ` with ${acc.kills} kills` : ''} for ${tournament.title_en}. Check your Wallet.`,
         message_hi: `बधाई हो ${acc.playerIgn}! ${tournament.title_en} के विजेता टोकन आपके वॉलेट में भेज दिए गए हैं।`,
         dedupe_key: `${batchTag}_${acc.rank}_${acc.userId}`,
       }))
@@ -259,7 +383,11 @@ export async function POST(request: NextRequest) {
     target_type: body.matchId ? 'match' : 'tournament',
     target_id: body.matchId ?? body.tournamentId,
     reason: body.winners
-      .map((w) => `#${w.rank} ${w.playerIgn}: +${w.tokens} ${w.tokenCurrency ?? 'A'}`)
+      .filter((w) => (w.tokens ?? 0) > 0 || (w.kills ?? 0) > 0)
+      .map(
+        (w) =>
+          `#${w.rank}${w.seatNumber ? ` Seat ${w.seatNumber}` : ''} ${w.playerIgn}${w.kills ? ` (${w.kills}K)` : ''}: +${w.tokens} ${w.tokenCurrency ?? 'A'}`
+      )
       .join(' | '),
   });
 

@@ -5,9 +5,9 @@ import { toast } from 'sonner';
 import {
   CheckCircle2,
   Coins,
-  Plus,
+  RotateCcw,
   Sparkles,
-  Trash2,
+  Swords,
   Trophy,
   Users,
   X,
@@ -17,14 +17,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 import {
   computeSideWinnerSplits,
   resolveSeatSide,
   type WinnerSplitPreset,
 } from '@/lib/tournaments/prize-calculator';
 
-interface ParticipantOption {
+interface RosterPlayer {
+  ign: string;
+  uid: string;
+}
+
+interface MatchParticipant {
   key: string;
   seatNumber: number | null;
   playerIgn: string;
@@ -33,51 +37,37 @@ interface ParticipantOption {
   teamName: string;
   source: string;
   username?: string;
+  rosterPlayers?: RosterPlayer[];
   paymentAmount?: number;
   side?: 'A' | 'B';
 }
 
-interface RegisteredPlayer {
-  id: string;
-  username: string;
-  game_nickname: string | null;
-  freefire_uid: string | null;
-}
-
-interface WinnerRowDraft {
-  rank: number;
+interface ParticipantPayoutDraft {
+  key: string;
+  seatNumber: number;
+  side: 'A' | 'B';
   userId: string;
   username?: string;
   playerIgn: string;
   playerUid: string;
-  seatNumber?: number | null;
-  side: 'A' | 'B';
+  teamName: string;
+  rosterPlayers: RosterPlayer[];
+  kills: number;
   tokens: number;
   tokenCurrency: 'A' | 'AR';
 }
 
-function buildDefaultWinnerRows(prizePool: number): WinnerRowDraft[] {
-  const pool = Math.max(0, Math.round(prizePool || 0));
-  return [
-    {
-      rank: 1,
-      userId: '',
-      playerIgn: '',
-      playerUid: '',
-      side: 'A',
-      tokens: pool > 0 ? Math.round(pool * 0.6) : 100,
-      tokenCurrency: 'A',
-    },
-    {
-      rank: 2,
-      userId: '',
-      playerIgn: '',
-      playerUid: '',
-      side: 'B',
-      tokens: pool > 0 ? Math.round(pool * 0.25) : 50,
-      tokenCurrency: 'A',
-    },
-  ];
+interface TournamentMeta {
+  id: string;
+  title_en: string;
+  mode?: string;
+  game_mode?: string;
+  maximum_slots?: number;
+  custom_team_size?: number;
+  is_team_vs_team?: boolean;
+  entry_fee?: number;
+  winning_prize_tokens?: number;
+  per_kill_tokens?: number;
 }
 
 export function DeclareWinnersPanel({
@@ -85,6 +75,11 @@ export function DeclareWinnersPanel({
   matchId,
   title,
   prizePool,
+  perKillTokens = 0,
+  maximumSlots = 48,
+  gameMode = 'custom',
+  customTeamSize = 1,
+  isTeamVsTeam = false,
   onClose,
   onCompleted,
 }: {
@@ -92,69 +87,92 @@ export function DeclareWinnersPanel({
   matchId?: string | null;
   title: string;
   prizePool: number;
+  perKillTokens?: number;
+  maximumSlots?: number;
+  gameMode?: string;
+  customTeamSize?: number;
+  isTeamVsTeam?: boolean;
   onClose: () => void;
   onCompleted: () => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [participants, setParticipants] = useState<ParticipantOption[]>([]);
-  const [players, setPlayers] = useState<RegisteredPlayer[]>([]);
+  const [participants, setParticipants] = useState<MatchParticipant[]>([]);
+  const [meta, setMeta] = useState<TournamentMeta>({
+    id: tournamentId,
+    title_en: title,
+    maximum_slots: maximumSlots,
+    game_mode: gameMode,
+    custom_team_size: customTeamSize,
+    is_team_vs_team: isTeamVsTeam,
+    winning_prize_tokens: prizePool,
+    per_kill_tokens: perKillTokens,
+  });
+
   const [entryFee, setEntryFee] = useState(0);
   const [totalCollected, setTotalCollected] = useState(0);
   const [ownerMarginPercent, setOwnerMarginPercent] = useState(4);
+  const [killRate, setKillRate] = useState(Math.max(0, perKillTokens));
   const [splitPreset, setSplitPreset] = useState<WinnerSplitPreset>('side_a');
-
-  const [rows, setRows] = useState<WinnerRowDraft[]>(() => buildDefaultWinnerRows(prizePool));
+  const [draftsByKey, setDraftsByKey] = useState<Record<string, ParticipantPayoutDraft>>({});
   const [markCompleted, setMarkCompleted] = useState(true);
   const [releaseConfirmed, setReleaseConfirmed] = useState(false);
-  const [pendingDeleteIdx, setPendingDeleteIdx] = useState<number | null>(null);
 
-  const buildRowsFromParticipants = useCallback(
+  const assignDefaultPayouts = useCallback(
     (
-      parts: ParticipantOption[],
+      parts: MatchParticipant[],
       fee: number,
       collected: number,
       marginPct: number,
-      preset: WinnerSplitPreset
+      preset: WinnerSplitPreset,
+      zeroOnly = false
     ) => {
       const validParts = parts.filter((p) => Boolean(p.userId));
-      if (validParts.length === 0) return;
+      const nextMap: Record<string, ParticipantPayoutDraft> = {};
 
-      const split = computeSideWinnerSplits({
-        entryFee: fee,
-        ownerMarginPercent: marginPct,
-        preset,
-        totalPoolOverride: collected > 0 ? collected : validParts.length * fee,
-        participants: validParts.map((p, idx) => {
-          const seat = p.seatNumber ?? idx + 1;
-          return {
-            registrationId: p.key,
-            userId: String(p.userId),
-            seatNumber: seat,
-            playerIgn: p.playerIgn,
-            playerUid: p.playerUid,
-            sideOverride: p.side ?? resolveSeatSide(seat),
-          };
-        }),
-      });
+      let payoutMap = new Map<string, number>();
+      if (!zeroOnly && validParts.length > 0) {
+        const split = computeSideWinnerSplits({
+          entryFee: fee,
+          ownerMarginPercent: marginPct,
+          preset,
+          totalPoolOverride: collected > 0 ? collected : validParts.length * fee,
+          participants: validParts.map((p, idx) => {
+            const seat = p.seatNumber ?? idx + 1;
+            return {
+              registrationId: p.key,
+              userId: String(p.userId),
+              seatNumber: seat,
+              playerIgn: p.playerIgn,
+              playerUid: p.playerUid,
+              sideOverride: p.side ?? resolveSeatSide(seat),
+            };
+          }),
+        });
+        payoutMap = new Map(split.payouts.map((o) => [o.registrationId, o.suggestedTokens]));
+      }
 
-      const partById = new Map(validParts.map((p) => [p.key, p]));
-      const nextRows: WinnerRowDraft[] = split.payouts.map((out) => {
-        const src = partById.get(out.registrationId);
-        return {
-          rank: out.rank,
-          userId: out.userId,
-          username: src?.username,
-          playerIgn: out.playerIgn,
-          playerUid: out.playerUid,
-          seatNumber: out.seatNumber,
-          side: out.side,
-          tokens: out.suggestedTokens,
+      parts.forEach((p, idx) => {
+        const seat = p.seatNumber && p.seatNumber > 0 ? p.seatNumber : idx + 1;
+        nextMap[p.key] = {
+          key: p.key,
+          seatNumber: seat,
+          side: p.side ?? resolveSeatSide(seat),
+          userId: p.userId ?? '',
+          username: p.username,
+          playerIgn: p.playerIgn,
+          playerUid: p.playerUid,
+          teamName: p.teamName,
+          rosterPlayers: p.rosterPlayers ?? [],
+          kills: 0,
+          tokens: zeroOnly ? 0 : payoutMap.get(p.key) ?? 0,
           tokenCurrency: 'A',
         };
       });
-      setRows(nextRows);
+
+      setDraftsByKey(nextMap);
       setSplitPreset(preset);
+      setReleaseConfirmed(false);
     },
     []
   );
@@ -163,24 +181,43 @@ export function DeclareWinnersPanel({
     setLoading(true);
     try {
       const [winnersRes, inspectRes] = await Promise.all([
-        fetch(`/api/v1/admin/matches/winners?tournamentId=${encodeURIComponent(tournamentId)}`),
-        fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`),
+        fetch(`/api/v1/admin/matches/winners?tournamentId=${encodeURIComponent(tournamentId)}`, {
+          cache: 'no-store',
+        }),
+        fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`, {
+          cache: 'no-store',
+        }),
       ]);
 
-      let mergedParts: ParticipantOption[] = [];
-      let regPlayers: RegisteredPlayer[] = [];
+      let mergedParts: MatchParticipant[] = [];
       let fee = 0;
       let collected = 0;
+      let loadedMeta: TournamentMeta = {
+        id: tournamentId,
+        title_en: title,
+        maximum_slots: maximumSlots,
+        game_mode: gameMode,
+        custom_team_size: customTeamSize,
+        is_team_vs_team: isTeamVsTeam,
+        winning_prize_tokens: prizePool,
+        per_kill_tokens: perKillTokens,
+      };
 
       if (winnersRes.ok) {
         const wd = await winnersRes.json();
-        mergedParts = (wd.participants ?? []) as ParticipantOption[];
-        regPlayers = (wd.registeredPlayers ?? []) as RegisteredPlayer[];
+        mergedParts = (wd.participants ?? []) as MatchParticipant[];
+        if (wd.tournament) {
+          loadedMeta = { ...loadedMeta, ...wd.tournament };
+          fee = Number(wd.tournament.entry_fee ?? 0);
+        }
       }
 
       if (inspectRes.ok) {
         const idata = await inspectRes.json();
-        fee = Number(idata.tournament?.entry_fee ?? 0);
+        if (idata.tournament) {
+          loadedMeta = { ...loadedMeta, ...idata.tournament };
+          fee = Number(idata.tournament.entry_fee ?? fee);
+        }
         collected = Number(idata.collection?.totalCollected ?? 0);
         const inspectParts = (idata.participants ?? []) as Array<{
           registrationId: string;
@@ -191,6 +228,7 @@ export function DeclareWinnersPanel({
           playerIgn: string;
           playerUid: string;
           teamName: string;
+          rosterPlayers?: RosterPlayer[];
           paymentAmount: number;
         }>;
 
@@ -202,26 +240,50 @@ export function DeclareWinnersPanel({
             playerUid: ip.playerUid,
             userId: ip.userId,
             teamName: ip.teamName,
-            source: 'Joined Lobby',
+            source: 'Joined Match',
             username: ip.username,
+            rosterPlayers: ip.rosterPlayers ?? [],
             paymentAmount: ip.paymentAmount,
             side: ip.side,
           }));
         }
       }
 
+      const resolvedRate = Math.max(0, Number(loadedMeta.per_kill_tokens ?? perKillTokens ?? 0));
+      const isBrMode =
+        loadedMeta.game_mode === 'br_rank' || loadedMeta.game_mode === 'battle_royale';
+
+      setMeta(loadedMeta);
+      setKillRate(resolvedRate);
       setParticipants(mergedParts);
-      setPlayers(regPlayers);
       setEntryFee(fee);
       setTotalCollected(collected);
 
-      if (mergedParts.some((p) => Boolean(p.userId))) {
-        buildRowsFromParticipants(mergedParts, fee, collected, 4, 'side_a');
-      }
+      // On per-kill / BR matches, initialize rewards at 0 so Kill inputs multiply cleanly;
+      // on Close Combat / TvT matches, preview winning side split cleanly.
+      const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
+      assignDefaultPayouts(
+        mergedParts,
+        fee,
+        collected,
+        4,
+        defaultPreset,
+        resolvedRate > 0 || isBrMode
+      );
     } finally {
       setLoading(false);
     }
-  }, [buildRowsFromParticipants, tournamentId]);
+  }, [
+    assignDefaultPayouts,
+    customTeamSize,
+    gameMode,
+    isTeamVsTeam,
+    maximumSlots,
+    perKillTokens,
+    prizePool,
+    title,
+    tournamentId,
+  ]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -230,47 +292,108 @@ export function DeclareWinnersPanel({
     return () => clearTimeout(t);
   }, [loadParticipants]);
 
-  const selectRegisteredUserForRow = (index: number, userId: string) => {
-    const found = players.find((p) => p.id === userId);
-    setRows((prev) =>
-      prev.map((row, i) =>
-        i === index
-          ? {
-              ...row,
-              userId,
-              username: found?.username,
-              playerIgn: row.playerIgn || found?.game_nickname || found?.username || '',
-              playerUid: row.playerUid || found?.freefire_uid || '',
-            }
-          : row
-      )
+  const draftList = useMemo(() => Object.values(draftsByKey), [draftsByKey]);
+
+  const resolvedSlotCount = useMemo(() => {
+    const maxParticipantSeat = draftList.reduce(
+      (max, d) => (d.seatNumber > max ? d.seatNumber : max),
+      0
     );
+    return Math.max(2, Number(meta.maximum_slots ?? maximumSlots ?? 2), maxParticipantSeat);
+  }, [draftList, maximumSlots, meta.maximum_slots]);
+
+  // Fixed numbered room map [1] | [2], [3] | [4], ... strictly matching this tournament's room seats
+  const fixedRoomSlots = useMemo(() => {
+    const bySeat = new Map<number, ParticipantPayoutDraft>();
+    const unseated: ParticipantPayoutDraft[] = [];
+
+    for (const draft of draftList) {
+      if (draft.seatNumber >= 1 && !bySeat.has(draft.seatNumber)) {
+        bySeat.set(draft.seatNumber, draft);
+      } else {
+        unseated.push(draft);
+      }
+    }
+
+    if (unseated.length > 0) {
+      let ptr = 0;
+      for (let s = 1; s <= resolvedSlotCount && ptr < unseated.length; s += 1) {
+        if (!bySeat.has(s)) {
+          bySeat.set(s, { ...unseated[ptr], seatNumber: s, side: resolveSeatSide(s) });
+          ptr += 1;
+        }
+      }
+    }
+
+    return Array.from({ length: resolvedSlotCount }, (_, idx) => {
+      const seatNo = idx + 1;
+      return {
+        seatNumber: seatNo,
+        side: resolveSeatSide(seatNo),
+        occupant: bySeat.get(seatNo) ?? null,
+      };
+    });
+  }, [draftList, resolvedSlotCount]);
+
+  const sideACount = useMemo(
+    () => draftList.filter((d) => d.side === 'A').length,
+    [draftList]
+  );
+  const sideBCount = useMemo(
+    () => draftList.filter((d) => d.side === 'B').length,
+    [draftList]
+  );
+
+  const handleKillsChange = (key: string, nextKillsRaw: string) => {
+    const nextKills = Math.max(0, Math.min(200, Math.round(Number(nextKillsRaw) || 0)));
+    setDraftsByKey((prev) => {
+      const curr = prev[key];
+      if (!curr) return prev;
+      const killDelta = (nextKills - curr.kills) * Math.max(0, killRate);
+      const nextTokens = Math.max(0, Math.min(10000, curr.tokens + killDelta));
+      return {
+        ...prev,
+        [key]: {
+          ...curr,
+          kills: nextKills,
+          tokens: killRate > 0 ? nextTokens : curr.tokens,
+        },
+      };
+    });
+    setReleaseConfirmed(false);
   };
 
-  const sideARows = useMemo(
-    () =>
-      rows
-        .map((row, index) => ({ row, index }))
-        .filter(({ row }) => row.side !== 'B'),
-    [rows]
+  const applyKillsOnlyReset = () => {
+    setDraftsByKey((prev) => {
+      const next: Record<string, ParticipantPayoutDraft> = {};
+      for (const [k, d] of Object.entries(prev)) {
+        next[k] = {
+          ...d,
+          tokens: Math.max(0, Math.min(10000, d.kills * Math.max(0, killRate))),
+        };
+      }
+      return next;
+    });
+    setReleaseConfirmed(false);
+  };
+
+  const activePayoutRows = useMemo(
+    () => draftList.filter((r) => Boolean(r.userId) && (r.tokens > 0 || r.kills > 0)),
+    [draftList]
+  );
+  const creditingRows = useMemo(
+    () => draftList.filter((r) => Boolean(r.userId) && r.tokens > 0),
+    [draftList]
   );
 
-  const sideBRows = useMemo(
-    () =>
-      rows
-        .map((row, index) => ({ row, index }))
-        .filter(({ row }) => row.side === 'B'),
-    [rows]
-  );
-
-  const activeWinners = rows.filter((r) => r.playerIgn.trim().length > 0 && r.tokens > 0 && Boolean(r.userId));
-  const totalTokensToCredit = activeWinners.reduce((sum, r) => sum + r.tokens, 0);
+  const totalTokensToCredit = creditingRows.reduce((sum, r) => sum + r.tokens, 0);
+  const totalEnteredKills = draftList.reduce((sum, r) => sum + r.kills, 0);
   const effectiveCollected = totalCollected > 0 ? totalCollected : participants.length * entryFee;
   const ownerProfitDelta = effectiveCollected - totalTokensToCredit;
 
   const submitRelease = async () => {
-    if (activeWinners.length === 0) {
-      toast.error('Enter positive winning tokens on at least 1 joined player account.');
+    if (creditingRows.length === 0) {
+      toast.error('Enter positive winning tokens (or Kills) on at least 1 joined player.');
       return;
     }
     if (!releaseConfirmed) {
@@ -278,10 +401,12 @@ export function DeclareWinnersPanel({
       return;
     }
 
-    const sortedWinners = [...activeWinners]
-      .sort((a, b) => b.tokens - a.tokens)
-      .map((w, i) => ({
-        rank: i + 1,
+    const sortedPayload = [...activePayoutRows]
+      .sort((a, b) => b.tokens - a.tokens || b.kills - a.kills || a.seatNumber - b.seatNumber)
+      .map((w, idx) => ({
+        rank: idx + 1,
+        seatNumber: w.seatNumber,
+        kills: w.kills,
         userId: w.userId,
         playerIgn: w.playerIgn,
         playerUid: w.playerUid,
@@ -298,131 +423,22 @@ export function DeclareWinnersPanel({
           tournamentId,
           matchId: matchId ?? null,
           markCompleted,
-          note: `Match Prize Release (${ownerMarginPercent}% Margin • ${totalTokensToCredit} Tokens)`,
-          winners: sortedWinners,
+          note: `Match Payout (${ownerMarginPercent}% Margin • ${totalTokensToCredit} Tokens${totalEnteredKills > 0 ? ` • ${totalEnteredKills} Kills` : ''})`,
+          winners: sortedPayload,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         toast.error(data.error || 'Could not release winner tokens');
         return;
       }
       toast.success(
-        `Confirmed! Released ${data.totalCredited ?? totalTokensToCredit} tokens to ${data.releasedCount} account(s)!`
+        `Confirmed! Released ${totalTokensToCredit} tokens to ${data.releasedCount} match player(s)!`
       );
       onCompleted();
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const renderPlayerRow = (row: WinnerRowDraft, idx: number, accent: 'cyan' | 'rose') => {
-    const borderTone = accent === 'cyan' ? 'border-cyan-500/30 bg-slate-900/80' : 'border-rose-500/30 bg-slate-900/80';
-    return (
-      <div key={`side-row-${idx}`} className={`rounded-xl border ${borderTone} p-3 space-y-2.5`}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {row.seatNumber ? (
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                  Seat #{row.seatNumber}
-                </span>
-              ) : (
-                <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-300">
-                  #{row.rank}
-                </span>
-              )}
-              <span className="truncate text-sm font-bold text-white">
-                {row.playerIgn || 'Pick Account Below'}
-              </span>
-            </div>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">
-              {row.username ? `@${row.username}` : 'Unlinked'}
-              {row.playerUid ? ` • UID: ${row.playerUid}` : ''}
-            </p>
-          </div>
-          {rows.length > 1 && (
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              aria-label="Delete winner row"
-              onClick={() => setPendingDeleteIdx(idx)}
-              className="h-8 w-8 shrink-0 p-0 text-rose-400 hover:bg-rose-500/15 hover:text-rose-300"
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          )}
-        </div>
-
-        <div className="grid gap-2 sm:grid-cols-12">
-          {!row.userId && (
-            <div className="sm:col-span-6">
-              <Label className="text-[10px] text-slate-400">Account *</Label>
-              <select
-                value={row.userId}
-                onChange={(e) => {
-                  selectRegisteredUserForRow(idx, e.target.value);
-                  setReleaseConfirmed(false);
-                }}
-                className="h-9 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white"
-              >
-                <option value="">-- Select Account --</option>
-                {players.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.game_nickname || p.username} (@{p.username})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className={row.userId ? 'sm:col-span-7' : 'sm:col-span-6'}>
-            <Label className="text-[10px] text-amber-300">Release Tokens (Editable)</Label>
-            <div className="flex gap-1.5">
-              <Input
-                type="number"
-                min={0}
-                max={10000}
-                value={row.tokens}
-                onChange={(e) => {
-                  const val = Math.max(0, Math.round(Number(e.target.value) || 0));
-                  setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, tokens: val } : r)));
-                  setReleaseConfirmed(false);
-                }}
-                className="h-9 font-mono text-sm font-bold text-emerald-300"
-              />
-              <select
-                value={row.tokenCurrency}
-                onChange={(e) => {
-                  const cur = e.target.value === 'AR' ? 'AR' : 'A';
-                  setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, tokenCurrency: cur } : r)));
-                }}
-                className="h-9 rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs font-semibold text-amber-300"
-              >
-                <option value="A">A</option>
-                <option value="AR">AR</option>
-              </select>
-            </div>
-          </div>
-
-          {row.userId && (
-            <div className="sm:col-span-5">
-              <Label className="text-[10px] text-slate-400">IGN Label</Label>
-              <Input
-                value={row.playerIgn}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, playerIgn: val } : r)));
-                  setReleaseConfirmed(false);
-                }}
-                className="h-9 text-xs"
-              />
-            </div>
-          )}
-        </div>
-      </div>
-    );
   };
 
   return (
@@ -431,10 +447,13 @@ export function DeclareWinnersPanel({
         <div>
           <CardTitle className="flex items-center gap-2 text-xl text-amber-300">
             <Trophy className="h-5 w-5" />
-            <span>Declare Winners &amp; Release A Tokens — {title}</span>
+            <span>Declare Winners (Match Room Slots Only) — {meta.title_en || title}</span>
           </CardTitle>
           <CardDescription className="mt-1 text-slate-300">
-            Team A (Side 1) &amp; Team B (Side 2) joined players are auto-loaded with default editable payout amounts.
+            Only players who joined this specific tournament appear inside their fixed room seats below.
+            {Number(meta.custom_team_size ?? 1) > 1
+              ? ` Team Slot (${meta.custom_team_size}P/Team • 1 Payer Paid).`
+              : ''}
           </CardDescription>
         </div>
         <Button type="button" size="sm" variant="ghost" onClick={onClose}>
@@ -442,133 +461,248 @@ export function DeclareWinnersPanel({
         </Button>
       </CardHeader>
 
-      <CardContent className="space-y-5 pt-4">
-        {/* Margin & Quick Side Winner Presets */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5">
+      <CardContent className="space-y-4 pt-4">
+        {/* Per-Kill Rate & Quick Side Winner Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
               <Sparkles className="h-3.5 w-3.5" />
-              Auto-Fill Winning Side:
+              Auto-Fill:
             </span>
             <Button
               type="button"
               size="sm"
               variant={splitPreset === 'side_a' ? 'default' : 'outline'}
-              onClick={() => buildRowsFromParticipants(participants, entryFee, totalCollected, ownerMarginPercent, 'side_a')}
+              disabled={sideACount === 0}
+              onClick={() =>
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_a')
+              }
             >
-              Team A Won ({sideARows.length})
+              Side A Won ({sideACount})
             </Button>
             <Button
               type="button"
               size="sm"
               variant={splitPreset === 'side_b' ? 'default' : 'outline'}
-              onClick={() => buildRowsFromParticipants(participants, entryFee, totalCollected, ownerMarginPercent, 'side_b')}
+              disabled={sideBCount === 0}
+              onClick={() =>
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_b')
+              }
             >
-              Team B Won ({sideBRows.length})
+              Side B Won ({sideBCount})
             </Button>
             <Button
               type="button"
               size="sm"
               variant={splitPreset === 'top_3_br' ? 'default' : 'outline'}
-              onClick={() => buildRowsFromParticipants(participants, entryFee, totalCollected, ownerMarginPercent, 'top_3_br')}
+              disabled={participants.length === 0}
+              onClick={() =>
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'top_3_br')
+              }
             >
-              Top 3 BR Split
+              Top 3 Split
             </Button>
             <Button
               type="button"
               size="sm"
-              variant={splitPreset === 'even_all' ? 'default' : 'outline'}
-              onClick={() => buildRowsFromParticipants(participants, entryFee, totalCollected, ownerMarginPercent, 'even_all')}
+              variant="outline"
+              disabled={participants.length === 0}
+              onClick={applyKillsOnlyReset}
             >
-              Equal Both Sides
+              <RotateCcw className="h-3 w-3" />
+              Kills &times; Rate Only
             </Button>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Label className="text-xs text-slate-300">Owner Margin %</Label>
-            <Input
-              type="number"
-              min={0}
-              max={30}
-              value={ownerMarginPercent}
-              onChange={(e) => {
-                const nextM = Math.min(30, Math.max(0, Number(e.target.value || 0)));
-                setOwnerMarginPercent(nextM);
-                if (participants.some((p) => Boolean(p.userId))) {
-                  buildRowsFromParticipants(participants, entryFee, totalCollected, nextM, splitPreset);
-                }
-              }}
-              className="h-8 w-20 text-center font-mono text-xs"
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-1.5">
+              <Label className="flex items-center gap-1 text-xs text-cyan-300">
+                <Swords className="h-3.5 w-3.5" /> A/Kill
+              </Label>
+              <Input
+                type="number"
+                min={0}
+                max={1000}
+                value={killRate}
+                onChange={(e) => setKillRate(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                className="h-8 w-20 text-center font-mono text-xs text-cyan-200"
+              />
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <Label className="text-xs text-slate-300">Margin %</Label>
+              <Input
+                type="number"
+                min={0}
+                max={30}
+                value={ownerMarginPercent}
+                onChange={(e) => {
+                  const nextM = Math.min(30, Math.max(0, Number(e.target.value || 0)));
+                  setOwnerMarginPercent(nextM);
+                }}
+                className="h-8 w-16 text-center font-mono text-xs"
+              />
+            </div>
           </div>
         </div>
 
+        {/* Fixed Free Fire Custom Room 2-Column Layout: [1] | [2], [3] | [4], ... */}
         {loading ? (
-          <p className="py-6 text-center text-xs text-slate-400">Loading Team A &amp; Team B lobby players...</p>
+          <p className="py-8 text-center text-xs text-slate-400">
+            Loading entered players inside fixed room slots...
+          </p>
+        ) : participants.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-8 text-center">
+            <Users className="mx-auto mb-2 h-7 w-7 text-slate-500" />
+            <p className="text-sm font-semibold text-white">No Players Joined This Tournament Yet</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Only players who join this specific tournament can be assigned kills or winning tokens.
+            </p>
+          </div>
         ) : (
-          /* Two-Column Side-by-Side Split: [ Team A Side Players || Team B Side Players ] */
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div className="space-y-2.5 rounded-2xl border border-cyan-500/35 bg-cyan-950/10 p-3.5">
-              <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  <Users className="h-3.5 w-3.5" />
-                  Team A (Side 1) — {sideARows.length} Player(s)
-                </span>
-                <Badge variant="default">Side A</Badge>
-              </div>
-              {sideARows.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-500">No Side A players in list.</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {sideARows.map(({ row, index }) => renderPlayerRow(row, index, 'cyan'))}
-                </div>
-              )}
+          <div className="space-y-2 rounded-2xl border border-slate-800 bg-[#0b101b] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+              <span>
+                ROOM FIXED SLOTS ({participants.length}/{resolvedSlotCount} JOINED)
+              </span>
+              <span className="text-slate-400">Odd Seats = Left (Side A) • Even Seats = Right (Side B)</span>
             </div>
 
-            <div className="space-y-2.5 rounded-2xl border border-rose-500/35 bg-rose-950/10 p-3.5">
-              <div className="flex items-center justify-between border-b border-rose-500/20 pb-2">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-300">
-                  <Users className="h-3.5 w-3.5" />
-                  Team B (Side 2) — {sideBRows.length} Player(s)
-                </span>
-                <Badge variant="danger">Side B</Badge>
-              </div>
-              {sideBRows.length === 0 ? (
-                <p className="py-4 text-center text-xs text-slate-500">No Side B players in list.</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {sideBRows.map(({ row, index }) => renderPlayerRow(row, index, 'rose'))}
-                </div>
-              )}
+            <div className="grid max-h-[520px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
+              {fixedRoomSlots.map(({ seatNumber, side, occupant }) => {
+                if (!occupant) {
+                  return (
+                    <div
+                      key={`empty-seat-${seatNumber}`}
+                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-slate-900/40 px-3 py-2.5 opacity-55"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <span className="inline-flex h-7 w-8 items-center justify-center rounded border border-slate-700 bg-slate-950 font-mono text-xs font-bold text-slate-400">
+                          {seatNumber}
+                        </span>
+                        <span className="text-xs text-slate-500">Empty Slot</span>
+                      </div>
+                      <span className="font-mono text-[10px] text-slate-600">Side {side}</span>
+                    </div>
+                  );
+                }
+
+                const roster = occupant.rosterPlayers ?? [];
+                const teamSummary =
+                  roster.length > 1
+                    ? roster
+                        .slice(1)
+                        .map((p) => `${p.ign} (${p.uid})`)
+                        .join(', ')
+                    : '';
+
+                return (
+                  <div
+                    key={`occupied-seat-${seatNumber}-${occupant.key}`}
+                    className={`rounded-xl border p-2.5 transition ${
+                      occupant.tokens > 0
+                        ? 'border-emerald-400/50 bg-emerald-950/20'
+                        : 'border-cyan-500/35 bg-slate-900/90'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2.5">
+                        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-amber-400/40 bg-amber-500/15 font-mono text-xs font-black text-amber-300">
+                          {seatNumber}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-bold text-white">
+                              {occupant.playerIgn}
+                            </span>
+                            {roster.length > 1 && (
+                              <Badge variant="warning" className="text-[10px]">
+                                {roster.length}P Team
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="truncate font-mono text-[11px] text-cyan-300">
+                            UID: {occupant.playerUid || 'N/A'}
+                            {occupant.username ? ` • @${occupant.username}` : ''}
+                          </p>
+                          {teamSummary && (
+                            <p className="mt-0.5 truncate text-[10px] text-slate-400" title={teamSummary}>
+                              Roster: {teamSummary}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <Badge variant={side === 'A' ? 'default' : 'purple'} className="shrink-0 text-[10px]">
+                        {side}
+                      </Badge>
+                    </div>
+
+                    <div className="mt-2.5 grid grid-cols-12 items-end gap-2">
+                      <div className="col-span-4 space-y-0.5">
+                        <Label className="text-[10px] text-cyan-300">
+                          Kills{killRate > 0 ? ` (×${killRate})` : ''}
+                        </Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={200}
+                          aria-label={`Seat ${seatNumber} Kills`}
+                          value={occupant.kills}
+                          onChange={(e) => handleKillsChange(occupant.key, e.target.value)}
+                          className="h-8 bg-slate-950 px-2 text-center font-mono text-xs font-bold text-cyan-200"
+                        />
+                      </div>
+
+                      <div className="col-span-5 space-y-0.5">
+                        <Label className="text-[10px] text-amber-300">Win Tokens</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={10000}
+                          aria-label={`Seat ${seatNumber} Win Tokens`}
+                          value={occupant.tokens}
+                          onChange={(e) => {
+                            const val = Math.max(0, Math.min(10000, Math.round(Number(e.target.value) || 0)));
+                            setDraftsByKey((prev) => ({
+                              ...prev,
+                              [occupant.key]: { ...occupant, tokens: val },
+                            }));
+                            setReleaseConfirmed(false);
+                          }}
+                          className="h-8 bg-slate-950 px-2 text-right font-mono text-xs font-bold text-emerald-300"
+                        />
+                      </div>
+
+                      <div className="col-span-3 space-y-0.5">
+                        <Label className="text-[10px] text-slate-400">Type</Label>
+                        <select
+                          value={occupant.tokenCurrency}
+                          onChange={(e) => {
+                            const cur = e.target.value === 'AR' ? 'AR' : 'A';
+                            setDraftsByKey((prev) => ({
+                              ...prev,
+                              [occupant.key]: { ...occupant, tokenCurrency: cur },
+                            }));
+                          }}
+                          className="h-8 w-full rounded-md border border-slate-700 bg-slate-950 px-1.5 text-xs font-semibold text-amber-300"
+                        >
+                          <option value="A">A</option>
+                          <option value="AR">AR</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                setRows((prev) => [
-                  ...prev,
-                  {
-                    rank: prev.length + 1,
-                    userId: '',
-                    playerIgn: '',
-                    playerUid: '',
-                    side: prev.length % 2 === 0 ? 'A' : 'B',
-                    tokens: 20,
-                    tokenCurrency: 'A',
-                  },
-                ])
-              }
-            >
-              <Plus className="h-3.5 w-3.5" /> Add Manual Winner Slot
-            </Button>
-          </div>
-
+          <p className="text-xs text-slate-400">
+            Total Kills Entered: <strong className="text-cyan-300">{totalEnteredKills}</strong>
+            {killRate > 0 ? ` (${totalEnteredKills * killRate} A from kills)` : ''}
+          </p>
           <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
             <input
               type="checkbox"
@@ -583,8 +717,8 @@ export function DeclareWinnersPanel({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-4">
           <div className="space-y-1 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="success">{activeWinners.length} Winner(s)</Badge>
-              <Badge variant="warning">Total Release: {totalTokensToCredit} A Tokens</Badge>
+              <Badge variant="success">{creditingRows.length} Winner(s)</Badge>
+              <Badge variant="warning">Total Release: {totalTokensToCredit} Tokens</Badge>
               {effectiveCollected > 0 && (
                 <Badge variant="muted">
                   Collected: {effectiveCollected} • Owner Margin: {ownerProfitDelta >= 0 ? `+${ownerProfitDelta}` : ownerProfitDelta}
@@ -593,20 +727,20 @@ export function DeclareWinnersPanel({
             </div>
             <p className="text-slate-300">
               {releaseConfirmed
-                ? 'Confirmation armed — click again to release A Tokens to winner wallets & push notifications!'
-                : 'Winners earn withdrawable A Tokens. Review amounts above, then click Confirm & Release.'}
+                ? 'Confirmation armed — click again to credit tokens strictly to these joined accounts!'
+                : 'Verify kills & win amounts inside the fixed room slots above, then release.'}
             </p>
           </div>
           <Button
             type="button"
-            disabled={submitting || activeWinners.length === 0}
+            disabled={submitting || creditingRows.length === 0}
             className={releaseConfirmed ? 'bg-emerald-600 text-white hover:bg-emerald-500' : ''}
             onClick={submitRelease}
           >
             {releaseConfirmed ? (
               <>
                 <CheckCircle2 className="h-4 w-4" />
-                <span>{submitting ? 'Releasing...' : `CONFIRM RELEASE (${totalTokensToCredit} A)`}</span>
+                <span>{submitting ? 'Releasing...' : `CONFIRM RELEASE (${totalTokensToCredit})`}</span>
               </>
             ) : (
               <>
@@ -617,25 +751,6 @@ export function DeclareWinnersPanel({
           </Button>
         </div>
       </CardContent>
-
-      <ConfirmActionDialog
-        open={pendingDeleteIdx !== null}
-        title="Remove Winner Row?"
-        description={
-          pendingDeleteIdx !== null && rows[pendingDeleteIdx]
-            ? `Remove ${rows[pendingDeleteIdx].playerIgn || `Row #${pendingDeleteIdx + 1}`} from this payout batch?`
-            : 'Remove this winner row?'
-        }
-        confirmLabel="Confirm Remove"
-        variant="danger"
-        onCancel={() => setPendingDeleteIdx(null)}
-        onConfirm={() => {
-          if (pendingDeleteIdx === null) return;
-          setRows((prev) => prev.filter((_, i) => i !== pendingDeleteIdx));
-          setReleaseConfirmed(false);
-          setPendingDeleteIdx(null);
-        }}
-      />
     </Card>
   );
 }

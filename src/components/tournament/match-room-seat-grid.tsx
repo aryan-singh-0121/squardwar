@@ -427,7 +427,7 @@ export function MatchRoomSeatGrid({
                             {userIdLabel && (
                               <span className="truncate text-cyan-300/85 sm:hidden">{userIdLabel}</span>
                             )}
-                            {isTeamVsTeam && occupied.roster_players && occupied.roster_players.length > 1
+                            {occupied.roster_players && occupied.roster_players.length > 1
                               ? ` • +${occupied.roster_players.length - 1}`
                               : ''}
                           </p>

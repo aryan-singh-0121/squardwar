@@ -98,13 +98,13 @@ export default async function TournamentDetailPage({
   const description = pickLocalized(locale, tournament.description_en, tournament.description_hi);
   const highlights = pickLocalized(locale, tournament.highlights_en ?? '', tournament.highlights_hi ?? '');
   const rules = pickLocalized(locale, tournament.rules_en, tournament.rules_hi);
-  const parsedRules = (rules || '1. Valid 10-digit Free Fire UID mandatory.\n2. Room ID releases automatically before start.\n3. Anti-cheat & fair-play checks active.')
+  const parsedRules = (rules || '1. Valid 6–15 digit Free Fire UID mandatory.\n2. Room ID releases automatically before start.\n3. Anti-cheat & fair-play checks active.')
     .split(/\\n|\r?\n/)
     .map((line) => line.replace(/^\s*\d+[.)]\s*/, '').trim())
     .filter(Boolean);
   const shortRuleTeaser = parsedRules[0]
     ? `${parsedRules[0]} (${parsedRules.length} rule${parsedRules.length === 1 ? '' : 's'} — click "Read Rules" to expand)`
-    : 'Valid 10-digit Free Fire UID mandatory — click "Read Rules" to view all match rules.';
+    : 'Valid 6–15 digit Free Fire UID mandatory — click "Read Rules" to view all match rules.';
 
   const banner = optimizeStaticAssetPath(
     resolveTournamentPoster(tournament.banner_url, tournament.game_mode, tournament.map)
@@ -121,8 +121,15 @@ export default async function TournamentDetailPage({
     tournament.remaining_slots > 0 &&
     (!Number.isFinite(startMs) || nowMs < startMs);
 
-  const formatLabel =
-    tournament.mode === 'solo'
+  const isBrMode = tournament.game_mode === 'br_rank' || tournament.game_mode === 'battle_royale';
+  const brTeamSize = Math.max(1, Number(tournament.custom_team_size ?? 1));
+  const formatLabel = isBrMode
+    ? brTeamSize === 2
+      ? 'BR Duo (2P/Team)'
+      : brTeamSize >= 4
+        ? `BR Squad (${brTeamSize}P/Team)`
+        : 'BR Solo'
+    : tournament.mode === 'solo'
       ? '1v1 Solo'
       : tournament.mode === 'duo'
         ? '2v2 Duo'
@@ -238,6 +245,7 @@ export default async function TournamentDetailPage({
                 isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
                 teamSize={teamSizeForMode(tournament.mode, tournament.custom_team_size ?? 4)}
                 maximumSlots={tournament.maximum_slots}
+                perKillTokens={tournament.per_kill_tokens ?? 0}
                 roomSeats={roomSeats}
                 entryFee={tournament.entry_fee ?? 0}
                 winningPrizeTokens={tournament.winning_prize_tokens ?? 0}
@@ -280,12 +288,17 @@ export default async function TournamentDetailPage({
 
         <div className="ax-glass-card rounded-2xl border border-amber-400/30 p-3.5 sm:p-4">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-slate-400">
-            <span>Prize Pool</span>
+            <span>{(tournament.per_kill_tokens ?? 0) > 0 ? 'Prize Pool & Per Kill' : 'Prize Pool'}</span>
             <Trophy className="h-3.5 w-3.5 text-amber-300" />
           </div>
           <p className="mt-1 font-display text-lg font-bold text-amber-300 sm:text-2xl">
             {(tournament.winning_prize_tokens ?? 0) > 0 ? `${tournament.winning_prize_tokens} A` : 'Standard'}
           </p>
+          {(tournament.per_kill_tokens ?? 0) > 0 && (
+            <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">
+              +{tournament.per_kill_tokens} A / Kill
+            </p>
+          )}
         </div>
 
         <div className="ax-glass-card rounded-2xl border border-cyan-400/25 p-3.5 sm:p-4">

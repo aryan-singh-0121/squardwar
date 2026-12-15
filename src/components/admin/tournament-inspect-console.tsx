@@ -39,6 +39,7 @@ interface InspectParticipantRow {
   fullName: string;
   playerIgn: string;
   playerUid: string;
+  rosterPlayers?: Array<{ ign: string; uid: string }>;
   paymentAmount: number;
   paymentCurrency: 'A' | 'AR' | null;
   paymentStatus: string;
@@ -95,9 +96,11 @@ export function TournamentInspectConsole({
 
   // Margin + Side / Player reward assignment
   const [ownerMarginPercent, setOwnerMarginPercent] = useState(4);
+  const [killRate, setKillRate] = useState(0);
   const [splitPreset, setSplitPreset] = useState<WinnerSplitPreset>('side_a');
   const [rewardCurrency, setRewardCurrency] = useState<'A' | 'AR'>('A');
   const [editedRewards, setEditedRewards] = useState<Record<string, string>>({});
+  const [editedKills, setEditedKills] = useState<Record<string, string>>({});
   const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
   const [releasingTokens, setReleasingTokens] = useState(false);
 
@@ -174,20 +177,30 @@ export function TournamentInspectConsole({
         }
       }
 
-      const defaultPreset: WinnerSplitPreset =
-        payload.tournament.game_mode === 'br_rank' || payload.tournament.game_mode === 'battle_royale'
-          ? 'top_3_br'
-          : 'side_a';
+      const perKillRate = Math.max(0, Number(payload.tournament.per_kill_tokens ?? 0));
+      setKillRate(perKillRate);
+      setEditedKills({});
 
-      applySplitPreset(
-        defaultPreset,
-        payload.participants,
-        payload.tournament.entry_fee ?? 0,
-        4,
-        payload.collection.totalCollected > 0
-          ? payload.collection.totalCollected
-          : payload.participants.length * (payload.tournament.entry_fee ?? 0)
-      );
+      const isBrMode =
+        payload.tournament.game_mode === 'br_rank' || payload.tournament.game_mode === 'battle_royale';
+      const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
+
+      if (perKillRate > 0 || isBrMode) {
+        const zeroMap: Record<string, string> = {};
+        for (const p of payload.participants) zeroMap[p.registrationId] = '0';
+        setEditedRewards(zeroMap);
+        setSplitPreset(defaultPreset);
+      } else {
+        applySplitPreset(
+          defaultPreset,
+          payload.participants,
+          payload.tournament.entry_fee ?? 0,
+          4,
+          payload.collection.totalCollected > 0
+            ? payload.collection.totalCollected
+            : payload.participants.length * (payload.tournament.entry_fee ?? 0)
+        );
+      }
     } catch {
       setErrorMsg('Network error loading tournament details.');
     } finally {
@@ -274,25 +287,32 @@ export function TournamentInspectConsole({
     return data.participants
       .map((p) => {
         const tokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
-        return { ...p, tokens };
+        const kills = Math.max(0, Math.min(200, Math.round(Number(editedKills[p.registrationId] ?? 0))));
+        return { ...p, tokens, kills };
       })
-      .filter((p) => p.tokens > 0 && Boolean(p.userId))
-      .sort((a, b) => b.tokens - a.tokens)
+      .filter((p) => (p.tokens > 0 || p.kills > 0) && Boolean(p.userId))
+      .sort((a, b) => b.tokens - a.tokens || b.kills - a.kills || a.seatNumber - b.seatNumber)
       .map((p, idx) => ({
         rank: idx + 1,
+        seatNumber: p.seatNumber,
+        kills: p.kills,
         userId: p.userId,
         playerIgn: p.playerIgn,
         playerUid: p.playerUid,
         tokens: p.tokens,
         tokenCurrency: rewardCurrency,
-        seatNumber: p.seatNumber,
         side: p.side,
       }));
-  }, [data, editedRewards, rewardCurrency]);
+  }, [data, editedRewards, editedKills, rewardCurrency]);
+
+  const creditingCandidates = useMemo(
+    () => winnerCandidates.filter((w) => w.tokens > 0),
+    [winnerCandidates]
+  );
 
   const handleReleaseWinners = async () => {
-    if (!data || winnerCandidates.length === 0) {
-      toast.error('Assign positive winning tokens to at least 1 entered player.');
+    if (!data || creditingCandidates.length === 0) {
+      toast.error('Assign positive winning tokens (or Kills) to at least 1 entered player.');
       return;
     }
 
@@ -308,6 +328,8 @@ export function TournamentInspectConsole({
           note: `Match Payout (${marginSummary.margin}% Owner Margin • Total ${marginSummary.assignedTotal} ${rewardCurrency})`,
           winners: winnerCandidates.map((w) => ({
             rank: w.rank,
+            seatNumber: w.seatNumber,
+            kills: w.kills,
             userId: w.userId,
             playerIgn: w.playerIgn,
             playerUid: w.playerUid,
@@ -323,7 +345,7 @@ export function TournamentInspectConsole({
       }
 
       toast.success(
-        `Released ${json.totalCredited ?? marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${winnerCandidates.length} player(s)!`
+        `Released ${json.totalCredited ?? marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${creditingCandidates.length} player(s)!`
       );
       setConfirmReleaseOpen(false);
       await loadDetails();
@@ -527,6 +549,15 @@ export function TournamentInspectConsole({
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                <Label className="text-xs text-cyan-300">A/Kill</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={killRate}
+                  onChange={(e) => setKillRate(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                  className="h-8 w-16 text-center text-xs font-mono text-cyan-200"
+                />
                 <Label className="text-xs text-slate-300">Admin Margin %</Label>
                 <Input
                   type="number"
@@ -584,78 +615,146 @@ export function TournamentInspectConsole({
               <Button
                 type="button"
                 size="sm"
-                variant={splitPreset === 'even_all' ? 'default' : 'outline'}
-                onClick={() => applySplitPreset('even_all', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                variant="outline"
+                onClick={() => {
+                  const nextMap: Record<string, string> = {};
+                  for (const p of data.participants) {
+                    const k = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
+                    nextMap[p.registrationId] = String(k * Math.max(0, killRate));
+                  }
+                  setEditedRewards(nextMap);
+                }}
               >
-                Equal Both Sides
+                Kills &times; Rate Only
               </Button>
             </div>
 
-            {/* Entered Players List with FF UID + Editable Winning Token Box */}
+            {/* Fixed 2-Column Numbered Free Fire Room Slots: [1] | [2], [3] | [4], ... strictly for joined players */}
             {data.participants.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
                 <Users className="mx-auto mb-2 h-6 w-6 text-slate-600" />
                 No players have joined this tournament yet.
               </div>
             ) : (
-              <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
-                {data.participants.map((p) => (
-                  <div
-                    key={p.registrationId}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/80 px-3 py-2.5"
-                  >
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
-                          Seat #{p.seatNumber}
-                        </span>
-                        <Badge variant={p.side === 'A' ? 'default' : 'purple'}>
-                          Team {p.side}
-                        </Badge>
-                        <span className="font-semibold text-white text-sm">{p.playerIgn}</span>
-                        <span className="text-xs text-slate-400">@{p.username}</span>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                        <button
-                          type="button"
-                          onClick={() => copyText(p.playerUid, 'FF UID')}
-                          className="inline-flex items-center gap-1 font-mono text-cyan-300 hover:underline"
-                        >
-                          FF UID: {p.playerUid}
-                          <Copy className="h-3 w-3" />
-                        </button>
-                        <span>
-                          Paid: <strong className="text-slate-200">{p.paymentAmount} {p.paymentCurrency ?? 'Tokens'}</strong>
+              <div className="grid max-h-[440px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
+                {Array.from({ length: Math.max(2, data.tournament.maximum_slots ?? data.participants.length) }, (_, idx) => {
+                  const seatNo = idx + 1;
+                  const p = data.participants.find((item) => item.seatNumber === seatNo) ?? null;
+                  if (!p) {
+                    return (
+                      <div
+                        key={`inspect-empty-${seatNo}`}
+                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-slate-950/50 px-3 py-2.5 opacity-55"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-700 bg-slate-900 font-mono text-xs font-bold text-slate-400">
+                            {seatNo}
+                          </span>
+                          <span className="text-xs text-slate-500">Empty Slot</span>
+                        </div>
+                        <span className="font-mono text-[10px] text-slate-600">
+                          Side {seatNo % 2 === 1 ? 'A' : 'B'}
                         </span>
                       </div>
-                    </div>
+                    );
+                  }
 
-                    <div className="flex items-center gap-2">
-                      <Label className="text-[11px] text-slate-400">Win Tokens:</Label>
-                      <Input
-                        type="number"
-                        min={0}
-                        max={10000}
-                        value={editedRewards[p.registrationId] ?? '0'}
-                        onChange={(e) =>
-                          setEditedRewards((prev) => ({
-                            ...prev,
-                            [p.registrationId]: e.target.value,
-                          }))
-                        }
-                        className="h-8 w-24 text-right font-mono text-sm font-bold text-emerald-300"
-                      />
-                      <span className="text-xs font-semibold text-slate-400">{rewardCurrency}</span>
+                  const currKills = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
+                  const currTokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
+
+                  return (
+                    <div
+                      key={p.registrationId}
+                      className={`space-y-2 rounded-xl border px-3 py-2.5 ${
+                        currTokens > 0
+                          ? 'border-emerald-500/45 bg-emerald-950/15'
+                          : 'border-slate-800 bg-slate-950/85'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-amber-500/15 border border-amber-400/40 font-mono text-xs font-black text-amber-300">
+                              {seatNo}
+                            </span>
+                            <Badge variant={p.side === 'A' ? 'default' : 'purple'}>
+                              Team {p.side}
+                            </Badge>
+                            <span className="truncate font-semibold text-white text-sm">{p.playerIgn}</span>
+                            {p.rosterPlayers && p.rosterPlayers.length > 1 && (
+                              <Badge variant="warning" className="text-[10px]">
+                                {p.rosterPlayers.length}P Team
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-400">
+                            <button
+                              type="button"
+                              onClick={() => copyText(p.playerUid, 'FF UID')}
+                              className="inline-flex items-center gap-1 font-mono text-cyan-300 hover:underline"
+                            >
+                              UID: {p.playerUid}
+                              <Copy className="h-3 w-3" />
+                            </button>
+                            <span>@{p.username}</span>
+                            <span>
+                              Paid: <strong className="text-slate-200">{p.paymentAmount} {p.paymentCurrency ?? 'Tokens'}</strong>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-3 border-t border-slate-800/80 pt-2">
+                        <div className="flex items-center gap-1.5">
+                          <Label className="text-[11px] text-cyan-300">
+                            Kills{killRate > 0 ? ` (×${killRate})` : ''}:
+                          </Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={200}
+                            value={editedKills[p.registrationId] ?? '0'}
+                            onChange={(e) => {
+                              const nextK = Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0)));
+                              const prevK = currKills;
+                              setEditedKills((prev) => ({ ...prev, [p.registrationId]: String(nextK) }));
+                              if (killRate > 0) {
+                                const nextT = Math.max(0, Math.min(10000, currTokens + (nextK - prevK) * killRate));
+                                setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextT) }));
+                              }
+                            }}
+                            className="h-8 w-16 text-center font-mono text-xs font-bold text-cyan-200"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <Label className="text-[11px] text-slate-400">Win:</Label>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={10000}
+                            value={editedRewards[p.registrationId] ?? '0'}
+                            onChange={(e) =>
+                              setEditedRewards((prev) => ({
+                                ...prev,
+                                [p.registrationId]: e.target.value,
+                              }))
+                            }
+                            className="h-8 w-20 text-right font-mono text-xs font-bold text-emerald-300"
+                          />
+                          <span className="text-xs font-semibold text-slate-400">{rewardCurrency}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
               <div className="text-xs text-slate-300">
                 Releasing <strong className="text-emerald-300">{marginSummary.assignedTotal} {rewardCurrency}</strong> across{' '}
-                <strong>{winnerCandidates.length}</strong> player(s) • Owner Benefit:{' '}
+                <strong>{creditingCandidates.length}</strong> player(s) • Owner Benefit:{' '}
                 <strong className={marginSummary.adminDelta >= 0 ? 'text-amber-300' : 'text-red-300'}>
                   {marginSummary.adminDelta >= 0 ? `+${marginSummary.adminDelta}` : marginSummary.adminDelta} Tokens
                 </strong>
@@ -663,7 +762,7 @@ export function TournamentInspectConsole({
               <Button
                 type="button"
                 onClick={() => setConfirmReleaseOpen(true)}
-                disabled={winnerCandidates.length === 0 || data.tournament.status === 'cancelled'}
+                disabled={creditingCandidates.length === 0 || data.tournament.status === 'cancelled'}
               >
                 <Trophy className="h-4 w-4" />
                 Release Winning Tokens
@@ -710,7 +809,7 @@ export function TournamentInspectConsole({
       <ConfirmActionDialog
         open={confirmReleaseOpen}
         title="Release Winning Tokens & Complete Match?"
-        description={`This will credit ${marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${winnerCandidates.length} selected player(s) (with 10,000 cap protection & duplicate-payout lock) and mark "${data?.tournament.title_en}" completed.`}
+        description={`This will credit ${marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${creditingCandidates.length} selected player(s) (with 10,000 cap protection & duplicate-payout lock) and mark "${data?.tournament.title_en}" completed.`}
         confirmLabel="Confirm & Release Tokens"
         busy={releasingTokens}
         onCancel={() => setConfirmReleaseOpen(false)}
