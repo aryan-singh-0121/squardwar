@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { BarChart3, History, Settings2 } from 'lucide-react';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
 import type { Match, Tournament } from '@/types/database';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -58,7 +58,18 @@ export function AdminResultsManager({
 
   // Result entry state
   const [matchId, setMatchId] = useState(matches[0]?.id ?? '');
-  const [teamId, setTeamId] = useState(teams[0]?.id ?? '');
+  const selectedMatch = matches.find((m) => m.id === matchId) ?? null;
+  const matchScopedTeams = selectedMatch
+    ? teams.filter((tm) => tm.tournament_id === selectedMatch.tournament_id)
+    : teams;
+  const [teamId, setTeamId] = useState(() => {
+    const firstMatch = matches[0];
+    if (!firstMatch) return teams[0]?.id ?? '';
+    return teams.find((tm) => tm.tournament_id === firstMatch.tournament_id)?.id ?? '';
+  });
+  const effectiveTeamId = matchScopedTeams.some((t) => t.id === teamId)
+    ? teamId
+    : matchScopedTeams[0]?.id ?? '';
   const [placement, setPlacement] = useState(1);
   const [kills, setKills] = useState(0);
   const [reason, setReason] = useState('Official verified lobby result');
@@ -98,7 +109,7 @@ export function AdminResultsManager({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           match_id: matchId,
-          team_id: teamId,
+          team_id: effectiveTeamId,
           placement,
           kills,
           reason,
@@ -117,6 +128,14 @@ export function AdminResultsManager({
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+        <span>
+          Manage fixed room seats, Win/Loss awards, Kills &amp; per-player holds inside the Match Console.
+        </span>
+        <Button size="sm" variant="outline" asChild>
+          <Link href="/admin/tournaments">Open Players &amp; Match Console</Link>
+        </Button>
+      </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -175,7 +194,15 @@ export function AdminResultsManager({
                 <Label>Match</Label>
                 <select
                   value={matchId}
-                  onChange={(e) => setMatchId(e.target.value)}
+                  onChange={(e) => {
+                    const nextMid = e.target.value;
+                    setMatchId(nextMid);
+                    const nextM = matches.find((m) => m.id === nextMid);
+                    if (nextM) {
+                      const firstScoped = teams.find((t) => t.tournament_id === nextM.tournament_id);
+                      setTeamId(firstScoped?.id ?? '');
+                    }
+                  }}
                   className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
                 >
                   {matches.map((m) => (
@@ -186,17 +213,21 @@ export function AdminResultsManager({
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label>Team</Label>
+                <Label>Match Player / Team ({matchScopedTeams.length})</Label>
                 <select
-                  value={teamId}
+                  value={effectiveTeamId}
                   onChange={(e) => setTeamId(e.target.value)}
                   className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
                 >
-                  {teams.map((tm) => (
-                    <option key={tm.id} value={tm.id}>
-                      {tm.team_name}
-                    </option>
-                  ))}
+                  {matchScopedTeams.length === 0 ? (
+                    <option value="">No joined players/teams in this match</option>
+                  ) : (
+                    matchScopedTeams.map((tm) => (
+                      <option key={tm.id} value={tm.id}>
+                        {tm.team_name}
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
@@ -225,7 +256,7 @@ export function AdminResultsManager({
                 <Label>Audit Reason (Mandatory for Corrections)</Label>
                 <Input value={reason} onChange={(e) => setReason(e.target.value)} required minLength={3} />
               </div>
-              <Button type="submit" disabled={busy || !matchId || !teamId}>
+              <Button type="submit" disabled={busy || !matchId || !effectiveTeamId}>
                 Publish Verified Score
               </Button>
             </form>

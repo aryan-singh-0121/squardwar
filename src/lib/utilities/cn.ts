@@ -166,6 +166,20 @@ export const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [
   'published',
 ];
 
+export const POST_START_LOCK_MS = 8 * 60_000;
+
+export function isTournamentPostStartLocked(
+  tournament: { status?: string | null; start_at: string },
+  nowMs = Date.now()
+): boolean {
+  const status = tournament.status || '';
+  if (status === 'completed' || status === 'cancelled' || status === 'draft') {
+    return false;
+  }
+  const startMs = Date.parse(tournament.start_at);
+  return Number.isFinite(startMs) && nowMs >= startMs + POST_START_LOCK_MS;
+}
+
 export function isActiveUserTournamentStatus(status: string | null | undefined): boolean {
   return status === 'registration_open' || status === 'live' || status === 'published';
 }

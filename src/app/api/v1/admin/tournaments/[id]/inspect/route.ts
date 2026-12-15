@@ -6,10 +6,12 @@ import {
   notifyJoinedPlayersWithRoomCredentials,
   type RoomReleaseMode,
 } from '@/features/tournaments/room-access';
+import { getAllUserAdminControls } from '@/features/admin/user-controls';
 import { resolveSeatSide } from '@/lib/tournaments/prize-calculator';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { invalidateCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
 import type { TournamentStatus } from '@/types/database';
 
@@ -35,6 +37,8 @@ export interface InspectParticipant {
   playerIgn: string;
   playerUid: string;
   rosterPlayers?: Array<{ ign: string; uid: string }>;
+  isUserPaused?: boolean;
+  withdrawPaused?: boolean;
   paymentAmount: number;
   paymentCurrency: 'A' | 'AR' | null;
   paymentStatus: string;
@@ -55,7 +59,7 @@ export async function GET(
     return NextResponse.json({ error: 'Invalid tournament ID' }, { status: 400 });
   }
 
-  const [{ data: tournament, error: tErr }, { data: matches }, { data: regs }, secretsMap] =
+  const [{ data: tournament, error: tErr }, { data: matches }, { data: regs }, secretsMap, userControls] =
     await Promise.all([
       ctx.client.from('tournaments').select('*').eq('id', tournamentId).maybeSingle(),
       ctx.client
@@ -72,6 +76,7 @@ export async function GET(
         .order('seat_number', { ascending: true, nullsFirst: false })
         .order('submitted_at', { ascending: true }),
       getAdminRoomSecretsMap(),
+      getAllUserAdminControls(ctx.client),
     ]);
 
   if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
@@ -127,6 +132,8 @@ export async function GET(
       rosterPlayers: Array.isArray(r.roster_players)
         ? (r.roster_players as Array<{ ign: string; uid: string }>)
         : [],
+      isUserPaused: Boolean(userControls[uid]?.is_paused),
+      withdrawPaused: Boolean(userControls[uid]?.withdraw_paused),
       paymentAmount: Number(r.payment_amount ?? 0),
       paymentCurrency: currency,
       paymentStatus: r.payment_status ?? 'not_required',
@@ -183,6 +190,21 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid tournament ID' }, { status: 400 });
   }
 
+  const { data: cancelTr } = await ctx.client
+    .from('tournaments')
+    .select('id, status, start_at')
+    .eq('id', tournamentId)
+    .maybeSingle();
+  if (cancelTr && isTournamentPostStartLocked(cancelTr)) {
+    return NextResponse.json(
+      {
+        error:
+          'Match started 8+ minutes ago — Match Cancel & Auto-Refund is locked. Declare Win/Loss & Awards inside the Match Console.',
+      },
+      { status: 400 }
+    );
+  }
+
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
@@ -196,6 +218,20 @@ export async function PATCH(
 
   if (tErr) return NextResponse.json({ error: tErr.message }, { status: 400 });
   if (!tournament) return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
+
+  if (isTournamentPostStartLocked(tournament)) {
+    const triesRoomOrScheduleEdit =
+      Boolean(typeof body.roomId === 'string' && body.roomId.trim()) ||
+      Boolean(typeof body.roomPassword === 'string' && body.roomPassword.trim()) ||
+      typeof body.startAt === 'string' ||
+      body.roomReleaseMode === 'now';
+    if (triesRoomOrScheduleEdit) {
+      return NextResponse.json(
+        { error: 'Match started 8+ minutes ago — Room ID, Password & Start Time are locked.' },
+        { status: 400 }
+      );
+    }
+  }
 
   // 1. Optional Tournament metadata / status / start time updates
   const tournamentUpdates: Record<string, unknown> = {};
@@ -351,6 +387,21 @@ export async function POST(
   const { id: tournamentId } = await context.params;
   if (!isUuid(tournamentId)) {
     return NextResponse.json({ error: 'Invalid tournament ID' }, { status: 400 });
+  }
+
+  const { data: cancelTr } = await ctx.client
+    .from('tournaments')
+    .select('id, status, start_at')
+    .eq('id', tournamentId)
+    .maybeSingle();
+  if (cancelTr && isTournamentPostStartLocked(cancelTr)) {
+    return NextResponse.json(
+      {
+        error:
+          'Match started 8+ minutes ago — Match Cancel & Auto-Refund is locked. Declare Win/Loss & Awards inside the Match Console.',
+      },
+      { status: 400 }
+    );
   }
 
   const body = await request.json().catch(() => null);

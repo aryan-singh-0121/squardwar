@@ -87,9 +87,9 @@
       "sortSlots": "Most Slots Left"
     },
     "modes": {
-      "solo": "Solo vs Solo",
-      "duo": "Duo",
-      "squad": "Squad",
+      "solo": "1 VS 1",
+      "duo": "2 VS 2",
+      "squad": "4 VS 4",
       "custom": "Custom"
     },
     "gameModes": {

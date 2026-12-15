@@ -111,12 +111,13 @@ export function QuickDateTimePicker({
         </div>
       )}
 
-      {/* Easy Separate Controls: Date + Hour + Minute + AM/PM */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div className="relative col-span-2 sm:col-span-1">
+      {/* Direct Entry: Date + Hour (1-12) + Minute (00-59) + AM/PM */}
+      <div className="grid grid-cols-12 items-center gap-2">
+        <div className="relative col-span-12 sm:col-span-4">
           <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
           <input
             type="date"
+            aria-label={`${label} Date`}
             value={parts.dateStr}
             onChange={(e) => {
               if (e.target.value) {
@@ -127,43 +128,54 @@ export function QuickDateTimePicker({
           />
         </div>
 
-        <select
-          aria-label={`${label} Hour`}
-          value={parts.h12}
-          onChange={(e) => onChange(combineParts(parts.dateStr, Number(e.target.value), parts.min, parts.period))}
-          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-white"
-        >
-          {[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((hr) => (
-            <option key={hr} value={hr}>
-              {String(hr).padStart(2, '0')} hr
-            </option>
-          ))}
-        </select>
+        <div className="col-span-4 sm:col-span-3 flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2">
+          <input
+            type="number"
+            aria-label={`${label} Hour`}
+            min={1}
+            max={12}
+            value={parts.h12}
+            onChange={(e) => {
+              const raw = Math.min(12, Math.max(1, Math.round(Number(e.target.value) || 1)));
+              onChange(combineParts(parts.dateStr, raw, parts.min, parts.period));
+            }}
+            className="h-9 w-full bg-transparent text-center font-mono text-sm font-bold text-white focus:outline-none"
+          />
+          <span className="font-mono text-[10px] font-semibold text-slate-400">HR</span>
+        </div>
 
-        <select
-          aria-label={`${label} Minute`}
-          value={parts.min}
-          onChange={(e) => onChange(combineParts(parts.dateStr, parts.h12, Number(e.target.value), parts.period))}
-          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-white"
-        >
-          {Array.from({ length: 60 }, (_, i) => i).map((m) => (
-            <option key={m} value={m}>
-              {String(m).padStart(2, '0')} min
-            </option>
-          ))}
-        </select>
+        <div className="col-span-4 sm:col-span-3 flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2">
+          <input
+            type="number"
+            aria-label={`${label} Minute`}
+            min={0}
+            max={59}
+            value={String(parts.min).padStart(2, '0')}
+            onChange={(e) => {
+              const raw = Math.min(59, Math.max(0, Math.round(Number(e.target.value) || 0)));
+              onChange(combineParts(parts.dateStr, parts.h12, raw, parts.period));
+            }}
+            className="h-9 w-full bg-transparent text-center font-mono text-sm font-bold text-white focus:outline-none"
+          />
+          <span className="font-mono text-[10px] font-semibold text-slate-400">MIN</span>
+        </div>
 
-        <select
-          aria-label={`${label} AM or PM`}
-          value={parts.period}
-          onChange={(e) =>
-            onChange(combineParts(parts.dateStr, parts.h12, parts.min, e.target.value === 'PM' ? 'PM' : 'AM'))
-          }
-          className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs font-bold text-amber-300"
-        >
-          <option value="AM">AM</option>
-          <option value="PM">PM</option>
-        </select>
+        <div className="col-span-4 sm:col-span-2 grid grid-cols-2 overflow-hidden rounded-lg border border-slate-700 bg-slate-900">
+          {(['AM', 'PM'] as const).map((mer) => (
+            <button
+              key={mer}
+              type="button"
+              onClick={() => onChange(combineParts(parts.dateStr, parts.h12, parts.min, mer))}
+              className={`h-9 cursor-pointer font-mono text-xs font-bold transition ${
+                parts.period === mer
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {mer}
+            </button>
+          ))}
+        </div>
       </div>
 
       {helperText && <p className="text-[11px] text-slate-400">{helperText}</p>}

@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -178,48 +178,43 @@ export function AdminRegistrationManager({
     <div className="space-y-6">
       {/* Automated Email Payment Reader Panel */}
       <Card className="ax-ff-frame border-cyan-500/35">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-cyan-300">
-            <MailCheck className="h-5 w-5" />
-            <span>Email Payment Reader &amp; Auto-Verification (10-Min SLA)</span>
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-cyan-300 text-base">
+            <MailCheck className="h-4 w-4" />
+            <span>Email Payment Auto-Verify</span>
           </CardTitle>
-          <CardDescription className="text-slate-300">
-            Paste incoming bank / UPI alert email text (or forward to webhook{' '}
-            <code className="text-amber-300">POST /api/v1/payments/email-verify</code>) to automatically extract{' '}
-            <strong>₹ Amount + 12-Digit UTR</strong>, approve the matching entry, and issue Match Tickets.
-          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form onSubmit={runEmailPaymentReader} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Bank / UPI Sender Email</Label>
+                <Label>Sender Email</Label>
                 <Input value={emailSender} onChange={(e) => setEmailSender(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label>Email Subject</Label>
+                <Label>Subject</Label>
                 <Input value={emailSubject} onChange={(e) => setEmailSubject(e.target.value)} />
               </div>
             </div>
             <div className="space-y-1">
-              <Label>Bank / GPay / PhonePe / Paytm Email Alert Body</Label>
+              <Label>UPI Alert Text</Label>
               <Textarea
-                rows={3}
+                rows={2}
                 value={emailBodyText}
                 onChange={(e) => setEmailBodyText(e.target.value)}
                 required
-                placeholder="e.g. Rs.50.00 credited to your A/c via UPI from player@okaxis. UPI Ref No: 432198765432."
+                placeholder="Paste bank / UPI alert SMS or email text with UTR..."
               />
             </div>
             <Button type="submit" disabled={emailBusy || emailBodyText.trim().length < 8}>
               <Sparkles className="h-4 w-4" />
-              <span>{emailBusy ? 'Parsing & Matching...' : 'Scan Email & Auto-Verify Payment'}</span>
+              <span>{emailBusy ? 'Checking...' : 'Verify Payment'}</span>
             </Button>
           </form>
 
           {emailLogs.length > 0 && (
             <div className="space-y-1.5 border-t border-slate-800 pt-3 text-xs">
-              <p className="font-mono font-bold uppercase text-slate-400">Recent Email Reader Scans</p>
+              <p className="font-mono font-bold uppercase text-slate-400">Recent Scans</p>
               {emailLogs.slice(0, 5).map((log) => (
                 <div
                   key={log.id}
@@ -240,12 +235,9 @@ export function AdminRegistrationManager({
 
       {/* Registrations & Anti-Bot Free Fire ID Verification List */}
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 pb-3">
           <div>
-            <CardTitle>Registration, Payment &amp; Free Fire Anti-Bot Review ({filtered.length})</CardTitle>
-            <CardDescription>
-              Inspect submitted Free Fire IGN &amp; UID / ID Code before approving entry or flagging bot accounts.
-            </CardDescription>
+            <CardTitle className="text-base">Registrations &amp; UID Check ({filtered.length})</CardTitle>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-64">

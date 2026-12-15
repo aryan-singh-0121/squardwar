@@ -156,6 +156,50 @@ export const ARENAX_POSTER_PRESETS: PosterPreset[] = [
     href: '/tournaments?mode=squad',
     mapMatch: 'alpine',
   },
+  {
+    id: 'clock-tower-rush',
+    label: 'Clock Tower Rush Arena',
+    url: '/images/posters/clock-tower-rush.webp',
+    characterUrl: ARENAX_CHARACTERS.rusher,
+    modeLabel: 'BR RANK • CLOCK TOWER',
+    modeFilter: 'squad',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?gameMode=br_rank',
+    mapMatch: 'clock',
+  },
+  {
+    id: 'mill-warehouse-cs',
+    label: 'Mill Warehouse 4v4 Clash',
+    url: '/images/posters/mill-warehouse-cs.webp',
+    characterUrl: ARENAX_CHARACTERS.striker,
+    modeLabel: 'CS RANK • MILL DEPOT',
+    modeFilter: 'squad',
+    gameModeFilter: 'cs_rank',
+    href: '/tournaments?gameMode=cs_rank',
+    mapMatch: 'mill',
+  },
+  {
+    id: 'bimasakti-drop',
+    label: 'Bimasakti Tower Drop Zone',
+    url: '/images/posters/bimasakti-drop.webp',
+    characterUrl: ARENAX_CHARACTERS.sniper,
+    modeLabel: 'SOLO BR • BIMASAKTI',
+    modeFilter: 'solo',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?gameMode=br_rank',
+    mapMatch: 'bimasakti',
+  },
+  {
+    id: 'mars-electric-br',
+    label: 'Mars Electric Cyber Yard',
+    url: '/images/posters/mars-electric-br.webp',
+    characterUrl: ARENAX_CHARACTERS.captain,
+    modeLabel: 'DUO BR • MARS ELECTRIC',
+    modeFilter: 'duo',
+    gameModeFilter: 'br_rank',
+    href: '/tournaments?gameMode=br_rank',
+    mapMatch: 'mars',
+  },
 ];
 
 export function resolveTournamentPoster(
@@ -170,7 +214,11 @@ export function resolveTournamentPoster(
   if (lowerMap.includes('kalahari')) return '/images/posters/kalahari-blitz.svg';
   if (lowerMap.includes('nexterra')) return '/images/posters/nexterra-cyber.svg';
   if (lowerMap.includes('alpine')) return '/images/posters/alpine-frost.svg';
-  if (lowerMap.includes('factory')) return '/images/posters/factory-roof-fist.svg';
+  if (lowerMap.includes('factory')) return '/images/posters/factory-roof-fist.webp';
+  if (lowerMap.includes('clock')) return '/images/posters/clock-tower-rush.webp';
+  if (lowerMap.includes('mill')) return '/images/posters/mill-warehouse-cs.webp';
+  if (lowerMap.includes('bimasakti')) return '/images/posters/bimasakti-drop.webp';
+  if (lowerMap.includes('mars')) return '/images/posters/mars-electric-br.webp';
   if (lowerMap.includes('peak')) return '/images/posters/peak-sniper-royale.svg';
   if (lowerMap.includes('lone')) return '/images/posters/lone-wolf-1v1.svg';
   return '/images/posters/bermuda-royale.svg';

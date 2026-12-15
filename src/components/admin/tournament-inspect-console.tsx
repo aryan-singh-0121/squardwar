@@ -8,12 +8,18 @@ import {
   Coins,
   Copy,
   KeyRound,
+  Lock,
+  Minus,
+  PauseCircle,
+  PlayCircle,
+  Plus,
   RefreshCw,
   Send,
   ShieldAlert,
   Sparkles,
   Trophy,
   Users,
+  Wallet,
   X,
   XCircle,
 } from 'lucide-react';
@@ -22,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import {
   computeSideWinnerSplits,
   type WinnerSplitPreset,
@@ -40,6 +47,8 @@ interface InspectParticipantRow {
   playerIgn: string;
   playerUid: string;
   rosterPlayers?: Array<{ ign: string; uid: string }>;
+  isUserPaused?: boolean;
+  withdrawPaused?: boolean;
   paymentAmount: number;
   paymentCurrency: 'A' | 'AR' | null;
   paymentStatus: string;
@@ -102,6 +111,92 @@ export function TournamentInspectConsole({
   const [editedRewards, setEditedRewards] = useState<Record<string, string>>({});
   const [editedKills, setEditedKills] = useState<Record<string, string>>({});
   const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [pausingUserId, setPausingUserId] = useState<string | null>(null);
+  const [walletEditTarget, setWalletEditTarget] = useState<InspectParticipantRow | null>(null);
+  const [walletEditDir, setWalletEditDir] = useState<'credit' | 'debit'>('credit');
+  const [walletEditCurrency, setWalletEditCurrency] = useState<'A' | 'AR'>('A');
+  const [walletEditAmount, setWalletEditAmount] = useState('10');
+  const [walletEditReason, setWalletEditReason] = useState('Match admin adjustment');
+  const [walletEditBusy, setWalletEditBusy] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+
+  const toggleJoinedPlayerPause = async (p: InspectParticipantRow) => {
+    if (!p.userId) return;
+    const nextPaused = !p.isUserPaused;
+    setPausingUserId(p.userId);
+    try {
+      const res = await fetch('/api/v1/admin/players', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: p.userId,
+          action: 'toggle_pause',
+          isPaused: nextPaused,
+          reason: nextPaused
+            ? `Paused from match "${data?.tournament.title_en ?? tournamentId}"`
+            : 'Resumed from match console',
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not update player pause state');
+        return;
+      }
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              participants: prev.participants.map((row) =>
+                row.userId === p.userId ? { ...row, isUserPaused: nextPaused } : row
+              ),
+            }
+          : prev
+      );
+      toast.success(nextPaused ? `${p.playerIgn} paused` : `${p.playerIgn} resumed`);
+    } finally {
+      setPausingUserId(null);
+    }
+  };
+
+  const submitInlineTokenAdjust = async () => {
+    if (!walletEditTarget?.userId) return;
+    const amt = Math.round(Number(walletEditAmount || 0));
+    if (!Number.isFinite(amt) || amt < 1 || amt > 10_000) {
+      toast.error('Enter amount between 1 and 10,000.');
+      return;
+    }
+    setWalletEditBusy(true);
+    try {
+      const res = await fetch('/api/v1/admin/players', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: walletEditTarget.userId,
+          action: 'adjust_tokens',
+          direction: walletEditDir,
+          tokenCurrency: walletEditCurrency,
+          amount: amt,
+          reason: walletEditReason.trim() || `Match console ${walletEditDir}`,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Token adjustment failed');
+        return;
+      }
+      toast.success(
+        `${walletEditDir === 'credit' ? '+' : '-'}${amt} ${walletEditCurrency} updated for ${walletEditTarget.playerIgn}!`
+      );
+      setWalletEditTarget(null);
+    } finally {
+      setWalletEditBusy(false);
+    }
+  };
   const [releasingTokens, setReleasingTokens] = useState(false);
 
   // Cancellation + refund state
@@ -432,8 +527,35 @@ export function TournamentInspectConsole({
           Loading entered players, FF UIDs, room secrets, and wallet collection...
         </div>
       ) : data ? (
+        (() => {
+          const isPostStartLocked = isTournamentPostStartLocked(data.tournament, nowMs);
+          const isFinished =
+            data.tournament.status === 'completed' || data.tournament.status === 'cancelled';
+          const isBr46Or48 =
+            data.tournament.game_mode === 'br_rank' ||
+            data.tournament.game_mode === 'battle_royale' ||
+            (data.tournament.maximum_slots ?? 0) >= 12 ||
+            killRate > 0;
+          const defaultSingleWin = Math.max(
+            1,
+            Math.round(
+              marginSummary.distributable > 0
+                ? marginSummary.distributable / Math.max(1, data.participants.length <= 2 ? 1 : 2)
+                : data.tournament.winning_prize_tokens || 50
+            )
+          );
+
+          return (
         <div className="mt-5 space-y-6">
-          {/* Room ID, Password & Release Timing Controls */}
+          {isPostStartLocked && !isFinished ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100">
+              <Lock className="h-4 w-4 shrink-0 text-amber-300" />
+              <span>
+                <strong>Match Live (8m+ Elapsed):</strong> Room ID/Password, Entry Fee, Tournament Pause &amp; Cancel are locked. Manage joined players below (Win/Loss, {isBr46Or48 ? 'Kills, ' : ''}Pause Player, Edit Token).
+              </span>
+            </div>
+          ) : !isFinished ? (
+          /* Room ID, Password & Release Timing Controls (hidden 8m+ post-start) */
           <div className="rounded-xl border border-amber-500/30 bg-slate-900/70 p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -530,6 +652,7 @@ export function TournamentInspectConsole({
               </Button>
             </div>
           </div>
+          ) : null}
 
           {/* Collection, Margin Auto-Fill & Editable Player Winning Tokens */}
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
@@ -661,29 +784,48 @@ export function TournamentInspectConsole({
 
                   const currKills = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
                   const currTokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
+                  const isWinMarked = currTokens > 0;
+                  const isEditingThisWallet = walletEditTarget?.registrationId === p.registrationId;
+
+                  const setKillsCount = (nextK: number) => {
+                    const bounded = Math.max(0, Math.min(200, nextK));
+                    const prevK = currKills;
+                    setEditedKills((prev) => ({ ...prev, [p.registrationId]: String(bounded) }));
+                    if (killRate > 0) {
+                      const nextT = Math.max(0, Math.min(10000, currTokens + (bounded - prevK) * killRate));
+                      setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextT) }));
+                    }
+                  };
 
                   return (
                     <div
                       key={p.registrationId}
-                      className={`space-y-2 rounded-xl border px-3 py-2.5 ${
-                        currTokens > 0
-                          ? 'border-emerald-500/45 bg-emerald-950/15'
-                          : 'border-slate-800 bg-slate-950/85'
+                      className={`space-y-2.5 rounded-xl border px-3 py-2.5 ${
+                        p.isUserPaused
+                          ? 'border-amber-500/50 bg-amber-950/15'
+                          : isWinMarked
+                            ? 'border-emerald-500/45 bg-emerald-950/15'
+                            : 'border-slate-800 bg-slate-950/85'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex h-7 w-7 items-center justify-center rounded bg-amber-500/15 border border-amber-400/40 font-mono text-xs font-black text-amber-300">
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded border border-amber-400/40 bg-amber-500/15 font-mono text-xs font-black text-amber-300">
                               {seatNo}
                             </span>
                             <Badge variant={p.side === 'A' ? 'default' : 'purple'}>
-                              Team {p.side}
+                              Side {p.side}
                             </Badge>
                             <span className="truncate font-semibold text-white text-sm">{p.playerIgn}</span>
                             {p.rosterPlayers && p.rosterPlayers.length > 1 && (
                               <Badge variant="warning" className="text-[10px]">
                                 {p.rosterPlayers.length}P Team
+                              </Badge>
+                            )}
+                            {p.isUserPaused && (
+                              <Badge variant="danger" className="text-[10px]">
+                                Paused
                               </Badge>
                             )}
                           </div>
@@ -698,53 +840,184 @@ export function TournamentInspectConsole({
                             </button>
                             <span>@{p.username}</span>
                             <span>
-                              Paid: <strong className="text-slate-200">{p.paymentAmount} {p.paymentCurrency ?? 'Tokens'}</strong>
+                              Paid: <strong className="text-slate-200">{p.paymentAmount}</strong>
                             </span>
+                          </div>
+                        </div>
+
+                        {/* Quick Win / Loss Award Toggle */}
+                        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-slate-900 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const killBase = killRate > 0 ? currKills * killRate : 0;
+                              const nextWinAmt = currTokens > 0 ? currTokens : Math.max(killBase, defaultSingleWin);
+                              setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextWinAmt) }));
+                            }}
+                            className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-bold transition ${
+                              isWinMarked
+                                ? 'bg-emerald-500 text-slate-950'
+                                : 'text-slate-300 hover:text-emerald-300'
+                            }`}
+                          >
+                            Win
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditedRewards((prev) => ({ ...prev, [p.registrationId]: '0' }))
+                            }
+                            className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-bold transition ${
+                              !isWinMarked
+                                ? 'bg-rose-500/25 text-rose-200'
+                                : 'text-slate-400 hover:text-rose-300'
+                            }`}
+                          >
+                            Loss
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!p.userId || pausingUserId === p.userId}
+                            onClick={() => void toggleJoinedPlayerPause(p)}
+                            className="h-7 px-2 text-[11px]"
+                          >
+                            {p.isUserPaused ? (
+                              <>
+                                <PlayCircle className="h-3 w-3 text-emerald-300" /> Resume
+                              </>
+                            ) : (
+                              <>
+                                <PauseCircle className="h-3 w-3 text-amber-300" /> Pause
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={!p.userId}
+                            onClick={() =>
+                              setWalletEditTarget(isEditingThisWallet ? null : p)
+                            }
+                            className="h-7 px-2 text-[11px]"
+                          >
+                            <Wallet className="h-3 w-3 text-cyan-300" /> Edit Token
+                          </Button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          {isBr46Or48 && (
+                            <div className="flex items-center gap-1">
+                              <Label className="text-[11px] text-cyan-300">Kills:</Label>
+                              <button
+                                type="button"
+                                onClick={() => setKillsCount(currKills - 1)}
+                                className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+                                aria-label="Decrease kills"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <Input
+                                type="number"
+                                min={0}
+                                max={200}
+                                value={editedKills[p.registrationId] ?? '0'}
+                                onChange={(e) => setKillsCount(Math.round(Number(e.target.value) || 0))}
+                                className="h-7 w-12 px-1 text-center font-mono text-xs font-bold text-cyan-200"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setKillsCount(currKills + 1)}
+                                className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+                                aria-label="Increase kills"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="flex items-center gap-1.5">
+                            <Label className="text-[11px] text-slate-400">Award:</Label>
+                            <Input
+                              type="number"
+                              min={0}
+                              max={10000}
+                              value={editedRewards[p.registrationId] ?? '0'}
+                              onChange={(e) =>
+                                setEditedRewards((prev) => ({
+                                  ...prev,
+                                  [p.registrationId]: e.target.value,
+                                }))
+                              }
+                              className="h-7 w-20 text-right font-mono text-xs font-bold text-emerald-300"
+                            />
+                            <span className="text-[11px] font-semibold text-slate-400">{rewardCurrency}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-3 border-t border-slate-800/80 pt-2">
-                        <div className="flex items-center gap-1.5">
-                          <Label className="text-[11px] text-cyan-300">
-                            Kills{killRate > 0 ? ` (×${killRate})` : ''}:
-                          </Label>
+                      {isEditingThisWallet && (
+                        <div className="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-slate-900/95 p-2">
+                          <select
+                            value={walletEditDir}
+                            onChange={(e) => setWalletEditDir(e.target.value === 'debit' ? 'debit' : 'credit')}
+                            className="col-span-3 h-7 rounded border border-slate-700 bg-slate-950 px-1.5 text-[11px] font-bold text-white"
+                          >
+                            <option value="credit">+ Add</option>
+                            <option value="debit">- Deduct</option>
+                          </select>
                           <Input
                             type="number"
-                            min={0}
-                            max={200}
-                            value={editedKills[p.registrationId] ?? '0'}
-                            onChange={(e) => {
-                              const nextK = Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0)));
-                              const prevK = currKills;
-                              setEditedKills((prev) => ({ ...prev, [p.registrationId]: String(nextK) }));
-                              if (killRate > 0) {
-                                const nextT = Math.max(0, Math.min(10000, currTokens + (nextK - prevK) * killRate));
-                                setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextT) }));
-                              }
-                            }}
-                            className="h-8 w-16 text-center font-mono text-xs font-bold text-cyan-200"
-                          />
-                        </div>
-
-                        <div className="flex items-center gap-1.5">
-                          <Label className="text-[11px] text-slate-400">Win:</Label>
-                          <Input
-                            type="number"
-                            min={0}
+                            min={1}
                             max={10000}
-                            value={editedRewards[p.registrationId] ?? '0'}
-                            onChange={(e) =>
-                              setEditedRewards((prev) => ({
-                                ...prev,
-                                [p.registrationId]: e.target.value,
-                              }))
-                            }
-                            className="h-8 w-20 text-right font-mono text-xs font-bold text-emerald-300"
+                            value={walletEditAmount}
+                            onChange={(e) => setWalletEditAmount(e.target.value)}
+                            className="col-span-3 h-7 px-2 text-center font-mono text-xs"
+                            placeholder="Amt"
                           />
-                          <span className="text-xs font-semibold text-slate-400">{rewardCurrency}</span>
+                          <select
+                            value={walletEditCurrency}
+                            onChange={(e) => setWalletEditCurrency(e.target.value === 'AR' ? 'AR' : 'A')}
+                            className="col-span-2 h-7 rounded border border-slate-700 bg-slate-950 px-1 text-[11px] font-bold text-amber-300"
+                          >
+                            <option value="A">A</option>
+                            <option value="AR">AR</option>
+                          </select>
+                          <Input
+                            value={walletEditReason}
+                            onChange={(e) => setWalletEditReason(e.target.value)}
+                            className="col-span-4 h-7 px-2 text-[11px]"
+                            placeholder="Reason"
+                          />
+                          <div className="col-span-12 flex justify-end gap-1.5 pt-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setWalletEditTarget(null)}
+                              className="h-7 px-2 text-[11px]"
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={walletEditBusy}
+                              onClick={() => void submitInlineTokenAdjust()}
+                              className="h-7 px-2.5 text-[11px]"
+                            >
+                              {walletEditBusy ? 'Saving...' : 'Apply Wallet'}
+                            </Button>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
                   );
                 })}
@@ -770,8 +1043,8 @@ export function TournamentInspectConsole({
             </div>
           </div>
 
-          {/* Cancel Match & Auto Refund Section */}
-          {data.tournament.status !== 'completed' && data.tournament.status !== 'cancelled' && (
+          {/* Cancel Match & Auto Refund Section (hidden 8m+ post-start) */}
+          {!isPostStartLocked && !isFinished && (
             <div className="rounded-xl border border-red-500/30 bg-red-950/15 p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="space-y-1 flex-1 min-w-[220px]">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-red-200">
@@ -797,13 +1070,15 @@ export function TournamentInspectConsole({
             </div>
           )}
 
-          {data.tournament.status === 'completed' && (
+          {isFinished && data.tournament.status === 'completed' && (
             <div className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-200">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               Match marked completed. Deleting a completed match will never claw back winner payouts.
             </div>
           )}
         </div>
+          );
+        })()
       ) : null}
 
       <ConfirmActionDialog

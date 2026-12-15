@@ -13,8 +13,8 @@ describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
     expect(getRecommendedRoomSlots('squad', 'cs_rank')).toBe(8);
     expect(getRecommendedRoomSlots('squad', 'cs_rank', true)).toBe(2);
     expect(getEstimatedPlayersCount('squad', 2, true, 4)).toBe(8);
-    expect(getRecommendedRoomSlots('solo', 'br_rank')).toBe(48);
-    expect(getRecommendedRoomSlots('duo', 'br_rank')).toBe(24);
+    expect(getRecommendedRoomSlots('solo', 'br_rank')).toBe(46);
+    expect(getRecommendedRoomSlots('duo', 'br_rank')).toBe(23);
     expect(getRecommendedRoomSlots('squad', 'br_rank')).toBe(12);
 
     // Prevent accidental 10-12 seats in 1v1 / 2v2 / 4v4 rooms

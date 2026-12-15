@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { getPauseState, setPauseState } from '@/features/tournaments/pause-state';
@@ -41,10 +42,19 @@ export async function POST(request: NextRequest) {
   if (body.targetType === 'tournament') {
     const { data: tr } = await db
       .from('tournaments')
-      .select('id, status, title_en')
+      .select('id, status, title_en, start_at')
       .eq('id', body.targetId)
       .maybeSingle();
     if (!tr) return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
+    if (isTournamentPostStartLocked(tr)) {
+      return NextResponse.json(
+        {
+          error:
+            'Match started 8+ minutes ago — Tournament Pause is locked. Manage individual player holds inside Match Console.',
+        },
+        { status: 400 }
+      );
+    }
 
     if (shouldPause) {
       previousStatus = tr.status;

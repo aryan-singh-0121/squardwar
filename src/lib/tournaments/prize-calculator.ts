@@ -25,8 +25,8 @@ export function getRecommendedRoomSlots(
   if (isTeamVsTeam) return 2;
 
   const isCloseCombat = gameMode === 'cs_rank' || gameMode === 'clash_squad' || gameMode === 'custom';
-  if (mode === 'solo') return isCloseCombat ? 2 : 48;
-  if (mode === 'duo') return isCloseCombat ? 4 : 24;
+  if (mode === 'solo') return isCloseCombat ? 2 : 46;
+  if (mode === 'duo') return isCloseCombat ? 4 : 23;
   if (mode === 'squad') return isCloseCombat ? 8 : 12;
   return 8;
 }
@@ -74,9 +74,13 @@ export function getEstimatedPlayersCount(
 ): number {
   const safeSlots = Math.max(1, maximumSlots);
   const isBrRoom = gameMode === 'br_rank' || gameMode === 'battle_royale';
-  if (isTeamVsTeam || isBrRoom) {
+  if (isTeamVsTeam) {
     const teamSize = mode === 'duo' ? 2 : mode === 'solo' ? 1 : Math.max(1, customTeamSize || 4);
     return safeSlots * teamSize;
+  }
+  if (isBrRoom) {
+    const teamSize = mode === 'duo' ? 2 : mode === 'solo' ? 1 : Math.max(1, customTeamSize || 4);
+    return teamSize > 1 ? Math.min(46, safeSlots * teamSize) : Math.min(46, safeSlots);
   }
   return safeSlots;
 }
@@ -138,21 +142,16 @@ export function calculatePrizeRecommendation({
   const realizedMarginPercent =
     totalCollected > 0 ? Number(((ownerProfitTokens / totalCollected) * 100).toFixed(1)) : 0;
 
-  let splitSummary = `${recommendedPrizePool} A Tokens Winner Takes All`;
+  let splitSummary = `${recommendedPrizePool} A Prize Pool`;
   if (safePerKill > 0 && totalPlayers >= 12) {
-    const booyahBonus = Math.max(0, recommendedPrizePool - estimatedMaxKillPool);
-    splitSummary = `${safePerKill} A / Kill • Up to ${estimatedMaxKillPool} A Kill Pool${
-      booyahBonus > 0 ? ` + ${booyahBonus} A Booyah Bonus` : ''
-    }`;
+    splitSummary = `${recommendedPrizePool} A Pool • +${safePerKill} A / Kill`;
   } else if (!isTeamVsTeam && payingSlots > 8) {
     const first = Math.round(recommendedPrizePool * 0.5);
     const second = Math.round(recommendedPrizePool * 0.3);
     const third = Math.max(0, recommendedPrizePool - first - second);
-    splitSummary = `${recommendedPrizePool} A Tokens (#1: ${first} • #2: ${second} • #3: ${third})`;
+    splitSummary = `${recommendedPrizePool} A Pool (#1: ${first} • #2: ${second} • #3: ${third})`;
   } else if (!isTeamVsTeam && payingSlots >= 4) {
-    const first = Math.round(recommendedPrizePool * 0.75);
-    const mvp = Math.max(0, recommendedPrizePool - first);
-    splitSummary = `${recommendedPrizePool} A Tokens (Winning Side: ${first} • Top Kills/MVP: ${mvp})`;
+    splitSummary = `${recommendedPrizePool} A Winning Team Pool`;
   }
 
   return {

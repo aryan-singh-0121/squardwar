@@ -632,9 +632,55 @@ export function DeclareWinnersPanel({
                           )}
                         </div>
                       </div>
-                      <Badge variant={side === 'A' ? 'default' : 'purple'} className="shrink-0 text-[10px]">
-                        {side}
-                      </Badge>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <div className="flex items-center gap-0.5 rounded-md border border-white/10 bg-slate-950 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const killAmt = Math.max(0, occupant.kills * Math.max(0, killRate));
+                              const nextAmt =
+                                occupant.tokens > 0
+                                  ? occupant.tokens
+                                  : Math.max(
+                                      killAmt,
+                                      Math.round((prizePool || effectiveCollected || 50) / Math.max(1, participants.length <= 2 ? 1 : 2))
+                                    );
+                              setDraftsByKey((prev) => ({
+                                ...prev,
+                                [occupant.key]: { ...occupant, tokens: nextAmt },
+                              }));
+                              setReleaseConfirmed(false);
+                            }}
+                            className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                              occupant.tokens > 0
+                                ? 'bg-emerald-500 text-slate-950'
+                                : 'text-slate-300 hover:text-emerald-300'
+                            }`}
+                          >
+                            Win
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraftsByKey((prev) => ({
+                                ...prev,
+                                [occupant.key]: { ...occupant, tokens: 0 },
+                              }));
+                              setReleaseConfirmed(false);
+                            }}
+                            className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                              occupant.tokens === 0
+                                ? 'bg-rose-500/25 text-rose-200'
+                                : 'text-slate-400 hover:text-rose-300'
+                            }`}
+                          >
+                            Loss
+                          </button>
+                        </div>
+                        <Badge variant={side === 'A' ? 'default' : 'purple'} className="shrink-0 text-[10px]">
+                          {side}
+                        </Badge>
+                      </div>
                     </div>
 
                     <div className="mt-2.5 grid grid-cols-12 items-end gap-2">

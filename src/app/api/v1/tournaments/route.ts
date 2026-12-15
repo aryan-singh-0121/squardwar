@@ -4,6 +4,7 @@ import { tournamentUpsertSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { sanitizeMatchSlotCount } from '@/lib/tournaments/prize-calculator';
+import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
 import {
@@ -115,6 +116,32 @@ export async function POST(request: NextRequest) {
     payment_qr_url: null,
   };
   if (payload.id) {
+    const { data: beforeUpdate } = await ctx.client
+      .from('tournaments')
+      .select('id, status, start_at, entry_fee, mode, game_mode, custom_team_size, maximum_slots')
+      .eq('id', payload.id)
+      .maybeSingle();
+
+    if (beforeUpdate && isTournamentPostStartLocked(beforeUpdate)) {
+      const changedProtectedFields =
+        Number(beforeUpdate.entry_fee ?? 0) !== Number(payload.entry_fee ?? 0) ||
+        beforeUpdate.mode !== payload.mode ||
+        beforeUpdate.game_mode !== payload.game_mode ||
+        Number(beforeUpdate.custom_team_size ?? 1) !== Number(payload.custom_team_size ?? 1) ||
+        Number(beforeUpdate.maximum_slots ?? 0) !== Number(payload.maximum_slots ?? 0) ||
+        Boolean(roomIdInput || roomPasswordInput);
+
+      if (changedProtectedFields) {
+        return NextResponse.json(
+          {
+            error:
+              'Match started 8+ minutes ago — Room ID/Password, Entry Fee & room slots are locked. Settle results inside Players & Match Console.',
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const { data, error } = await ctx.client
       .from('tournaments')
       .update({ ...payload })
@@ -306,6 +333,13 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json(
       { error: 'Tournament not found or already deleted. Refreshing list.' },
       { status: 404 }
+    );
+  }
+
+  if (isTournamentPostStartLocked(existing) && body.status === 'registration_open') {
+    return NextResponse.json(
+      { error: 'Match started 8+ minutes ago — registration cannot be reopened.' },
+      { status: 400 }
     );
   }
 

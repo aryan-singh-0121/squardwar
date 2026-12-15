@@ -1,10 +1,10 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Calendar, MapPin, Trophy, Users, ArrowRight, Coins } from 'lucide-react';
+import { MapPin, Trophy, Users, ArrowRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
-import { formatDateTime, pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
+import { pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
 import {
   optimizeStaticAssetPath,
   resolveCharacterForMode,
@@ -58,6 +58,20 @@ export function TournamentCard({
   const entryFee = tournament.entry_fee ?? 0;
   const prizeTokens = tournament.winning_prize_tokens ?? 0;
   const canJoinNow = effectiveStatus === 'registration_open' && tournament.remaining_slots > 0;
+  const isBrMode = tournament.game_mode === 'br_rank' || tournament.game_mode === 'battle_royale';
+  const modePillLabel = isBrMode
+    ? tournament.mode === 'duo' || tournament.custom_team_size === 2
+      ? 'DUO BR'
+      : tournament.mode === 'squad' || (tournament.custom_team_size ?? 1) >= 4
+        ? 'SQUAD BR'
+        : 'SOLO BR'
+    : tournament.mode === 'solo'
+      ? '1 VS 1'
+      : tournament.mode === 'duo'
+        ? '2 VS 2'
+        : tournament.mode === 'squad'
+          ? '4 VS 4'
+          : 'CUSTOM';
 
   return (
     <EsportsCardMotion
@@ -121,8 +135,8 @@ export function TournamentCard({
             {effectiveStatus === 'live' && <LivePulseBeacon color="bg-rose-400" />}
             <span>{t(`statuses.${effectiveStatus}`)}</span>
           </Badge>
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-medium text-slate-300">
-            {t(`modes.${tournament.mode}`)}
+          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-200">
+            {modePillLabel}
           </span>
         </div>
 
@@ -153,12 +167,6 @@ export function TournamentCard({
                     total: tournament.maximum_slots,
                   })
                 : t('labels.slotsFull')}
-            </span>
-          </div>
-          <div className="col-span-2 flex items-center gap-2 text-xs text-slate-400">
-            <Calendar className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-            <span className="truncate" suppressHydrationWarning>
-              {t('labels.startsAt')}: {formatDateTime(tournament.start_at, locale, tournament.timezone)}
             </span>
           </div>
         </div>

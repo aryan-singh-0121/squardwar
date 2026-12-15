@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users, Swords } from 'lucide-react';
+import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users, Swords, ChevronDown, X, FileText, ShieldCheck } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
-import { resolveEffectiveTournamentStatus, slugify } from '@/lib/utilities/cn';
+import { isTournamentPostStartLocked, resolveEffectiveTournamentStatus, slugify } from '@/lib/utilities/cn';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
-import { QuickDateTimePicker, formatLocalInput, buildClockPreset } from '@/components/admin/quick-datetime-picker';
+import { QuickDateTimePicker, formatLocalInput } from '@/components/admin/quick-datetime-picker';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 
 const DeclareWinnersPanel = dynamic(
@@ -50,7 +50,7 @@ const PAID_MATCH_TEMPLATES: Array<{
   rewardEn: string;
 }> = [
   {
-    label: '1 vs 1 Custom (2 Players • 50 Tokens)',
+    label: '1 VS 1',
     titleEn: '1v1 Custom Iron Cage',
     titleHi: '1v1 कस्टम आयरन केज',
     mode: 'solo',
@@ -60,12 +60,12 @@ const PAID_MATCH_TEMPLATES: Array<{
     entryFee: 50,
     prizeTokens: 96,
     isTvT: false,
-    banner: '/images/posters/lone-wolf-1v1.svg',
-    highlightsEn: '1 vs 1 Custom Room (2 Players Total) • Tap Seat #1 or #2',
-    rewardEn: '96 A Tokens Winner Takes All (4% Owner Margin)',
+    banner: '/images/posters/lone-wolf-1v1.webp',
+    highlightsEn: '1 vs 1 Custom Room (2 Players)',
+    rewardEn: '96 A Prize Pool (Winner Takes All)',
   },
   {
-    label: '2 vs 2 Custom (4 Players • 50 Tokens)',
+    label: '2 VS 2',
     titleEn: '2v2 Custom Clash Room',
     titleHi: '2v2 कस्टम क्लैश रूम',
     mode: 'duo',
@@ -75,12 +75,12 @@ const PAID_MATCH_TEMPLATES: Array<{
     entryFee: 50,
     prizeTokens: 192,
     isTvT: false,
-    banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '2 vs 2 Custom Squad (4 Players Total: 2 Team A vs 2 Team B)',
-    rewardEn: '192 A Tokens Split Winning Side (4% Owner Margin)',
+    banner: '/images/posters/clash-squad.webp',
+    highlightsEn: '2 vs 2 Custom Clash (4 Players)',
+    rewardEn: '192 A Winning Side Pool',
   },
   {
-    label: '4 vs 4 Clash Squad (8 Players • 100 Tokens)',
+    label: '4 VS 4',
     titleEn: '4v4 Clash Squad Redzone',
     titleHi: '4v4 क्लैश स्क्वाड रेडज़ोन',
     mode: 'squad',
@@ -90,57 +90,57 @@ const PAID_MATCH_TEMPLATES: Array<{
     entryFee: 100,
     prizeTokens: 768,
     isTvT: false,
-    banner: '/images/posters/clash-squad.svg',
-    highlightsEn: '4 vs 4 Clash Squad (8 Players: 4 Team A vs 4 Team B)',
-    rewardEn: '768 A Tokens Split Winning Team (4% Owner Margin)',
+    banner: '/images/posters/mill-warehouse-cs.webp',
+    highlightsEn: '4 vs 4 Clash Squad (8 Players)',
+    rewardEn: '768 A Winning Team Pool',
   },
   {
-    label: 'Solo BR 48P (1 Player Join • 20 Tokens • 15/Kill)',
-    titleEn: '48P Solo BR Ranked Bermuda Cup',
-    titleHi: '48P सोलो BR रैंक्ड बरमूडा कप',
+    label: 'Solo BR',
+    titleEn: 'Solo BR Bermuda Cup',
+    titleHi: 'सोलो BR बरमूडा कप',
     mode: 'solo',
     gameMode: 'br_rank',
     map: 'Bermuda',
-    slots: 48,
+    slots: 46,
     entryFee: 20,
-    prizeTokens: 922,
-    perKillTokens: 15,
+    prizeTokens: 883,
+    perKillTokens: 10,
     isTvT: false,
-    banner: '/images/posters/bermuda-royale.svg',
-    highlightsEn: '48 Players Solo BR Ranked • 15 A Per Kill + Survivor Booyah Pool',
-    rewardEn: '15 A Per Kill + Top Survivor Pool (922 A Total)',
+    banner: '/images/posters/clock-tower-rush.webp',
+    highlightsEn: '46 Players Solo BR • Per Kill + Booyah Pool',
+    rewardEn: '883 A Pool • +10 A / Kill',
   },
   {
-    label: 'Duo BR 48P (2 Players Join • 40 Tokens • 1-Pay)',
-    titleEn: '48P Duo BR Ranked Kalahari Cup',
-    titleHi: '48P डुओ BR रैंक्ड कालाहारी कप',
+    label: 'Duo BR',
+    titleEn: 'Duo BR Kalahari Cup',
+    titleHi: 'डुओ BR कालाहारी कप',
     mode: 'duo',
     gameMode: 'br_rank',
     map: 'Kalahari',
-    slots: 24,
+    slots: 23,
     entryFee: 40,
-    prizeTokens: 922,
-    perKillTokens: 15,
+    prizeTokens: 883,
+    perKillTokens: 10,
     isTvT: false,
-    banner: '/images/posters/kalahari-blitz.svg',
-    highlightsEn: '48 Players (24 Duo Teams • 1 Payer Pays per Duo) • 15 A Per Kill + Booyah Pool',
-    rewardEn: '15 A Per Kill + Top Duo Pool (922 A Total)',
+    banner: '/images/posters/mars-electric-br.webp',
+    highlightsEn: '46 Players (23 Duo Teams • 1 Pays)',
+    rewardEn: '883 A Pool • +10 A / Kill',
   },
   {
-    label: 'Squad BR 48P (4 Players Join • 80 Tokens • 1-Pay)',
-    titleEn: '48P Squad BR Ranked Purgatory Cup',
-    titleHi: '48P स्क्वाड BR रैंक्ड पर्गेटरी कप',
+    label: 'Squad BR',
+    titleEn: 'Squad BR Purgatory Cup',
+    titleHi: 'स्क्वाड BR पर्गेटरी कप',
     mode: 'squad',
     gameMode: 'br_rank',
     map: 'Purgatory',
     slots: 12,
     entryFee: 80,
     prizeTokens: 922,
-    perKillTokens: 15,
+    perKillTokens: 12,
     isTvT: false,
-    banner: '/images/posters/bermuda-royale.svg',
-    highlightsEn: '48 Players (12 Squad Teams • 1 Captain Pays per Squad) • 15 A Per Kill + Booyah Pool',
-    rewardEn: '15 A Per Kill + Top Squad Pool (922 A Total)',
+    banner: '/images/posters/bimasakti-drop.webp',
+    highlightsEn: '46 Players (12 Squad Teams • 1 Pays)',
+    rewardEn: '922 A Pool • +12 A / Kill',
   },
 ];
 
@@ -268,6 +268,11 @@ export function AdminTournamentManager({
   const [roomReleaseMinutesBefore, setRoomReleaseMinutesBefore] = useState(20);
   const [busy, setBusy] = useState(false);
   const [nowMs, setNowMs] = useState(0);
+  const [posterMenuOpen, setPosterMenuOpen] = useState(false);
+  const [highlightInput, setHighlightInput] = useState('');
+  const [ruleInput, setRuleInput] = useState('');
+  const [showDescriptionBox, setShowDescriptionBox] = useState(false);
+  const [showRulesBox, setShowRulesBox] = useState(false);
 
   useEffect(() => {
     const sync = setTimeout(() => setNowMs(Date.now()), 0);
@@ -334,6 +339,8 @@ export function AdminTournamentManager({
     const savedCreds = duplicate ? undefined : roomCredentialsByTournament[t.id];
     setCustomRoomId(savedCreds?.room_id ?? '');
     setCustomRoomPassword(savedCreds?.room_password ?? '');
+    setShowDescriptionBox(Boolean(t.description_en?.trim()));
+    setShowRulesBox(Boolean(t.rules_en?.trim()));
     setActiveTab('create');
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -363,6 +370,11 @@ export function AdminTournamentManager({
       const resolvedRegStartIso = editingId
         ? new Date(registrationStart).toISOString()
         : new Date().toISOString();
+      const safeDesc =
+        descriptionEn.trim() || `${titleEn.trim() || 'Squad War'} — ${map.trim() || 'Bermuda'} Free Fire Custom Room.`;
+      const safeRules =
+        rulesEn.trim() ||
+        '1. Valid Free Fire IGN & UID mandatory.\n2. Seat choice locks automatically.\n3. Room ID & Password release before match start.';
       const res = await fetch('/api/v1/tournaments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -371,8 +383,8 @@ export function AdminTournamentManager({
           slug: slug || slugify(titleEn),
           title_en: titleEn,
           title_hi: titleEn,
-          description_en: descriptionEn,
-          description_hi: descriptionEn,
+          description_en: safeDesc,
+          description_hi: safeDesc,
           mode,
           custom_team_size: customTeamSize,
           is_team_vs_team: isTeamVsTeam,
@@ -390,8 +402,8 @@ export function AdminTournamentManager({
           registration_start: resolvedRegStartIso,
           registration_end: resolvedStartIso,
           start_at: resolvedStartIso,
-          rules_en: rulesEn,
-          rules_hi: rulesEn,
+          rules_en: safeRules,
+          rules_hi: safeRules,
           reward_description_en: rewardEn,
           reward_description_hi: rewardEn,
           banner_url: bannerUrl || null,
@@ -578,7 +590,7 @@ export function AdminTournamentManager({
             <div className="mb-5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5">
               <p className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
                 <Zap className="h-3.5 w-3.5" />
-                1-Click Paid Match Templates (Auto-fills Rules, Slots &amp; Match #1)
+                Select Match Mode Preset
               </p>
               <div className="flex flex-wrap gap-2">
                 {PAID_MATCH_TEMPLATES.map((tpl) => (
@@ -586,7 +598,7 @@ export function AdminTournamentManager({
                     key={tpl.label}
                     type="button"
                     onClick={() => applyPaidTemplate(tpl)}
-                    className="cursor-pointer rounded-lg border border-amber-400/40 bg-slate-950/85 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/20"
+                    className="cursor-pointer rounded-lg border border-amber-400/40 bg-slate-950/85 px-3 py-1.5 text-xs font-bold text-amber-100 transition hover:border-amber-400 hover:bg-amber-500/20"
                   >
                     + {tpl.label}
                   </button>
@@ -626,182 +638,225 @@ export function AdminTournamentManager({
                 <option value="cancelled">Cancelled</option>
               </select>
             </div>
-            <div className="space-y-1.5">
-              <Label>Game Mode</Label>
-              <select
-                value={gameMode}
-                onChange={(e) => {
-                  const nextGm = e.target.value as GameMode;
-                  const isNextBr = nextGm === 'br_rank' || nextGm === 'battle_royale';
-                  const nextTvt = isNextBr ? false : isTeamVsTeam;
-                  const nextSize = mode === 'solo' ? 1 : mode === 'duo' ? 2 : mode === 'squad' ? 4 : customTeamSize;
-                  setGameMode(nextGm);
-                  if (isNextBr && isTeamVsTeam) setIsTeamVsTeam(false);
-                  const nextSlots = getRecommendedRoomSlots(mode, nextGm, nextTvt);
-                  setMaximumSlots(nextSlots);
-                  syncRecommendedValues({ gm: nextGm, tvt: nextTvt, teamSize: nextSize, slots: nextSlots });
-                }}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
-              >
-                <option value="custom">Custom (1v1 = 2P / 2v2 = 4P / 4v4 = 8P)</option>
-                <option value="cs_rank">CS Rank (4v4 = 8P)</option>
-                <option value="clash_squad">Clash Squad (2v2 = 4P / 4v4 = 8P)</option>
-                <option value="br_rank">BR Rank (48 Players • 1/2/4 Team Join)</option>
-                <option value="battle_royale">Battle Royale (48 Players • 1/2/4 Team Join)</option>
-              </select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>Player Section</Label>
-              <select
-                value={mode}
-                onChange={(e) => {
-                  const nextMode = e.target.value as TournamentMode;
-                  const nextTeamSize = nextMode === 'solo' ? 1 : nextMode === 'duo' ? 2 : 4;
-                  setMode(nextMode);
-                  setCustomTeamSize(nextTeamSize);
-                  const nextSlots = getRecommendedRoomSlots(nextMode, gameMode, isTeamVsTeam);
-                  setMaximumSlots(nextSlots);
-                  syncRecommendedValues({ m: nextMode, teamSize: nextTeamSize, slots: nextSlots });
-                }}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
-              >
-                <option value="solo">Solo (1v1 = 2P / BR 48P = 48 Slots)</option>
-                <option value="duo">Duo (2v2 = 4P / BR 48P = 24 Teams)</option>
-                <option value="squad">Squad (4v4 = 8P / BR 48P = 12 Teams)</option>
-                <option value="custom">Custom Size</option>
-              </select>
-            </div>
-            {(gameMode === 'br_rank' || gameMode === 'battle_royale') && (
-              <div className="space-y-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 p-3 sm:col-span-2">
-                <Label className="text-xs font-bold uppercase tracking-wide text-cyan-200">
-                  48-Player Team Join Option (1 Player Pays Entry for Whole Team)
-                </Label>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {[
-                    { m: 'solo' as const, size: 1, slots: 48, title: '1 Player (Solo)', sub: '48 Individual Slots' },
-                    { m: 'duo' as const, size: 2, slots: 24, title: '2 Players (Duo)', sub: '24 Team Slots • 1 Pays' },
-                    { m: 'squad' as const, size: 4, slots: 12, title: '4 Players (Squad)', sub: '12 Team Slots • 1 Pays' },
-                  ].map((opt) => {
-                    const active = customTeamSize === opt.size && maximumSlots === opt.slots && mode === opt.m;
-                    return (
-                      <button
-                        key={opt.size}
-                        type="button"
-                        onClick={() => {
-                          setMode(opt.m);
-                          setCustomTeamSize(opt.size);
-                          setIsTeamVsTeam(false);
-                          setMaximumSlots(opt.slots);
-                          syncRecommendedValues({
-                            m: opt.m,
-                            teamSize: opt.size,
-                            slots: opt.slots,
-                            tvt: false,
-                            force: true,
-                          });
-                        }}
-                        className={`cursor-pointer rounded-lg border px-3 py-2 text-left transition ${
-                          active
-                            ? 'border-cyan-300 bg-cyan-400 text-slate-950 shadow-sm'
-                            : 'border-white/15 bg-slate-950/85 text-slate-200 hover:border-cyan-400/60'
-                        }`}
-                      >
-                        <p className="text-xs font-bold">{opt.title}</p>
-                        <p className={`text-[11px] ${active ? 'text-slate-900' : 'text-slate-400'}`}>{opt.sub}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {mode === 'custom' && (
-              <div className="space-y-1.5">
-                <Label>Custom Team Size (Players per Team)</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={12}
-                  value={customTeamSize}
-                  onChange={(e) => setCustomTeamSize(Number(e.target.value))}
-                />
-              </div>
-            )}
-            <div className="space-y-1.5">
-              <Label>Map</Label>
-              <Input value={map} onChange={(e) => setMap(e.target.value)} required />
-            </div>
-            <div className="space-y-1.5">
-              <Label>
-                Max Seats ({prizeAdvice.totalPlayers} Players • {customTeamSize}P/Slot{isTeamVsTeam ? ' • 2 Team Slots' : ''})
-              </Label>
-              <Input
-                type="number"
-                min={2}
-                max={48}
-                readOnly={
-                  isTeamVsTeam ||
-                  (mode !== 'custom' && (gameMode === 'custom' || gameMode === 'cs_rank' || gameMode === 'clash_squad'))
+            {(() => {
+              const unifiedKey =
+                mode === 'custom'
+                  ? 'custom'
+                  : gameMode === 'br_rank' || gameMode === 'battle_royale'
+                    ? mode === 'duo' || customTeamSize === 2
+                      ? 'duo_br'
+                      : mode === 'squad' || customTeamSize >= 4
+                        ? 'squad_br'
+                        : 'solo_br'
+                    : mode === 'solo'
+                      ? '1v1'
+                      : mode === 'duo'
+                        ? '2v2'
+                        : '4v4';
+              const applyUnifiedPreset = (key: string) => {
+                if (key === '1v1') {
+                  setMode('solo');
+                  setGameMode('custom');
+                  setCustomTeamSize(1);
+                  setIsTeamVsTeam(false);
+                  setMaximumSlots(2);
+                  syncRecommendedValues({ m: 'solo', gm: 'custom', teamSize: 1, slots: 2, tvt: false });
+                } else if (key === '2v2') {
+                  setMode('duo');
+                  setGameMode('custom');
+                  setCustomTeamSize(2);
+                  const slots = isTeamVsTeam ? 2 : 4;
+                  setMaximumSlots(slots);
+                  syncRecommendedValues({ m: 'duo', gm: 'custom', teamSize: 2, slots });
+                } else if (key === '4v4') {
+                  setMode('squad');
+                  setGameMode('cs_rank');
+                  setCustomTeamSize(4);
+                  const slots = isTeamVsTeam ? 2 : 8;
+                  setMaximumSlots(slots);
+                  syncRecommendedValues({ m: 'squad', gm: 'cs_rank', teamSize: 4, slots });
+                } else if (key === 'solo_br') {
+                  setMode('solo');
+                  setGameMode('br_rank');
+                  setCustomTeamSize(1);
+                  setIsTeamVsTeam(false);
+                  setMaximumSlots(46);
+                  syncRecommendedValues({ m: 'solo', gm: 'br_rank', teamSize: 1, slots: 46, tvt: false });
+                } else if (key === 'duo_br') {
+                  setMode('duo');
+                  setGameMode('br_rank');
+                  setCustomTeamSize(2);
+                  setIsTeamVsTeam(false);
+                  setMaximumSlots(23);
+                  syncRecommendedValues({ m: 'duo', gm: 'br_rank', teamSize: 2, slots: 23, tvt: false });
+                } else if (key === 'squad_br') {
+                  setMode('squad');
+                  setGameMode('br_rank');
+                  setCustomTeamSize(4);
+                  setIsTeamVsTeam(false);
+                  setMaximumSlots(12);
+                  syncRecommendedValues({ m: 'squad', gm: 'br_rank', teamSize: 4, slots: 12, tvt: false });
+                } else {
+                  setMode('custom');
                 }
-                value={sanitizeMatchSlotCount({
-                  mode,
-                  gameMode,
-                  isTeamVsTeam,
-                  requestedSlots: maximumSlots,
-                })}
-                onChange={(e) => {
-                  const val = sanitizeMatchSlotCount({
-                    mode,
-                    gameMode,
-                    isTeamVsTeam,
-                    requestedSlots: Number(e.target.value),
-                  });
-                  setMaximumSlots(val);
-                  syncRecommendedValues({ slots: val });
-                }}
-                required
-              />
-            </div>
+              };
+              const editingRow = editingId ? tournaments.find((x) => x.id === editingId) : null;
+              const editLockedPostStart =
+                editingRow && nowMs > 0 ? isTournamentPostStartLocked(editingRow, nowMs) : false;
 
-            {gameMode !== 'br_rank' && gameMode !== 'battle_royale' && (
-              <div className="flex items-center sm:col-span-2">
-                <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-100">
-                  <input
-                    type="checkbox"
-                    checked={isTeamVsTeam}
-                    onChange={(e) => {
-                      const checked = e.target.checked;
-                      setIsTeamVsTeam(checked);
-                      const nextMode = checked && mode === 'solo' ? 'squad' : mode;
-                      const nextTeamSize = nextMode === 'solo' ? 1 : nextMode === 'duo' ? 2 : 4;
-                      if (nextMode !== mode) {
-                        setMode(nextMode);
-                        setCustomTeamSize(nextTeamSize);
-                      }
-                      const nextSlots = checked ? 2 : getRecommendedRoomSlots(nextMode, gameMode, false);
-                      setMaximumSlots(nextSlots);
-                      syncRecommendedValues({ tvt: checked, m: nextMode, teamSize: nextTeamSize, slots: nextSlots });
-                    }}
-                  />
-                  <span>
-                    Team vs Team Mode (2 Full Slots: Team A vs Team B • 1 Captain books whole team &amp; pays all tickets in 1 pay)
-                  </span>
-                </label>
-              </div>
-            )}
+              return (
+                <>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label>Match Mode (Auto sets exact player seats &amp; team join size)</Label>
+                    <select
+                      value={unifiedKey}
+                      disabled={editLockedPostStart}
+                      onChange={(e) => applyUnifiedPreset(e.target.value)}
+                      className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white disabled:opacity-60"
+                    >
+                      <option value="1v1">1 VS 1 (2 Players)</option>
+                      <option value="2v2">2 VS 2 (4 Players)</option>
+                      <option value="4v4">4 VS 4 Clash Squad (8 Players)</option>
+                      <option value="solo_br">Solo BR (46 Players • 1 Player Joins)</option>
+                      <option value="duo_br">Duo BR (46 Players • 23 Duo Teams • 1 Pays)</option>
+                      <option value="squad_br">Squad BR (46 Players • 12 Squad Teams • 1 Pays)</option>
+                      <option value="custom">Custom Size</option>
+                    </select>
+                  </div>
 
-            <div className="space-y-1.5">
-              <Label>Entry Fee (Tokens per Seat / 0 = Free)</Label>
-              <Input
-                type="number"
-                min={0}
-                value={entryFee}
-                onChange={(e) => {
-                  const val = Number(e.target.value);
-                  setEntryFee(val);
-                  syncRecommendedValues({ fee: val });
-                }}
-              />
-            </div>
+                  {unifiedKey === 'custom' && (
+                    <>
+                      <div className="space-y-1.5">
+                        <Label>Game Mode</Label>
+                        <select
+                          value={gameMode}
+                          onChange={(e) => setGameMode(e.target.value as GameMode)}
+                          className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/80 px-3 text-sm text-white"
+                        >
+                          <option value="custom">Custom Room</option>
+                          <option value="cs_rank">CS Rank</option>
+                          <option value="br_rank">BR Rank</option>
+                        </select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Custom Team Size (Players per Slot)</Label>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={12}
+                          value={customTeamSize}
+                          onChange={(e) => setCustomTeamSize(Number(e.target.value))}
+                        />
+                      </div>
+                    </>
+                  )}
+
+                  {(gameMode === 'br_rank' || gameMode === 'battle_royale') && (
+                    <div className="space-y-2 rounded-xl border border-cyan-400/35 bg-cyan-500/10 p-3 sm:col-span-2">
+                      <Label className="text-xs font-bold uppercase tracking-wide text-cyan-200">
+                        46-Player BR Team Join Size (1 Player Pays Entry for Whole Team)
+                      </Label>
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {[
+                          { k: 'solo_br', title: '1 Player (Solo BR)', sub: '46 Slots • 1P Joins' },
+                          { k: 'duo_br', title: '2 Players (Duo BR)', sub: '23 Duo Slots • 1 Pays' },
+                          { k: 'squad_br', title: '4 Players (Squad BR)', sub: '12 Squad Slots • 1 Pays' },
+                        ].map((opt) => {
+                          const active = unifiedKey === opt.k;
+                          return (
+                            <button
+                              key={opt.k}
+                              type="button"
+                              disabled={editLockedPostStart}
+                              onClick={() => applyUnifiedPreset(opt.k)}
+                              className={`cursor-pointer rounded-lg border px-3 py-2 text-left transition ${
+                                active
+                                  ? 'border-cyan-300 bg-cyan-400 text-slate-950 shadow-sm'
+                                  : 'border-white/15 bg-slate-950/85 text-slate-200 hover:border-cyan-400/60'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">{opt.title}</p>
+                              <p className={`text-[11px] ${active ? 'text-slate-900' : 'text-slate-400'}`}>{opt.sub}</p>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <Label>Map</Label>
+                    <Input value={map} onChange={(e) => setMap(e.target.value)} required />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>
+                      Total Players: {prizeAdvice.totalPlayers} • Room Slots ({customTeamSize}P/Slot)
+                    </Label>
+                    <Input
+                      type="number"
+                      min={2}
+                      max={49}
+                      readOnly={editLockedPostStart || unifiedKey !== 'custom'}
+                      value={sanitizeMatchSlotCount({
+                        mode,
+                        gameMode,
+                        isTeamVsTeam,
+                        requestedSlots: maximumSlots,
+                      })}
+                      onChange={(e) => {
+                        const val = sanitizeMatchSlotCount({
+                          mode,
+                          gameMode,
+                          isTeamVsTeam,
+                          requestedSlots: Number(e.target.value),
+                        });
+                        setMaximumSlots(val);
+                        syncRecommendedValues({ slots: val });
+                      }}
+                      required
+                    />
+                  </div>
+
+                  {gameMode !== 'br_rank' && gameMode !== 'battle_royale' && mode !== 'solo' && (
+                    <div className="flex items-center sm:col-span-2">
+                      <label className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs font-semibold text-amber-100">
+                        <input
+                          type="checkbox"
+                          disabled={editLockedPostStart}
+                          checked={isTeamVsTeam}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setIsTeamVsTeam(checked);
+                            const nextSlots = checked ? 2 : getRecommendedRoomSlots(mode, gameMode, false);
+                            setMaximumSlots(nextSlots);
+                            syncRecommendedValues({ tvt: checked, m: mode, teamSize: customTeamSize, slots: nextSlots });
+                          }}
+                        />
+                        <span>
+                          Team vs Team 1-Pay (1 Captain pays &amp; fills full Team A or Team B roster)
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5">
+                    <Label>Entry Fee (Tokens / 0 = Free){editLockedPostStart ? ' • Locked 8m+' : ''}</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      readOnly={editLockedPostStart}
+                      value={entryFee}
+                      onChange={(e) => {
+                        if (editLockedPostStart) return;
+                        const val = Number(e.target.value);
+                        setEntryFee(val);
+                        syncRecommendedValues({ fee: val });
+                      }}
+                    />
+                  </div>
+                </>
+              );
+            })()}
             <div className="space-y-1.5">
               <Label className="flex items-center justify-between gap-1.5">
                 <span className="flex items-center gap-1.5">
@@ -845,107 +900,73 @@ export function AdminTournamentManager({
               />
             </div>
 
-            <div className="space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 sm:col-span-3">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <p className="font-display text-xs font-bold uppercase tracking-wider text-emerald-300">
-                    Smart Entry vs Owner Profit &amp; Reward Recommender (0%–30%)
-                  </p>
-                  <p className="text-[11px] text-slate-300">
-                    {prizeAdvice.totalPlayers} total players • {prizeAdvice.payingSlots} paying slots &times; {entryFee} ={' '}
-                    <strong className="text-white">{prizeAdvice.totalCollected} Tokens</strong> &rarr; Current Owner Profit:{' '}
-                    <strong className={liveOwnerProfit >= 0 ? 'text-emerald-300' : 'text-rose-300'}>
-                      {liveOwnerProfit >= 0 ? `+${liveOwnerProfit}` : liveOwnerProfit} Tokens ({liveOwnerMarginPct}%)
-                    </strong>{' '}
-                    &bull; Prize Pool: <strong className="text-amber-300">{winningPrizeTokens} A</strong>
-                  </p>
-                </div>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setAutoRecommendPrize(true);
-                    syncRecommendedValues({ force: true });
-                  }}
-                >
-                  Apply Recommended ({prizeAdvice.recommendedPrizePool} A)
-                </Button>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5">
-                {([0, 3, 4, 5, 8, 10, 12, 15, 20] as const).map((pct) => (
-                  <button
-                    key={pct}
+            <div className="space-y-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 sm:col-span-2">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Label className="font-display text-xs font-bold uppercase tracking-wider text-emerald-300">
+                    Owner Profit % (Direct Set)
+                  </Label>
+                  <div className="flex items-center gap-1.5 rounded-lg border border-emerald-400/35 bg-slate-950 px-2.5 py-1">
+                    <input
+                      type="number"
+                      min={0}
+                      max={30}
+                      step={0.5}
+                      aria-label="Direct owner profit percentage"
+                      value={ownerMarginPct}
+                      onChange={(e) => {
+                        const nextPct = Math.min(30, Math.max(0, Number(e.target.value) || 0));
+                        setOwnerMarginPct(nextPct);
+                        setAutoRecommendPrize(true);
+                        syncRecommendedValues({ margin: nextPct, force: true });
+                      }}
+                      className="w-14 bg-transparent text-right font-mono text-sm font-bold text-emerald-300 focus:outline-none"
+                    />
+                    <span className="font-mono text-xs text-slate-400">%</span>
+                  </div>
+                  <Button
                     type="button"
+                    size="sm"
+                    variant="outline"
                     onClick={() => {
-                      setOwnerMarginPct(pct);
                       setAutoRecommendPrize(true);
-                      syncRecommendedValues({ margin: pct, force: true });
+                      syncRecommendedValues({ margin: ownerMarginPct, force: true });
                     }}
-                    className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-xs font-bold transition ${
-                      ownerMarginPct === pct
-                        ? 'border-emerald-300 bg-emerald-400 text-slate-950 shadow-sm'
-                        : 'border-white/15 bg-slate-950 text-slate-300 hover:border-emerald-400/50 hover:text-white'
-                    }`}
                   >
-                    {pct === 0 ? '0% (No Fee)' : `${pct}% Profit`}
-                  </button>
-                ))}
-
-                <div className="ml-auto flex items-center gap-2 rounded-lg border border-white/15 bg-slate-950/90 px-2.5 py-1">
-                  <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Custom %
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={30}
-                    step={0.5}
-                    aria-label="Custom owner profit percentage"
-                    value={ownerMarginPct}
-                    onChange={(e) => {
-                      const nextPct = Math.min(30, Math.max(0, Number(e.target.value) || 0));
-                      setOwnerMarginPct(nextPct);
-                      setAutoRecommendPrize(true);
-                      syncRecommendedValues({ margin: nextPct, force: true });
-                    }}
-                    className="w-14 bg-transparent text-right font-mono text-xs font-bold text-emerald-300 focus:outline-none"
-                  />
-                  <span className="font-mono text-xs text-slate-400">%</span>
+                    Apply ({prizeAdvice.recommendedPrizePool} A)
+                  </Button>
                 </div>
+
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={autoRecommendPrize}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      setAutoRecommendPrize(checked);
+                      if (checked) syncRecommendedValues({ force: true });
+                    }}
+                  />
+                  <span>Auto-Sync Pool</span>
+                </label>
               </div>
 
               <div className="grid gap-2 text-[11px] sm:grid-cols-3">
                 <div className="rounded-lg border border-white/10 bg-black/30 px-3 py-1.5 text-slate-300">
-                  <span className="text-slate-400">Gross Collection:</span>{' '}
-                  <strong className="font-mono text-white">{prizeAdvice.totalCollected} A</strong>
+                  <span className="text-slate-400">Collection:</span>{' '}
+                  <strong className="font-mono text-white">{prizeAdvice.totalCollected} Tokens</strong>
                 </div>
                 <div className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-emerald-200">
-                  <span className="text-emerald-300/80">Your Net Profit:</span>{' '}
+                  <span className="text-emerald-300/80">Owner Profit:</span>{' '}
                   <strong className="font-mono text-emerald-300">
-                    {liveOwnerProfit >= 0 ? `+${liveOwnerProfit}` : liveOwnerProfit} A ({liveOwnerMarginPct}%)
+                    {liveOwnerProfit >= 0 ? `+${liveOwnerProfit}` : liveOwnerProfit} ({liveOwnerMarginPct}%)
                   </strong>
                 </div>
                 <div className="rounded-lg border border-amber-400/25 bg-amber-500/10 px-3 py-1.5 text-amber-200">
-                  <span className="text-amber-300/80">Player Reward Pool:</span>{' '}
-                  <strong className="font-mono text-amber-300">{winningPrizeTokens} A Tokens</strong>
+                  <span className="text-amber-300/80">Player Pool:</span>{' '}
+                  <strong className="font-mono text-amber-300">{winningPrizeTokens} A</strong>
                 </div>
               </div>
-
-              <label className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-300">
-                <input
-                  type="checkbox"
-                  checked={autoRecommendPrize}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setAutoRecommendPrize(checked);
-                    if (checked) syncRecommendedValues({ force: true });
-                  }}
-                />
-                <span>Auto-update Winning Prize when Entry Fee, Slots, or Profit % changes (manual override shows real-time profit)</span>
-              </label>
             </div>
 
             <div className="space-y-1.5">
@@ -974,150 +995,364 @@ export function AdminTournamentManager({
 
             <div className="space-y-2 sm:col-span-2">
               <QuickDateTimePicker
-                label="Tournament Start Time (Auto-closes when seats fill or start time arrives)"
+                label="Match Start Time (Drives Auto Countdown)"
                 value={startAt}
                 onChange={setStartAt}
                 accent="violet"
-                presets={[
-                  { label: '+30m', getValue: () => formatLocalInput(Date.now() + 30 * 60_000) },
-                  { label: '+1h', getValue: () => formatLocalInput(Date.now() + 3_600_000) },
-                  { label: 'Today 8 PM', getValue: () => buildClockPreset(0, 20, 0) },
-                  { label: 'Today 9 PM', getValue: () => buildClockPreset(0, 21, 0) },
-                  { label: 'Tomorrow 8 PM', getValue: () => buildClockPreset(1, 20, 0) },
-                ]}
+                presets={[]}
               />
-              <p className="text-[11px] text-slate-400">
-                Single fixed start schedule shown on countdown. Registration closes automatically once all seats fill or match starts.
-              </p>
             </div>
 
-            <div className="space-y-2 sm:col-span-2">
-              <Label>Tournament Poster / Banner Preset or Custom Upload</Label>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
-                {ARENAX_POSTER_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => setBannerUrl(preset.url)}
-                    className={`overflow-hidden rounded-lg border text-left transition cursor-pointer ${
-                      bannerUrl === preset.url
-                        ? 'border-cyan-400 ring-2 ring-cyan-400/40'
-                        : 'border-slate-800 hover:border-slate-600'
-                    }`}
-                  >
-                    <img src={preset.url} alt={preset.label} className="h-14 w-full object-cover" />
-                    <p className="truncate px-2 py-1 text-[10px] font-medium text-slate-300">{preset.label}</p>
-                  </button>
-                ))}
-              </div>
+            <div className="relative space-y-2 sm:col-span-2">
+              <Label>Tournament Poster ({ARENAX_POSTER_PRESETS.length} Presets or Custom Upload)</Label>
+              {(() => {
+                const selectedPreset = ARENAX_POSTER_PRESETS.find((p) => p.url === bannerUrl) ?? ARENAX_POSTER_PRESETS[0];
+                return (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPosterMenuOpen((v) => !v)}
+                        className="flex flex-1 min-w-[240px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 text-left transition hover:border-cyan-400"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <img
+                            src={bannerUrl || selectedPreset.url}
+                            alt={selectedPreset.label}
+                            className="h-9 w-16 shrink-0 rounded-md border border-white/10 object-cover"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold text-white">
+                              {bannerUrl && !ARENAX_POSTER_PRESETS.some((p) => p.url === bannerUrl)
+                                ? 'Custom Uploaded Poster'
+                                : selectedPreset.label}
+                            </p>
+                            <p className="text-[10px] text-slate-400">Click to select poster image</p>
+                          </div>
+                        </div>
+                        <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${posterMenuOpen ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      <label className="inline-flex h-[54px] cursor-pointer items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-xs font-semibold text-slate-200 hover:border-cyan-400">
+                        <Upload className="h-4 w-4 text-cyan-300" />
+                        <span>Upload</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) uploadToBucket(f, 'tournament-banners', 'banners/tr', setBannerUrl);
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    {posterMenuOpen && (
+                      <div className="grid max-h-64 gap-1.5 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 p-2 sm:grid-cols-2 shadow-2xl">
+                        {ARENAX_POSTER_PRESETS.map((preset) => (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => {
+                              setBannerUrl(preset.url);
+                              setPosterMenuOpen(false);
+                            }}
+                            className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-1.5 text-left transition ${
+                              bannerUrl === preset.url
+                                ? 'border-cyan-400 bg-cyan-500/15'
+                                : 'border-white/[0.06] hover:border-slate-600 hover:bg-slate-900'
+                            }`}
+                          >
+                            <img src={preset.url} alt={preset.label} className="h-10 w-16 shrink-0 rounded object-cover" />
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-white">{preset.label}</p>
+                              <p className="truncate text-[10px] text-slate-400">{preset.modeLabel}</p>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
             </div>
-            <div className="flex flex-wrap items-center gap-4 pt-2 sm:col-span-2">
-              <label className="flex items-center gap-2 text-sm text-slate-300">
+
+            <div className="flex flex-wrap items-center gap-4 pt-1 sm:col-span-2">
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
                 <input
                   type="checkbox"
                   checked={isFeatured}
                   onChange={(e) => setIsFeatured(e.target.checked)}
                 />
-                <span>Featured on Homepage</span>
+                <span>Show on Homepage</span>
               </label>
               {!editingId && (
-                <label className="flex items-center gap-2 text-sm text-cyan-200">
+                <label className="flex items-center gap-2 text-xs font-semibold text-cyan-200">
                   <input
                     type="checkbox"
                     checked={autoCreateMatch}
                     onChange={(e) => setAutoCreateMatch(e.target.checked)}
                   />
-                  <span>Auto-Create Match #1 + 20m Auto Room Release</span>
+                  <span>Auto-Create Match #1</span>
                 </label>
               )}
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200">
-                <Upload className="h-3.5 w-3.5" />
-                <span>{bannerUrl ? 'Banner Selected (Upload Custom)' : 'Upload Custom Banner'}</span>
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) uploadToBucket(f, 'tournament-banners', 'banners/tr', setBannerUrl);
-                  }}
-                />
-              </label>
             </div>
 
-            {/* Custom Room ID & Password directly on Create / Edit */}
-            <div className="space-y-3 rounded-xl border border-violet-500/35 bg-violet-950/20 p-4 sm:col-span-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-300">
-                  <KeyRound className="h-4 w-4" /> Free Fire Custom Room ID &amp; Password (Optional — Change Anytime)
-                </p>
-                <Badge variant="purple">Auto-Saved to Match #1</Badge>
+            {(() => {
+              const editingRow = editingId ? tournaments.find((x) => x.id === editingId) : null;
+              const editLockedPostStart =
+                editingRow && nowMs > 0 ? isTournamentPostStartLocked(editingRow, nowMs) : false;
+
+              if (editLockedPostStart) {
+                return (
+                  <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-amber-200 sm:col-span-2">
+                    Room ID &amp; Password editing is locked 8 minutes after match start. Use <strong>Players &amp; Match Console</strong> to declare Win/Loss, Kills &amp; Token Awards.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="space-y-3 rounded-xl border border-violet-500/35 bg-slate-900/75 p-4 sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-violet-300">
+                      <KeyRound className="h-4 w-4" /> Room ID &amp; Password (Optional)
+                    </p>
+                    <div className="flex items-center gap-1.5">
+                      {(['before_match', 'now'] as const).map((rm) => (
+                        <button
+                          key={rm}
+                          type="button"
+                          onClick={() => setRoomReleaseMode(rm)}
+                          className={`cursor-pointer rounded-md border px-2.5 py-1 text-[11px] font-bold transition ${
+                            roomReleaseMode === rm
+                              ? 'border-violet-400 bg-violet-500/25 text-white'
+                              : 'border-slate-700 bg-slate-950 text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {rm === 'before_match' ? 'Schedule' : 'Send Now'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs">Room ID</Label>
+                      <Input
+                        value={customRoomId}
+                        onChange={(e) => setCustomRoomId(e.target.value)}
+                        placeholder="e.g. 11357410"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs">Password</Label>
+                      <Input
+                        value={customRoomPassword}
+                        onChange={(e) => setCustomRoomPassword(e.target.value)}
+                        placeholder="e.g. FF9900"
+                      />
+                    </div>
+                    {roomReleaseMode === 'before_match' && (
+                      <div className="space-y-1">
+                        <Label className="text-xs">Send Before Start</Label>
+                        <select
+                          value={String(roomReleaseMinutesBefore)}
+                          onChange={(e) => setRoomReleaseMinutesBefore(Number(e.target.value))}
+                          className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-white"
+                        >
+                          <option value="5">5 min before</option>
+                          <option value="10">10 min before</option>
+                          <option value="15">15 min before</option>
+                          <option value="20">20 min before</option>
+                          <option value="30">30 min before</option>
+                        </select>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Highlights List Builder (+ Add Highlight) */}
+            <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 sm:col-span-2">
+              <Label className="text-xs font-bold uppercase tracking-wide text-amber-300">Match Highlights</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={highlightInput}
+                  onChange={(e) => setHighlightInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const next = highlightInput.trim();
+                      if (!next) return;
+                      const items = highlightsEn ? highlightsEn.split('\n').filter(Boolean) : [];
+                      setHighlightsEn([...items, next].join('\n'));
+                      setHighlightInput('');
+                    }
+                  }}
+                  placeholder="Add highlight point (e.g. Headshot Special • 200% Cash Pool)..."
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    const next = highlightInput.trim();
+                    if (!next) return;
+                    const items = highlightsEn ? highlightsEn.split('\n').filter(Boolean) : [];
+                    setHighlightsEn([...items, next].join('\n'));
+                    setHighlightInput('');
+                  }}
+                >
+                  <Plus className="h-4 w-4" /> Add
+                </Button>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <Label>Custom Room ID</Label>
-                  <Input
-                    value={customRoomId}
-                    onChange={(e) => setCustomRoomId(e.target.value)}
-                    placeholder="e.g. 11357410"
-                  />
+              {highlightsEn && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {highlightsEn
+                    .split('\n')
+                    .filter(Boolean)
+                    .map((item, idx) => (
+                      <span
+                        key={`${item}-${idx}`}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-100"
+                      >
+                        <span>{item}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const nextList = highlightsEn
+                              .split('\n')
+                              .filter(Boolean)
+                              .filter((_, i) => i !== idx);
+                            setHighlightsEn(nextList.join('\n'));
+                          }}
+                          className="cursor-pointer text-amber-300 hover:text-white"
+                          aria-label="Remove highlight"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Room Password</Label>
+              )}
+            </div>
+
+            {/* Expandable Description & Rules Builders */}
+            <div className="flex flex-wrap gap-2 sm:col-span-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={showDescriptionBox ? 'default' : 'outline'}
+                onClick={() => setShowDescriptionBox((v) => !v)}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                {showDescriptionBox ? 'Hide Description' : '+ Add Description'}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={showRulesBox ? 'default' : 'outline'}
+                onClick={() => setShowRulesBox((v) => !v)}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {showRulesBox ? 'Hide Rules' : '+ Add Rules'}
+              </Button>
+            </div>
+
+            {showDescriptionBox && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Match Description</Label>
+                <Textarea
+                  value={descriptionEn}
+                  onChange={(e) => setDescriptionEn(e.target.value)}
+                  placeholder="Optional short overview of lobby format and room entry..."
+                />
+              </div>
+            )}
+
+            {showRulesBox && (
+              <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 sm:col-span-2">
+                <Label className="text-xs font-bold uppercase tracking-wide text-cyan-300">
+                  Match Rules (+ Add Rule)
+                </Label>
+                <div className="flex gap-2">
                   <Input
-                    value={customRoomPassword}
-                    onChange={(e) => setCustomRoomPassword(e.target.value)}
-                    placeholder="e.g. FF9900"
+                    value={ruleInput}
+                    onChange={(e) => setRuleInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const next = ruleInput.trim();
+                        if (!next) return;
+                        const existing = rulesEn ? rulesEn.split('\n').filter(Boolean) : [];
+                        setRulesEn([...existing, `${existing.length + 1}. ${next}`].join('\n'));
+                        setRuleInput('');
+                      }
+                    }}
+                    placeholder="Type a rule (e.g. No Emulator or Hackers Allowed)..."
                   />
-                </div>
-                <div className="space-y-1.5">
-                  <Label>Room Release Timing</Label>
-                  <select
-                    value={roomReleaseMode}
-                    onChange={(e) => setRoomReleaseMode(e.target.value as 'now' | 'before_match')}
-                    className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      const next = ruleInput.trim();
+                      if (!next) return;
+                      const existing = rulesEn ? rulesEn.split('\n').filter(Boolean) : [];
+                      setRulesEn([...existing, `${existing.length + 1}. ${next}`].join('\n'));
+                      setRuleInput('');
+                    }}
                   >
-                    <option value="before_match">Auto-Send Before Match Start</option>
-                    <option value="now">Send Directly Now (Instant Access)</option>
-                  </select>
+                    <Plus className="h-4 w-4" /> Add Rule
+                  </Button>
                 </div>
-                {roomReleaseMode === 'before_match' && (
-                  <div className="space-y-1.5">
-                    <Label>Send Before Start Time</Label>
-                    <select
-                      value={String(roomReleaseMinutesBefore)}
-                      onChange={(e) => setRoomReleaseMinutesBefore(Number(e.target.value))}
-                      className="h-10 w-full rounded-lg border border-slate-700 bg-slate-950/90 px-3 text-sm text-white"
-                    >
-                      <option value="5">5 minutes before start</option>
-                      <option value="10">10 minutes before start</option>
-                      <option value="15">15 minutes before start</option>
-                      <option value="20">20 minutes before start</option>
-                      <option value="30">30 minutes before start</option>
-                      <option value="60">60 minutes before start</option>
-                    </select>
+                {rulesEn && (
+                  <div className="space-y-1 pt-1">
+                    {rulesEn
+                      .split('\n')
+                      .filter(Boolean)
+                      .map((line, idx) => (
+                        <div
+                          key={`${line}-${idx}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-xs text-slate-200"
+                        >
+                          <span>{line}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const nextList = rulesEn
+                                .split('\n')
+                                .filter(Boolean)
+                                .filter((_, i) => i !== idx);
+                              setRulesEn(nextList.join('\n'));
+                            }}
+                            className="cursor-pointer text-rose-400 hover:text-rose-200"
+                            aria-label="Remove rule"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
                   </div>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400">
-                Leave blank to enter later. Joined players automatically receive Room ID &amp; Password on the tournament page and notifications per your timing choice above.
-              </p>
-            </div>
+            )}
+
             <div className="space-y-1.5 sm:col-span-2">
-              <Label>Match Highlights</Label>
-              <Textarea value={highlightsEn} onChange={(e) => setHighlightsEn(e.target.value)} placeholder="Key match highlights, stream info, tie-breakers..." />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Description</Label>
-              <Textarea value={descriptionEn} onChange={(e) => setDescriptionEn(e.target.value)} />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Rules (Click-to-read by players)</Label>
-              <Textarea value={rulesEn} onChange={(e) => setRulesEn(e.target.value)} />
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label>Rewards Summary</Label>
-              <Input value={rewardEn} onChange={(e) => setRewardEn(e.target.value)} />
+              <div className="flex items-center justify-between">
+                <Label>Reward Summary</Label>
+                <button
+                  type="button"
+                  onClick={() => syncRecommendedValues({ force: true })}
+                  className="cursor-pointer text-[11px] font-semibold text-cyan-300 hover:underline"
+                >
+                  Auto Fill
+                </button>
+              </div>
+              <Input
+                value={rewardEn}
+                onChange={(e) => setRewardEn(e.target.value)}
+                placeholder="e.g. 96 A Prize Pool (Winner Takes All)"
+              />
             </div>
             <div className="flex flex-wrap gap-2 sm:col-span-2">
               <Button
@@ -1243,6 +1478,9 @@ export function AdminTournamentManager({
                   )
                 : t.status;
             const isFinished = t.status === 'completed' || t.status === 'cancelled';
+            const isPostStartLocked =
+              nowMs > 0 &&
+              isTournamentPostStartLocked({ status: t.status, start_at: t.start_at }, nowMs);
             const isStartedOrLive =
               !isFinished &&
               (effectiveStatus === 'live' || (nowMs > 0 && Date.parse(t.start_at) <= nowMs));
@@ -1264,7 +1502,9 @@ export function AdminTournamentManager({
                   {t.entry_fee ? `${t.entry_fee} Tokens` : 'FREE'} • Prize: {t.winning_prize_tokens ?? 0} Tokens
                 </p>
                 <p className="mt-1 text-[11px] font-medium text-cyan-300/80 group-hover:text-cyan-200">
-                  Click to view joined players &amp; FF UIDs, edit Room ID/Pass, auto-fill payouts, or refund
+                  {isPostStartLocked
+                    ? 'Match Live (8m+ Elapsed) — Open Match Console to mark Win/Loss, Kills & Token Awards'
+                    : 'Click to open Players & Match Console'}
                 </p>
                 {isPaused && pState?.reason && (
                   <p className="mt-1 text-xs font-semibold text-amber-300">
@@ -1273,11 +1513,12 @@ export function AdminTournamentManager({
                 )}
               </button>
               <div className="flex flex-wrap items-center gap-2">
-                {roomCredentialsByTournament[t.id] && (
+                {roomCredentialsByTournament[t.id] && !isPostStartLocked && (
                   <Badge variant="purple">
                     Room ID: {roomCredentialsByTournament[t.id].room_id}
                   </Badge>
                 )}
+                {isPostStartLocked && <Badge variant="warning">LIVE • 8M+ LOCKED</Badge>}
                 {isPaused && <Badge variant="warning">PAUSED</Badge>}
                 <Badge>{t.status}</Badge>
                 <Button
@@ -1304,36 +1545,40 @@ export function AdminTournamentManager({
                     </Button>
                   )
                 )}
-                {isPaused ? (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => togglePauseTournament(t, false)}
-                  >
-                    <PlayCircle className="h-3.5 w-3.5 text-emerald-300" /> Resume
-                  </Button>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setPauseTarget(t);
-                      setPauseReason('');
-                    }}
-                  >
-                    <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause (Reason)
+                {!isPostStartLocked && !isFinished && (
+                  isPaused ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => togglePauseTournament(t, false)}
+                    >
+                      <PlayCircle className="h-3.5 w-3.5 text-emerald-300" /> Resume
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setPauseTarget(t);
+                        setPauseReason('');
+                      }}
+                    >
+                      <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause (Reason)
+                    </Button>
+                  )
+                )}
+                {!isPostStartLocked && (
+                  <Button size="sm" variant="ghost" onClick={() => loadForEdit(t, true)} title="Duplicate">
+                    <Copy className="h-4 w-4" />
                   </Button>
                 )}
-                <Button size="sm" variant="ghost" onClick={() => loadForEdit(t, true)} title="Duplicate">
-                  <Copy className="h-4 w-4" />
-                </Button>
-                {t.status !== 'registration_open' && !isPaused && (
+                {!isPostStartLocked && !isFinished && t.status !== 'registration_open' && !isPaused && (
                   <Button size="sm" variant="secondary" disabled={busy} onClick={() => quickStatus(t, 'registration_open')}>
                     Open Reg
                   </Button>
                 )}
-                {t.status === 'registration_open' && !isPaused && (
+                {!isPostStartLocked && !isFinished && t.status === 'registration_open' && !isPaused && (
                   <Button
                     size="sm"
                     variant="secondary"

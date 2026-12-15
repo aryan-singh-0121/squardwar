@@ -4,6 +4,7 @@ import {
   calculatePrizeRecommendation,
   getRecommendedRoomSlots,
 } from '@/lib/tournaments/prize-calculator';
+import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { tournamentUpsertSchema } from '@/lib/validation/schemas';
 
 const TOURNAMENT_ID = '550e8400-e29b-41d4-a716-446655440077';
@@ -138,37 +139,37 @@ describe('48-Player 1/2/4 Team Join, Per-Kill Pool & Match-Scoped Winners', () =
     mockState.rpcCalls.length = 0;
   });
 
-  it('computes 48-player Solo (48x1), Duo (24x2), and Squad (12x4) team capacities and per-kill rate', () => {
-    expect(getRecommendedRoomSlots('solo', 'br_rank', false)).toBe(48);
-    expect(getRecommendedRoomSlots('duo', 'br_rank', false)).toBe(24);
+  it('computes 46-player Solo (46x1), Duo (23x2), and Squad (12x4 capped 46) team capacities and per-kill rate', () => {
+    expect(getRecommendedRoomSlots('solo', 'br_rank', false)).toBe(46);
+    expect(getRecommendedRoomSlots('duo', 'br_rank', false)).toBe(23);
     expect(getRecommendedRoomSlots('squad', 'br_rank', false)).toBe(12);
 
     const soloAdvice = calculatePrizeRecommendation({
       entryFee: 20,
-      maximumSlots: 48,
+      maximumSlots: 46,
       mode: 'solo',
       gameMode: 'br_rank',
       customTeamSize: 1,
       marginPercent: 4,
       perKillTokens: 15,
     });
-    expect(soloAdvice.payingSlots).toBe(48);
-    expect(soloAdvice.totalPlayers).toBe(48);
-    expect(soloAdvice.totalCollected).toBe(960);
+    expect(soloAdvice.payingSlots).toBe(46);
+    expect(soloAdvice.totalPlayers).toBe(46);
+    expect(soloAdvice.totalCollected).toBe(920);
     expect(soloAdvice.perKillTokens).toBe(15);
-    expect(soloAdvice.estimatedMaxKillPool).toBe(47 * 15);
+    expect(soloAdvice.estimatedMaxKillPool).toBe(45 * 15);
 
     const duoAdvice = calculatePrizeRecommendation({
       entryFee: 40,
-      maximumSlots: 24,
+      maximumSlots: 23,
       mode: 'duo',
       gameMode: 'br_rank',
       customTeamSize: 2,
       marginPercent: 4,
     });
-    expect(duoAdvice.payingSlots).toBe(24);
-    expect(duoAdvice.totalPlayers).toBe(48);
-    expect(duoAdvice.totalCollected).toBe(960);
+    expect(duoAdvice.payingSlots).toBe(23);
+    expect(duoAdvice.totalPlayers).toBe(46);
+    expect(duoAdvice.totalCollected).toBe(920);
 
     const squadAdvice = calculatePrizeRecommendation({
       entryFee: 80,
@@ -179,8 +180,18 @@ describe('48-Player 1/2/4 Team Join, Per-Kill Pool & Match-Scoped Winners', () =
       marginPercent: 4,
     });
     expect(squadAdvice.payingSlots).toBe(12);
-    expect(squadAdvice.totalPlayers).toBe(48);
+    expect(squadAdvice.totalPlayers).toBe(46);
     expect(squadAdvice.totalCollected).toBe(960);
+  });
+
+  it('enforces the 8-minute post-start lock on tournament settings while allowing result settlement', () => {
+    const startAt = '2026-12-15T10:00:00.000Z';
+    const base = { status: 'live', start_at: startAt };
+    expect(isTournamentPostStartLocked(base, Date.parse('2026-12-15T10:07:59.000Z'))).toBe(false);
+    expect(isTournamentPostStartLocked(base, Date.parse('2026-12-15T10:08:00.000Z'))).toBe(true);
+    expect(
+      isTournamentPostStartLocked({ status: 'completed', start_at: startAt }, Date.parse('2026-12-15T12:00:00.000Z'))
+    ).toBe(false);
   });
 
   it('validates per_kill_tokens on tournamentUpsertSchema', () => {
