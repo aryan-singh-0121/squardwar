@@ -6,7 +6,12 @@ import { toast } from 'sonner';
 import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users, Swords, ChevronDown, X, FileText, ShieldCheck } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
-import { isTournamentPostStartLocked, resolveEffectiveTournamentStatus, slugify } from '@/lib/utilities/cn';
+import {
+  isTournamentDeleteRefundEligible,
+  isTournamentPostStartLocked,
+  resolveEffectiveTournamentStatus,
+  slugify,
+} from '@/lib/utilities/cn';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
 import { QuickDateTimePicker, formatLocalInput } from '@/components/admin/quick-datetime-picker';
@@ -496,11 +501,13 @@ export function AdminTournamentManager({
         if (res.status === 404) router.refresh();
         return;
       }
-      if (data.wasCompleted) {
-        toast.success('Completed tournament deleted cleanly (winner & player tokens unchanged).');
+      if (data.wasCompleted || data.hasRewards) {
+        toast.success('Completed/rewarded tournament deleted cleanly (no tokens refunded or clawed back).');
+      } else if (data.hasStarted || data.refundApplied === false) {
+        toast.success('Started tournament deleted cleanly (match already started — no tokens refunded).');
       } else if (Number(data.refundedCount ?? 0) > 0) {
         toast.success(
-          `Tournament deleted! Refunded ${data.refundedATokens ?? 0} A & ${data.refundedARTokens ?? 0} AR tokens to ${data.refundedCount} entries.`
+          `Unplayed tournament deleted! Refunded ${data.refundedATokens ?? 0} A & ${data.refundedARTokens ?? 0} AR tokens to ${data.refundedCount} entries.`
         );
       } else {
         toast.success('Tournament deleted cleanly.');
@@ -1602,26 +1609,30 @@ export function AdminTournamentManager({
                   size="sm"
                   variant="destructive"
                   disabled={busy}
-                  onClick={() =>
+                  onClick={() => {
+                    const refundEligible = isTournamentDeleteRefundEligible(
+                      { status: effectiveStatus, start_at: t.start_at },
+                      false,
+                      nowMs || Date.now()
+                    );
                     setConfirmState({
-                      title:
-                        t.status === 'completed'
+                      title: !refundEligible
+                        ? t.status === 'completed'
                           ? `Delete Completed Tournament "${t.title_en}"?`
-                          : `Delete "${t.title_en}" & Refund Players?`,
-                      description:
-                        t.status === 'completed'
-                          ? 'This tournament is ALREADY COMPLETED. Deleting removes only the tournament listing — zero tokens will be added or deducted from winners or players.'
-                          : 'Results are NOT declared yet. Deleting now will automatically REFUND all verified A / AR entry tokens back to every joined player wallet before removing the tournament.',
-                      confirmLabel:
-                        t.status === 'completed'
-                          ? 'Confirm Delete (Keep Tokens)'
-                          : 'Confirm Delete & Refund',
+                          : `Delete Started Tournament "${t.title_en}" (No Refund)?`
+                        : `Delete Unplayed "${t.title_en}" & Refund Players?`,
+                      description: !refundEligible
+                        ? 'This match has ALREADY STARTED, is completed, or has rewards/cancelled state. Deleting removes the tournament only — ZERO tokens will be refunded to players and existing rewards remain untouched.'
+                        : 'This tournament has NOT started yet (before start time) and has NO rewards released. Deleting now will REFUND all verified A / AR entry tokens back to every joined player wallet.',
+                      confirmLabel: !refundEligible
+                        ? 'Confirm Delete (No Refund)'
+                        : 'Confirm Delete & Refund',
                       variant: 'danger',
                       onConfirm: async () => {
                         await deleteTournament(t.id);
                       },
-                    })
-                  }
+                    });
+                  }}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   <span>Delete</span>

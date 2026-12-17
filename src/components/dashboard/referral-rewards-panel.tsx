@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { Gift, Copy, Share2, CheckCircle2, Coins, Users, Sparkles } from 'lucide-react';
+import { Gift, Copy, Share2, CheckCircle2, Coins, Users, Trophy } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,7 +23,6 @@ interface ReferralSummary {
   aBalance: number;
   arBalance: number;
   arTotalEarned: number;
-  welcomeBonusClaimed: boolean;
   referrals: ReferralItem[];
 }
 
@@ -37,8 +36,6 @@ export function ReferralRewardsPanel({
   const locale = useLocale();
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
   const [loading, setLoading] = useState(true);
-  const [friendCode, setFriendCode] = useState('');
-  const [claiming, setClaiming] = useState(false);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -60,99 +57,66 @@ export function ReferralRewardsPanel({
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const referralUrl = code ? `${origin}/${locale}/register?ref=${code}` : '';
 
-  const handleApplyReferral = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = friendCode.trim().toUpperCase();
-    if (!cleaned) {
-      toast.error('Enter your friend referral code first.');
-      return;
-    }
-    setClaiming(true);
-    try {
-      const res = await fetch('/api/v1/referrals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ referralCode: cleaned }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not apply referral code.');
-        return;
-      }
-      toast.success('Referral & welcome reward synced to your wallet!');
-      setFriendCode('');
-      await loadSummary();
-    } finally {
-      setClaiming(false);
-    }
-  };
-
   return (
-    <Card className="ax-ff-frame border-cyan-500/35">
+    <Card className="overflow-hidden rounded-2xl border border-white/12 bg-[#0D111A] shadow-2xl">
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-xl text-cyan-300">
+          <CardTitle className="flex items-center gap-2 text-xl text-white">
             <Gift className="h-5 w-5 text-amber-400" />
-            <span>Refer &amp; Earn (8% First-Deposit AR Bonus)</span>
+            <span className="font-display">Refer &amp; Earn (5% First-Deposit AR Bonus)</span>
           </CardTitle>
-          <Badge variant="success" className="gap-1">
-            <Sparkles className="h-3 w-3" />
+          <Badge variant="success" className="gap-1.5 rounded-full border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-emerald-300">
+            <Users className="h-3.5 w-3.5" />
             Max 100 AR / Friend
           </Badge>
         </div>
         <CardDescription className="text-slate-300">
-          Invite friends using your referral code. When your referred friend completes their <strong className="text-amber-300">first Add Money deposit</strong>, you receive{' '}
-          <strong className="text-cyan-300">8% in AR Tokens</strong> (up to <strong className="text-cyan-300">100 AR</strong> per referral).
+          Share your invite link below. When a friend creates a new account from your link and completes their{' '}
+          <strong className="text-amber-300">first Add Money deposit</strong>, you receive{' '}
+          <strong className="text-cyan-300">5% in AR Tokens</strong> (up to <strong className="text-cyan-300">100 AR</strong> per invite).
         </CardDescription>
       </CardHeader>
 
       <CardContent className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-white/10 bg-slate-950/80 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-slate-400">AR Reward Balance</p>
-            <p className="mt-1 flex items-center gap-1.5 font-display text-2xl font-black text-cyan-300">
+          <div className="rounded-xl border border-white/10 bg-[#090D16] p-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">AR Reward Balance</p>
+            <p className="mt-1.5 flex items-center gap-2 font-display text-2xl font-black text-white tabular-nums">
               <Coins className="h-4 w-4 text-amber-400" />
               <span>{loading ? '...' : summary?.arBalance ?? 0} AR</span>
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-slate-950/80 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-slate-400">Lifetime AR Earned</p>
-            <p className="mt-1 font-display text-2xl font-black text-amber-300">
-              {loading ? '...' : summary?.arTotalEarned ?? 0} AR
+          <div className="rounded-xl border border-white/10 bg-[#090D16] p-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lifetime AR Earned</p>
+            <p className="mt-1.5 flex items-center gap-2 font-display text-2xl font-black text-white tabular-nums">
+              <Trophy className="h-4 w-4 text-amber-400" />
+              <span>{loading ? '...' : summary?.arTotalEarned ?? 0} AR</span>
             </p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-slate-950/80 p-3">
-            <p className="text-[11px] uppercase tracking-wider text-slate-400">Friends Invited</p>
-            <p className="mt-1 flex items-center gap-1.5 font-display text-2xl font-black text-emerald-300">
-              <Users className="h-4 w-4" />
+          <div className="rounded-xl border border-white/10 bg-[#090D16] p-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Friends Invited</p>
+            <p className="mt-1.5 flex items-center gap-2 font-display text-2xl font-black text-white tabular-nums">
+              <Users className="h-4 w-4 text-emerald-400" />
               <span>{loading ? '...' : summary?.referrals.length ?? 0}</span>
             </p>
           </div>
         </div>
 
         {code && (
-          <div className="space-y-2 rounded-xl border border-amber-400/25 bg-amber-500/5 p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-300">
-                Your Referral Code: <strong className="font-mono text-sm text-amber-300">{code}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  navigator.clipboard.writeText(code);
-                  toast.success('Referral code copied!');
-                }}
-                className="cursor-pointer font-semibold text-cyan-300 hover:underline"
-              >
-                Copy Code
-              </button>
-            </div>
+          <div className="space-y-2.5 rounded-xl border border-amber-400/35 bg-gradient-to-br from-[#1C160E]/90 via-[#12121A] to-[#0A0E18] p-4">
+            <p className="text-xs font-medium text-slate-300">
+              Your Unique Referral Link
+            </p>
             <div className="flex flex-wrap items-center gap-2">
-              <Input readOnly value={referralUrl} className="min-w-[220px] flex-1 font-mono text-xs" />
+              <Input
+                readOnly
+                value={referralUrl}
+                className="h-10 min-w-[220px] flex-1 rounded-xl border-white/12 bg-[#070B14] font-mono text-xs text-slate-200"
+              />
               <Button
                 type="button"
                 size="sm"
-                className="ax-ff-btn-gold border-0"
+                className="h-10 rounded-xl border-0 bg-amber-400 px-4 text-xs font-bold text-slate-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.5)] hover:bg-amber-300"
                 onClick={() => {
                   navigator.clipboard.writeText(referralUrl);
                   toast.success('Invite link copied!');
@@ -160,7 +124,13 @@ export function ReferralRewardsPanel({
               >
                 <Copy className="h-3.5 w-3.5" /> Copy Link
               </Button>
-              <Button type="button" size="sm" variant="outline" asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-10 rounded-xl border-white/15 bg-[#090D16] px-4 text-xs text-slate-100 hover:bg-white/[0.06]"
+                asChild
+              >
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
                     `Join Squad War Free Fire Custom Tournaments! Register with my referral link: ${referralUrl}`
@@ -175,36 +145,26 @@ export function ReferralRewardsPanel({
           </div>
         )}
 
-        {!summary?.referredBy ? (
-          <form onSubmit={handleApplyReferral} className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-slate-950/60 p-3">
-            <Input
-              value={friendCode}
-              onChange={(e) => setFriendCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''))}
-              placeholder="Enter friend referral code (e.g. SQUAD9)"
-              className="min-w-[210px] flex-1 font-mono text-xs uppercase"
-            />
-            <Button type="submit" size="sm" variant="secondary" disabled={claiming || !friendCode.trim()}>
-              {claiming ? 'Applying...' : 'Claim Friend Code'}
-            </Button>
-          </form>
-        ) : (
+        {summary?.referredBy && (
           <p className="flex items-center gap-1.5 text-xs text-emerald-300">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Referral bonus linkage is active on your account.</span>
+            <span>Your account joined via an invite link.</span>
           </p>
         )}
 
         {!compact && summary && summary.referrals.length > 0 && (
-          <div className="space-y-1.5 rounded-xl border border-white/10 bg-slate-950/70 p-3">
+          <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#090D16] p-3.5">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Invited Players</p>
             <div className="max-h-40 divide-y divide-white/5 overflow-y-auto text-xs">
               {summary.referrals.map((r) => {
-                const prof = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
-                const label = prof?.game_nickname || prof?.username || r.referred_user_id.slice(0, 8);
+                const profileObj = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+                const displayName = profileObj?.game_nickname || profileObj?.username || 'Squad Player';
                 return (
-                  <div key={r.id} className="flex items-center justify-between py-1.5">
-                    <span className="font-medium text-slate-200">{label}</span>
-                    <span className="font-mono font-bold text-cyan-300">+{r.total_ar_earned} AR earned</span>
+                  <div key={r.id} className="flex items-center justify-between py-2">
+                    <span className="font-medium text-slate-200">{displayName}</span>
+                    <span className="font-mono font-bold text-cyan-300">
+                      {r.total_ar_earned > 0 ? `+${r.total_ar_earned} AR earned` : 'Pending 1st Deposit'}
+                    </span>
                   </div>
                 );
               })}

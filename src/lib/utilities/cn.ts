@@ -176,6 +176,28 @@ export function isTournamentPostStartLocked(
   return Number.isFinite(startMs) && nowMs >= startMs + POST_START_LOCK_MS;
 }
 
+/**
+ * Entry tokens may ONLY be refunded on tournament deletion when the tournament
+ * has not started or been played yet, is deleted strictly BEFORE start_at, and
+ * has zero win rewards released.
+ */
+export function isTournamentDeleteRefundEligible(
+  tournament: { status?: string | null; start_at?: string | null },
+  hasRewards = false,
+  nowMs = Date.now()
+): boolean {
+  if (hasRewards) return false;
+  const status = (tournament.status || '').toLowerCase();
+  if (status === 'live' || status === 'completed' || status === 'cancelled') {
+    return false;
+  }
+  const startMs = tournament.start_at ? Date.parse(tournament.start_at) : NaN;
+  if (!Number.isFinite(startMs) || startMs <= nowMs) {
+    return false;
+  }
+  return true;
+}
+
 export function isActiveUserTournamentStatus(status: string | null | undefined): boolean {
   return status === 'registration_open' || status === 'live' || status === 'published';
 }

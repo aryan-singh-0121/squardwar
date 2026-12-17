@@ -27,6 +27,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
 import { checkTrustedTurnstileDevice, verifyClientTurnstile } from '@/lib/utilities/turnstile-client';
+import { readClientCookie } from '@/lib/utilities/client-cookies';
 
 function autoNormalizeGmail(raw: string): string {
   const v = raw.trim();
@@ -59,9 +60,20 @@ export default function ForgotPasswordPage() {
   const [cfDeviceTrusted, setCfDeviceTrusted] = useState(false);
 
   useEffect(() => {
-    checkTrustedTurnstileDevice().then((trusted) => {
-      if (trusted) setCfDeviceTrusted(true);
-    });
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const queryEmail = params.get('email')?.trim();
+        const savedEmail =
+          localStorage.getItem('arenax_saved_email')?.trim() || readClientCookie('ax_login_email') || '';
+        const prefill = queryEmail || savedEmail;
+        if (prefill) setEmail(prefill);
+      }
+      checkTrustedTurnstileDevice().then((trusted) => {
+        if (trusted) setCfDeviceTrusted(true);
+      });
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -315,22 +327,34 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="ax-grid-bg mx-auto max-w-md px-4 py-16">
-      <Card className="ax-ff-frame ax-ff-ember-glow">
-        <CardHeader>
-          <Badge variant="warning" className="w-fit">
-            <Flame className="mr-1 h-3 w-3" /> 6-DIGIT OTP PASSWORD RECOVERY
-          </Badge>
-          <CardTitle className="ax-booyah-text mt-2 text-2xl">{t('resetPasswordTitle')}</CardTitle>
-          <CardDescription className="text-slate-300">
-            {step === 'request'
-              ? 'OTP verification is reserved for password recovery and important security actions. Choose Gmail or +91 Mobile OTP.'
-              : step === 'verify'
-                ? otpChannel === 'phone'
-                  ? `Enter the 6-digit SMS OTP sent to ${sentPhone || phoneNumber} and set a new password.`
-                  : `Enter the 6-digit OTP sent via ${sentSenderLabel} to ${email} and set a new password.`
-                : 'Your password has been updated securely.'}
-          </CardDescription>
+    <div className="min-h-[calc(100vh-4rem)] bg-[#090D16] px-4 py-10 sm:py-16">
+      <div className="mx-auto max-w-md">
+      <Card className="rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] shadow-2xl">
+        <CardHeader className="space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant="warning" className="w-fit border-amber-400/40 bg-amber-400/10 text-amber-300">
+              <Flame className="mr-1 h-3 w-3" /> 6-DIGIT OTP RESET
+            </Badge>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
+              <span className={step === 'request' ? 'text-amber-300' : 'text-emerald-400'}>1. Request</span>
+              <span>/</span>
+              <span className={step === 'verify' ? 'text-amber-300' : step === 'done' ? 'text-emerald-400' : ''}>
+                2. OTP &amp; New Password
+              </span>
+            </div>
+          </div>
+          <div>
+            <CardTitle className="font-display text-2xl font-bold text-white">{t('resetPasswordTitle')}</CardTitle>
+            <CardDescription className="mt-1 text-xs text-slate-400">
+              {step === 'request'
+                ? 'Receive a 6-digit OTP on your registered Gmail or mobile number to reset your password.'
+                : step === 'verify'
+                  ? otpChannel === 'phone'
+                    ? `Enter the 6-digit SMS OTP sent to ${sentPhone || phoneNumber} and set a new password.`
+                    : `Enter the 6-digit OTP sent via ${sentSenderLabel} to ${email} and set a new password.`
+                  : 'Your password has been updated securely.'}
+            </CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {errorMessage && (
@@ -557,6 +581,7 @@ export default function ForgotPasswordPage() {
           )}
         </CardContent>
       </Card>
+      </div>
     </div>
   );
 }

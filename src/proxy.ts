@@ -345,6 +345,16 @@ export async function proxy(request: NextRequest) {
   }
 
   applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+  const queryRef = request.nextUrl.searchParams.get('ref')?.trim().toUpperCase();
+  if (queryRef && /^[A-Z0-9_-]{4,32}$/.test(queryRef)) {
+    response.cookies.set('ax_pending_ref', queryRef, {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      httpOnly: false,
+    });
+  }
   return response;
 }
 

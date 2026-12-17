@@ -36,8 +36,8 @@ const REMINDER_TEMPLATES = [
     label: 'Refer & Earn 5% AR Promo',
     titleEn: 'Invite Friends & Earn 5% AR Tokens!',
     titleHi: 'दोस्तों को बुलाएं और 5% AR टोकन पाएं!',
-    messageEn: 'Share your Squad War invite link! Friends get 9 Free A Tokens and you earn 5% AR Tokens on every win.',
-    messageHi: 'अपना Squad War रेफरल लिंक साझा करें और हर जीत पर 5% AR टोकन कमाएं।',
+    messageEn: 'Share your Squad War invite link! When new friends register from your link and add money, you earn 5% AR Tokens on their 1st deposit.',
+    messageHi: 'अपना Squad War रेफरल लिंक साझा करें! लिंक से बने नए खाते के पहले Add Money पर 5% AR टोकन कमाएं।',
   },
 ];
 

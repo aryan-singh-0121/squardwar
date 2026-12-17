@@ -381,7 +381,7 @@ import { POST as postTopup, PATCH as patchTopup } from '@/app/api/v1/wallet/topu
 import { POST as postEmailVerify } from '@/app/api/v1/payments/email-verify/route';
 import { POST as postQuickEntry } from '@/app/api/v1/registrations/quick-entry/route';
 import { PATCH as patchRegistration } from '@/app/api/v1/registrations/route';
-import { GET as getReferrals } from '@/app/api/v1/referrals/route';
+import { GET as getReferrals, POST as postReferrals } from '@/app/api/v1/referrals/route';
 import { POST as postAdminReward, PATCH as patchAdminWithdraw, PUT as putAdminAdjust, DELETE as deleteAdminRefund } from '@/app/api/v1/admin/tokens/route';
 import { PATCH as patchAdminCancelMatch } from '@/app/api/v1/admin/matches/route';
 import { POST as postMatchReminders } from '@/app/api/v1/cron/match-reminders/route';
@@ -819,7 +819,7 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(state.wallet.balance).toBe(700);
   });
 
-  it('22-23. Refunds AR Tokens on player self-cancellation, awards 0 signup AR, and calculates 8% first-deposit referral bonus (max 100 AR)', async () => {
+  it('22-23. Refunds AR Tokens on player self-cancellation, awards 0 signup AR, disables manual code claiming, and calculates 5% first-deposit referral bonus (max 100 AR)', async () => {
     const { calculateReferralFirstDepositReward } = await import('@/features/wallet/referral-deposit-reward');
     state.wallet.balance = 100;
     state.wallet.ar_balance = 100;
@@ -857,14 +857,17 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(dupCancelRes.status).toBe(400);
     expect(state.wallet.ar_balance).toBe(100);
 
-    // 23. Zero signup AR bonus; 8% on first deposit capped at 100 AR
+    // 23. Zero signup AR bonus, manual code claim blocked (403), 5% on first deposit capped at 100 AR
+    const manualClaimRes = await postReferrals();
+    expect(manualClaimRes.status).toBe(403);
+
     const refRes = await getReferrals(new NextRequest('http://localhost/api/v1/referrals?ref=AX123456'));
     expect(refRes.status).toBe(200);
     const refPayload = await refRes.json();
     expect(refPayload.aBalance).toBe(100);
     expect(refPayload.arBalance).toBe(100);
-    expect(calculateReferralFirstDepositReward(100)).toBe(8);
-    expect(calculateReferralFirstDepositReward(500)).toBe(40);
+    expect(calculateReferralFirstDepositReward(100)).toBe(5);
+    expect(calculateReferralFirstDepositReward(500)).toBe(25);
     expect(calculateReferralFirstDepositReward(2500)).toBe(100);
   });
 

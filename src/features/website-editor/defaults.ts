@@ -98,9 +98,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
         questionEn: 'Are tournaments Free Entry or Token-Entry on Squad War?',
         questionHi: 'क्या Squad War टूर्नामेंट फ्री एंट्री हैं या टोकन एंट्री?',
         answerEn:
-          'Squad War hosts both Free-Entry lobbies (0 Tokens) and Token-Entry lobbies (clearly labeled per match card, e.g., 20–100 Tokens). Referral bonuses award 8% AR (max 100 AR) when an invited friend completes their first Add Money deposit.',
+          'Squad War hosts both Free-Entry lobbies (0 Tokens) and Token-Entry lobbies (clearly labeled per match card, e.g., 20–100 Tokens). Invite-link referrers earn 5% AR (max 100 AR) when an invited new account completes its first Add Money deposit.',
         answerHi:
-          'Squad War पर फ्री-एंट्री (0 टोकन) और टोकन-एंट्री (जैसे 20–100 टोकन, हर कार्ड पर स्पष्ट) दोनों प्रकार की लॉबी होती हैं। रेफरल से आमंत्रित मित्र के पहले Add Money डिपॉजिट पर 8% AR (अधिकतम 100 AR) बोनस मिलता है।',
+          'Squad War पर फ्री-एंट्री (0 टोकन) और टोकन-एंट्री (जैसे 20–100 टोकन, हर कार्ड पर स्पष्ट) दोनों प्रकार की लॉबी होती हैं। रेफरल लिंक से जुड़े नए खाते के पहले Add Money डिपॉजिट पर रेफरर को 5% AR (अधिकतम 100 AR) बोनस मिलता है।',
       },
       {
         questionEn: 'What is the difference between A Tokens and AR Tokens?',

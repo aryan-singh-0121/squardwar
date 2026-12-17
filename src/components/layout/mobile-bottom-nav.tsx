@@ -48,12 +48,17 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
               key={item.href}
               href={item.href}
               prefetch={shouldPrefetch}
-              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[10px] font-semibold transition-colors ${
-                active ? 'text-amber-300' : 'text-slate-400 hover:text-white'
+              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-t-xl px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+                active
+                  ? 'bg-gradient-to-b from-amber-500/15 to-transparent text-amber-300'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               {active && (
-                <span className="absolute top-0 h-0.5 w-7 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 shadow-[0_0_10px_#fbbf24]" />
+                <>
+                  <span className="absolute top-0 h-0.5 w-10 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 shadow-[0_0_10px_#fbbf24]" />
+                  <span className="absolute bottom-0.5 h-0.5 w-10 rounded-full bg-amber-400" />
+                </>
               )}
               <item.icon className={`h-5 w-5 transition-transform ${active ? 'scale-110 text-amber-300' : ''}`} />
               <span className="truncate">{item.label}</span>

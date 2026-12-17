@@ -41,18 +41,12 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
-
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-
-  const body = (await request.json().catch(() => null)) as { referralCode?: string } | null;
-  const { data, error } = await supabase.rpc('claim_welcome_and_referral', {
-    p_referral_code: body?.referralCode ?? null,
-  });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ wallet: data });
+export async function POST() {
+  return NextResponse.json(
+    {
+      error:
+        'Manual referral code claiming is disabled. Invite players with your referral link so rewards trigger automatically on their first deposit.',
+    },
+    { status: 403 }
+  );
 }

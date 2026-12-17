@@ -37,7 +37,6 @@ export function TournamentCountdown({
   const minutes = Math.floor((diff % 3_600_000) / 60_000);
   const seconds = Math.floor((diff % 60_000) / 1000);
   const isCritical = diff > 0 && diff <= 3_600_000;
-  const isUrgent = diff > 0 && diff <= 86_400_000;
   const secProgressPct = diff > 0 ? Math.max(6, Math.round((seconds / 59) * 100)) : 0;
 
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -48,101 +47,66 @@ export function TournamentCountdown({
     { val: pad(seconds), unit: 'S' },
   ];
 
-  const boxTone = isCritical
-    ? 'border-rose-500/45 bg-rose-950/35'
-    : isUrgent
-      ? 'border-amber-400/45 bg-[#090C18]/95'
-      : 'border-cyan-400/35 bg-[#050914]/92';
-
   return (
     <div
-      className={`inline-flex flex-col gap-1.5 rounded-xl border px-3 py-2 text-xs transition-colors ${boxTone}`}
+      className="flex w-full flex-col gap-2 rounded-xl border border-rose-500/35 bg-gradient-to-br from-[#23101B]/95 via-[#170C17]/95 to-[#100A16] p-3 text-xs transition-colors"
       suppressHydrationWarning
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`relative flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
-            isCritical
-              ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
-              : isUrgent
-                ? 'border-amber-400/40 bg-amber-500/15 text-amber-300'
-                : 'border-cyan-400/25 bg-cyan-500/10 text-cyan-300'
-          }`}
-        >
-          <Timer className={`h-3.5 w-3.5 ${diff > 0 ? 'motion-safe:animate-pulse' : ''}`} />
-          {diff > 0 && (
-            <span
-              className={`absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full ${
-                isCritical ? 'bg-rose-400 motion-safe:animate-ping' : isUrgent ? 'bg-amber-400 motion-safe:animate-ping' : 'bg-cyan-400'
-              }`}
-            />
-          )}
-        </span>
-
-        {label && (
-          <span
-            className={`text-[11px] font-bold uppercase tracking-wider ${
-              isCritical ? 'text-rose-300' : isUrgent ? 'text-amber-300' : 'text-slate-300'
-            }`}
-          >
-            {label}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400/40 bg-rose-500/15 text-rose-300">
+            <Timer className={`h-3 w-3 ${diff > 0 ? 'motion-safe:animate-pulse' : ''}`} />
           </span>
-        )}
-
-        {diff === 0 ? (
+          {label && (
+            <span className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+              {label}
+            </span>
+          )}
+        </div>
+        {diff === 0 && (
           <span className="rounded-md border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-emerald-300">
             STARTED / LIVE
           </span>
-        ) : (
-          <div className="flex items-center gap-1" suppressHydrationWarning>
+        )}
+      </div>
+
+      {diff > 0 && (
+        <>
+          <div className="flex items-center justify-between gap-1" suppressHydrationWarning>
             {segments.map((seg, idx) => {
               const isSeconds = idx === 3;
               return (
-                <div key={seg.unit} className="inline-flex items-center gap-1">
+                <div key={seg.unit} className="flex min-w-0 flex-1 items-center gap-1">
                   <span
-                    className={`inline-flex items-baseline gap-0.5 rounded-md border px-2 py-1 font-mono tabular-nums transition-colors ${
+                    className={`flex w-full items-baseline justify-center gap-0.5 rounded-lg border px-1.5 py-1.5 font-mono tabular-nums transition-colors ${
                       isSeconds
                         ? isCritical
-                          ? 'border-rose-400/60 bg-rose-500/20 text-rose-100'
-                          : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
-                        : 'border-white/12 bg-white/[0.05] text-cyan-100'
+                          ? 'border-rose-400/70 bg-rose-500/35 text-white'
+                          : 'border-rose-400/55 bg-rose-500/25 text-white'
+                        : 'border-white/10 bg-[#0D101D]/90 text-slate-100'
                     }`}
                     suppressHydrationWarning
                   >
-                    <span className="text-xs font-black leading-none" suppressHydrationWarning>
+                    <span className="text-xs font-extrabold leading-none" suppressHydrationWarning>
                       {seg.val}
                     </span>
                     <span className="text-[9px] font-bold uppercase text-slate-400">{seg.unit}</span>
                   </span>
                   {idx < 3 && (
-                    <span
-                      className={`font-mono text-xs font-black ${
-                        isCritical ? 'text-rose-400' : isUrgent ? 'text-amber-400' : 'text-cyan-500/70'
-                      }`}
-                    >
-                      :
-                    </span>
+                    <span className="shrink-0 font-mono text-xs font-bold text-slate-500">:</span>
                   )}
                 </div>
               );
             })}
           </div>
-        )}
-      </div>
 
-      {diff > 0 && (
-        <div className="h-1 w-full overflow-hidden rounded-full bg-slate-800/90">
-          <div
-            className={`h-full rounded-full transition-all duration-700 ${
-              isCritical
-                ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300'
-                : isUrgent
-                  ? 'bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300'
-                  : 'bg-gradient-to-r from-cyan-500 to-emerald-400'
-            }`}
-            style={{ width: `${secProgressPct}%` }}
-          />
-        </div>
+          <div className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400 transition-all duration-700"
+              style={{ width: `${secProgressPct}%` }}
+            />
+          </div>
+        </>
       )}
     </div>
   );

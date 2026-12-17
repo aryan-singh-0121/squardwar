@@ -82,13 +82,16 @@ export default async function TournamentsPage({
           url: `${siteUrl}/${locale}/tournaments`,
         }}
       />
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Trophy className="h-5 w-5 text-amber-400" />
-          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">{t('title')}</h1>
+          <Trophy className="h-6 w-6 text-amber-400" />
+          <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+            {t('title')}
+          </h1>
         </div>
-        <span className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 font-mono text-xs font-bold text-amber-300">
-          {total} Active
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/12 bg-[#0D1322] px-3.5 py-1.5 font-mono text-xs font-semibold text-white">
+          <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />
+          <span>{total} Active</span>
         </span>
       </div>
 

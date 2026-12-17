@@ -111,6 +111,36 @@ export async function POST(request: NextRequest) {
 
   await ensureUniqueUserCode(data.user.id, serviceDb);
 
+  const linkRefCode = parsed.data.referralCode?.trim().toUpperCase();
+  if (linkRefCode && linkRefCode.length >= 4) {
+    const { data: referrer } = await serviceDb
+      .from('profiles')
+      .select('id, referral_code')
+      .eq('referral_code', linkRefCode)
+      .neq('id', data.user.id)
+      .maybeSingle();
+
+    if (referrer?.id) {
+      await serviceDb
+        .from('profiles')
+        .update({ referred_by: referrer.id })
+        .eq('id', data.user.id)
+        .is('referred_by', null);
+      await serviceDb
+        .from('referrals')
+        .upsert(
+          {
+            referrer_id: referrer.id,
+            referred_user_id: data.user.id,
+            referral_code: referrer.referral_code || linkRefCode,
+            total_ar_earned: 0,
+            first_deposit_rewarded: false,
+          },
+          { onConflict: 'referred_user_id', ignoreDuplicates: true }
+        );
+    }
+  }
+
   const res = NextResponse.json(
     {
       created: true,

@@ -476,7 +476,7 @@ export function AccountLinkingPanel({
             <div>
               <p className="font-display text-base font-bold text-white">Refer &amp; Earn</p>
               <p className="text-xs text-slate-400">
-                Code: {referralCode || 'Auto'} &bull; Earn 8% AR on friend 1st deposit (max 100 AR)
+                Invite via link &bull; Earn 5% AR on friend 1st deposit (max 100 AR)
               </p>
             </div>
           </div>

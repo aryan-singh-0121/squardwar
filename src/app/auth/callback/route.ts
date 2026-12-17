@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { ensureUniqueUserCode } from '@/features/admin/user-controls';
 import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { sanitizeRedirectPath } from '@/lib/utilities/sanitize';
@@ -28,6 +30,7 @@ export async function GET(request: NextRequest) {
       secure: process.env.NODE_ENV === 'production',
       httpOnly: false,
     });
+    res.cookies.delete('ax_pending_ref');
     return res;
   };
 
@@ -51,14 +54,18 @@ export async function GET(request: NextRequest) {
     if (!authRes.error) {
       const { data: auth } = await supabase.auth.getUser();
       if (auth.user) {
+        const createdAtMs = auth.user.created_at ? Date.parse(auth.user.created_at) : 0;
+        const isFreshSignup = Number.isFinite(createdAtMs) && Date.now() - createdAtMs <= 15 * 60_000;
         const callbackRef =
           searchParams.get('ref')?.trim() ||
+          request.cookies.get('ax_pending_ref')?.value?.trim() ||
           (typeof auth.user.user_metadata?.referral_code_used === 'string'
             ? auth.user.user_metadata.referral_code_used.trim()
             : null);
         await supabase.rpc('claim_welcome_and_referral', {
-          p_referral_code: callbackRef || null,
+          p_referral_code: isFreshSignup ? callbackRef || null : null,
         }).then(() => undefined, () => undefined);
+        await ensureUniqueUserCode(auth.user.id, createServiceRoleSupabaseClient()).catch(() => undefined);
 
         const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', auth.user.id);
         const roles = (roleRows ?? []).map((r) => r.role as AdminRole);
@@ -80,11 +87,14 @@ export async function GET(request: NextRequest) {
             )
           );
         }
-        // Standard Google OAuth login goes straight to destination without OTP interruption unless admin
+        // Google OAuth goes straight to destination without OTP interruption (only admin routes enforce MFA step-up)
         const isGoogleOAuth =
           auth.user.app_metadata?.provider === 'google' ||
           (auth.user.identities ?? []).some((i) => i.provider === 'google');
-        if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdmin)) {
+        if (
+          mfa.requiresOtpVerification &&
+          (!isGoogleOAuth || (isAdmin && defaultDestination.startsWith(`/${locale}/admin`)))
+        ) {
           return attachBrowseCookie(
             NextResponse.redirect(
               `${origin}/${locale}/mfa?mode=verify&next=${encodeURIComponent(defaultDestination)}`

@@ -91,22 +91,30 @@ export default async function DashboardOverviewPage({
       {/* Essential Dual-Card Hub */}
       <div className="grid gap-4 sm:grid-cols-2">
         <Card className="ax-glow-border">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 p-5">
-            <div>
-              <p className="text-xs font-bold uppercase text-slate-400">Wallet Balance</p>
-              <p className="mt-1 font-display text-3xl font-bold text-amber-300 tabular-nums">
-                {wallet?.balance ?? 0} A{' '}
-                <span className="text-base font-semibold text-cyan-300">&bull; {wallet?.ar_balance ?? 0} AR</span>
-              </p>
+          <CardContent className="space-y-3 p-5">
+            <p className="text-xs font-bold uppercase text-slate-400">Wallet Balances</p>
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/25 bg-slate-950/60 px-3 py-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase text-amber-300">A Tokens</p>
+                <p className="font-display text-2xl font-bold text-amber-300 tabular-nums">
+                  {wallet?.balance ?? 0} A
+                </p>
+              </div>
+              <Button size="sm" variant="outline" asChild className="border-amber-400/40 text-amber-200 hover:text-white">
+                <Link href="/dashboard/wallet?tab=withdraw">
+                  <Wallet className="h-3.5 w-3.5 text-amber-400" /> Withdraw
+                </Link>
+              </Button>
             </div>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-cyan-500/25 bg-slate-950/60 px-3 py-2">
+              <div>
+                <p className="text-[11px] font-semibold uppercase text-cyan-300">AR Tokens</p>
+                <p className="font-display text-2xl font-bold text-cyan-300 tabular-nums">
+                  {wallet?.ar_balance ?? 0} AR
+                </p>
+              </div>
               <Button size="sm" asChild>
                 <Link href="/dashboard/wallet?tab=buy">Add Money</Link>
-              </Button>
-              <Button size="sm" variant="outline" asChild>
-                <Link href="/dashboard/wallet?tab=withdraw">
-                  <Wallet className="h-4 w-4 text-amber-400" /> Withdraw
-                </Link>
               </Button>
             </div>
           </CardContent>

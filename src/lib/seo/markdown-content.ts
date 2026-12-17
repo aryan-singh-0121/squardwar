@@ -138,7 +138,7 @@ export async function buildLlmsFullTxt(siteUrl: string): Promise<string> {
           .join('\n\n')
       : [
           '### What is the difference between AR Tokens and A Tokens?',
-          'AR Tokens are play-only entry/bonus tokens used to join custom matches (including signup welcome bonuses and token purchases). A Tokens are withdrawable winnings awarded directly when players win verified matches.',
+          'AR Tokens are play-only entry tokens added via Wallet Add Money or earned by referrers (5% up to 100 AR on an invite-link user’s first deposit). Direct signups receive 0 AR. A Tokens are withdrawable winnings awarded directly when players win verified matches.',
           '',
           '### When do joined players receive the Custom Room ID and Password?',
           'Room credentials are encrypted until release time (typically scheduled before match start or released immediately by tournament admins) and appear directly inside the Tournament Detail page & Match Notifications for confirmed seats.',

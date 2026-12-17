@@ -13,7 +13,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const CACHE_EPOCH_KEY = 'squadwar_cache_epoch_v1';
-const POPUP_AUTO_DISMISS_MS = 40_000;
+const POPUP_AUTO_DISMISS_MS = 15_000;
 
 export function PwaRegister() {
   const pathname = usePathname() ?? '';
@@ -84,24 +84,24 @@ export function PwaRegister() {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-cyan-400/30 bg-[#0b1224]/95 p-4 shadow-2xl backdrop-blur-xl">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-display text-base font-bold text-white">{t('installTitle')}</p>
-          <p className="mt-1 text-xs text-slate-300">{t('installDesc')}</p>
+    <div className="fixed bottom-20 right-3 z-50 w-[calc(100%-1.5rem)] max-w-[260px] rounded-xl border border-cyan-400/30 bg-[#0b1224]/95 p-3 shadow-xl backdrop-blur-xl lg:bottom-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="font-display text-xs font-bold text-white">{t('installTitle')}</p>
+          <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-300">{t('installDesc')}</p>
         </div>
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className="text-slate-400 hover:text-white cursor-pointer"
+          className="shrink-0 text-slate-400 hover:text-white cursor-pointer"
           aria-label="Close"
         >
-          <X className="h-4 w-4" />
+          <X className="h-3.5 w-3.5" />
         </button>
       </div>
-      <div className="mt-3 flex justify-end">
-        <Button size="sm" onClick={handleInstall}>
-          <Download className="h-3.5 w-3.5" />
+      <div className="mt-2 flex justify-end">
+        <Button size="sm" onClick={handleInstall} className="h-7 px-2.5 text-[11px]">
+          <Download className="h-3 w-3" />
           <span>{t('installButton')}</span>
         </Button>
       </div>

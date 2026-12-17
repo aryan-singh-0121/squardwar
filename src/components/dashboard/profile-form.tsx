@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {
+  AtSign,
   Check,
   Copy,
+  Flame,
+  Gamepad2,
   Lock,
   Mail,
   Pencil,
@@ -14,6 +17,7 @@ import {
   ShieldCheck,
   Sparkles,
   Upload,
+  User,
 } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
@@ -233,22 +237,25 @@ export function ProfileForm({
   };
 
   return (
-    <Card className="border-white/[0.08] bg-[#0B101C]/95">
-      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3">
+    <Card className="overflow-hidden rounded-2xl border border-amber-400/25 bg-[#0B101C]/95 shadow-[0_24px_60px_-22px_rgba(245,158,11,0.2)]">
+      <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-4">
         <div>
-          <CardTitle>Player Profile</CardTitle>
-          <CardDescription className="mt-1 text-slate-400">
+          <CardTitle className="flex items-center gap-2 text-xl text-white">
+            <User className="h-5 w-5 text-amber-400" />
+            <span className="font-display">Player Profile</span>
+          </CardTitle>
+          <CardDescription className="mt-1 text-xs text-slate-400">
             Free Fire UID, IGN, username &amp; contact details.
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {isVerified ? (
-            <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/15 text-emerald-300">
+            <Badge variant="success" className="gap-1 rounded-full border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-emerald-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               Verified &bull; Locked
             </Badge>
           ) : (
-            <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/15 text-rose-300">
+            <Badge variant="danger" className="gap-1 rounded-full border-rose-500/50 bg-rose-500/15 px-3 py-1 text-rose-300">
               <ShieldAlert className="h-3.5 w-3.5" />
               Unverified
             </Badge>
@@ -256,13 +263,13 @@ export function ProfileForm({
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-4">
         {/* Avatar + Unique App Username & Unique Account ID */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#070B14] p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/10 bg-[#090D16] p-4">
           <div className="flex items-center gap-3.5">
             <div
-              className={`h-14 w-14 overflow-hidden rounded-full border-2 bg-slate-900 ${
-                isVerified ? 'border-emerald-400/70' : 'border-amber-400/60'
+              className={`h-13 w-13 overflow-hidden rounded-full border-2 bg-slate-900 ${
+                isVerified ? 'border-emerald-400/75' : 'border-amber-400/60'
               }`}
             >
               {avatarUrl ? (
@@ -270,8 +277,8 @@ export function ProfileForm({
                 <img
                   src={avatarUrl}
                   alt={username}
-                  width={56}
-                  height={56}
+                  width={52}
+                  height={52}
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
@@ -287,7 +294,7 @@ export function ProfileForm({
                 <button
                   type="button"
                   onClick={copyAccountId}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-400/35 bg-amber-500/10 px-2 py-0.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-500/20"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/10 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-300 hover:bg-amber-500/20"
                 >
                   <span>ID #{userCode || '------'}</span>
                   {copiedId ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
@@ -309,17 +316,16 @@ export function ProfileForm({
         </div>
 
         {/* Single Unified Profile & Contact Form with 1 Edit / Save Flow */}
-        <form onSubmit={handleSaveAll} className="space-y-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="fullName">Full Name</Label>
-                {lockFullName && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
-                    <Lock className="h-3 w-3" /> Fixed
-                  </span>
-                )}
-              </div>
+        <form onSubmit={handleSaveAll} className="space-y-3">
+          {/* 1. Full Name */}
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-blue-400">
+              <User className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="fullName" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Full Name
+              </Label>
               <Input
                 id="fullName"
                 value={fullName}
@@ -327,103 +333,138 @@ export function ProfileForm({
                 disabled={!isEditing || lockFullName}
                 required
                 placeholder="Enter your name"
+                className={
+                  !isEditing || lockFullName
+                    ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                    : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 text-sm text-white'
+                }
               />
             </div>
+            {lockFullName && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> Fixed
+              </span>
+            )}
+          </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="username">Unique Username</Label>
-                {lockUsername ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
-                    <Lock className="h-3 w-3" /> Fixed
-                  </span>
-                ) : (
-                  isEditing && (
-                    <button
-                      type="button"
-                      disabled={generatingUsername}
-                      onClick={handleGenerateUsername}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
-                    >
-                      <Sparkles className="h-3 w-3" />
-                      {generatingUsername ? 'Generating...' : 'Auto-Generate'}
-                    </button>
-                  )
-                )}
-              </div>
+          {/* 2. Unique Username */}
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-sky-400">
+              <AtSign className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="username" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Unique Username
+              </Label>
               <Input
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                 disabled={!isEditing || lockUsername}
                 required
+                className={
+                  !isEditing || lockUsername
+                    ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                    : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 text-sm text-white'
+                }
               />
             </div>
+            {lockUsername ? (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> Fixed
+              </span>
+            ) : (
+              isEditing && (
+                <button
+                  type="button"
+                  disabled={generatingUsername}
+                  onClick={handleGenerateUsername}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-amber-400/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200 hover:bg-amber-500/20 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  {generatingUsername ? 'Generating...' : 'Auto-Generate'}
+                </button>
+              )
+            )}
+          </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="ffUid">Free Fire UID (6-15 digits)</Label>
-                {lockFfUid ? (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
-                    <Lock className="h-3 w-3" /> Fixed
-                  </span>
-                ) : (
-                  isEditing && (
-                    <div className="flex items-center gap-1.5">
-                      <select
-                        aria-label="Free Fire Region"
-                        value={ffRegion}
-                        onChange={(e) => setFfRegion(e.target.value)}
-                        className="h-6 rounded border border-slate-700 bg-slate-900 px-1.5 font-mono text-[10px] text-slate-200"
-                      >
-                        <option value="IND">IND</option>
-                        <option value="BD">BD</option>
-                        <option value="SG">SG</option>
-                        <option value="BR">BR</option>
-                        <option value="ID">ID</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleVerifyFreeFireUid}
-                        disabled={lookingUpUid}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-2 py-0.5 text-[10px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
-                      >
-                        <SearchCheck className="h-3 w-3" />
-                        {lookingUpUid ? 'Checking...' : 'Check UID'}
-                      </button>
-                    </div>
-                  )
-                )}
+          {/* 3. Free Fire UID */}
+          <div className="rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-orange-400">
+                <Flame className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <Label htmlFor="ffUid" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Free Fire UID (6-15 digits)
+                </Label>
+                <Input
+                  id="ffUid"
+                  value={freefireUid}
+                  onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+                  disabled={!isEditing || lockFfUid}
+                  required
+                  placeholder="Not set"
+                  className={
+                    !isEditing || lockFfUid
+                      ? 'h-7 border-0 bg-transparent px-0 font-mono text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                      : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 font-mono text-sm text-white'
+                  }
+                />
               </div>
-              <Input
-                id="ffUid"
-                value={freefireUid}
-                onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
-                disabled={!isEditing || lockFfUid}
-                required
-                placeholder="Not set"
-              />
-              {uidPreview && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-                  {uidPreview.nickname && <Badge variant="success">{uidPreview.nickname}</Badge>}
-                  {uidPreview.level !== null && <Badge variant="default">Lv.{uidPreview.level}</Badge>}
-                  {uidPreview.banStatus && <Badge variant="warning">{uidPreview.banStatus}</Badge>}
-                  {!uidPreview.nickname && uidPreview.message && (
-                    <span className="text-slate-400">{uidPreview.message}</span>
-                  )}
-                </div>
+              {lockFfUid ? (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                  <Lock className="h-3 w-3" /> Fixed
+                </span>
+              ) : (
+                isEditing && (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <select
+                      aria-label="Free Fire Region"
+                      value={ffRegion}
+                      onChange={(e) => setFfRegion(e.target.value)}
+                      className="h-8 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-[11px] text-slate-200"
+                    >
+                      <option value="IND">IND</option>
+                      <option value="BD">BD</option>
+                      <option value="SG">SG</option>
+                      <option value="BR">BR</option>
+                      <option value="ID">ID</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleVerifyFreeFireUid}
+                      disabled={lookingUpUid}
+                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                    >
+                      <SearchCheck className="h-3 w-3" />
+                      {lookingUpUid ? 'Checking...' : 'Check UID'}
+                    </button>
+                  </div>
+                )
               )}
             </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="ffNick">Free Fire In-Game Name</Label>
-                {lockFfNick && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
-                    <Lock className="h-3 w-3" /> Fixed
-                  </span>
+            {uidPreview && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-12 text-[11px]">
+                {uidPreview.nickname && <Badge variant="success">{uidPreview.nickname}</Badge>}
+                {uidPreview.level !== null && <Badge variant="default">Lv.{uidPreview.level}</Badge>}
+                {uidPreview.banStatus && <Badge variant="warning">{uidPreview.banStatus}</Badge>}
+                {!uidPreview.nickname && uidPreview.message && (
+                  <span className="text-slate-400">{uidPreview.message}</span>
                 )}
               </div>
+            )}
+          </div>
+
+          {/* 4. Free Fire In-Game Name */}
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-slate-300">
+              <Gamepad2 className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="ffNick" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Free Fire In-Game Name
+              </Label>
               <Input
                 id="ffNick"
                 value={gameNickname}
@@ -431,20 +472,29 @@ export function ProfileForm({
                 disabled={!isEditing || lockFfNick}
                 required
                 placeholder="Not set"
+                className={
+                  !isEditing || lockFfNick
+                    ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                    : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 text-sm text-white'
+                }
               />
             </div>
+            {lockFfNick && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> Fixed
+              </span>
+            )}
+          </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="profileEmail" className="flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 text-cyan-400" /> Email Address
-                </Label>
-                {lockEmailInput && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-300">
-                    <Lock className="h-3 w-3" /> {isGoogleLinked ? 'Google Linked' : 'Fixed'}
-                  </span>
-                )}
-              </div>
+          {/* 5. Email Address */}
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-cyan-400">
+              <Mail className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="profileEmail" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Email Address
+              </Label>
               <Input
                 id="profileEmail"
                 type="email"
@@ -452,20 +502,29 @@ export function ProfileForm({
                 onChange={(e) => setContactEmail(e.target.value)}
                 disabled={!isEditing || lockEmailInput}
                 placeholder="name@gmail.com"
+                className={
+                  !isEditing || lockEmailInput
+                    ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                    : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 text-sm text-white'
+                }
               />
             </div>
+            {lockEmailInput && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> {isGoogleLinked ? 'Google Linked' : 'Fixed'}
+              </span>
+            )}
+          </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="profilePhone" className="flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-emerald-400" /> Phone Number (+91)
-                </Label>
-                {lockContactAll && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
-                    <Lock className="h-3 w-3" /> Fixed
-                  </span>
-                )}
-              </div>
+          {/* 6. Phone Number */}
+          <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-emerald-400">
+              <Phone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <Label htmlFor="profilePhone" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                Phone Number (+91)
+              </Label>
               <Input
                 id="profilePhone"
                 type="tel"
@@ -473,27 +532,50 @@ export function ProfileForm({
                 onChange={(e) => setContactPhone(e.target.value)}
                 disabled={!isEditing || lockContactAll}
                 placeholder="+91 9876543210"
+                className={
+                  !isEditing || lockContactAll
+                    ? 'h-7 border-0 bg-transparent px-0 font-mono text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                    : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 font-mono text-sm text-white'
+                }
               />
             </div>
+            {lockContactAll && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <Lock className="h-3 w-3" /> Fixed
+              </span>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-white/[0.08] pt-4">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
             {everythingLocked ? (
-              <Button type="button" disabled variant="outline">
+              <Button
+                type="button"
+                disabled
+                variant="outline"
+                className="h-11 w-full rounded-xl border-emerald-400/45 bg-emerald-500/10 text-sm font-semibold text-emerald-300 disabled:opacity-100"
+              >
                 <Lock className="h-4 w-4 text-emerald-300" />
                 <span>Profile Verified &amp; Locked</span>
               </Button>
             ) : !isEditing ? (
-              <Button type="button" onClick={() => setIsEditing(true)}>
+              <Button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="h-11 w-full rounded-xl border-0 bg-amber-400 text-sm font-bold text-slate-950 hover:bg-amber-300"
+              >
                 <Pencil className="h-4 w-4" />
                 <span>Edit Profile</span>
               </Button>
             ) : (
               <>
-                <Button type="button" variant="outline" disabled={saving} onClick={handleCancelEdit}>
+                <Button type="button" variant="outline" className="h-11 flex-1 rounded-xl" disabled={saving} onClick={handleCancelEdit}>
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving}>
+                <Button
+                  type="submit"
+                  disabled={saving}
+                  className="h-11 flex-1 rounded-xl border-0 bg-amber-400 text-sm font-bold text-slate-950 hover:bg-amber-300"
+                >
                   <Check className="h-4 w-4" />
                   <span>{saving ? 'Saving...' : 'Save'}</span>
                 </Button>

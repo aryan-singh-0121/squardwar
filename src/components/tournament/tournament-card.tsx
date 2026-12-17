@@ -1,29 +1,17 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { MapPin, Trophy, Users, ArrowRight, Coins } from 'lucide-react';
+import { MapPin, Trophy, Users, ChevronRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
 import { pickLocalized, resolveEffectiveTournamentStatus } from '@/lib/utilities/cn';
 import {
   optimizeStaticAssetPath,
-  resolveCharacterForMode,
   resolveTournamentPoster,
 } from '@/lib/utilities/posters';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EsportsCardMotion, LivePulseBeacon } from '@/components/animations/motion-primitives';
 import { TournamentCountdown } from '@/components/animations/tournament-hud';
-
-const STATUS_BADGE_VARIANT: Record<string, 'default' | 'purple' | 'success' | 'warning' | 'danger' | 'muted'> = {
-  registration_open: 'success',
-  live: 'danger',
-  published: 'default',
-  registration_closed: 'warning',
-  completed: 'purple',
-  cancelled: 'muted',
-  draft: 'muted',
-};
 
 export function TournamentCard({
   tournament,
@@ -46,11 +34,6 @@ export function TournamentCard({
         : resolveTournamentPoster(null, tournament.game_mode, tournament.map);
   const poster = optimizeStaticAssetPath(rawPoster);
   const iconUrl = optimizeStaticAssetPath(tournament.icon_url);
-
-  const fillPercent = Math.min(
-    100,
-    Math.round((tournament.reserved_slots / Math.max(1, tournament.maximum_slots)) * 100)
-  );
 
   const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
   const countdownTarget = tournament.start_at;
@@ -76,10 +59,10 @@ export function TournamentCard({
   return (
     <EsportsCardMotion
       index={index}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0D111A] transition duration-200 hover:border-amber-400/45"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#0B101C] transition duration-200 hover:border-amber-400/50"
     >
       {/* Clean unobstructed admin-uploaded banner/image container */}
-      <div className="relative h-52 w-full overflow-hidden bg-slate-950">
+      <div className="relative h-48 w-full overflow-hidden bg-slate-950 sm:h-52">
         <img
           src={poster}
           alt={title}
@@ -89,7 +72,7 @@ export function TournamentCard({
           decoding="async"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/25 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B101C] via-[#0B101C]/20 to-transparent" />
 
         {iconUrl && iconUrl !== poster && (
           <img
@@ -103,44 +86,58 @@ export function TournamentCard({
           />
         )}
 
-        <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span className="rounded-md border border-cyan-400/35 bg-slate-950/90 px-2.5 py-1 font-semibold text-cyan-300 backdrop-blur-sm">
+        <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="rounded-full border border-cyan-400/45 bg-[#070B14]/90 px-2.5 py-0.5 font-semibold text-cyan-300 backdrop-blur-sm">
             {t(`gameModes.${tournament.game_mode}`)}
           </span>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            {prizeTokens > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-gradient-to-r from-amber-500/25 to-orange-500/25 px-2.5 py-1 font-mono font-bold text-amber-200 shadow-[0_0_12px_rgba(255,184,0,0.3)] backdrop-blur-sm">
-                <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                <span>Win {prizeTokens} A</span>
-              </span>
-            )}
-            {(tournament.per_kill_tokens ?? 0) > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-md border border-cyan-400/50 bg-cyan-500/20 px-2 py-1 font-mono font-bold text-cyan-200 backdrop-blur-sm">
-                <span>+{tournament.per_kill_tokens} A / Kill</span>
-              </span>
-            )}
-
-            <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/35 bg-emerald-500/20 px-2.5 py-1 font-mono font-bold text-emerald-300 backdrop-blur-sm">
-              <Coins className="h-3.5 w-3.5 text-emerald-300" />
-              <span>{entryFee > 0 ? `Entry ${entryFee} Tokens` : tCommon('freeEntry')}</span>
+          {prizeTokens > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-950/80 px-2.5 py-0.5 font-mono font-bold text-amber-200 backdrop-blur-sm">
+              <Trophy className="h-3 w-3 text-amber-300" />
+              <span>Win {prizeTokens} A</span>
             </span>
-          </div>
+          )}
+          {(tournament.per_kill_tokens ?? 0) > 0 && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-cyan-950/80 px-2.5 py-0.5 font-mono font-bold text-cyan-200 backdrop-blur-sm">
+              <span>+{tournament.per_kill_tokens} A / Kill</span>
+            </span>
+          )}
+
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-950/80 px-2.5 py-0.5 font-mono font-bold text-emerald-300 backdrop-blur-sm">
+            <Coins className="h-3 w-3 text-emerald-300" />
+            <span>{entryFee > 0 ? `Entry ${entryFee} Tokens` : tCommon('freeEntry')}</span>
+          </span>
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <Badge variant={STATUS_BADGE_VARIANT[effectiveStatus] ?? 'default'}>
-            {effectiveStatus === 'live' && <LivePulseBeacon color="bg-rose-400" />}
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+              effectiveStatus === 'registration_open'
+                ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-300'
+                : effectiveStatus === 'live'
+                  ? 'border-rose-400/45 bg-rose-500/15 text-rose-300'
+                  : 'border-amber-400/40 bg-amber-500/15 text-amber-200'
+            }`}
+          >
+            {effectiveStatus === 'live' ? (
+              <LivePulseBeacon color="bg-rose-400" />
+            ) : (
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  effectiveStatus === 'registration_open' ? 'bg-emerald-400' : 'bg-amber-300'
+                }`}
+              />
+            )}
             <span>{t(`statuses.${effectiveStatus}`)}</span>
-          </Badge>
-          <span className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-200">
+          </span>
+          <span className="rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-bold tracking-wide text-slate-200">
             {modePillLabel}
           </span>
         </div>
 
-        <h3 className="font-display text-2xl font-bold leading-snug text-white line-clamp-2">
+        <h3 className="font-display text-xl font-bold leading-snug text-white line-clamp-2 sm:text-2xl">
           {title}
         </h3>
 
@@ -153,14 +150,14 @@ export function TournamentCard({
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-slate-300">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-cyan-400" />
+        <div className="mt-3.5 flex items-center justify-between gap-3 text-xs text-slate-300 sm:text-sm">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-cyan-400" />
             <span className="truncate font-medium">{tournament.map}</span>
           </div>
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 shrink-0 text-violet-400" />
-            <span className="truncate tabular-nums font-medium">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Users className="h-3.5 w-3.5 shrink-0 text-violet-400" />
+            <span className="tabular-nums font-medium text-slate-300">
               {tournament.remaining_slots > 0
                 ? t('labels.slotsRemaining', {
                     remaining: tournament.remaining_slots,
@@ -171,32 +168,20 @@ export function TournamentCard({
           </div>
         </div>
 
-        <div className="mt-4 space-y-1.5">
-          <div className="flex justify-between text-xs text-slate-400 tabular-nums">
-            <span>Slots Filled</span>
-            <span>{fillPercent}%</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800/90">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[var(--ax-primary)] to-[var(--ax-secondary)] transition-all duration-500"
-              style={{ width: `${fillPercent}%` }}
-            />
-          </div>
-        </div>
-
-        <div className="mt-auto pt-4">
-          <Button className="w-full justify-between" size="lg" variant={canJoinNow ? 'default' : 'outline'} asChild>
+        <div className="mt-auto pt-3.5">
+          <Button
+            className={`h-11 w-full justify-between rounded-xl px-4 font-bold ${
+              canJoinNow
+                ? 'border-0 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.55)] hover:brightness-105'
+                : ''
+            }`}
+            size="lg"
+            variant={canJoinNow ? 'default' : 'outline'}
+            asChild
+          >
             <Link href={`/tournaments/${tournament.slug}`}>
-              <span className="flex items-center gap-2.5">
-                <img
-                  src={resolveCharacterForMode(tournament.mode, tournament.game_mode)}
-                  alt=""
-                  width={28}
-                  height={28}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-7 w-7 rounded-md border border-slate-950/30 object-cover"
-                />
+              <span className="flex items-center gap-2">
+                <Users className="h-4 w-4 shrink-0" />
                 <span>
                   {canJoinNow
                     ? 'Pick Seat & Join'
@@ -205,7 +190,7 @@ export function TournamentCard({
                       : tCommon('viewDetails')}
                 </span>
               </span>
-              <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+              <ChevronRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
             </Link>
           </Button>
         </div>

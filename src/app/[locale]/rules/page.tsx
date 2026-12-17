@@ -190,7 +190,7 @@ export default async function RulesAndLegalPage({
             <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/10 p-3.5">
               <p className="font-bold text-cyan-300">AR Tokens — Play &amp; Add Money Balance</p>
               <p className="mt-1 text-slate-200">
-                Added via Wallet Add Money (UPI QR + UTR) or referral first-deposit bonuses (+9 AR for referred players on 1st Add Money; 8% up to 100 AR for referrers). AR Tokens are play-only — win matches to convert winnings into withdrawable A Tokens.
+                Added via Wallet Add Money (UPI QR + UTR) or invite-link referral rewards (5% AR, up to 100 AR, for the referrer when a referred signup completes their 1st Add Money deposit). Direct signups start at 0 AR. Win matches to earn withdrawable A Tokens.
               </p>
             </div>
           </CardContent>

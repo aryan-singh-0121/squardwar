@@ -11,7 +11,7 @@ export async function generateMetadata({
   return buildPageMetadata({
     locale,
     pathname: '/login',
-    title: 'Player Sign In & OTP Access',
+    title: 'Player Sign In',
     description: 'Sign in securely to your Squad War player account.',
     noindex: true,
   });

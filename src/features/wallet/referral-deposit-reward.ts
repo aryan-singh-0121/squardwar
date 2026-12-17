@@ -3,9 +3,8 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 
-const REFERRAL_FIRST_DEPOSIT_PERCENT = 0.08;
+const REFERRAL_FIRST_DEPOSIT_PERCENT = 0.05;
 const REFERRAL_FIRST_DEPOSIT_MAX_AR = 100;
-const REFERRED_SIGNUP_DEPOSIT_BONUS_AR = 9;
 
 export function calculateReferralFirstDepositReward(amountInr: number): number {
   if (!Number.isFinite(amountInr) || amountInr <= 0) return 0;
@@ -15,69 +14,10 @@ export function calculateReferralFirstDepositReward(amountInr: number): number {
   );
 }
 
-async function ensureReferredSignup9ArDepositBonus(params: {
-  db: NonNullable<ReturnType<typeof createServiceRoleSupabaseClient>>;
-  topupId: string;
-  depositorUserId: string;
-  amountInr: number;
-}): Promise<void> {
-  const welcomeIdemKey = `ref_welcome_9ar_${params.depositorUserId}`;
-  const [{ data: existingWelcomeTx }, { data: walletRow }] = await Promise.all([
-    params.db
-      .from('token_transactions')
-      .select('id')
-      .eq('idempotency_key', welcomeIdemKey)
-      .maybeSingle(),
-    params.db
-      .from('token_wallets')
-      .select('welcome_bonus_claimed')
-      .eq('user_id', params.depositorUserId)
-      .maybeSingle(),
-  ]);
-
-  if (existingWelcomeTx || walletRow?.welcome_bonus_claimed) {
-    return;
-  }
-
-  const treasuryCheck = await assertTreasuryCanIssue(params.db, 'AR', REFERRED_SIGNUP_DEPOSIT_BONUS_AR);
-  const bonusAr = treasuryCheck.allowed
-    ? REFERRED_SIGNUP_DEPOSIT_BONUS_AR
-    : Math.min(REFERRED_SIGNUP_DEPOSIT_BONUS_AR, treasuryCheck.status.availableVaultAR);
-  if (bonusAr <= 0) {
-    return;
-  }
-
-  const { error: bonusErr } = await params.db.rpc('admin_adjust_wallet', {
-    p_user_id: params.depositorUserId,
-    p_direction: 'credit',
-    p_amount: bonusAr,
-    p_reason: `Referred Account 1st Deposit Signup Bonus (₹${params.amountInr} Add Money): +${bonusAr} AR`,
-    p_token_currency: 'AR',
-    p_idempotency_key: welcomeIdemKey,
-  });
-
-  if (bonusErr) {
-    return;
-  }
-
-  await params.db
-    .from('token_wallets')
-    .update({ welcome_bonus_claimed: true })
-    .eq('user_id', params.depositorUserId)
-    .then(() => undefined, () => undefined);
-
-  await sendWebPushToUsers([params.depositorUserId], {
-    title: `+${bonusAr} AR Signup Bonus Unlocked!`,
-    body: `Your 1st ₹${params.amountInr} Add Money unlocked your +${bonusAr} AR referred account bonus!`,
-    url: '/en/dashboard/wallet',
-    tag: `ref-welcome-${params.topupId}`,
-  }).catch(() => undefined);
-}
-
 /**
- * Ensures:
- * 1) A referrer receives 8% AR Tokens (max 100 AR) once upon the referred player's FIRST approved deposit.
- * 2) The referred player unlocks their +9 AR signup bonus ONLY after completing their FIRST approved deposit.
+ * Credits the referrer 5% in AR Tokens (max 100 AR) ONLY once upon the FIRST approved
+ * deposit of a new account that registered via a referral link. Direct signups and
+ * referred accounts receive 0 signup bonus AR.
  */
 export async function ensureFirstDepositReferralReward(params: {
   client?: SupabaseClient | null;
@@ -130,17 +70,9 @@ export async function ensureFirstDepositReferralReward(params: {
     return { rewarded: false, rewardAr: 0, referrerId: null };
   }
 
-  // Unlock +9 AR referred signup bonus on first approved deposit
-  await ensureReferredSignup9ArDepositBonus({
-    db,
-    topupId: params.topupId,
-    depositorUserId: params.depositorUserId,
-    amountInr: params.amountInr,
-  });
-
   const idempotencyKey = `ref_1st_dep_${params.depositorUserId}`;
 
-  // 3. Check if referrer reward already credited (e.g. inside SQL process_wallet_topup_request 0033)
+  // 3. Check if referrer reward already credited (e.g. inside SQL process_wallet_topup_request 0035)
   const { data: existingTx } = await db
     .from('token_transactions')
     .select('id, user_id, amount')
@@ -168,7 +100,7 @@ export async function ensureFirstDepositReferralReward(params: {
     }
   }
 
-  const reason = `Referral 1st Deposit Reward (8% of ₹${params.amountInr}, max 100 AR): +${rewardAr} AR`;
+  const reason = `Referral 1st Deposit Reward (5% of ₹${params.amountInr}, max 100 AR): +${rewardAr} AR`;
   const { error: adjErr } = await db.rpc('admin_adjust_wallet', {
     p_user_id: referrerId,
     p_direction: 'credit',
@@ -203,8 +135,8 @@ export async function ensureFirstDepositReferralReward(params: {
         type: 'announcement',
         title_en: `+${rewardAr} AR Referral Deposit Bonus!`,
         title_hi: `+${rewardAr} AR रेफरल जमा बोनस!`,
-        message_en: `Your referred friend completed their 1st ₹${params.amountInr} deposit! You earned 8% = +${rewardAr} AR Tokens.`,
-        message_hi: `आपके रेफरल ने पहला ₹${params.amountInr} ऐड मनी किया! आपको 8% = +${rewardAr} AR टोकन मिले।`,
+        message_en: `Your referred friend completed their 1st ₹${params.amountInr} deposit! You earned 5% = +${rewardAr} AR Tokens.`,
+        message_hi: `आपके रेफरल लिंक से जुड़े खिलाड़ी ने पहला ₹${params.amountInr} ऐड मनी किया! आपको 5% = +${rewardAr} AR टोकन मिले।`,
         reference_id: params.topupId,
         dedupe_key: idempotencyKey,
       },
@@ -213,7 +145,7 @@ export async function ensureFirstDepositReferralReward(params: {
     .then(() => undefined, () => undefined);
 
   await sendWebPushToUsers([referrerId], {
-    title: `+${rewardAr} AR Referral Reward (8% Bonus)!`,
+    title: `+${rewardAr} AR Referral Reward (5% Bonus)!`,
     body: `Your referred friend made their 1st ₹${params.amountInr} deposit. +${rewardAr} AR credited!`,
     url: '/en/dashboard/wallet',
     tag: `ref-dep-${params.topupId}`,

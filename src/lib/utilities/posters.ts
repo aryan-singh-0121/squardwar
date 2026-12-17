@@ -224,14 +224,6 @@ export function resolveTournamentPoster(
   return '/images/posters/bermuda-royale.svg';
 }
 
-export function resolveCharacterForMode(mode: string, gameMode?: string): string {
-  if (gameMode === 'cs_rank' || gameMode === 'clash_squad') return ARENAX_CHARACTERS.striker;
-  if (gameMode === 'custom') return ARENAX_CHARACTERS.samurai;
-  if (mode === 'solo') return ARENAX_CHARACTERS.sniper;
-  if (mode === 'duo') return ARENAX_CHARACTERS.rusher;
-  return ARENAX_CHARACTERS.queen;
-}
-
 const AVATAR_POOL = [
   ARENAX_CHARACTERS.captain,
   ARENAX_CHARACTERS.striker,

@@ -449,6 +449,9 @@ export async function DELETE(request: NextRequest) {
 
   const summary = (data ?? {}) as {
     was_completed?: boolean;
+    has_started?: boolean;
+    has_rewards?: boolean;
+    refund_applied?: boolean;
     refunded_count?: number;
     refunded_a_tokens?: number;
     refunded_ar_tokens?: number;
@@ -459,7 +462,7 @@ export async function DELETE(request: NextRequest) {
   if (Array.isArray(summary.refunded_user_ids) && summary.refunded_user_ids.length > 0) {
     await sendWebPushToUsers(summary.refunded_user_ids, {
       title: 'Tournament Cancelled — Tokens Refunded',
-      body: `"${summary.title_en ?? 'Tournament'}" was cancelled before result declaration. Entry tokens refunded to your Wallet.`,
+      body: `"${summary.title_en ?? 'Tournament'}" was cancelled before kickoff. Entry tokens refunded to your Wallet.`,
       url: '/en/dashboard/wallet?tab=history',
       tag: `refund-tour-${id}`,
     });
@@ -483,6 +486,9 @@ export async function DELETE(request: NextRequest) {
     deleted: true,
     id,
     wasCompleted: Boolean(summary.was_completed),
+    hasStarted: Boolean(summary.has_started),
+    hasRewards: Boolean(summary.has_rewards),
+    refundApplied: Boolean(summary.refund_applied),
     refundedCount: Number(summary.refunded_count ?? 0),
     refundedATokens: Number(summary.refunded_a_tokens ?? 0),
     refundedARTokens: Number(summary.refunded_ar_tokens ?? 0),
