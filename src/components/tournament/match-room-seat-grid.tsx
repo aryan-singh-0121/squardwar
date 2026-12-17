@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, CheckCircle2, Flag, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users, X } from 'lucide-react';
+import { ArrowLeftRight, CheckCircle2, Copy, Flag, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
-import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
+import { ARENAX_CHARACTERS, optimizeStaticAssetPath } from '@/lib/utilities/posters';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 
@@ -374,7 +374,9 @@ export function MatchRoomSeatGrid({
 
               if (occupied) {
                 const displayName = occupied.player_ign || occupied.team_name || 'Player';
-                const initialChar = displayName.trim().charAt(0).toUpperCase() || 'F';
+                const characterFallbacks = Object.values(ARENAX_CHARACTERS);
+                const fallbackAvatar = characterFallbacks[(seatNum - 1) % characterFallbacks.length];
+                const avatarSrc = optimizeStaticAssetPath(occupied.avatar_url) || fallbackAvatar;
                 const userIdLabel = occupied.username
                   ? `@${occupied.username}`
                   : occupied.team_tag
@@ -409,15 +411,23 @@ export function MatchRoomSeatGrid({
                     <div className="flex min-w-0 flex-1 items-center justify-between gap-2 px-2.5 py-1.5">
                       <div className="flex min-w-0 items-center gap-2">
                         <div
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md border font-display text-xs font-black ${
+                          className={`h-8 w-8 shrink-0 overflow-hidden rounded-md border bg-slate-950 ${
                             isMine
-                              ? 'border-emerald-400/70 bg-emerald-500/25 text-emerald-200'
-                              : seatSide === 'enemy'
-                                ? 'border-rose-400/50 bg-rose-500/15 text-rose-200'
-                                : 'border-amber-400/50 bg-amber-500/15 text-amber-200'
+                              ? 'border-emerald-400/70'
+                              : seatSide === 'enemy' && !isBrSeatOnly
+                                ? 'border-rose-400/50'
+                                : 'border-amber-400/50'
                           }`}
                         >
-                          {initialChar}
+                          <img
+                            src={avatarSrc}
+                            alt={displayName}
+                            width={32}
+                            height={32}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
@@ -430,16 +440,31 @@ export function MatchRoomSeatGrid({
                               </span>
                             )}
                           </div>
-                          <p className="flex items-center gap-1.5 truncate font-mono text-[10px] text-amber-300/95">
+                          <div className="flex items-center gap-1.5 truncate font-mono text-[10px] text-amber-300/95">
                             <Gamepad2 className="h-3 w-3 shrink-0 text-amber-400" />
-                            <span>{occupied.player_uid ? `UID: ${occupied.player_uid}` : occupied.team_name}</span>
+                            {occupied.player_uid ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard.writeText(occupied.player_uid);
+                                  toast.success(`UID copied: ${occupied.player_uid}`);
+                                }}
+                                title="Click to copy Free Fire UID"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded px-0.5 text-left transition hover:bg-amber-400/15 hover:text-amber-200"
+                              >
+                                <span>UID: {occupied.player_uid}</span>
+                                <Copy className="h-2.5 w-2.5 opacity-75" />
+                              </button>
+                            ) : (
+                              <span>{occupied.team_name}</span>
+                            )}
                             {userIdLabel && (
                               <span className="truncate text-cyan-300/85 sm:hidden">{userIdLabel}</span>
                             )}
                             {occupied.roster_players && occupied.roster_players.length > 1
                               ? ` • +${occupied.roster_players.length - 1}`
                               : ''}
-                          </p>
+                          </div>
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5">

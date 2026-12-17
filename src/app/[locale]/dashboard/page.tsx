@@ -25,7 +25,7 @@ const getCachedLeaderboardOrder = unstable_cache(
     return (data ?? []) as Array<{ player_id: string }>;
   },
   ['arenax-dashboard-rank-order-v1'],
-  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 300, tags: [CACHE_TAGS.tournaments] }
 );
 
 export default async function DashboardOverviewPage({

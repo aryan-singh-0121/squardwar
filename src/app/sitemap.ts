@@ -27,7 +27,7 @@ async function fetchSitemapTournamentsRaw(): Promise<Array<{ slug: string; updat
 const getCachedSitemapTournaments = unstable_cache(
   fetchSitemapTournamentsRaw,
   ['arenax-sitemap-tournaments-v1'],
-  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 const PUBLIC_STATIC_PATHS = [

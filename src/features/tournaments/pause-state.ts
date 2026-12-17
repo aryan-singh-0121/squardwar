@@ -20,7 +20,7 @@ const getCachedPauseMap = unstable_cache(
     return data;
   },
   ['pause-state-map-v1'],
-  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 export async function getAllPauseStates(): Promise<Record<string, PauseStateEntry>> {

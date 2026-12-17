@@ -185,7 +185,7 @@ async function mergeTournamentSlots(
 const getCachedPublicTournamentSnapshot = unstable_cache(
   fetchPublicTournamentSnapshotRaw,
   ['arenax-public-tournaments-v1'],
-  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 export interface TournamentFilterParams {
@@ -286,6 +286,7 @@ export interface RoomSeatEntry {
   roster_players: Array<{ ign: string; uid: string }>;
   status: string;
   captain_id: string;
+  avatar_url?: string | null;
   username?: string;
   team_side?: 'ally' | 'enemy';
   is_admin_assigned?: boolean;
@@ -346,6 +347,22 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
     roster_players: Array.isArray(row.roster_players) ? row.roster_players : [],
   }));
   const mergedSeats = mergeRoomSeats(normalizedBaseSeats, adminSeats);
+  const captainIds = Array.from(new Set(mergedSeats.map((s) => s.captain_id).filter(Boolean)));
+  if (captainIds.length > 0) {
+    const { data: avatarRows } = await supabase
+      .from('profiles')
+      .select('id, avatar_url')
+      .in('id', captainIds);
+    const avatarMap = new Map<string, string | null>();
+    for (const row of avatarRows ?? []) {
+      avatarMap.set(String(row.id), row.avatar_url ? String(row.avatar_url) : null);
+    }
+    for (const seat of mergedSeats) {
+      if (!seat.avatar_url && seat.captain_id) {
+        seat.avatar_url = avatarMap.get(seat.captain_id) ?? null;
+      }
+    }
+  }
   const reservedSlots = Math.max(slotRow?.reserved_slots ?? 0, mergedSeats.length);
   const remainingSlots = Math.max(0, tournament.maximum_slots - reservedSlots);
 
@@ -373,7 +390,7 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
 const getCachedTournamentDetailBySlug = unstable_cache(
   async (slug: string) => fetchTournamentDetailBySlugRaw(slug),
   ['arenax-tournament-detail-v1'],
-  { revalidate: 15, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 300, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getTournamentDetailBySlug = cache(async (slug: string) => {
@@ -633,7 +650,7 @@ async function fetchPlatformPublicTelemetryRaw() {
 const getCachedPlatformTelemetry = unstable_cache(
   fetchPlatformPublicTelemetryRaw,
   ['arenax-platform-telemetry-v2'],
-  { revalidate: 60, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getPlatformPublicTelemetry = cache(async () => {

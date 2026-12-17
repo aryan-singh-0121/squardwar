@@ -5,6 +5,7 @@ import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 
 const REFERRAL_FIRST_DEPOSIT_PERCENT = 0.08;
 const REFERRAL_FIRST_DEPOSIT_MAX_AR = 100;
+const REFERRED_SIGNUP_DEPOSIT_BONUS_AR = 9;
 
 export function calculateReferralFirstDepositReward(amountInr: number): number {
   if (!Number.isFinite(amountInr) || amountInr <= 0) return 0;
@@ -14,10 +15,69 @@ export function calculateReferralFirstDepositReward(amountInr: number): number {
   );
 }
 
+async function ensureReferredSignup9ArDepositBonus(params: {
+  db: NonNullable<ReturnType<typeof createServiceRoleSupabaseClient>>;
+  topupId: string;
+  depositorUserId: string;
+  amountInr: number;
+}): Promise<void> {
+  const welcomeIdemKey = `ref_welcome_9ar_${params.depositorUserId}`;
+  const [{ data: existingWelcomeTx }, { data: walletRow }] = await Promise.all([
+    params.db
+      .from('token_transactions')
+      .select('id')
+      .eq('idempotency_key', welcomeIdemKey)
+      .maybeSingle(),
+    params.db
+      .from('token_wallets')
+      .select('welcome_bonus_claimed')
+      .eq('user_id', params.depositorUserId)
+      .maybeSingle(),
+  ]);
+
+  if (existingWelcomeTx || walletRow?.welcome_bonus_claimed) {
+    return;
+  }
+
+  const treasuryCheck = await assertTreasuryCanIssue(params.db, 'AR', REFERRED_SIGNUP_DEPOSIT_BONUS_AR);
+  const bonusAr = treasuryCheck.allowed
+    ? REFERRED_SIGNUP_DEPOSIT_BONUS_AR
+    : Math.min(REFERRED_SIGNUP_DEPOSIT_BONUS_AR, treasuryCheck.status.availableVaultAR);
+  if (bonusAr <= 0) {
+    return;
+  }
+
+  const { error: bonusErr } = await params.db.rpc('admin_adjust_wallet', {
+    p_user_id: params.depositorUserId,
+    p_direction: 'credit',
+    p_amount: bonusAr,
+    p_reason: `Referred Account 1st Deposit Signup Bonus (₹${params.amountInr} Add Money): +${bonusAr} AR`,
+    p_token_currency: 'AR',
+    p_idempotency_key: welcomeIdemKey,
+  });
+
+  if (bonusErr) {
+    return;
+  }
+
+  await params.db
+    .from('token_wallets')
+    .update({ welcome_bonus_claimed: true })
+    .eq('user_id', params.depositorUserId)
+    .then(() => undefined, () => undefined);
+
+  await sendWebPushToUsers([params.depositorUserId], {
+    title: `+${bonusAr} AR Signup Bonus Unlocked!`,
+    body: `Your 1st ₹${params.amountInr} Add Money unlocked your +${bonusAr} AR referred account bonus!`,
+    url: '/en/dashboard/wallet',
+    tag: `ref-welcome-${params.topupId}`,
+  }).catch(() => undefined);
+}
+
 /**
- * Ensures a referrer receives 8% AR Tokens (max 100 AR) once upon the referred player's
- * FIRST approved deposit. Strictly idempotent via `ref_1st_dep_<referredUserId>` so it works
- * cleanly both with and without SQL migration 0033 applied yet.
+ * Ensures:
+ * 1) A referrer receives 8% AR Tokens (max 100 AR) once upon the referred player's FIRST approved deposit.
+ * 2) The referred player unlocks their +9 AR signup bonus ONLY after completing their FIRST approved deposit.
  */
 export async function ensureFirstDepositReferralReward(params: {
   client?: SupabaseClient | null;
@@ -35,24 +95,7 @@ export async function ensureFirstDepositReferralReward(params: {
     return { rewarded: false, rewardAr: 0, referrerId: null };
   }
 
-  const idempotencyKey = `ref_1st_dep_${params.depositorUserId}`;
-
-  // 1. Check if already rewarded (e.g. inside SQL process_wallet_topup_request 0033)
-  const { data: existingTx } = await db
-    .from('token_transactions')
-    .select('id, user_id, amount')
-    .eq('idempotency_key', idempotencyKey)
-    .maybeSingle();
-
-  if (existingTx) {
-    return {
-      rewarded: false,
-      rewardAr: Number(existingTx.amount ?? 0),
-      referrerId: existingTx.user_id ? String(existingTx.user_id) : null,
-    };
-  }
-
-  // 2. Verify this is genuinely the depositor's FIRST approved topup
+  // 1. Verify this is genuinely the depositor's FIRST approved topup
   const { count: priorCount } = await db
     .from('wallet_topup_requests')
     .select('id', { count: 'exact', head: true })
@@ -64,7 +107,7 @@ export async function ensureFirstDepositReferralReward(params: {
     return { rewarded: false, rewardAr: 0, referrerId: null };
   }
 
-  // 3. Resolve referrer from referrals table or profile.referred_by
+  // 2. Resolve referrer from referrals table or profile.referred_by
   const [{ data: referralRow }, { data: depositorProfile }] = await Promise.all([
     db
       .from('referrals')
@@ -85,6 +128,31 @@ export async function ensureFirstDepositReferralReward(params: {
 
   if (!referrerId || referrerId === params.depositorUserId) {
     return { rewarded: false, rewardAr: 0, referrerId: null };
+  }
+
+  // Unlock +9 AR referred signup bonus on first approved deposit
+  await ensureReferredSignup9ArDepositBonus({
+    db,
+    topupId: params.topupId,
+    depositorUserId: params.depositorUserId,
+    amountInr: params.amountInr,
+  });
+
+  const idempotencyKey = `ref_1st_dep_${params.depositorUserId}`;
+
+  // 3. Check if referrer reward already credited (e.g. inside SQL process_wallet_topup_request 0033)
+  const { data: existingTx } = await db
+    .from('token_transactions')
+    .select('id, user_id, amount')
+    .eq('idempotency_key', idempotencyKey)
+    .maybeSingle();
+
+  if (existingTx) {
+    return {
+      rewarded: false,
+      rewardAr: Number(existingTx.amount ?? 0),
+      referrerId: existingTx.user_id ? String(existingTx.user_id) : referrerId,
+    };
   }
 
   let rewardAr = calculateReferralFirstDepositReward(params.amountInr);

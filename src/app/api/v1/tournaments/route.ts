@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
     if (cached) {
       return NextResponse.json(cached, {
         headers: {
-          'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
+          'Cache-Control': 'public, s-maxage=360, stale-while-revalidate=60',
           'X-Edge-Cache': 'HIT',
         },
       });
@@ -81,12 +81,12 @@ export async function GET(request: NextRequest) {
   });
 
   if (isDefaultPublicQuery) {
-    void writeCloudflareEdgeCache('public_tournaments_v1', data, 30);
+    void writeCloudflareEdgeCache('public_tournaments_v1', data, 360);
   }
 
   return NextResponse.json(data, {
     headers: {
-      'Cache-Control': 'public, s-maxage=15, stale-while-revalidate=60',
+      'Cache-Control': 'public, s-maxage=360, stale-while-revalidate=60',
     },
   });
 }

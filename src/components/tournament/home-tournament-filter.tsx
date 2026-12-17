@@ -240,7 +240,7 @@ export function HomeTournamentFilter({
 
   return (
     <section id="home-lobby-filter" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
-      <div className="space-y-4 rounded-2xl border border-white/[0.07] bg-[#0B101C]/95 p-3 sm:p-4">
+      <div className="space-y-4 rounded-2xl border border-amber-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(245,158,11,0.11),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_52%),linear-gradient(180deg,rgba(15,21,36,0.96)_0%,rgba(8,12,22,0.98)_100%)] p-3.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:p-5">
         {/* Single Compact Flipkart-style Search + Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-1.5 text-xs font-bold text-amber-200">

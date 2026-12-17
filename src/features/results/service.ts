@@ -172,7 +172,7 @@ async function fetchDailyAllPlayersLeaderboardRaw(
 const getCachedDailyPlayersLeaderboard = unstable_cache(
   async (limit: number) => fetchDailyAllPlayersLeaderboardRaw(limit),
   ['arenax-daily-players-leaderboard-v1'],
-  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getDailyAllPlayersLeaderboard = cache(async (limit = 200) => {
@@ -218,7 +218,7 @@ async function fetchGlobalLeaderboardsRaw() {
 const getCachedGlobalLeaderboards = unstable_cache(
   fetchGlobalLeaderboardsRaw,
   ['arenax-global-leaderboards-v1'],
-  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
 );
 
 export const getGlobalLeaderboards = cache(async () => {

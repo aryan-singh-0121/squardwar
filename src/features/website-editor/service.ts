@@ -94,7 +94,7 @@ async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
 const getCachedPublishedSettings = unstable_cache(
   fetchPublishedSettingsRaw,
   ['arenax-published-site-settings'],
-  { revalidate: 60, tags: [CACHE_TAGS.siteSettings] }
+  { revalidate: 360, tags: [CACHE_TAGS.siteSettings] }
 );
 
 export const getPublishedSiteSettings = cache(async (previewDraft = false): Promise<SiteSettings> => {

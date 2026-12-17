@@ -378,10 +378,14 @@ export default async function TournamentDetailPage({
           modeLabel={`${tournament.mode} • ${tournament.game_mode}`}
         />
 
-        <TournamentScoringToggle
-          killPoints={scoringRules?.kill_point_value ?? 1}
-          placementPoints={scoringRules?.placement_points}
-        />
+        {(tournament.game_mode === 'br_rank' ||
+          tournament.game_mode === 'battle_royale' ||
+          (tournament.maximum_slots ?? 0) > 12) && (
+          <TournamentScoringToggle
+            killPoints={scoringRules?.kill_point_value ?? 1}
+            placementPoints={scoringRules?.placement_points}
+          />
+        )}
       </div>
 
       {leaderboard.length > 0 && (
