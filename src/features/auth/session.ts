@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { getCachedUserIdentityBundle } from '@/lib/cache/user-data';
 import { cookies } from 'next/headers';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
@@ -145,18 +146,10 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     };
   }
 
-  const [{ data: profile }, { data: roleRows }, { count: unreadCount }] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', authUser.id).maybeSingle(),
-    supabase.from('user_roles').select('role').eq('user_id', authUser.id),
-    supabase
-      .from('notifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', authUser.id)
-      .is('read_at', null),
-  ]);
+  const identityBundle = await getCachedUserIdentityBundle(authUser.id, supabase);
 
   const combinedRoles = Array.from(
-    new Set([...(roleRows ?? []).map((r) => r.role as AdminRole), ...ffRoles])
+    new Set([...identityBundle.roles, ...ffRoles])
   );
 
   return {
@@ -166,8 +159,8 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     staffId,
     staffFixedEmail,
     user: authUser,
-    profile: (profile as Profile | null) ?? null,
+    profile: identityBundle.profile,
     roles: combinedRoles,
-    unreadNotifications: unreadCount ?? 0,
+    unreadNotifications: identityBundle.unreadNotifications,
   };
 });

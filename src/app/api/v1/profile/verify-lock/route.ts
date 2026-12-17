@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { hasValidWithdrawOtpGrant, lockVerifiedProfileIdentity } from '@/lib/auth/profile-lock';
+import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 const OTP_PROOF_WINDOW_MS = 30 * 60 * 1000;
 
@@ -60,5 +61,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: lockResult.error || 'Could not lock profile.' }, { status: 500 });
   }
 
+  revalidatePublicTag(userSessionTag(auth.user.id));
   return NextResponse.json({ verified: true, locked: true });
 }

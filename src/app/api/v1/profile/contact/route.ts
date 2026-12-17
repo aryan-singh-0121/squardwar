@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { normalizePhoneNumberInput } from '@/lib/utilities/username';
+import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 const contactUpdateSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.').optional().or(z.literal('')),
@@ -111,6 +112,8 @@ export async function POST(request: NextRequest) {
       : error.message;
     return NextResponse.json({ error: friendly }, { status: 400 });
   }
+
+  revalidatePublicTag(userSessionTag(auth.user.id));
 
   return NextResponse.json({
     ok: true,

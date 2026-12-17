@@ -51,6 +51,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     inlineCss: true,
+    staleTimes: {
+      dynamic: 45,
+      static: 360,
+    },
     optimizePackageImports: [
       'lucide-react',
       'framer-motion',

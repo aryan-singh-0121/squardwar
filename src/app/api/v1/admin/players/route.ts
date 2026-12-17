@@ -6,6 +6,7 @@ import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { listPlayerReportsForUser } from '@/features/tournaments/player-reports';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
+import { revalidatePublicTag, userControlsTag, userSessionTag } from '@/lib/cache/tags';
 import {
   getAllUserAdminControls,
   getUserAdminControl,
@@ -295,6 +296,7 @@ export async function PATCH(request: NextRequest) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+    revalidatePublicTag(userSessionTag(body.userId));
     await db.from('admin_activity_logs').insert({
       admin_id: ctx.adminId,
       action: `player_status_${body.accountStatus}`,
@@ -449,6 +451,8 @@ export async function PATCH(request: NextRequest) {
       tag: dedupeKey,
     });
 
+    revalidatePublicTag(userSessionTag(body.userId));
+
     await db.from('admin_activity_logs').insert({
       admin_id: ctx.adminId,
       action: 'player_direct_notification_sent',
@@ -551,6 +555,8 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  revalidatePublicTag(userSessionTag(body.userId));
+  revalidatePublicTag(userControlsTag(body.userId));
   await db.from('admin_activity_logs').insert({
     admin_id: ctx.adminId,
     action: 'grant_role',
@@ -624,6 +630,8 @@ export async function DELETE(request: NextRequest) {
   const { error } = await db.from('user_roles').delete().eq('user_id', userId).eq('role', role);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  revalidatePublicTag(userSessionTag(userId));
+  revalidatePublicTag(userControlsTag(userId));
   await db.from('admin_activity_logs').insert({
     admin_id: ctx.adminId,
     action: 'revoke_role',

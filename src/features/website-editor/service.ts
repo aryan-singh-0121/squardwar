@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
+import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 import type { SiteSettings } from '@/types/database';
 import { DEFAULT_SITE_SETTINGS } from './defaults';
 
@@ -77,7 +78,14 @@ function normalizeSiteSettingsRow(data: Record<string, unknown>): SiteSettings {
   });
 }
 
+const SITE_SETTINGS_EDGE_CACHE_KEY = 'public_site_settings_v1';
+
 async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
+  if (!process.env.VITEST) {
+    const edgeCached = await readCloudflareEdgeCache<SiteSettings>(SITE_SETTINGS_EDGE_CACHE_KEY);
+    if (edgeCached) return edgeCached;
+  }
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) return DEFAULT_SITE_SETTINGS;
 
@@ -88,13 +96,17 @@ async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
     .maybeSingle();
 
   if (!data) return DEFAULT_SITE_SETTINGS;
-  return normalizeSiteSettingsRow(data as Record<string, unknown>);
+  const normalized = normalizeSiteSettingsRow(data as Record<string, unknown>);
+  if (!process.env.VITEST) {
+    void writeCloudflareEdgeCache(SITE_SETTINGS_EDGE_CACHE_KEY, normalized, 600);
+  }
+  return normalized;
 }
 
 const getCachedPublishedSettings = unstable_cache(
   fetchPublishedSettingsRaw,
   ['arenax-published-site-settings'],
-  { revalidate: 360, tags: [CACHE_TAGS.siteSettings] }
+  { revalidate: 600, tags: [CACHE_TAGS.siteSettings] }
 );
 
 export const getPublishedSiteSettings = cache(async (previewDraft = false): Promise<SiteSettings> => {

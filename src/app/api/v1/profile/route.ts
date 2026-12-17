@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
+import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
@@ -17,6 +18,7 @@ export async function GET() {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidatePublicTag(userSessionTag(auth.user.id));
   return NextResponse.json({ profile: data });
 }
 
@@ -81,5 +83,6 @@ export async function PATCH(request: NextRequest) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidatePublicTag(userSessionTag(auth.user.id));
   return NextResponse.json({ profile: data });
 }

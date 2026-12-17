@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
@@ -31,6 +32,7 @@ export async function PATCH(request: NextRequest) {
 
   if (body?.markAll) {
     await supabase.from('notifications').update({ read_at: now }).eq('user_id', auth.user.id).is('read_at', null);
+    revalidatePublicTag(userSessionTag(auth.user.id));
     return NextResponse.json({ updated: true });
   }
 
@@ -40,6 +42,7 @@ export async function PATCH(request: NextRequest) {
       .update({ read_at: now })
       .eq('id', body.notificationId)
       .eq('user_id', auth.user.id);
+    revalidatePublicTag(userSessionTag(auth.user.id));
     return NextResponse.json({ updated: true });
   }
 

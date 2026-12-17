@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS } from '@/lib/cache/tags';
+import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournaments/room-seats';
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
 import {
@@ -91,6 +92,28 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
   total: number;
   fallbackCurated: boolean;
 }> {
+  if (!process.env.VITEST) {
+    const edgeCached = await readCloudflareEdgeCache<{
+      items: TournamentWithSlots[];
+      total: number;
+      fallbackCurated: boolean;
+    }>('public_tournament_snapshot_v1');
+    if (edgeCached) {
+      return {
+        ...edgeCached,
+        items: (edgeCached.items ?? []).map((item) => ({
+          ...item,
+          status: resolveEffectiveTournamentStatus({
+            status: item.status,
+            registration_end: item.registration_end,
+            start_at: item.start_at,
+            remaining_slots: item.remaining_slots,
+          }),
+        })),
+      };
+    }
+  }
+
   const supabase = createPublicSupabaseClient();
   if (!supabase) {
     return {
@@ -117,20 +140,28 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 
   const list = rows ?? [];
   if (list.length === 0) {
-    return {
-      items: [],
+    const emptySnapshot = {
+      items: [] as TournamentWithSlots[],
       total: 0,
       fallbackCurated: false,
     };
+    if (!process.env.VITEST) {
+      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', emptySnapshot, 360);
+    }
+    return emptySnapshot;
   }
 
   const merged = await mergeTournamentSlots(supabase, list);
 
-  return {
+  const snapshot = {
     items: merged,
     total: count ?? merged.length,
     fallbackCurated: false,
   };
+  if (!process.env.VITEST) {
+    void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360);
+  }
+  return snapshot;
 }
 
 type TournamentSlotSource = Omit<
@@ -585,6 +616,26 @@ async function fetchTodayTop3Winners(
 }
 
 async function fetchPlatformPublicTelemetryRaw() {
+  if (!process.env.VITEST) {
+    const edgeCached = await readCloudflareEdgeCache<{
+      totalPlayers: number;
+      totalTournaments: number;
+      liveMatches: number;
+      verifiedTeams: number;
+      announcements: Announcement[];
+      topPlayers: DailyTopWinner[];
+      champions: Array<{
+        tournament_id: string;
+        team_id: string;
+        team_name: string;
+        team_tag: string;
+        total_points: number;
+        booyahs: number;
+      }>;
+    }>('public_platform_telemetry_v1');
+    if (edgeCached) return edgeCached;
+  }
+
   const supabase = createPublicSupabaseClient();
   const serviceClient = createServiceRoleSupabaseClient();
   if (!supabase) {
@@ -636,7 +687,7 @@ async function fetchPlatformPublicTelemetryRaw() {
       .limit(6),
   ]);
 
-  return {
+  const telemetry = {
     totalPlayers: totalPlayers ?? 0,
     totalTournaments: totalTournaments ?? 0,
     liveMatches: liveMatches ?? 0,
@@ -645,6 +696,10 @@ async function fetchPlatformPublicTelemetryRaw() {
     topPlayers,
     champions: champions ?? [],
   };
+  if (!process.env.VITEST) {
+    void writeCloudflareEdgeCache('public_platform_telemetry_v1', telemetry, 360);
+  }
+  return telemetry;
 }
 
 const getCachedPlatformTelemetry = unstable_cache(

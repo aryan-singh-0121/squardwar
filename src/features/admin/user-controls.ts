@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';
+import { revalidatePublicTag, userControlsTag, userSessionTag } from '@/lib/cache/tags';
 
 const SYSTEM_CONTROLS_MARKER = '__ARENAX_USER_ADMIN_CONTROLS__';
 
@@ -138,53 +140,65 @@ export async function getAllUserAdminControls(
   return fb.map;
 }
 
+async function fetchUserAdminControlRaw(
+  userId: string,
+  client?: SupabaseClient | null
+): Promise<UserAdminControlState> {
+  const db = client ?? createServiceRoleSupabaseClient();
+  if (db) {
+    try {
+      const { data, error } = await db
+        .from('user_admin_controls')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (!error) {
+        if (data) {
+          return {
+            user_id: String(data.user_id),
+            user_code: String(data.user_code),
+            is_paused: Boolean(data.is_paused),
+            withdraw_paused: Boolean(data.withdraw_paused),
+            is_frozen: Boolean(data.is_frozen),
+            freeze_reason: data.freeze_reason ? String(data.freeze_reason) : null,
+            admin_notes: Array.isArray(data.admin_notes) ? (data.admin_notes as AdminUserReviewNote[]) : [],
+            updated_at: String(data.updated_at ?? new Date().toISOString()),
+            updated_by: data.updated_by ? String(data.updated_by) : null,
+          };
+        }
+        return buildDefaultUserControlState(userId);
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+  const fb = await readFallbackControlMap();
+  if (fb.map[userId]) return fb.map[userId];
+  return buildDefaultUserControlState(userId);
+}
+
 export const getUserAdminControl = cache(async function getUserAdminControl(
   userId: string,
   client?: SupabaseClient | null
 ): Promise<UserAdminControlState> {
-  if (!process.env.VITEST) {
-    const db = client ?? createServiceRoleSupabaseClient();
-    if (db) {
-      try {
-        const { data, error } = await db
-          .from('user_admin_controls')
-          .select('*')
-          .eq('user_id', userId)
-          .maybeSingle();
-        if (!error) {
-          if (data) {
-            return {
-              user_id: String(data.user_id),
-              user_code: String(data.user_code),
-              is_paused: Boolean(data.is_paused),
-              withdraw_paused: Boolean(data.withdraw_paused),
-              is_frozen: Boolean(data.is_frozen),
-              freeze_reason: data.freeze_reason ? String(data.freeze_reason) : null,
-              admin_notes: Array.isArray(data.admin_notes) ? (data.admin_notes as AdminUserReviewNote[]) : [],
-              updated_at: String(data.updated_at ?? new Date().toISOString()),
-              updated_by: data.updated_by ? String(data.updated_by) : null,
-            };
-          }
-          return buildDefaultUserControlState(userId);
-        }
-      } catch {
-        // Fallback below
-      }
-    }
-    const fb = await readFallbackControlMap();
-    if (fb.map[userId]) return fb.map[userId];
+  if (process.env.VITEST) {
+    return buildDefaultUserControlState(userId);
   }
-
-  return buildDefaultUserControlState(userId);
+  if (client) {
+    return fetchUserAdminControlRaw(userId, client);
+  }
+  return unstable_cache(
+    async () => fetchUserAdminControlRaw(userId, null),
+    ['arenax-user-control-v1', userId],
+    { revalidate: 180, tags: [userControlsTag(userId)] }
+  )();
 });
 
-export async function ensureUniqueUserCode(
+async function resolveUniqueUserCodeRaw(
   userId: string,
   client?: SupabaseClient | null
 ): Promise<string> {
   const deterministicCode = computeDeterministic6DigitCode(userId);
-  if (process.env.VITEST) return deterministicCode;
-
   const db = client ?? createServiceRoleSupabaseClient();
   if (!db) return deterministicCode;
 
@@ -216,6 +230,21 @@ export async function ensureUniqueUserCode(
     break;
   }
   return deterministicCode;
+}
+
+export async function ensureUniqueUserCode(
+  userId: string,
+  client?: SupabaseClient | null
+): Promise<string> {
+  const deterministicCode = computeDeterministic6DigitCode(userId);
+  if (process.env.VITEST) return deterministicCode;
+  if (client) return resolveUniqueUserCodeRaw(userId, client);
+
+  return unstable_cache(
+    async () => resolveUniqueUserCodeRaw(userId, null),
+    ['arenax-user-code-v1', userId],
+    { revalidate: 600, tags: [userControlsTag(userId)] }
+  )();
 }
 
 export async function upsertUserAdminControl(
@@ -256,7 +285,11 @@ export async function upsertUserAdminControl(
         },
         { onConflict: 'user_id' }
       );
-      if (!error) return nextState;
+      if (!error) {
+        revalidatePublicTag(userControlsTag(userId));
+        revalidatePublicTag(userSessionTag(userId));
+        return nextState;
+      }
     } catch {
       // Fallback below
     }
@@ -265,5 +298,7 @@ export async function upsertUserAdminControl(
   const fb = await readFallbackControlMap();
   fb.map[userId] = nextState;
   await writeFallbackControlMap(fb.recordId, fb.map);
+  revalidatePublicTag(userControlsTag(userId));
+  revalidatePublicTag(userSessionTag(userId));
   return nextState;
 }

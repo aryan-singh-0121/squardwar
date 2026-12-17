@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arenax-public-v6';
+const CACHE_NAME = 'arenax-public-v7';
 const CACHE_TTL_MS = 10 * 24 * 60 * 60 * 1000; // Auto-clear cached assets every 10 days
 const CACHE_META_PATH = '/__sw_cache_epoch__';
 const SAFE_STATIC_ASSETS = [
@@ -88,23 +88,40 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Cache-first strictly for whitelisted static visual assets
+  if (url.pathname.startsWith('/_next/static/')) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
   if (
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/logo/') ||
     url.pathname.startsWith('/images/')
   ) {
     event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((res) => {
             if (res.ok) {
               const clone = res.clone();
               caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
             }
             return res;
           })
-      )
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
     );
   }
 });

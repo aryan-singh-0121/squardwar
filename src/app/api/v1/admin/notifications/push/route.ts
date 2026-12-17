@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -86,6 +87,7 @@ export async function POST(request: NextRequest) {
         tag: `room-${body.matchId}`,
       });
 
+      userIds.forEach((uid) => revalidatePublicTag(userSessionTag(uid)));
       return NextResponse.json({ notifiedUsers: userIds.length, push: pushRes });
     }
     return NextResponse.json({ notifiedUsers: 0, push: { configured: true, sent: 0, failed: 0 } });
@@ -147,6 +149,8 @@ export async function POST(request: NextRequest) {
       url: body.url || '/en/dashboard/notifications',
       tag: batchTag,
     });
+
+    targetUserIds.slice(0, 100).forEach((uid) => revalidatePublicTag(userSessionTag(uid)));
 
     await ctx.client.from('admin_activity_logs').insert({
       admin_id: ctx.adminId ?? null,

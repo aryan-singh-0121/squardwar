@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
 import { writeJsonCookie } from '@/lib/utilities/client-cookies';
 
 const DEVICE_CACHE_KEY = 'sqw_device_cache_v1';
-const REFRESH_DEBOUNCE_MS = 20_000;
+const RECONNECT_REFRESH_COOLDOWN_MS = 120_000;
 
 export function DeviceCookieSync({
   locale,
@@ -26,9 +26,25 @@ export function DeviceCookieSync({
   } | null;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const lastSyncRef = useRef(0);
+  const lastFingerprintRef = useRef('');
+  const lastPathCookieRef = useRef('');
+
+  const summaryId = userSummary?.id ?? '';
+  const summaryUsername = userSummary?.username ?? '';
+  const summaryFullName = userSummary?.fullName ?? '';
+  const summaryUid = userSummary?.freefireUid ?? '';
+  const summaryIgn = userSummary?.gameNickname ?? '';
+  const summaryVerified = Boolean(userSummary?.identityVerified);
 
   useEffect(() => {
+    const fingerprint = `${locale}|${siteName}|${themePrimary}|${summaryId}|${summaryUsername}|${summaryFullName}|${summaryUid}|${summaryIgn}|${summaryVerified}`;
+    if (lastFingerprintRef.current === fingerprint) {
+      return;
+    }
+    lastFingerprintRef.current = fingerprint;
+
     const syncTimer = setTimeout(() => {
       const configPayload = {
         locale,
@@ -39,15 +55,15 @@ export function DeviceCookieSync({
       };
       writeJsonCookie('ax_device_cfg', configPayload, 30);
 
-      if (userSummary) {
+      if (summaryId) {
         const userPayload = {
           loggedIn: true,
-          id: userSummary.id,
-          username: userSummary.username,
-          fullName: userSummary.fullName,
-          freefireUid: userSummary.freefireUid,
-          gameNickname: userSummary.gameNickname,
-          verified: userSummary.identityVerified,
+          id: summaryId,
+          username: summaryUsername,
+          fullName: summaryFullName,
+          freefireUid: summaryUid,
+          gameNickname: summaryIgn,
+          verified: summaryVerified,
           updatedAt: Date.now(),
         };
         writeJsonCookie('ax_device_user', userPayload, 30);
@@ -70,29 +86,49 @@ export function DeviceCookieSync({
     }, 0);
 
     return () => clearTimeout(syncTimer);
-  }, [locale, siteName, themePrimary, userSummary]);
+  }, [
+    locale,
+    siteName,
+    themePrimary,
+    summaryId,
+    summaryUsername,
+    summaryFullName,
+    summaryUid,
+    summaryIgn,
+    summaryVerified,
+  ]);
 
-  // Automatically accept latest server updates when APK / browser tab resumes or reconnects
+  // Persist last visited user/public route in lightweight device cookie for quick APK resume
   useEffect(() => {
-    const triggerRefresh = () => {
+    if (!pathname) return;
+    if (
+      pathname.includes('/admin') ||
+      pathname.includes('/ffadmin') ||
+      pathname.includes('/staff-admin') ||
+      pathname.includes('/mfa') ||
+      pathname.includes('/login') ||
+      pathname.includes('/register')
+    ) {
+      return;
+    }
+    if (lastPathCookieRef.current === pathname) return;
+    lastPathCookieRef.current = pathname;
+    writeJsonCookie('ax_nav_state', { locale, path: pathname, ts: Date.now() }, 14);
+  }, [locale, pathname]);
+
+  // Refresh server payload only when coming back online after being disconnected (avoid background focus lag)
+  useEffect(() => {
+    const handleReconnect = () => {
       const now = Date.now();
-      if (now - lastSyncRef.current < REFRESH_DEBOUNCE_MS) return;
+      if (now - lastSyncRef.current < RECONNECT_REFRESH_COOLDOWN_MS) return;
       if (typeof navigator !== 'undefined' && !navigator.onLine) return;
       lastSyncRef.current = now;
       router.refresh();
     };
 
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        triggerRefresh();
-      }
-    };
-
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', triggerRefresh);
+    window.addEventListener('online', handleReconnect);
     return () => {
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', triggerRefresh);
+      window.removeEventListener('online', handleReconnect);
     };
   }, [router]);
 
