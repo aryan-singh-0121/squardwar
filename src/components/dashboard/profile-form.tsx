@@ -73,7 +73,8 @@ export function ProfileForm({
   const allCoreLocked = lockFullName && lockUsername && lockFfUid && lockFfNick;
 
   const lockContactAll = isVerified || isLocked;
-  const lockEmailInput = lockContactAll || (isGoogleLinked && Boolean(verifiedEmail));
+  const hasRealSignupEmail = Boolean(verifiedEmail && !/@users\.squadwar\.local$/i.test(verifiedEmail));
+  const lockEmailInput = lockContactAll || hasRealSignupEmail;
   const everythingLocked = allCoreLocked && lockContactAll;
 
   const copyAccountId = () => {

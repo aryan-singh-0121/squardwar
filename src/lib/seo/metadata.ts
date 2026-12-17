@@ -57,11 +57,11 @@ export function resolveRequestSiteUrl(
   return canonicalSiteUrl;
 }
 
-export function getMetadataBase(): URL {
+function getMetadataBase(): URL {
   return new URL(getSiteUrl());
 }
 
-export function buildCanonicalPath(locale: string, pathname: string): string {
+function buildCanonicalPath(locale: string, pathname: string): string {
   const safeLocale = routing.locales.includes(locale as 'en' | 'hi') ? locale : routing.defaultLocale;
   const normalized = pathname.startsWith('/') ? pathname : `/${pathname}`;
   return normalized === '/' ? `/${safeLocale}` : `/${safeLocale}${normalized}`;

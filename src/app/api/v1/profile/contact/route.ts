@@ -64,10 +64,17 @@ export async function POST(request: NextRequest) {
 
   const requestedEmail = parsed.data.email?.trim().toLowerCase() ?? '';
   const currentEmail = auth.user.email?.trim().toLowerCase() ?? '';
+  const hasRealRegisteredEmail = Boolean(
+    currentEmail && !/@users\.squadwar\.local$/i.test(currentEmail)
+  );
   if (requestedEmail && requestedEmail !== currentEmail) {
-    if (hasGoogleIdentity && currentEmail) {
+    if (hasRealRegisteredEmail) {
       return NextResponse.json(
-        { error: 'Google login email stays linked to your Google account. Save your phone number below instead.' },
+        {
+          error: hasGoogleIdentity
+            ? 'Google login email stays linked to your Google account. Save your phone number below instead.'
+            : 'Your account signup email is permanently fixed for Forgot Password OTP and cannot be changed.',
+        },
         { status: 400 }
       );
     }

@@ -15,9 +15,11 @@ const umamiOrigin = (() => {
 
 const isHttpsDeployment = process.env.VERCEL === '1' || process.env.ENFORCE_HTTPS === 'true';
 
+const devScriptDirectives = process.env.NODE_ENV === 'development' ? " 'unsafe-eval' https://unpkg.com" : '';
+
 const cspHeader = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com ${umamiOrigin}`,
+  `script-src 'self' 'unsafe-inline'${devScriptDirectives} https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com ${umamiOrigin}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
@@ -52,9 +54,6 @@ const nextConfig: NextConfig = {
     optimizePackageImports: [
       'lucide-react',
       'framer-motion',
-      '@radix-ui/react-dialog',
-      '@radix-ui/react-select',
-      '@radix-ui/react-switch',
       '@radix-ui/react-tabs',
       'sonner',
     ],

@@ -2,17 +2,6 @@
 
 import type { HTMLAttributes, ReactNode } from 'react';
 
-export function FadeInView({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  return <div className={className}>{children}</div>;
-}
-
 export function HeroReveal({
   children,
   className,
@@ -56,23 +45,5 @@ export function LivePulseBeacon({
       </span>
       {label && <span className="font-mono text-xs font-bold uppercase tracking-wider">{label}</span>}
     </span>
-  );
-}
-
-export function BroadcastHudSweep({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-y-0 w-1/3 ax-broadcast-beam opacity-25 blur-2xl ${className ?? ''}`}
-    />
-  );
-}
-
-export function OrbitCrestRing({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none motion-safe:animate-[spin_36s_linear_infinite] rounded-full border border-dashed border-cyan-400/25 ${className ?? ''}`}
-    />
   );
 }

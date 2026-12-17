@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { isUuid } from '@/lib/utilities/upload-security';
 
@@ -19,7 +20,8 @@ export async function POST(
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`room_reveal:${auth.user.id}:${ip}:${matchId}`, 20, 60_000);
+  const rlKey = await hashRateLimitKey('room_reveal', `${auth.user.id}:${ip}:${matchId}`);
+  const rl = await checkSharedRateLimit(rlKey, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }

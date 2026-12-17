@@ -73,7 +73,7 @@ export function QuickEnrollModal({
     () => (userId ? roomSeats.find((s) => s.captain_id === userId) ?? null : null),
     [roomSeats, userId]
   );
-  const firstOpenSeat = useMemo(() => {
+  const computeSideSeatPool = useMemo(() => {
     const taken = new Set(roomSeats.map((s) => s.seat_number).filter((n): n is number => Boolean(n)));
     const total = Math.max(1, maximumSlots);
     const sideAOpen: number[] = [];
@@ -85,41 +85,19 @@ export function QuickEnrollModal({
       if (taken.has(s)) {
         if (isA) sideATaken += 1;
         else sideBTaken += 1;
+      } else if (isA) {
+        sideAOpen.push(s);
       } else {
-        if (isA) sideAOpen.push(s);
-        else sideBOpen.push(s);
+        sideBOpen.push(s);
       }
     }
-    if (sideATaken <= sideBTaken && sideAOpen.length > 0) return sideAOpen[0];
-    if (sideBOpen.length > 0) return sideBOpen[0];
-    return sideAOpen[0] ?? 1;
+    if (sideATaken <= sideBTaken && sideAOpen.length > 0) return sideAOpen;
+    if (sideBOpen.length > 0) return sideBOpen;
+    return sideAOpen.length > 0 ? sideAOpen : [1];
   }, [roomSeats, maximumSlots]);
-  const pickAutoBalancedSeat = () => {
-    const taken = new Set(roomSeats.map((s) => s.seat_number).filter((n): n is number => Boolean(n)));
-    const total = Math.max(1, maximumSlots);
-    const sideAOpen: number[] = [];
-    const sideBOpen: number[] = [];
-    let sideATaken = 0;
-    let sideBTaken = 0;
-    for (let s = 1; s <= total; s += 1) {
-      const isA = s % 2 === 1;
-      if (taken.has(s)) {
-        if (isA) sideATaken += 1;
-        else sideBTaken += 1;
-      } else {
-        if (isA) sideAOpen.push(s);
-        else sideBOpen.push(s);
-      }
-    }
-    const preferredPool =
-      sideATaken <= sideBTaken && sideAOpen.length > 0
-        ? sideAOpen
-        : sideBOpen.length > 0
-          ? sideBOpen
-          : sideAOpen;
-    if (preferredPool.length === 0) return 1;
-    return preferredPool[Math.floor(Math.random() * preferredPool.length)] ?? preferredPool[0];
-  };
+  const firstOpenSeat = computeSideSeatPool[0] ?? 1;
+  const pickAutoBalancedSeat = () =>
+    computeSideSeatPool[Math.floor(Math.random() * computeSideSeatPool.length)] ?? firstOpenSeat;
   const [selectedSeat, setSelectedSeat] = useState<number>(firstOpenSeat);
   const [lockedSeatResult, setLockedSeatResult] = useState<number | null>(null);
   const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
@@ -530,7 +508,9 @@ export function QuickEnrollModal({
                         </span>
                       </p>
                       <p className="mt-1 text-slate-200">
-                        Auto-assigned Side {(selectedSeat % 2 === 1 ? 'A' : 'B')} Seat #{selectedSeat} — you can switch any open seat right after joining.
+                        {!isTeamVsTeam && (maximumSlots > 12 || gameMode === 'br_rank' || gameMode === 'battle_royale')
+                          ? `Selected Seat #${selectedSeat} — you can switch any open seat right after joining.`
+                          : `Auto-assigned Side ${selectedSeat % 2 === 1 ? 'A' : 'B'} Seat #${selectedSeat} — you can switch any open seat right after joining.`}
                       </p>
                     </div>
 
@@ -587,41 +567,37 @@ export function QuickEnrollModal({
                           Team Roster ({resolvedTeammates.length + 1} Players • 1 Player Pays Entry • 6–15 Digit UIDs)
                         </p>
                         <div className="space-y-2">
-                          {resolvedTeammates.map((player, idx) => (
-                            <div key={idx} className="grid gap-2 sm:grid-cols-2">
-                              <Input
-                                aria-label={`Teammate ${idx + 2} IGN`}
-                                value={player.ign}
-                                onChange={(e) =>
-                                  setTeammates((prev) => {
-                                    const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
-                                    const base = Array.from({ length: needed }, (_, i) => prev[i] ?? { ign: '', uid: '' });
-                                    return base.map((item, i) => (i === idx ? { ...item, ign: e.target.value } : item));
-                                  })
-                                }
-                                required
-                                placeholder={`Player ${idx + 2} FF Name *`}
-                              />
-                              <Input
-                                aria-label={`Teammate ${idx + 2} UID`}
-                                inputMode="numeric"
-                                maxLength={15}
-                                value={player.uid}
-                                onChange={(e) =>
-                                  setTeammates((prev) => {
-                                    const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
-                                    const base = Array.from({ length: needed }, (_, i) => prev[i] ?? { ign: '', uid: '' });
-                                    return base.map((item, i) =>
-                                      i === idx ? { ...item, uid: e.target.value.replace(/\D/g, '').slice(0, 15) } : item
-                                    );
-                                  })
-                                }
-                                required
-                                placeholder={`6–15 digit UID *`}
-                                className="font-mono"
-                              />
-                            </div>
-                          ))}
+                          {resolvedTeammates.map((player, idx) => {
+                            const updateTeammate = (field: 'ign' | 'uid', val: string) =>
+                              setTeammates((prev) => {
+                                const needed = requiresTeamRoster ? Math.max(0, teamSize - 1) : 0;
+                                const base = Array.from({ length: needed }, (_, i) => prev[i] ?? { ign: '', uid: '' });
+                                return base.map((item, i) => (i === idx ? { ...item, [field]: val } : item));
+                              });
+                            return (
+                              <div key={idx} className="grid gap-2 sm:grid-cols-2">
+                                <Input
+                                  aria-label={`Teammate ${idx + 2} IGN`}
+                                  value={player.ign}
+                                  onChange={(e) => updateTeammate('ign', e.target.value)}
+                                  required
+                                  placeholder={`Player ${idx + 2} FF Name *`}
+                                />
+                                <Input
+                                  aria-label={`Teammate ${idx + 2} UID`}
+                                  inputMode="numeric"
+                                  maxLength={15}
+                                  value={player.uid}
+                                  onChange={(e) =>
+                                    updateTeammate('uid', e.target.value.replace(/\D/g, '').slice(0, 15))
+                                  }
+                                  required
+                                  placeholder="6–15 digit UID *"
+                                  className="font-mono"
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

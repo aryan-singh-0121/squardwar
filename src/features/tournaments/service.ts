@@ -16,6 +16,7 @@ import type {
   GameMode,
   Match,
   ScoringRules,
+  Tournament,
   TournamentMode,
   TournamentStatus,
   TournamentWithSlots,
@@ -123,31 +124,52 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     };
   }
 
+  const merged = await mergeTournamentSlots(supabase, list);
+
+  return {
+    items: merged,
+    total: count ?? merged.length,
+    fallbackCurated: false,
+  };
+}
+
+type TournamentSlotSource = Omit<
+  Tournament,
+  'rules_en' | 'rules_hi' | 'reward_description_en' | 'reward_description_hi'
+> &
+  Partial<Pick<Tournament, 'rules_en' | 'rules_hi' | 'reward_description_en' | 'reward_description_hi'>>;
+
+async function mergeTournamentSlots(
+  supabase: NonNullable<ReturnType<typeof createPublicSupabaseClient>>,
+  list: TournamentSlotSource[]
+): Promise<TournamentWithSlots[]> {
   const ids = list.map((t) => t.id);
   const slotMap = new Map<string, { reserved_slots: number; remaining_slots: number }>();
 
-  const { data: slotRows } = await supabase
-    .from('tournament_slot_counts')
-    .select('*')
-    .in('tournament_id', ids);
+  if (ids.length > 0) {
+    const { data: slotRows } = await supabase
+      .from('tournament_slot_counts')
+      .select('*')
+      .in('tournament_id', ids);
 
-  (slotRows ?? []).forEach((row) => {
-    slotMap.set(row.tournament_id, {
-      reserved_slots: row.reserved_slots ?? 0,
-      remaining_slots: row.remaining_slots ?? 0,
+    (slotRows ?? []).forEach((row) => {
+      slotMap.set(row.tournament_id, {
+        reserved_slots: row.reserved_slots ?? 0,
+        remaining_slots: row.remaining_slots ?? 0,
+      });
     });
-  });
+  }
 
-  const merged: TournamentWithSlots[] = list.map((t) => {
+  return list.map((t) => {
     const counts = slotMap.get(t.id);
     const reserved = counts?.reserved_slots ?? 0;
     const remaining = counts?.remaining_slots ?? t.maximum_slots;
     return {
-      ...t,
       rules_en: '',
       rules_hi: '',
       reward_description_en: '',
       reward_description_hi: '',
+      ...t,
       reserved_slots: reserved,
       remaining_slots: remaining,
       status: resolveEffectiveTournamentStatus({
@@ -158,12 +180,6 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
       }),
     };
   });
-
-  return {
-    items: merged,
-    total: count ?? merged.length,
-    fallbackCurated: false,
-  };
 }
 
 const getCachedPublicTournamentSnapshot = unstable_cache(
@@ -242,43 +258,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
     return { items: [], total: count ?? 0 };
   }
 
-  const ids = list.map((t) => t.id);
-  const slotMap = new Map<string, { reserved_slots: number; remaining_slots: number }>();
-
-  if (ids.length > 0) {
-    const { data: slotRows } = await supabase
-      .from('tournament_slot_counts')
-      .select('*')
-      .in('tournament_id', ids);
-
-    (slotRows ?? []).forEach((row) => {
-      slotMap.set(row.tournament_id, {
-        reserved_slots: row.reserved_slots ?? 0,
-        remaining_slots: row.remaining_slots ?? 0,
-      });
-    });
-  }
-
-  const merged: TournamentWithSlots[] = list.map((t) => {
-    const counts = slotMap.get(t.id);
-    const reserved = counts?.reserved_slots ?? 0;
-    const remaining = counts?.remaining_slots ?? t.maximum_slots;
-    return {
-      ...t,
-      rules_en: '',
-      rules_hi: '',
-      reward_description_en: '',
-      reward_description_hi: '',
-      reserved_slots: reserved,
-      remaining_slots: remaining,
-      status: resolveEffectiveTournamentStatus({
-        status: t.status,
-        registration_end: t.registration_end,
-        start_at: t.start_at,
-        remaining_slots: remaining,
-      }),
-    };
-  });
+  const merged = await mergeTournamentSlots(supabase, list);
 
   const visible = params.activeOnly
     ? merged.filter((t) => isActiveUserTournamentStatus(t.status))
@@ -423,6 +403,22 @@ export function getIstTodayUtcRange(nowMs = Date.now()): { startIso: string; end
   };
 }
 
+export function resolveTopWinnerTxScope(tx: {
+  note?: string | null;
+  match_id?: string | null;
+  tournament_id?: string | null;
+  created_at?: string | null;
+}): string | null {
+  const note = String(tx.note ?? '');
+  const isTopRank = /rank\s*#?1\b/i.test(note) || !/rank\s*#?[2-9]/i.test(note);
+  if (!isTopRank) return null;
+  return tx.match_id
+    ? `match_${tx.match_id}`
+    : tx.tournament_id
+      ? `tourney_${tx.tournament_id}`
+      : `tx_${tx.created_at}`;
+}
+
 export function computeDailyTopWinners(
   events: Array<{
     userId: string;
@@ -539,14 +535,8 @@ async function fetchTodayTop3Winners(
   }
 
   for (const tx of todayWinTxs ?? []) {
-    const note = String(tx.note ?? '');
-    const isTopRank = /rank\s*#?1\b/i.test(note) || !/rank\s*#?[2-9]/i.test(note);
-    if (!isTopRank) continue;
-    const scope = tx.match_id
-      ? `match_${tx.match_id}`
-      : tx.tournament_id
-        ? `tourney_${tx.tournament_id}`
-        : `tx_${tx.created_at}`;
+    const scope = resolveTopWinnerTxScope(tx);
+    if (!scope) continue;
     events.push({
       userId: String(tx.user_id),
       scopeKey: scope,

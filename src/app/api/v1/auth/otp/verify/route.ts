@@ -26,6 +26,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const phoneVerifyKey = await hashRateLimitKey('otp_verify_phone', parsed.data.phone);
+  const phoneRl = await checkSharedRateLimit(phoneVerifyKey, 5, 300_000);
+  if (!phoneRl.allowed) {
+    return NextResponse.json(
+      { error: `Too many OTP attempts for this number. Retry in ${phoneRl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json({ error: 'Supabase is not configured.' }, { status: 503 });

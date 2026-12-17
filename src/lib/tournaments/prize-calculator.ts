@@ -178,7 +178,7 @@ export interface SideParticipantInput {
   sideOverride?: 'A' | 'B';
 }
 
-export interface SuggestedParticipantPayout {
+interface SuggestedParticipantPayout {
   registrationId: string;
   userId: string;
   seatNumber: number;

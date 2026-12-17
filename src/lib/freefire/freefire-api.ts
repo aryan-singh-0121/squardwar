@@ -1,4 +1,4 @@
-export const FREEFIRE_REGIONS = [
+const FREEFIRE_REGIONS = [
   'IND',
   'BD',
   'SG',
@@ -60,13 +60,44 @@ export function normalizeFreeFireRegion(region: string | null | undefined): Free
   return 'IND';
 }
 
-export function getFreeFireApiConfig() {
+function getFreeFireApiConfig() {
   const baseUrl = (process.env.FREEFIRE_API_BASE_URL?.trim() || 'https://siambhau69.eu.cc').replace(/\/+$/, '');
   const apiKey = process.env.FREEFIRE_API_KEY?.trim() || '';
   return {
     baseUrl,
     apiKey,
     configured: Boolean(apiKey),
+  };
+}
+
+function emptyFreeFireLookupResult(params: {
+  uid: string;
+  region: FreeFireRegion;
+  source: FreeFirePlayerLookupResult['source'];
+  apiConfigured: boolean;
+  message: string;
+  banStatus?: string | null;
+  isBanned?: boolean | null;
+}): FreeFirePlayerLookupResult {
+  return {
+    found: false,
+    uid: params.uid,
+    region: params.region,
+    nickname: null,
+    level: null,
+    likes: null,
+    brRank: null,
+    csRank: null,
+    guildName: null,
+    releaseVersion: null,
+    avatarId: null,
+    bannerId: null,
+    headPic: null,
+    banStatus: params.banStatus ?? null,
+    isBanned: params.isBanned ?? null,
+    source: params.source,
+    apiConfigured: params.apiConfigured,
+    message: params.message,
   };
 }
 
@@ -85,26 +116,15 @@ export function normalizeSiamBhauPlayerPayload(
   const isBanned = banStatus ? !banStatus.toLowerCase().includes('not banned') : null;
 
   if (!basic && !nickname) {
-    return {
-      found: false,
+    return emptyFreeFireLookupResult({
       uid,
       region,
-      nickname: null,
-      level: null,
-      likes: null,
-      brRank: null,
-      csRank: null,
-      guildName: null,
-      releaseVersion: null,
-      avatarId: null,
-      bannerId: null,
-      headPic: null,
       banStatus,
       isBanned,
       source: 'siambhau_freefire_api',
       apiConfigured: true,
       message: 'Free Fire UID was not found in this region.',
-    };
+    });
   }
 
   return {
@@ -139,26 +159,13 @@ export async function lookupFreeFirePlayer(
   const { baseUrl, apiKey, configured } = getFreeFireApiConfig();
 
   if (!isValidFreeFireUid(uid)) {
-    return {
-      found: false,
+    return emptyFreeFireLookupResult({
       uid,
       region,
-      nickname: null,
-      level: null,
-      likes: null,
-      brRank: null,
-      csRank: null,
-      guildName: null,
-      releaseVersion: null,
-      avatarId: null,
-      bannerId: null,
-      headPic: null,
-      banStatus: null,
-      isBanned: null,
       source: configured ? 'siambhau_freefire_api' : 'unconfigured',
       apiConfigured: configured,
       message: 'Enter a valid 6 to 15 digit numeric Free Fire UID.',
-    };
+    });
   }
 
   const cacheKey = `${region}:${uid}:${configured ? 'live' : 'nocfg'}`;
@@ -168,26 +175,13 @@ export async function lookupFreeFirePlayer(
   }
 
   if (!configured) {
-    return {
-      found: false,
+    return emptyFreeFireLookupResult({
       uid,
       region,
-      nickname: null,
-      level: null,
-      likes: null,
-      brRank: null,
-      csRank: null,
-      guildName: null,
-      releaseVersion: null,
-      avatarId: null,
-      bannerId: null,
-      headPic: null,
-      banStatus: null,
-      isBanned: null,
       source: 'unconfigured',
       apiConfigured: false,
       message: 'Live FreeFireApi key (FREEFIRE_API_KEY from siambhau/FreeFireApi) not set in environment; local Squad War registry check applied.',
-    };
+    });
   }
 
   try {
@@ -203,26 +197,13 @@ export async function lookupFreeFirePlayer(
     const banJson = banRes?.ok ? ((await banRes.json().catch(() => null)) as Record<string, unknown> | null) : null;
 
     if (infoJson?.error) {
-      return {
-        found: false,
+      return emptyFreeFireLookupResult({
         uid,
         region,
-        nickname: null,
-        level: null,
-        likes: null,
-        brRank: null,
-        csRank: null,
-        guildName: null,
-        releaseVersion: null,
-        avatarId: null,
-        bannerId: null,
-        headPic: null,
-        banStatus: null,
-        isBanned: null,
         source: 'siambhau_freefire_api',
         apiConfigured: true,
         message: String(infoJson.error),
-      };
+      });
     }
 
     const normalized = normalizeSiamBhauPlayerPayload(uid, region, infoJson, banJson);
@@ -234,25 +215,12 @@ export async function lookupFreeFirePlayer(
     }
     return normalized;
   } catch {
-    return {
-      found: false,
+    return emptyFreeFireLookupResult({
       uid,
       region,
-      nickname: null,
-      level: null,
-      likes: null,
-      brRank: null,
-      csRank: null,
-      guildName: null,
-      releaseVersion: null,
-      avatarId: null,
-      bannerId: null,
-      headPic: null,
-      banStatus: null,
-      isBanned: null,
       source: 'siambhau_freefire_api',
       apiConfigured: true,
       message: 'FreeFireApi upstream timed out. Please retry or check local verified UID.',
-    };
+    });
   }
 }

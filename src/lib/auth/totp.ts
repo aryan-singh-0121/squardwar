@@ -5,11 +5,20 @@ export const VAULT_MFA_COOKIE_NAME = 'arenax_vault_mfa_stepup';
 const STEPUP_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
 function getSecret(): string {
-  return (
+  const configured =
     process.env.FFADMIN_SESSION_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    'arenax-local-mfa-stepup-secret'
-  );
+    '';
+
+  if (configured) {
+    return configured;
+  }
+
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    throw new Error('FFADMIN_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY must be set in production.');
+  }
+
+  return 'arenax-local-mfa-stepup-secret';
 }
 
 function base32ToBuffer(base32Input: string): Buffer {

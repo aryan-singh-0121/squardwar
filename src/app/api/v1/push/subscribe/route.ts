@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { isValidHttpsPushEndpoint } from '@/lib/utilities/upload-security';
 
 export async function POST(request: NextRequest) {
@@ -10,7 +11,8 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const rl = checkRateLimit(`push_subscribe:${auth.user.id}`, 10, 60_000);
+  const rlKey = await hashRateLimitKey('push_subscribe', auth.user.id);
+  const rl = await checkSharedRateLimit(rlKey, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many subscription requests' }, { status: 429 });
   }

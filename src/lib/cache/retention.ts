@@ -2,7 +2,7 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 
 export const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
-export const TEN_DAYS_SECONDS = 10 * 24 * 60 * 60; // 864000 seconds
+const TEN_DAYS_SECONDS = 10 * 24 * 60 * 60; // 864000 seconds
 
 const SYSTEM_RETENTION_MARKER = '__ARENAX_CACHE_RETENTION_META__';
 
@@ -23,7 +23,7 @@ export interface DatabaseStorageTelemetry {
   measured_at: string;
 }
 
-export interface WalletReconciliationSummary {
+interface WalletReconciliationSummary {
   checked_wallets: number;
   mismatch_count: number;
   reconciled_at: string;

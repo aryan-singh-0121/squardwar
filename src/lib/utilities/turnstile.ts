@@ -2,10 +2,7 @@ import crypto from 'node:crypto';
 import {
   resolveCloudflareContext,
   resolveEdgeClientIp,
-  type CloudflareRequestContext,
 } from '@/lib/security/cloudflare';
-
-export type { CloudflareRequestContext };
 
 const MAX_REPLAY_ENTRIES = 5_000;
 const usedTurnstileTokens = new Map<string, number>();

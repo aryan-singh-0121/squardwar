@@ -42,10 +42,6 @@ export function formatDateTime(dateIso: string, locale: Locale | string = 'en', 
   }
 }
 
-export function getDaysAgoIso(days = 30): string {
-  return new Date(Date.now() - days * 86_400_000).toISOString();
-}
-
 export function teamSizeForMode(mode: 'solo' | 'duo' | 'squad' | 'custom', customSize = 4): number {
   switch (mode) {
     case 'solo':
@@ -160,13 +156,13 @@ export function getTournamentStatusLabel(status: string | null | undefined): str
   }
 }
 
-export const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [
+const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [
   'registration_open',
   'live',
   'published',
 ];
 
-export const POST_START_LOCK_MS = 8 * 60_000;
+const POST_START_LOCK_MS = 8 * 60_000;
 
 export function isTournamentPostStartLocked(
   tournament: { status?: string | null; start_at: string },

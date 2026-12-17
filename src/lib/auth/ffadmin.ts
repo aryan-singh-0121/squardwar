@@ -306,26 +306,33 @@ export async function getFfadminSessionFromCookies() {
   }
 }
 
+function mapLockRpcResult(
+  data: unknown,
+  fallback: { failures: number; remainingAttempts: number }
+) {
+  const res = data as {
+    blocked?: boolean;
+    failures?: number;
+    remaining_attempts?: number;
+    retry_after_seconds?: number;
+  };
+  const retrySecs = Number(res.retry_after_seconds ?? 0);
+  return {
+    blocked: Boolean(res.blocked),
+    failures: Number(res.failures ?? fallback.failures),
+    remainingAttempts: Number(res.remaining_attempts ?? fallback.remainingAttempts),
+    blockedUntil: res.blocked ? Date.now() + retrySecs * 1000 : null,
+    retryAfterSeconds: retrySecs,
+  };
+}
+
 export async function getSharedLoginLockStatus(key: string) {
   const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
   if (serviceClient) {
     try {
       const { data, error } = await serviceClient.rpc('get_login_lock_status', { p_key: key });
       if (!error && data && typeof data === 'object') {
-        const res = data as {
-          blocked?: boolean;
-          failures?: number;
-          remaining_attempts?: number;
-          retry_after_seconds?: number;
-        };
-        const retrySecs = Number(res.retry_after_seconds ?? 0);
-        return {
-          blocked: Boolean(res.blocked),
-          failures: Number(res.failures ?? 0),
-          remainingAttempts: Number(res.remaining_attempts ?? MAX_ATTEMPTS),
-          blockedUntil: res.blocked ? Date.now() + retrySecs * 1000 : null,
-          retryAfterSeconds: retrySecs,
-        };
+        return mapLockRpcResult(data, { failures: 0, remainingAttempts: MAX_ATTEMPTS });
       }
     } catch {
       // Fall back to in-memory lock status
@@ -341,20 +348,7 @@ export async function recordSharedLoginFailure(key: string) {
     try {
       const { data, error } = await serviceClient.rpc('record_login_failure', { p_key: key });
       if (!error && data && typeof data === 'object') {
-        const res = data as {
-          blocked?: boolean;
-          failures?: number;
-          remaining_attempts?: number;
-          retry_after_seconds?: number;
-        };
-        const retrySecs = Number(res.retry_after_seconds ?? 0);
-        return {
-          blocked: Boolean(res.blocked),
-          failures: Number(res.failures ?? mem.failures),
-          remainingAttempts: Number(res.remaining_attempts ?? mem.remainingAttempts),
-          blockedUntil: res.blocked ? Date.now() + retrySecs * 1000 : null,
-          retryAfterSeconds: retrySecs,
-        };
+        return mapLockRpcResult(data, mem);
       }
     } catch {
       // Fall back to memory result

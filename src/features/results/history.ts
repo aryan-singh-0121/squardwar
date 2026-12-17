@@ -33,6 +33,98 @@ export interface MatchHistoryRecord {
   scheduledAt: string | null;
 }
 
+function buildMatchHistoryEntry(params: {
+  id: string;
+  reg: {
+    tournament_id: string;
+    team_id: string;
+    status: string;
+    submitted_at: string;
+    submitted_ff_ign?: string | null;
+    submitted_ff_uid?: string | null;
+    payment_status?: string | null;
+  };
+  tr: {
+    title_en?: string | null;
+    title_hi?: string | null;
+    mode?: string | null;
+    game_mode?: string | null;
+    map?: string | null;
+    status?: string | null;
+    start_at?: string | null;
+  } | null;
+  tm: { team_name?: string | null } | null;
+  matchId: string | null;
+  matchNumber: number | null;
+  matchTitle: string | null;
+  matchStatus: string;
+  map: string;
+  scheduledAt: string | null;
+  entryAmount: number;
+  entryCurrency: 'A' | 'AR' | 'FREE';
+  refundTx: { amount?: number | null; token_currency?: string | null; note?: string | null } | undefined;
+  winTx: { amount?: number | null; note?: string | null } | undefined;
+  resRow: {
+    placement?: number | null;
+    kills?: number | null;
+    total_points?: number | null;
+    verification_status?: string | null;
+  } | undefined;
+  rejectionReason?: string | null;
+}): MatchHistoryRecord {
+  const { reg, tr, tm, matchStatus, refundTx, winTx, resRow } = params;
+  const prizeTokens = Number(winTx?.amount ?? 0);
+  const refundedTokens = Number(refundTx?.amount ?? 0);
+  const placement = resRow?.placement ?? null;
+
+  const isCancelled =
+    matchStatus === 'cancelled' ||
+    reg.status === 'cancelled' ||
+    reg.status === 'rejected' ||
+    reg.payment_status === 'refunded';
+
+  const outcome: MatchHistoryRecord['outcome'] = isCancelled
+    ? 'cancelled'
+    : prizeTokens > 0 || placement === 1
+      ? 'win'
+      : placement !== null || matchStatus === 'completed'
+        ? 'loss'
+        : 'pending';
+
+  return {
+    id: params.id,
+    tournamentId: reg.tournament_id,
+    tournamentTitleEn: tr?.title_en ?? 'Tournament',
+    tournamentTitleHi: tr?.title_hi ?? 'टूर्नामेंट',
+    mode: tr?.mode ?? 'squad',
+    gameMode: tr?.game_mode ?? 'custom',
+    map: params.map,
+    matchId: params.matchId,
+    matchNumber: params.matchNumber,
+    matchTitle: params.matchTitle,
+    matchStatus,
+    teamId: reg.team_id,
+    teamName: tm?.team_name ?? 'Squad',
+    ffIgn: reg.submitted_ff_ign ?? null,
+    ffUid: reg.submitted_ff_uid ?? null,
+    registrationStatus: reg.status,
+    paymentStatus: reg.payment_status ?? 'not_required',
+    entryAmount: params.entryAmount,
+    entryCurrency: params.entryCurrency,
+    prizeTokens,
+    refundedTokens,
+    refundCurrency: refundTx ? ((refundTx.token_currency as 'A' | 'AR') ?? 'A') : null,
+    placement,
+    kills: resRow?.kills ?? null,
+    totalPoints: resRow?.total_points ?? null,
+    verificationStatus: resRow?.verification_status ?? null,
+    outcome,
+    note: params.rejectionReason ?? winTx?.note ?? refundTx?.note ?? null,
+    joinedAt: reg.submitted_at,
+    scheduledAt: params.scheduledAt,
+  };
+}
+
 export async function getUserMatchHistory(userId: string): Promise<MatchHistoryRecord[]> {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return [];
@@ -106,58 +198,28 @@ export async function getUserMatchHistory(userId: string): Promise<MatchHistoryR
       const winTx = txList.find(
         (tx) => tx.tx_type === 'win_reward_credited' && tx.tournament_id === reg.tournament_id
       );
-
-      const prizeTokens = Number(winTx?.amount ?? 0);
-      const refundedTokens = Number(refundTx?.amount ?? 0);
-      const placement = regResult?.placement ?? null;
       const matchStatus = tr?.status === 'cancelled' ? 'cancelled' : tr?.status ?? 'pending';
 
-      const isCancelled =
-        reg.status === 'cancelled' ||
-        reg.status === 'rejected' ||
-        reg.payment_status === 'refunded' ||
-        matchStatus === 'cancelled';
-
-      const outcome: MatchHistoryRecord['outcome'] = isCancelled
-        ? 'cancelled'
-        : prizeTokens > 0 || placement === 1
-          ? 'win'
-          : placement !== null || matchStatus === 'completed'
-            ? 'loss'
-            : 'pending';
-
-      records.push({
-        id: reg.id,
-        tournamentId: reg.tournament_id,
-        tournamentTitleEn: tr?.title_en ?? 'Tournament',
-        tournamentTitleHi: tr?.title_hi ?? 'टूर्नामेंट',
-        mode: tr?.mode ?? 'squad',
-        gameMode: tr?.game_mode ?? 'custom',
-        map: tr?.map ?? 'Bermuda',
-        matchId: null,
-        matchNumber: null,
-        matchTitle: null,
-        matchStatus,
-        teamId: reg.team_id,
-        teamName: tm?.team_name ?? 'Squad',
-        ffIgn: reg.submitted_ff_ign ?? null,
-        ffUid: reg.submitted_ff_uid ?? null,
-        registrationStatus: reg.status,
-        paymentStatus: reg.payment_status ?? 'not_required',
-        entryAmount,
-        entryCurrency,
-        prizeTokens,
-        refundedTokens,
-        refundCurrency: refundTx ? ((refundTx.token_currency as 'A' | 'AR') ?? 'A') : null,
-        placement,
-        kills: regResult?.kills ?? null,
-        totalPoints: regResult?.total_points ?? null,
-        verificationStatus: regResult?.verification_status ?? null,
-        outcome,
-        note: reg.rejection_reason ?? winTx?.note ?? refundTx?.note ?? null,
-        joinedAt: reg.submitted_at,
-        scheduledAt: tr?.start_at ?? null,
-      });
+      records.push(
+        buildMatchHistoryEntry({
+          id: reg.id,
+          reg,
+          tr,
+          tm,
+          matchId: null,
+          matchNumber: null,
+          matchTitle: null,
+          matchStatus,
+          map: tr?.map ?? 'Bermuda',
+          scheduledAt: tr?.start_at ?? null,
+          entryAmount,
+          entryCurrency,
+          refundTx,
+          winTx,
+          resRow: regResult,
+          rejectionReason: reg.rejection_reason,
+        })
+      );
       continue;
     }
 
@@ -173,56 +235,26 @@ export async function getUserMatchHistory(userId: string): Promise<MatchHistoryR
           (tx.match_id === m.id || (!tx.match_id && tx.tournament_id === reg.tournament_id))
       );
 
-      const prizeTokens = Number(winTx?.amount ?? 0);
-      const refundedTokens = Number(refundTx?.amount ?? 0);
-      const placement = resRow?.placement ?? null;
-
-      const isCancelled =
-        m.status === 'cancelled' ||
-        reg.status === 'cancelled' ||
-        reg.status === 'rejected' ||
-        reg.payment_status === 'refunded';
-
-      const outcome: MatchHistoryRecord['outcome'] = isCancelled
-        ? 'cancelled'
-        : prizeTokens > 0 || placement === 1
-          ? 'win'
-          : placement !== null || m.status === 'completed'
-            ? 'loss'
-            : 'pending';
-
-      records.push({
-        id: `${reg.id}-${m.id}`,
-        tournamentId: reg.tournament_id,
-        tournamentTitleEn: tr?.title_en ?? 'Tournament',
-        tournamentTitleHi: tr?.title_hi ?? 'टूर्नामेंट',
-        mode: tr?.mode ?? 'squad',
-        gameMode: tr?.game_mode ?? 'custom',
-        map: m.map ?? tr?.map ?? 'Bermuda',
-        matchId: m.id,
-        matchNumber: m.match_number,
-        matchTitle: m.title ?? null,
-        matchStatus: m.status,
-        teamId: reg.team_id,
-        teamName: tm?.team_name ?? 'Squad',
-        ffIgn: reg.submitted_ff_ign ?? null,
-        ffUid: reg.submitted_ff_uid ?? null,
-        registrationStatus: reg.status,
-        paymentStatus: reg.payment_status ?? 'not_required',
-        entryAmount,
-        entryCurrency,
-        prizeTokens,
-        refundedTokens,
-        refundCurrency: refundTx ? ((refundTx.token_currency as 'A' | 'AR') ?? 'A') : null,
-        placement,
-        kills: resRow?.kills ?? null,
-        totalPoints: resRow?.total_points ?? null,
-        verificationStatus: resRow?.verification_status ?? null,
-        outcome,
-        note: reg.rejection_reason ?? winTx?.note ?? refundTx?.note ?? null,
-        joinedAt: reg.submitted_at,
-        scheduledAt: m.scheduled_at ?? tr?.start_at ?? null,
-      });
+      records.push(
+        buildMatchHistoryEntry({
+          id: `${reg.id}-${m.id}`,
+          reg,
+          tr,
+          tm,
+          matchId: m.id,
+          matchNumber: m.match_number,
+          matchTitle: m.title ?? null,
+          matchStatus: m.status,
+          map: m.map ?? tr?.map ?? 'Bermuda',
+          scheduledAt: m.scheduled_at ?? tr?.start_at ?? null,
+          entryAmount,
+          entryCurrency,
+          refundTx,
+          winTx,
+          resRow,
+          rejectionReason: reg.rejection_reason,
+        })
+      );
     }
   }
 

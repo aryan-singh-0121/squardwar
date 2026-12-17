@@ -3,8 +3,8 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 
-export const REFERRAL_FIRST_DEPOSIT_PERCENT = 0.08;
-export const REFERRAL_FIRST_DEPOSIT_MAX_AR = 100;
+const REFERRAL_FIRST_DEPOSIT_PERCENT = 0.08;
+const REFERRAL_FIRST_DEPOSIT_MAX_AR = 100;
 
 export function calculateReferralFirstDepositReward(amountInr: number): number {
   if (!Number.isFinite(amountInr) || amountInr <= 0) return 0;

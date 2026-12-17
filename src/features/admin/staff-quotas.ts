@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';
 import type { StaffAdminAccount } from '@/types/database';
 
 const STAFF_QUOTAS_MARKER = '__ARENAX_STAFF_QUOTAS__';
@@ -30,27 +31,16 @@ function sanitizeQuotaNumbers(raw: Partial<StaffQuotaRecord> | null | undefined)
 async function readFallbackQuotaMap(
   db: SupabaseClient
 ): Promise<{ recordId: string | null; map: Record<string, StaffQuotaRecord> }> {
-  try {
-    const { data, error } = await db
-      .from('announcements')
-      .select('id, body_en')
-      .eq('title_en', STAFF_QUOTAS_MARKER)
-      .eq('target_type', 'tournament')
-      .eq('is_published', false)
-      .maybeSingle();
-
-    if (error || !data) return { recordId: null, map: {} };
-    const parsed = JSON.parse(data.body_en || '{}') as Record<string, Partial<StaffQuotaRecord>>;
-    const normalized: Record<string, StaffQuotaRecord> = {};
-    if (parsed && typeof parsed === 'object') {
-      for (const [k, v] of Object.entries(parsed)) {
-        normalized[k] = sanitizeQuotaNumbers(v);
-      }
-    }
-    return { recordId: data.id, map: normalized };
-  } catch {
-    return { recordId: null, map: {} };
+  const { recordId, data } = await readAnnouncementMarker<Record<string, Partial<StaffQuotaRecord>>>(
+    STAFF_QUOTAS_MARKER,
+    {},
+    db
+  );
+  const normalized: Record<string, StaffQuotaRecord> = {};
+  for (const [k, v] of Object.entries(data)) {
+    normalized[k] = sanitizeQuotaNumbers(v);
   }
+  return { recordId, map: normalized };
 }
 
 async function writeFallbackQuotaMap(
@@ -58,19 +48,7 @@ async function writeFallbackQuotaMap(
   recordId: string | null,
   map: Record<string, StaffQuotaRecord>
 ): Promise<void> {
-  const payload = JSON.stringify(map);
-  if (recordId) {
-    await db.from('announcements').update({ body_en: payload }).eq('id', recordId);
-    return;
-  }
-  await db.from('announcements').insert({
-    title_en: STAFF_QUOTAS_MARKER,
-    title_hi: STAFF_QUOTAS_MARKER,
-    body_en: payload,
-    body_hi: '{}',
-    target_type: 'tournament',
-    is_published: false,
-  });
+  await writeAnnouncementMarker(STAFF_QUOTAS_MARKER, recordId, map, db);
 }
 
 export async function getAllStaffQuotaMap(

@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { quickTournamentEntrySchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
@@ -42,7 +43,8 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`quick_entry:${auth.user.id}:${ip}`, 8, 60_000);
+  const rlKey = await hashRateLimitKey('quick_entry', `${auth.user.id}:${ip}`);
+  const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many submission attempts. Retry in ${rl.retryAfterSeconds}s.` },

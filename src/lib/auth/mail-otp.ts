@@ -10,7 +10,7 @@ export const OTP_SENDER_EMAIL =
   process.env.RESEND_FROM?.trim() ||
   process.env.GMAIL_SMTP_USER?.trim() ||
   'squardsupport@gmail.com';
-export const OTP_REPLY_TO_EMAIL = process.env.GMAIL_REPLY_TO?.trim() || 'squardsupport@gmail.com';
+const OTP_REPLY_TO_EMAIL = process.env.GMAIL_REPLY_TO?.trim() || 'squardsupport@gmail.com';
 
 export function hasCustomMailTransportConfigured(): boolean {
   const resendKey = process.env.RESEND_API_KEY?.trim();

@@ -57,6 +57,26 @@ function mergeSettings(base: SiteSettings, override: Partial<SiteSettings>): Sit
   };
 }
 
+function normalizeSiteSettingsRow(data: Record<string, unknown>): SiteSettings {
+  return mergeSettings(DEFAULT_SITE_SETTINGS, {
+    id: data.id as string,
+    site_name: (data.site_name as string | null) ?? DEFAULT_SITE_SETTINGS.site_name,
+    logo_url: (data.logo_url as string | null) ?? DEFAULT_SITE_SETTINGS.logo_url,
+    favicon_url: (data.favicon_url as string | null) ?? DEFAULT_SITE_SETTINGS.favicon_url,
+    theme_config: (data.theme_config as SiteSettings['theme_config'] | null) ?? DEFAULT_SITE_SETTINGS.theme_config,
+    homepage_config:
+      (data.homepage_config as SiteSettings['homepage_config'] | null) ?? DEFAULT_SITE_SETTINGS.homepage_config,
+    footer_config:
+      (data.footer_config as SiteSettings['footer_config'] | null) ?? DEFAULT_SITE_SETTINGS.footer_config,
+    contact_config:
+      (data.contact_config as SiteSettings['contact_config'] | null) ?? DEFAULT_SITE_SETTINGS.contact_config,
+    social_config:
+      (data.social_config as SiteSettings['social_config'] | null) ?? DEFAULT_SITE_SETTINGS.social_config,
+    draft_config: (data.draft_config as SiteSettings['draft_config']) ?? null,
+    updated_at: data.updated_at as string,
+  });
+}
+
 async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
   const supabase = createPublicSupabaseClient();
   if (!supabase) return DEFAULT_SITE_SETTINGS;
@@ -68,20 +88,7 @@ async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
     .maybeSingle();
 
   if (!data) return DEFAULT_SITE_SETTINGS;
-
-  return mergeSettings(DEFAULT_SITE_SETTINGS, {
-    id: data.id,
-    site_name: data.site_name ?? DEFAULT_SITE_SETTINGS.site_name,
-    logo_url: data.logo_url ?? DEFAULT_SITE_SETTINGS.logo_url,
-    favicon_url: data.favicon_url ?? DEFAULT_SITE_SETTINGS.favicon_url,
-    theme_config: data.theme_config ?? DEFAULT_SITE_SETTINGS.theme_config,
-    homepage_config: data.homepage_config ?? DEFAULT_SITE_SETTINGS.homepage_config,
-    footer_config: data.footer_config ?? DEFAULT_SITE_SETTINGS.footer_config,
-    contact_config: data.contact_config ?? DEFAULT_SITE_SETTINGS.contact_config,
-    social_config: data.social_config ?? DEFAULT_SITE_SETTINGS.social_config,
-    draft_config: data.draft_config ?? null,
-    updated_at: data.updated_at,
-  });
+  return normalizeSiteSettingsRow(data as Record<string, unknown>);
 }
 
 const getCachedPublishedSettings = unstable_cache(
@@ -106,19 +113,7 @@ export const getPublishedSiteSettings = cache(async (previewDraft = false): Prom
 
   if (!data) return DEFAULT_SITE_SETTINGS;
 
-  const base = mergeSettings(DEFAULT_SITE_SETTINGS, {
-    id: data.id,
-    site_name: data.site_name ?? DEFAULT_SITE_SETTINGS.site_name,
-    logo_url: data.logo_url ?? DEFAULT_SITE_SETTINGS.logo_url,
-    favicon_url: data.favicon_url ?? DEFAULT_SITE_SETTINGS.favicon_url,
-    theme_config: data.theme_config ?? DEFAULT_SITE_SETTINGS.theme_config,
-    homepage_config: data.homepage_config ?? DEFAULT_SITE_SETTINGS.homepage_config,
-    footer_config: data.footer_config ?? DEFAULT_SITE_SETTINGS.footer_config,
-    contact_config: data.contact_config ?? DEFAULT_SITE_SETTINGS.contact_config,
-    social_config: data.social_config ?? DEFAULT_SITE_SETTINGS.social_config,
-    draft_config: data.draft_config ?? null,
-    updated_at: data.updated_at,
-  });
+  const base = normalizeSiteSettingsRow(data as Record<string, unknown>);
 
   if (data.draft_config) {
     return mergeSettings(base, data.draft_config as Partial<SiteSettings>);

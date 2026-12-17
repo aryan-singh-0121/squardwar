@@ -163,6 +163,9 @@ export function MatchRoomSeatGrid({
   const openCount = Math.max(0, slotCount - occupiedCount);
   const showSidebar = Boolean(roomInfo && !compact && showRoomSidebar);
   const resolvedBanner = optimizeStaticAssetPath(roomInfo?.bannerUrl) || '/images/hero-arena-bg.webp';
+  const isBrSeatOnly =
+    !isTeamVsTeam &&
+    (slotCount > 12 || roomInfo?.gameMode === 'br_rank' || roomInfo?.gameMode === 'battle_royale');
 
   // Detect which side the signed-in user belongs to so we label "YOUR SIDE" vs "ENEMY SIDE"
   const mySeat = useMemo(() => {
@@ -185,9 +188,9 @@ export function MatchRoomSeatGrid({
     occupied?.team_side ?? defaultSideForSeat(seatNum);
 
   const visibleSeats = useMemo(() => {
-    if (sideFilter === 'all') return seats;
+    if (isBrSeatOnly || sideFilter === 'all') return seats;
     return seats.filter((s) => getSeatSide(s, seatMap.get(s)) === sideFilter);
-  }, [seats, sideFilter, seatMap]);
+  }, [isBrSeatOnly, seats, sideFilter, seatMap]);
 
   return (
     <div className="overflow-hidden rounded-xl border border-amber-400/40 bg-[#14171f] shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
@@ -303,7 +306,7 @@ export function MatchRoomSeatGrid({
 
         {/* Right Side-by-Side Free Fire Custom Room Seat Table (Side A / Ally vs Side B / Enemy) */}
         <div className={showSidebar ? 'flex flex-col justify-between p-3 lg:col-span-8' : 'p-2.5'}>
-          {/* Your Side vs Enemy Side Banner & Filter Pills */}
+          {!isBrSeatOnly && (
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div className="grid flex-1 grid-cols-2 gap-1.5 text-[10px] font-extrabold uppercase tracking-wider">
               <div
@@ -347,6 +350,7 @@ export function MatchRoomSeatGrid({
               </div>
             )}
           </div>
+          )}
 
           <div
             className={`grid auto-rows-[minmax(44px,auto)] grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2 ${
@@ -362,8 +366,9 @@ export function MatchRoomSeatGrid({
               const isClickableOpen =
                 !occupied &&
                 (interactive || isSwitchingMode || (!mySeat && Boolean(onPickSeatTrigger)));
-              const sideBadgeColor =
-                seatSide === 'enemy'
+              const sideBadgeColor = isBrSeatOnly
+                ? 'border-amber-400/45 text-amber-300 bg-amber-500/10'
+                : seatSide === 'enemy'
                   ? 'border-rose-400/50 text-rose-300 bg-rose-500/10'
                   : 'border-cyan-400/50 text-cyan-300 bg-cyan-500/10';
 
@@ -381,18 +386,22 @@ export function MatchRoomSeatGrid({
                     className={`flex min-h-[54px] items-stretch overflow-hidden rounded-md border transition ${
                       isMine
                         ? 'border-emerald-400/85 bg-gradient-to-r from-emerald-500/20 via-[#10231e] to-[#0f1722] shadow-[0_0_16px_rgba(16,185,129,0.22)]'
-                        : seatSide === 'enemy'
-                          ? 'border-rose-500/40 bg-gradient-to-r from-[#271b24] to-[#1a151d]'
-                          : 'border-cyan-500/40 bg-gradient-to-r from-[#172433] to-[#131a24]'
+                        : isBrSeatOnly
+                          ? 'border-slate-700/80 bg-[#1a1f29]'
+                          : seatSide === 'enemy'
+                            ? 'border-rose-500/40 bg-gradient-to-r from-[#271b24] to-[#1a151d]'
+                            : 'border-cyan-500/40 bg-gradient-to-r from-[#172433] to-[#131a24]'
                     }`}
                   >
                     <div
                       className={`flex w-10 shrink-0 items-center justify-center border-r font-mono text-sm font-black tabular-nums ${
                         isMine
                           ? 'border-emerald-400/60 bg-emerald-500/25 text-emerald-200'
-                          : seatSide === 'enemy'
-                            ? 'border-rose-400/50 bg-[#171218] text-rose-200'
-                            : 'border-cyan-400/50 bg-[#141a22] text-cyan-200'
+                          : isBrSeatOnly
+                            ? 'border-slate-700 bg-[#141821] text-amber-200'
+                            : seatSide === 'enemy'
+                              ? 'border-rose-400/50 bg-[#171218] text-rose-200'
+                              : 'border-cyan-400/50 bg-[#141a22] text-cyan-200'
                       }`}
                     >
                       {seatNum}
@@ -463,7 +472,7 @@ export function MatchRoomSeatGrid({
                           }`}
                         >
                           <Lock className="h-2.5 w-2.5" />
-                          {isMine ? 'YOU' : seatSide === 'enemy' ? 'ENEMY' : 'SIDE A'}
+                          {isMine ? 'YOU' : isBrSeatOnly ? 'JOINED' : seatSide === 'enemy' ? 'ENEMY' : 'SIDE A'}
                         </span>
                       </div>
                     </div>
@@ -489,18 +498,22 @@ export function MatchRoomSeatGrid({
                     className={`group flex min-h-[54px] cursor-pointer items-stretch overflow-hidden rounded-md border text-left transition disabled:opacity-60 ${
                       isSelected
                         ? 'border-amber-400 bg-amber-500/25 ring-1 ring-amber-400 shadow-[0_0_16px_rgba(245,158,11,0.3)]'
-                        : seatSide === 'enemy'
-                          ? 'border-rose-400/35 bg-[#251f26]/90 hover:border-rose-400 hover:bg-[#31252e]'
-                          : 'border-cyan-400/35 bg-[#1e2631]/90 hover:border-cyan-400 hover:bg-[#25303f]'
+                        : isBrSeatOnly
+                          ? 'border-slate-700/80 bg-[#1b202b]/90 hover:border-amber-400/70 hover:bg-[#232938]'
+                          : seatSide === 'enemy'
+                            ? 'border-rose-400/35 bg-[#251f26]/90 hover:border-rose-400 hover:bg-[#31252e]'
+                            : 'border-cyan-400/35 bg-[#1e2631]/90 hover:border-cyan-400 hover:bg-[#25303f]'
                     }`}
                   >
                     <div
                       className={`flex w-10 shrink-0 items-center justify-center border-r font-mono text-sm font-black tabular-nums transition ${
                         isSelected
                           ? 'border-amber-400 bg-amber-400 text-slate-950'
-                          : seatSide === 'enemy'
-                            ? 'border-rose-400/45 bg-[#18141a] text-rose-200 group-hover:text-white'
-                            : 'border-cyan-400/45 bg-[#141920] text-cyan-200 group-hover:text-white'
+                          : isBrSeatOnly
+                            ? 'border-slate-700 bg-[#151922] text-amber-200 group-hover:text-white'
+                            : seatSide === 'enemy'
+                              ? 'border-rose-400/45 bg-[#18141a] text-rose-200 group-hover:text-white'
+                              : 'border-cyan-400/45 bg-[#141920] text-cyan-200 group-hover:text-white'
                       }`}
                     >
                       {seatNum}
@@ -519,8 +532,8 @@ export function MatchRoomSeatGrid({
                             ? isTargetBusy
                               ? `Switching to Seat #${seatNum}...`
                               : `Switch to Seat #${seatNum}`
-                            : isTeamVsTeam
-                              ? `Join ${seatSide === 'enemy' ? 'Enemy Side' : 'Team A'}`
+                            : isBrSeatOnly
+                              ? `Pick Seat #${seatNum}`
                               : `Join ${seatSide === 'enemy' ? 'Enemy Side' : 'Team A'}`}
                       </span>
                       {isSelected ? (
@@ -551,7 +564,7 @@ export function MatchRoomSeatGrid({
                   </div>
                   <div className="flex flex-1 items-center justify-between px-2.5 py-1.5">
                     <span className="text-xs text-slate-400">
-                      Empty ({seatSide === 'enemy' ? 'Side B' : 'Side A'})
+                      {isBrSeatOnly ? `Open Seat #${seatNum}` : `Empty (${seatSide === 'enemy' ? 'Side B' : 'Side A'})`}
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-300/80">
                       <ShieldCheck className="h-3 w-3" /> OPEN

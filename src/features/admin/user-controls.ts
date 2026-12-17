@@ -2,10 +2,11 @@ import crypto from 'node:crypto';
 import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';
 
 const SYSTEM_CONTROLS_MARKER = '__ARENAX_USER_ADMIN_CONTROLS__';
 
-export interface AdminUserReviewNote {
+interface AdminUserReviewNote {
   id: string;
   note: string;
   rating?: number;
@@ -72,60 +73,31 @@ async function readFallbackControlMap(): Promise<{
   recordId: string | null;
   map: Record<string, UserAdminControlState>;
 }> {
-  if (process.env.VITEST) return { recordId: null, map: {} };
-  try {
-    const admin = createServiceRoleSupabaseClient();
-    if (!admin) return { recordId: null, map: {} };
-
-    const { data, error } = await admin
-      .from('announcements')
-      .select('id, body_en')
-      .eq('title_en', SYSTEM_CONTROLS_MARKER)
-      .eq('target_type', 'tournament')
-      .eq('is_published', false)
-      .maybeSingle();
-
-    if (error || !data) return { recordId: null, map: {} };
-    const parsed = JSON.parse(data.body_en || '{}') as Record<string, UserAdminControlState>;
-    return {
-      recordId: data.id,
-      map: typeof parsed === 'object' && parsed !== null ? parsed : {},
-    };
-  } catch {
-    return { recordId: null, map: {} };
-  }
+  const { recordId, data } = await readAnnouncementMarker<Record<string, UserAdminControlState>>(
+    SYSTEM_CONTROLS_MARKER,
+    {}
+  );
+  return { recordId, map: data };
 }
 
 async function writeFallbackControlMap(
   recordId: string | null,
   map: Record<string, UserAdminControlState>
 ): Promise<boolean> {
-  if (process.env.VITEST) return false;
-  try {
-    const admin = createServiceRoleSupabaseClient();
-    if (!admin) return false;
+  return writeAnnouncementMarker(SYSTEM_CONTROLS_MARKER, recordId, map);
+}
 
-    const payload = JSON.stringify(map);
-    if (recordId) {
-      const { error } = await admin
-        .from('announcements')
-        .update({ body_en: payload })
-        .eq('id', recordId);
-      return !error;
-    }
-
-    const { error } = await admin.from('announcements').insert({
-      title_en: SYSTEM_CONTROLS_MARKER,
-      title_hi: SYSTEM_CONTROLS_MARKER,
-      body_en: payload,
-      body_hi: '{}',
-      target_type: 'tournament',
-      is_published: false,
-    });
-    return !error;
-  } catch {
-    return false;
-  }
+function buildDefaultUserControlState(userId: string): UserAdminControlState {
+  return {
+    user_id: userId,
+    user_code: computeDeterministic6DigitCode(userId),
+    is_paused: false,
+    withdraw_paused: false,
+    is_frozen: false,
+    freeze_reason: null,
+    admin_notes: [],
+    updated_at: new Date().toISOString(),
+  };
 }
 
 export async function getAllUserAdminControls(
@@ -193,16 +165,7 @@ export const getUserAdminControl = cache(async function getUserAdminControl(
               updated_by: data.updated_by ? String(data.updated_by) : null,
             };
           }
-          return {
-            user_id: userId,
-            user_code: computeDeterministic6DigitCode(userId),
-            is_paused: false,
-            withdraw_paused: false,
-            is_frozen: false,
-            freeze_reason: null,
-            admin_notes: [],
-            updated_at: new Date().toISOString(),
-          };
+          return buildDefaultUserControlState(userId);
         }
       } catch {
         // Fallback below
@@ -212,16 +175,7 @@ export const getUserAdminControl = cache(async function getUserAdminControl(
     if (fb.map[userId]) return fb.map[userId];
   }
 
-  return {
-    user_id: userId,
-    user_code: computeDeterministic6DigitCode(userId),
-    is_paused: false,
-    withdraw_paused: false,
-    is_frozen: false,
-    freeze_reason: null,
-    admin_notes: [],
-    updated_at: new Date().toISOString(),
-  };
+  return buildDefaultUserControlState(userId);
 });
 
 export async function ensureUniqueUserCode(

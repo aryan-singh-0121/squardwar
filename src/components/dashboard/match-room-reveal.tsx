@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Key, Lock, ShieldAlert, Copy } from 'lucide-react';
+import { useMatchRoomReveal } from '@/features/tournaments/room-reveal-client';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -26,34 +26,7 @@ interface MatchAssignment {
 export function MatchRoomRevealList({ matches }: { matches: MatchAssignment[] }) {
   const locale = useLocale();
   const t = useTranslations('dashboard.room');
-  const [secrets, setSecrets] = useState<Record<string, { roomId: string; roomPassword: string }>>({});
-  const [loadingId, setLoadingId] = useState<string | null>(null);
-
-  // Sync automatic T-20m room release & notifications when player opens Matches view
-  useEffect(() => {
-    fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
-  }, []);
-
-  const revealRoom = async (matchId: string) => {
-    setLoadingId(matchId);
-    try {
-      const res = await fetch(`/api/v1/matches/${matchId}/room`, {
-        method: 'POST',
-        cache: 'no-store',
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Room credentials are not accessible yet.');
-        return;
-      }
-      setSecrets((prev) => ({
-        ...prev,
-        [matchId]: { roomId: data.roomId, roomPassword: data.roomPassword },
-      }));
-    } finally {
-      setLoadingId(null);
-    }
-  };
+  const { secrets, loadingId, revealRoom } = useMatchRoomReveal('Room credentials are not accessible yet.');
 
   return (
     <div className="space-y-4">

@@ -1,8 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useLocale } from 'next-intl';
-import { toast } from 'sonner';
+import { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, RefreshCw, ShieldAlert, ShieldCheck, UserCheck, UserCog } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -11,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
+import { useAdminGateForm } from './use-admin-gate-form';
 
 export function StaffLoginForm({
   initialCaptchaToken,
@@ -19,87 +18,35 @@ export function StaffLoginForm({
   initialCaptchaToken: string;
   initialCaptchaImg: string;
 }) {
-  const locale = useLocale();
   const [username, setUsername] = useState('');
   const [fixedEmail, setFixedEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState(initialCaptchaToken);
-  const [captchaImg, setCaptchaImg] = useState(initialCaptchaImg);
-  const [captchaAnswer, setCaptchaAnswer] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
-  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
 
-  const loadCaptcha = useCallback(async () => {
-    const res = await fetch('/api/v1/ffadmin/captcha', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      setCaptchaToken(data.token);
-      setCaptchaImg(data.svgDataUrl);
-      setCaptchaAnswer('');
-    }
-  }, []);
+  const {
+    captchaImg,
+    captchaAnswer,
+    setCaptchaAnswer,
+    loadCaptcha,
+    setTurnstileToken,
+    turnstileResetKey,
+    remainingAttempts,
+    errorMsg,
+    loading,
+    isBlocked,
+    minsLeft,
+    remSecs,
+    submitGate,
+  } = useAdminGateForm({
+    endpoint: '/api/v1/staff-admin/login',
+    initialCaptchaToken,
+    initialCaptchaImg,
+    defaultError: 'Staff authentication failed',
+    welcomeMessage: (name) => `Welcome Match Staff Admin ${name}!`,
+  });
 
-  useEffect(() => {
-    if (!blockedUntil) return;
-    const timer = setInterval(() => {
-      const now = Date.now();
-      setNowMs(now);
-      if (now >= blockedUntil) {
-        setBlockedUntil(null);
-        setErrorMsg(null);
-        setRemainingAttempts(5);
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [blockedUntil]);
-
-  const isBlocked = Boolean(blockedUntil && blockedUntil > nowMs);
-  const secsLeft = isBlocked ? Math.max(0, Math.ceil((blockedUntil! - nowMs) / 1000)) : 0;
-  const minsLeft = Math.floor(secsLeft / 60);
-  const remSecs = secsLeft % 60;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isBlocked) return;
-    setErrorMsg(null);
-    setLoading(true);
-    try {
-      const res = await fetch('/api/v1/staff-admin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: username.trim(),
-          fixedEmail: fixedEmail.trim(),
-          password,
-          captchaToken,
-          captchaAnswer,
-          turnstileToken: turnstileToken || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Staff authentication failed');
-        if (typeof data.remainingAttempts === 'number') setRemainingAttempts(data.remainingAttempts);
-        if (data.blocked && data.blockedUntil) setBlockedUntil(data.blockedUntil);
-        toast.error(data.error || 'Staff authentication failed');
-        await loadCaptcha();
-        return;
-      }
-
-      toast.success(`Welcome Match Staff Admin ${data.username}!`);
-      window.location.href = `/${locale}/admin`;
-    } finally {
-      setLoading(false);
-      setTurnstileToken('');
-      setTurnstileResetKey((prev) => prev + 1);
-    }
-  };
+  const handleSubmit = (e: React.FormEvent) =>
+    submitGate(e, { username: username.trim(), fixedEmail: fixedEmail.trim(), password });
 
   return (
     <div className="ax-grid-bg flex min-h-screen items-center justify-center px-4 py-10">

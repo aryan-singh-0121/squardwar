@@ -96,6 +96,7 @@ function stripLocale(pathname: string): { locale: string; rest: string } {
 }
 
 function getApiRatePolicy(pathname: string): { bucket: string; max: number; windowMs: number } | null {
+  if (pathname === '/api/v1/admin/mfa-verify') return { bucket: 'api_mfa', max: 10, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000 };
@@ -103,6 +104,9 @@ function getApiRatePolicy(pathname: string): { bucket: string; max: number; wind
   if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/wallet')) return { bucket: 'api_wallet', max: 45, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/registrations')) return { bucket: 'api_reg', max: 30, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/matches/')) return { bucket: 'api_matches', max: 30, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/freefire/')) return { bucket: 'api_freefire', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/teams')) return { bucket: 'api_teams', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/tournaments/report')) return { bucket: 'api_report', max: 15, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/disputes')) return { bucket: 'api_disputes', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/support/')) return { bucket: 'api_support', max: 20, windowMs: 60_000 };

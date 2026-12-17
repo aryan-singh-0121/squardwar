@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { stripUnsafeHtml, sanitizeHexColor, sanitizeSafeUrl } from '@/lib/utilities/sanitize';
 
-export const usernameSchema = z
+const usernameSchema = z
   .string()
   .trim()
   .min(3, 'Username must be at least 3 characters')
@@ -13,9 +13,7 @@ export const freefireUidSchema = z
   .trim()
   .regex(/^[0-9]{6,15}$/, 'Free Fire UID must be 6 to 15 digits');
 
-export const freefireUid10Schema = freefireUidSchema;
-
-export const phoneSchema = z
+const phoneSchema = z
   .string()
   .trim()
   .regex(/^\+[1-9][0-9]{7,14}$/, 'Enter a valid international phone number (e.g. +919876543210)');
@@ -32,7 +30,7 @@ export const emailRegisterSchema = z.object({
   captchaToken: z.string().optional(),
 });
 
-export const emailLoginSchema = z.object({
+const emailLoginSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
 });

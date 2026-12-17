@@ -84,6 +84,13 @@ export default function RootLayout({
       className={`${plusJakartaSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} dark`}
     >
       <head>
+        {process.env.NODE_ENV === "development" && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+            <script src="https://unpkg.com/react-scan/dist/auto.global.js" crossOrigin="anonymous" />
+          </>
+        )}
+
         {supabasePreconnectOrigin && (
           <link rel="dns-prefetch" href={supabasePreconnectOrigin} />
         )}

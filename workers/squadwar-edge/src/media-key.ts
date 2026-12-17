@@ -1,4 +1,4 @@
-export const ALLOWED_MEDIA_PREFIXES = new Set([
+const ALLOWED_MEDIA_PREFIXES = new Set([
   'avatars',
   'team-logos',
   'homepage-media',

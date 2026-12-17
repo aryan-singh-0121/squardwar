@@ -267,6 +267,15 @@ export async function POST(request: NextRequest) {
   }
 
   // action === 'verify'
+  const verifyRlKey = await hashRateLimitKey('withdraw_otp_verify', auth.user.id);
+  const verifyRl = await checkSharedRateLimit(verifyRlKey, 5, 600_000);
+  if (!verifyRl.allowed) {
+    return NextResponse.json(
+      { error: `Too many incorrect OTP checks. Wait ${verifyRl.retryAfterSeconds}s before trying again.` },
+      { status: 429 }
+    );
+  }
+
   if (parsed.data.channel === 'phone') {
     if (!targetPhone) {
       return NextResponse.json({ error: 'Enter your phone number to verify SMS OTP.' }, { status: 400 });
@@ -294,9 +303,23 @@ export async function POST(request: NextRequest) {
     if (error) {
       return NextResponse.json({ error: error.message || 'Invalid or expired SMS OTP.' }, { status: 400 });
     }
-    await serviceDb.auth.admin
-      .updateUserById(auth.user.id, { phone: targetPhone, phone_confirm: true })
-      .catch(() => null);
+    if (!isConfirmedLinked) {
+      const { error: bindPhoneErr } = await serviceDb.auth.admin.updateUserById(auth.user.id, {
+        phone: targetPhone,
+        phone_confirm: true,
+      });
+      if (bindPhoneErr) {
+        const collision = /already|exists|duplicate/i.test(bindPhoneErr.message);
+        return NextResponse.json(
+          {
+            error: collision
+              ? 'This phone number is already linked to another Squad War account.'
+              : bindPhoneErr.message,
+          },
+          { status: collision ? 409 : 400 }
+        );
+      }
+    }
     await lockVerifiedProfileIdentity(auth.user.id, 'withdrawal_otp');
     const res = NextResponse.json({ verified: true, locked: true, channel: 'phone' });
     attachWithdrawOtpGrantCookie(res, auth.user.id);

@@ -3,7 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
-import { getIstTodayUtcRange } from '@/features/tournaments/service';
+import { getIstTodayUtcRange, resolveTopWinnerTxScope } from '@/features/tournaments/service';
 
 export interface DailyLeaderboardPlayerRow {
   player_id: string;
@@ -129,14 +129,8 @@ async function fetchDailyAllPlayersLeaderboardRaw(
   }
 
   for (const tx of todayWinTxs ?? []) {
-    const note = String(tx.note ?? '');
-    const isTopRank = /rank\s*#?1\b/i.test(note) || !/rank\s*#?[2-9]/i.test(note);
-    if (!isTopRank) continue;
-    const scope = tx.match_id
-      ? `match_${tx.match_id}`
-      : tx.tournament_id
-        ? `tourney_${tx.tournament_id}`
-        : `tx_${tx.created_at}`;
+    const scope = resolveTopWinnerTxScope(tx);
+    if (!scope) continue;
     const st = ensureStat(String(tx.user_id));
     if (!st.winScopes.has(scope)) {
       st.winScopes.add(scope);

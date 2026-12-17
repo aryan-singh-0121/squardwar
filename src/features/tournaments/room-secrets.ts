@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';
 
 const SYSTEM_ROOM_SECRETS_MARKER = '__ARENAX_ADMIN_ROOM_SECRETS_MIRROR__';
 
@@ -11,59 +12,14 @@ export interface AdminRoomSecretEntry {
   updated_at: string;
 }
 
-async function readMirrorMap(): Promise<{
-  recordId: string | null;
-  map: Record<string, AdminRoomSecretEntry>;
-}> {
-  if (process.env.VITEST) return { recordId: null, map: {} };
-  try {
-    const admin = createServiceRoleSupabaseClient();
-    if (!admin) return { recordId: null, map: {} };
-
-    const { data, error } = await admin
-      .from('announcements')
-      .select('id, body_en')
-      .eq('title_en', SYSTEM_ROOM_SECRETS_MARKER)
-      .eq('target_type', 'tournament')
-      .eq('is_published', false)
-      .maybeSingle();
-
-    if (error || !data) return { recordId: null, map: {} };
-    const parsed = JSON.parse(data.body_en || '{}') as Record<string, AdminRoomSecretEntry>;
-    return {
-      recordId: data.id,
-      map: typeof parsed === 'object' && parsed !== null ? parsed : {},
-    };
-  } catch {
-    return { recordId: null, map: {} };
-  }
-}
-
 async function writeMirrorEntry(entry: AdminRoomSecretEntry): Promise<void> {
   if (process.env.VITEST) return;
-  try {
-    const admin = createServiceRoleSupabaseClient();
-    if (!admin) return;
-    const { recordId, map } = await readMirrorMap();
-    map[entry.match_id] = entry;
-    const payload = JSON.stringify(map);
-
-    if (recordId) {
-      await admin.from('announcements').update({ body_en: payload }).eq('id', recordId);
-      return;
-    }
-
-    await admin.from('announcements').insert({
-      title_en: SYSTEM_ROOM_SECRETS_MARKER,
-      title_hi: SYSTEM_ROOM_SECRETS_MARKER,
-      body_en: payload,
-      body_hi: '{}',
-      target_type: 'tournament',
-      is_published: false,
-    });
-  } catch {
-    // Non-fatal mirror error
-  }
+  const { recordId, data: map } = await readAnnouncementMarker<Record<string, AdminRoomSecretEntry>>(
+    SYSTEM_ROOM_SECRETS_MARKER,
+    {}
+  );
+  map[entry.match_id] = entry;
+  await writeAnnouncementMarker(SYSTEM_ROOM_SECRETS_MARKER, recordId, map);
 }
 
 export async function upsertMatchRoomCredentials(
@@ -109,8 +65,11 @@ export async function upsertMatchRoomCredentials(
  */
 export async function getAdminRoomSecretsMap(): Promise<Record<string, AdminRoomSecretEntry>> {
   if (process.env.VITEST) return {};
-  const fb = await readMirrorMap();
-  const merged: Record<string, AdminRoomSecretEntry> = { ...fb.map };
+  const fb = await readAnnouncementMarker<Record<string, AdminRoomSecretEntry>>(
+    SYSTEM_ROOM_SECRETS_MARKER,
+    {}
+  );
+  const merged: Record<string, AdminRoomSecretEntry> = { ...fb.data };
 
   try {
     const admin = createServiceRoleSupabaseClient();

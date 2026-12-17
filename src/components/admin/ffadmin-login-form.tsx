@@ -1,8 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useLocale } from 'next-intl';
-import { toast } from 'sonner';
+import { useState } from 'react';
 import { ShieldAlert, Lock, KeyRound, RefreshCw, Eye, EyeOff, Flame, UserCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { Input } from '@/components/ui/input';
@@ -10,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
+import { useAdminGateForm } from './use-admin-gate-form';
 
 export function FfadminLoginForm({
   initialCaptchaToken,
@@ -18,92 +17,35 @@ export function FfadminLoginForm({
   initialCaptchaToken: string;
   initialCaptchaImg: string;
 }) {
-  const locale = useLocale();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [passcode, setPasscode] = useState('');
-  const [captchaToken, setCaptchaToken] = useState(initialCaptchaToken);
-  const [captchaImg, setCaptchaImg] = useState(initialCaptchaImg);
-  const [captchaAnswer, setCaptchaAnswer] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
-  const [remainingAttempts, setRemainingAttempts] = useState<number | null>(null);
-  const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
 
-  const loadCaptcha = useCallback(async () => {
-    const res = await fetch('/api/v1/ffadmin/captcha', { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      setCaptchaToken(data.token);
-      setCaptchaImg(data.svgDataUrl);
-      setCaptchaAnswer('');
-    }
-  }, []);
+  const {
+    captchaImg,
+    captchaAnswer,
+    setCaptchaAnswer,
+    loadCaptcha,
+    setTurnstileToken,
+    turnstileResetKey,
+    remainingAttempts,
+    errorMsg,
+    loading,
+    isBlocked,
+    minsLeft,
+    remSecs,
+    submitGate,
+  } = useAdminGateForm({
+    endpoint: '/api/v1/ffadmin/login',
+    initialCaptchaToken,
+    initialCaptchaImg,
+    defaultError: 'Authentication failed',
+    welcomeMessage: (name) => `Welcome to Squad War Command Center, ${name}!`,
+  });
 
-  useEffect(() => {
-    if (!blockedUntil) return;
-    const timer = setInterval(() => {
-      const now = Date.now();
-      setNowMs(now);
-      if (now >= blockedUntil) {
-        setBlockedUntil(null);
-        setErrorMsg(null);
-        setRemainingAttempts(5);
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [blockedUntil]);
-
-  const isBlocked = Boolean(blockedUntil && blockedUntil > nowMs);
-  const secsLeft = isBlocked ? Math.max(0, Math.ceil((blockedUntil! - nowMs) / 1000)) : 0;
-  const minsLeft = Math.floor(secsLeft / 60);
-  const remSecs = secsLeft % 60;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isBlocked) return;
-    setErrorMsg(null);
-    setLoading(true);
-    try {
-      const res = await fetch('/api/v1/ffadmin/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username,
-          password,
-          passcode,
-          captchaToken,
-          captchaAnswer,
-          turnstileToken: turnstileToken || undefined,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Authentication failed');
-        if (typeof data.remainingAttempts === 'number') {
-          setRemainingAttempts(data.remainingAttempts);
-        }
-        if (data.blocked && data.blockedUntil) {
-          setBlockedUntil(data.blockedUntil);
-        }
-        toast.error(data.error || 'Authentication failed');
-        await loadCaptcha();
-        return;
-      }
-
-      toast.success(`Welcome to Squad War Command Center, ${data.username}!`);
-      window.location.href = `/${locale}/admin`;
-    } finally {
-      setLoading(false);
-      setTurnstileToken('');
-      setTurnstileResetKey((prev) => prev + 1);
-    }
-  };
+  const handleSubmit = (e: React.FormEvent) => submitGate(e, { username, password, passcode });
 
   return (
     <div

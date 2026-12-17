@@ -4,7 +4,7 @@ import type { AdminRole } from '@/types/database';
 
 export const MFA_SKIP_COOKIE_NAME = 'arenax_mfa_prompt_skipped';
 
-export interface MfaFactorSummary {
+interface MfaFactorSummary {
   id: string;
   friendlyName: string;
   status: 'verified' | 'unverified';

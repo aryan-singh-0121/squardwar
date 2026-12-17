@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { switchRoomSeatSchema } from '@/lib/validation/schemas';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
@@ -36,7 +37,8 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rl = checkRateLimit(`switch_seat:${auth.user.id}:${ip}`, 15, 60_000);
+  const rlKey = await hashRateLimitKey('switch_seat', `${auth.user.id}:${ip}`);
+  const rl = await checkSharedRateLimit(rlKey, 15, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many seat switch attempts. Retry in ${rl.retryAfterSeconds}s.` },

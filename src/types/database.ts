@@ -30,9 +30,9 @@ export type TournamentStatus =
   | 'completed'
   | 'cancelled';
 
-export type RegistrationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
-export type MatchStatus = 'scheduled' | 'room_released' | 'live' | 'completed' | 'cancelled';
-export type DisputeStatus = 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'resolved';
+type RegistrationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+type MatchStatus = 'scheduled' | 'room_released' | 'live' | 'completed' | 'cancelled';
+type DisputeStatus = 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'resolved';
 
 export interface Profile {
   id: string;
@@ -52,7 +52,7 @@ export interface Profile {
   updated_at: string;
 }
 
-export interface UserRole {
+interface UserRole {
   id: string;
   user_id: string;
   role: AdminRole;
@@ -97,7 +97,7 @@ export interface Tournament {
   updated_at: string;
 }
 
-export interface MatchTicket {
+interface MatchTicket {
   id: string;
   ticket_code: string;
   tournament_id: string;
@@ -212,7 +212,7 @@ export interface TournamentWithSlots extends Tournament {
   remaining_slots: number;
 }
 
-export interface Team {
+interface Team {
   id: string;
   tournament_id: string;
   team_name: string;
@@ -223,7 +223,7 @@ export interface Team {
   created_at: string;
 }
 
-export interface TeamMember {
+interface TeamMember {
   id: string;
   tournament_id: string;
   team_id: string;
@@ -235,7 +235,7 @@ export interface TeamMember {
   profile?: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
 }
 
-export interface Registration {
+interface Registration {
   id: string;
   tournament_id: string;
   team_id: string;
@@ -282,7 +282,7 @@ export interface ScoringRules {
   updated_at: string;
 }
 
-export interface MatchResult {
+interface MatchResult {
   id: string;
   match_id: string;
   team_id: string;
@@ -353,7 +353,7 @@ export interface ResultDispute {
   resolved_at: string | null;
 }
 
-export interface HomepageSectionConfig {
+interface HomepageSectionConfig {
   id:
     | 'hero'
     | 'stats'
@@ -375,14 +375,14 @@ export interface HomepageSectionConfig {
   subtitleHi?: string;
 }
 
-export interface HowItWorksStep {
+interface HowItWorksStep {
   titleEn: string;
   titleHi: string;
   descEn: string;
   descHi: string;
 }
 
-export interface FaqItem {
+interface FaqItem {
   questionEn: string;
   questionHi: string;
   answerEn: string;
@@ -415,7 +415,7 @@ export interface SiteMaintenanceConfig {
   etaText: string;
 }
 
-export interface SiteHomepageConfig {
+interface SiteHomepageConfig {
   showTicker?: boolean;
   tickerTextEn?: string;
   tickerTextHi?: string;

@@ -27,8 +27,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
+import { parseBrPayoutJson } from '@/lib/tournaments/br-json-payout';
 import {
   computeSideWinnerSplits,
   type WinnerSplitPreset,
@@ -110,6 +112,7 @@ export function TournamentInspectConsole({
   const [rewardCurrency, setRewardCurrency] = useState<'A' | 'AR'>('A');
   const [editedRewards, setEditedRewards] = useState<Record<string, string>>({});
   const [editedKills, setEditedKills] = useState<Record<string, string>>({});
+  const [brJsonInput, setBrJsonInput] = useState('');
   const [confirmReleaseOpen, setConfirmReleaseOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [pausingUserId, setPausingUserId] = useState<string | null>(null);
@@ -711,22 +714,26 @@ export function TournamentInspectConsole({
                 <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                 Auto-Fill Rewards:
               </span>
-              <Button
-                type="button"
-                size="sm"
-                variant={splitPreset === 'side_a' ? 'default' : 'outline'}
-                onClick={() => applySplitPreset('side_a', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
-              >
-                Team A (Side 1) Won ({data.collection.sideACount})
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={splitPreset === 'side_b' ? 'default' : 'outline'}
-                onClick={() => applySplitPreset('side_b', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
-              >
-                Team B (Side 2) Won ({data.collection.sideBCount})
-              </Button>
+              {!isBr46Or48 && (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={splitPreset === 'side_a' ? 'default' : 'outline'}
+                    onClick={() => applySplitPreset('side_a', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                  >
+                    Team A (Side 1) Won ({data.collection.sideACount})
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={splitPreset === 'side_b' ? 'default' : 'outline'}
+                    onClick={() => applySplitPreset('side_b', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                  >
+                    Team B (Side 2) Won ({data.collection.sideBCount})
+                  </Button>
+                </>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -752,6 +759,84 @@ export function TournamentInspectConsole({
               </Button>
             </div>
 
+            {isBr46Or48 && (
+              <div className="space-y-2.5 rounded-xl border border-cyan-500/30 bg-slate-950/80 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-cyan-200">
+                    48P JSON Kills &amp; Prize Auto-Assign (match by UID, Seat #, or IGN)
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const sample = (data.participants.length > 0 ? data.participants.slice(0, 3) : [
+                        { playerUid: '2579249340', seatNumber: 1 },
+                        { playerUid: '2579249341', seatNumber: 2 },
+                      ]).map((p, i) => ({
+                        uid: p.playerUid || undefined,
+                        seat: p.seatNumber,
+                        kills: Math.max(1, 3 - i),
+                        ...(killRate > 0 ? {} : { prize: (3 - i) * 15 }),
+                      }));
+                      setBrJsonInput(JSON.stringify(sample, null, 2));
+                    }}
+                  >
+                    Sample JSON
+                  </Button>
+                </div>
+                <Textarea
+                  value={brJsonInput}
+                  onChange={(e) => setBrJsonInput(e.target.value)}
+                  rows={3}
+                  placeholder='[{"uid": "2579249340", "kills": 4}, {"seat": 2, "kills": 2, "prize": 50}]'
+                  className="font-mono text-xs"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={data.participants.length === 0}
+                    onClick={() => {
+                      const res = parseBrPayoutJson(brJsonInput, data.participants, killRate);
+                      if (!res.ok) {
+                        toast.error(res.error);
+                        return;
+                      }
+                      setEditedKills((prev) => {
+                        const next = { ...prev };
+                        for (const item of res.matched) next[item.registrationId] = String(item.kills);
+                        return next;
+                      });
+                      setEditedRewards((prev) => {
+                        const next = { ...prev };
+                        for (const item of res.matched) next[item.registrationId] = String(item.rewardTokens);
+                        return next;
+                      });
+                      toast.success(
+                        `Auto-assigned kills & prize for ${res.matched.length} player(s)${
+                          res.unmatchedCount > 0 ? ` (${res.unmatchedCount} unmatched)` : ''
+                        }.`
+                      );
+                    }}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                    Auto-Assign Kills &amp; Prize
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={creditingCandidates.length === 0 || data.tournament.status === 'cancelled'}
+                    onClick={() => setConfirmReleaseOpen(true)}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Confirm Reward &amp; Credit ({marginSummary.assignedTotal} {rewardCurrency})
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {/* Fixed 2-Column Numbered Free Fire Room Slots: [1] | [2], [3] | [4], ... strictly for joined players */}
             {data.participants.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
@@ -775,9 +860,11 @@ export function TournamentInspectConsole({
                           </span>
                           <span className="text-xs text-slate-500">Empty Slot</span>
                         </div>
-                        <span className="font-mono text-[10px] text-slate-600">
-                          Side {seatNo % 2 === 1 ? 'A' : 'B'}
-                        </span>
+                        {!isBr46Or48 && (
+                          <span className="font-mono text-[10px] text-slate-600">
+                            Side {seatNo % 2 === 1 ? 'A' : 'B'}
+                          </span>
+                        )}
                       </div>
                     );
                   }

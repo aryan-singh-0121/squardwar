@@ -5,21 +5,23 @@ import { getSupabasePublicConfig } from '@/lib/supabase/env';
 import { getFfadminSessionFromCookies } from '@/lib/auth/ffadmin';
 import type { AdminRole, Profile } from '@/types/database';
 
+type AuthSummaryUser = {
+  id: string;
+  email?: string;
+  phone?: string;
+  email_confirmed_at?: string;
+  phone_confirmed_at?: string;
+  app_metadata?: { provider?: string; providers?: string[] };
+  identities?: Array<{ provider?: string; identity_id?: string }>;
+};
+
 export interface AuthSessionContext {
   configured: boolean;
   ffadminUsername?: string | null;
   ffadminRole?: 'super_admin' | 'staff_admin' | null;
   staffId?: string | null;
   staffFixedEmail?: string | null;
-  user: {
-    id: string;
-    email?: string;
-    phone?: string;
-    email_confirmed_at?: string;
-    phone_confirmed_at?: string;
-    app_metadata?: { provider?: string; providers?: string[] };
-    identities?: Array<{ provider?: string; identity_id?: string }>;
-  } | null;
+  user: AuthSummaryUser | null;
   profile: Profile | null;
   roles: AdminRole[];
   unreadNotifications: number;
@@ -85,15 +87,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     };
   }
 
-  let authUser: {
-    id: string;
-    email?: string;
-    phone?: string;
-    email_confirmed_at?: string;
-    phone_confirmed_at?: string;
-    app_metadata?: { provider?: string; providers?: string[] };
-    identities?: Array<{ provider?: string; identity_id?: string }>;
-  } | null = null;
+  let authUser: AuthSummaryUser | null = null;
 
   try {
     const { data: claimsData } = await supabase.auth.getClaims();

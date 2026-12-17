@@ -1,18 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ChevronDown, Radio, Timer } from 'lucide-react';
+import { Radio, Timer } from 'lucide-react';
 import { LivePulseBeacon } from './motion-primitives';
 
-export function TournamentCountdown({
-  targetIso,
-  label,
-  initialNowMs,
-}: {
-  targetIso: string;
-  label?: string;
-  initialNowMs?: number;
-}) {
+function useLiveNowMs(initialNowMs?: number): number {
   const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
@@ -23,6 +15,20 @@ export function TournamentCountdown({
       clearInterval(interval);
     };
   }, []);
+
+  return nowMs;
+}
+
+export function TournamentCountdown({
+  targetIso,
+  label,
+  initialNowMs,
+}: {
+  targetIso: string;
+  label?: string;
+  initialNowMs?: number;
+}) {
+  const nowMs = useLiveNowMs(initialNowMs);
 
   const targetMs = Date.parse(targetIso);
   const diff = Number.isFinite(targetMs) ? Math.max(0, targetMs - nowMs) : 0;
@@ -185,55 +191,6 @@ export function LiveBroadcastTicker({
   );
 }
 
-export function FaqAccordion({
-  faqs,
-}: {
-  faqs: Array<{ question: string; answer: string }>;
-}) {
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
-
-  return (
-    <div className="space-y-3">
-      {faqs.map((faq, idx) => {
-        const isOpen = openIdx === idx;
-        return (
-          <div
-            key={idx}
-            className={`overflow-hidden rounded-xl border transition-colors ${
-              isOpen
-                ? 'border-cyan-400/40 bg-slate-900/90'
-                : 'border-slate-800/90 bg-slate-950/70 hover:border-slate-700'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={() => setOpenIdx(isOpen ? null : idx)}
-              aria-expanded={isOpen}
-              className="flex w-full cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left"
-            >
-              <span className="text-base font-semibold text-white sm:text-lg">{faq.question}</span>
-              <ChevronDown
-                className={`h-5 w-5 shrink-0 text-cyan-400 transition-transform duration-200 ${
-                  isOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-            {isOpen && (
-              <p className="border-t border-slate-800/80 px-5 py-4 text-sm leading-relaxed text-slate-300 sm:text-base">
-                {faq.answer}
-              </p>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-export function AnimatedTelemetryNumber({ value }: { value: number }) {
-  return <span className="tabular-nums">{value}</span>;
-}
-
 export function SegmentedHudCountdown({
   targetIso,
   label = 'COUNTDOWN',
@@ -243,16 +200,7 @@ export function SegmentedHudCountdown({
   label?: string;
   initialNowMs?: number;
 }) {
-  const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
-
-  useEffect(() => {
-    const init = setTimeout(() => setNowMs(Date.now()), 0);
-    const interval = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => {
-      clearTimeout(init);
-      clearInterval(interval);
-    };
-  }, []);
+  const nowMs = useLiveNowMs(initialNowMs);
 
   const targetMs = Date.parse(targetIso);
   const diff = Number.isFinite(targetMs) ? Math.max(0, targetMs - nowMs) : 0;

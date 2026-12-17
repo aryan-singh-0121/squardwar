@@ -1,7 +1,7 @@
 export const SQUAD_WAR_UPI_ID = 'amarmgr229-2@okhdfcbank';
-export const SQUAD_WAR_UPI_NAME = 'Squad War';
+const SQUAD_WAR_UPI_NAME = 'Squad War';
 
-export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$/;
+const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,64}@[a-zA-Z0-9.-]{2,32}$/;
 
 export function isValidUpiId(upi: string | null | undefined): boolean {
   return Boolean(upi && UPI_ID_REGEX.test(upi.trim()));

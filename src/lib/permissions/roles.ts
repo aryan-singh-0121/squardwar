@@ -16,7 +16,7 @@ export type AdminCapability =
   | 'manage_announcements'
   | 'manage_media';
 
-export const STAFF_ALLOWED_ADMIN_SUBPATHS = [
+const STAFF_ALLOWED_ADMIN_SUBPATHS = [
   '',
   '/tournaments',
   '/registrations',

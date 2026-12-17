@@ -3,7 +3,8 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { disputeCreateSchema, disputeReviewSchema } from '@/lib/validation/schemas';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { isUuid } from '@/lib/utilities/upload-security';
 
 export async function POST(request: NextRequest) {
@@ -13,7 +14,8 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const rl = checkRateLimit(`dispute:create:${auth.user.id}`, 8, 60_000);
+  const rlKey = await hashRateLimitKey('dispute_create', auth.user.id);
+  const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many dispute submissions. Please wait a minute.' }, { status: 429 });
   }

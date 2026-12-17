@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';
 
 const SYSTEM_PLAYER_REPORTS_MARKER = '__ARENAX_PLAYER_REPORTS_V1__';
 
@@ -43,52 +44,15 @@ async function readReportsStore(): Promise<{
   recordId: string | null;
   reports: PlayerReportRecord[];
 }> {
-  if (process.env.VITEST) return { recordId: null, reports: [] };
-  const admin = createServiceRoleSupabaseClient();
-  if (!admin) return { recordId: null, reports: [] };
-
-  try {
-    const { data, error } = await admin
-      .from('announcements')
-      .select('id, body_en')
-      .eq('title_en', SYSTEM_PLAYER_REPORTS_MARKER)
-      .eq('target_type', 'tournament')
-      .eq('is_published', false)
-      .maybeSingle();
-
-    if (error || !data) return { recordId: null, reports: [] };
-    const parsed = JSON.parse(data.body_en || '[]') as PlayerReportRecord[];
-    return {
-      recordId: data.id,
-      reports: Array.isArray(parsed) ? parsed : [],
-    };
-  } catch {
-    return { recordId: null, reports: [] };
-  }
+  const { recordId, data } = await readAnnouncementMarker<PlayerReportRecord[]>(
+    SYSTEM_PLAYER_REPORTS_MARKER,
+    []
+  );
+  return { recordId, reports: Array.isArray(data) ? data : [] };
 }
 
 async function writeReportsStore(recordId: string | null, reports: PlayerReportRecord[]): Promise<void> {
-  if (process.env.VITEST) return;
-  const admin = createServiceRoleSupabaseClient();
-  if (!admin) return;
-
-  // Keep storage lean on 5 GB DB quota
-  const bounded = reports.slice(0, 500);
-  const serialized = JSON.stringify(bounded);
-
-  if (recordId) {
-    await admin.from('announcements').update({ body_en: serialized }).eq('id', recordId);
-    return;
-  }
-
-  await admin.from('announcements').insert({
-    title_en: SYSTEM_PLAYER_REPORTS_MARKER,
-    title_hi: SYSTEM_PLAYER_REPORTS_MARKER,
-    body_en: serialized,
-    body_hi: '{}',
-    target_type: 'tournament',
-    is_published: false,
-  });
+  await writeAnnouncementMarker(SYSTEM_PLAYER_REPORTS_MARKER, recordId, reports.slice(0, 500));
 }
 
 export async function submitPlayerReportRecord(input: {
@@ -164,11 +128,6 @@ export async function submitPlayerReportRecord(input: {
 
   await writeReportsStore(recordId, [record, ...reports]);
   return { ok: true, report: record };
-}
-
-export async function listAllPlayerReports(): Promise<PlayerReportRecord[]> {
-  const { reports } = await readReportsStore();
-  return reports;
 }
 
 export async function listReporterTargetsForTournament(

@@ -43,8 +43,11 @@ export default async function DashboardLayout({
   const supabase = await createServerSupabaseClient();
   if (supabase) {
     const isAdminAccount = isAnyAdmin(session.roles) && !session.ffadminUsername;
+    const isGoogleOAuth =
+      session.user.app_metadata?.provider === 'google' ||
+      (session.user.identities ?? []).some((i) => i.provider === 'google');
     const mfa = await getServerMfaState(supabase, isAdminAccount);
-    if (mfa.requiresOtpVerification) {
+    if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdminAccount)) {
       redirect(`/${locale}/mfa?mode=verify&next=/${locale}/dashboard`);
     }
   }
