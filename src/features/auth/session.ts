@@ -9,6 +9,7 @@ export interface AuthSessionContext {
   configured: boolean;
   ffadminUsername?: string | null;
   ffadminRole?: 'super_admin' | 'staff_admin' | null;
+  staffId?: string | null;
   staffFixedEmail?: string | null;
   user: {
     id: string;
@@ -37,6 +38,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       : ['super_admin', 'tournament_manager', 'moderator']
     : [];
   const ffadminRole = ffSession.valid ? (ffSession.role ?? 'super_admin') : null;
+  const staffId = ffSession.valid ? (ffSession.staffId ?? null) : null;
   const staffFixedEmail = ffSession.valid ? (ffSession.fixedEmail ?? null) : null;
 
   if (!configured) {
@@ -44,6 +46,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       configured: false,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
       ffadminRole,
+      staffId,
       staffFixedEmail,
       user: null,
       profile: null,
@@ -58,6 +61,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       configured: true,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
       ffadminRole,
+      staffId,
       staffFixedEmail,
       user: null,
       profile: null,
@@ -72,6 +76,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       configured: false,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
       ffadminRole,
+      staffId,
       staffFixedEmail,
       user: null,
       profile: null,
@@ -137,6 +142,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       configured: true,
       ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
       ffadminRole,
+      staffId,
       staffFixedEmail,
       user: null,
       profile: null,
@@ -163,6 +169,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
     configured: true,
     ffadminUsername: ffSession.valid ? ffSession.username ?? 'Admin' : null,
     ffadminRole,
+    staffId,
     staffFixedEmail,
     user: authUser,
     profile: (profile as Profile | null) ?? null,

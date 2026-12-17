@@ -1,6 +1,7 @@
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getAuthSessionContext } from '@/features/auth/session';
+import { getStaffQuota } from '@/features/admin/staff-quotas';
 import { Link } from '@/i18n/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,8 @@ export default async function AdminOverviewPage({
   ]);
   const isSuperAdmin = session.roles.includes('super_admin');
   const db = createServiceRoleSupabaseClient() ?? supabase;
+  const staffQuotaPromise =
+    !isSuperAdmin && session.staffId && db ? getStaffQuota(session.staffId, db) : Promise.resolve(null);
   const statsBundle = db
     ? await Promise.all([
         isSuperAdmin ? db.from('profiles').select('id', { count: 'exact', head: true }) : Promise.resolve({ count: 0 }),
@@ -65,6 +68,7 @@ export default async function AdminOverviewPage({
               .order('created_at', { ascending: false })
               .limit(6)
           : Promise.resolve({ data: [] }),
+        staffQuotaPromise,
       ])
     : null;
 
@@ -79,6 +83,7 @@ export default async function AdminOverviewPage({
     { count: activeTeams },
     { data: pendingRegs },
     { data: recentLogs },
+    staffQuota,
   ] = statsBundle ?? [
     { count: 0 },
     { count: 0 },
@@ -90,6 +95,7 @@ export default async function AdminOverviewPage({
     { count: 0 },
     { data: [] },
     { data: [] },
+    null,
   ];
 
   const allCards = [
@@ -167,6 +173,30 @@ export default async function AdminOverviewPage({
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {staffQuota && (
+          <>
+            <Card className="border-cyan-500/35 bg-slate-950/75">
+              <CardContent className="p-5">
+                <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  Assigned Matches
+                </span>
+                <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">
+                  {staffQuota.matches_created_count} / {staffQuota.max_matches_limit}
+                </p>
+              </CardContent>
+            </Card>
+            <Card className="border-amber-500/35 bg-slate-950/75">
+              <CardContent className="p-5">
+                <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                  Assigned Tokens
+                </span>
+                <p className="mt-2 font-display text-3xl font-bold text-white tabular-nums">
+                  {staffQuota.tokens_used_count} / {staffQuota.assigned_tokens_limit}
+                </p>
+              </CardContent>
+            </Card>
+          </>
+        )}
         {cards.map((c) => (
           <Card key={c.label} className="transition hover:border-cyan-400/35">
             <CardContent className="p-5">

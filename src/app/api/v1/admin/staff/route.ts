@@ -2,6 +2,13 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import {
+  DEFAULT_STAFF_QUOTA,
+  getAllStaffQuotaMap,
+  listStaffAdminsWithQuotas,
+  removeStaffQuotaFallback,
+  setStaffQuotaLimits,
+} from '@/features/admin/staff-quotas';
 
 const createStaffSchema = z.object({
   username: z
@@ -13,6 +20,8 @@ const createStaffSchema = z.object({
   fixed_email: z.string().trim().email('Valid fixed Gmail / email is required').toLowerCase(),
   password: z.string().min(8, 'Password must be at least 8 characters').max(128),
   display_name: z.string().trim().max(80).optional().nullable(),
+  max_matches_limit: z.coerce.number().int().min(0).max(10_000).optional().default(10),
+  assigned_tokens_limit: z.coerce.number().int().min(0).max(100_000).optional().default(1000),
 });
 
 const updateStaffSchema = z.object({
@@ -28,6 +37,8 @@ const updateStaffSchema = z.object({
   password: z.string().min(8).max(128).optional().or(z.literal('')),
   display_name: z.string().trim().max(80).optional().nullable(),
   is_active: z.boolean().optional(),
+  max_matches_limit: z.coerce.number().int().min(0).max(10_000).optional(),
+  assigned_tokens_limit: z.coerce.number().int().min(0).max(100_000).optional(),
 });
 
 export async function GET() {
@@ -37,13 +48,9 @@ export async function GET() {
   const db = createServiceRoleSupabaseClient();
   if (!db) return NextResponse.json({ error: 'Service role not configured' }, { status: 503 });
 
-  const { data, error } = await db
-    .from('staff_admins')
-    .select('id, username, fixed_email, display_name, is_active, created_by, last_login_at, created_at, updated_at')
-    .order('created_at', { ascending: false });
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ staffAdmins: data ?? [] });
+  const { staffAdmins, error } = await listStaffAdminsWithQuotas(db);
+  if (error) return NextResponse.json({ error }, { status: 400 });
+  return NextResponse.json({ staffAdmins });
 }
 
 export async function POST(request: NextRequest) {
@@ -76,22 +83,42 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
+  const staffId = (data as { id?: string })?.id ?? '';
+  const quota = staffId
+    ? await setStaffQuotaLimits({
+        staffId,
+        maxMatchesLimit: parsed.data.max_matches_limit,
+        assignedTokensLimit: parsed.data.assigned_tokens_limit,
+        client: db,
+      })
+    : DEFAULT_STAFF_QUOTA;
+
   await db
     .from('admin_activity_logs')
     .insert({
       admin_id: ctx.adminId ?? null,
       action: 'create_staff_admin',
       target_type: 'staff_admin',
-      target_id: (data as { id?: string })?.id ?? null,
+      target_id: staffId || null,
       details: {
         username: parsed.data.username,
         fixed_email: parsed.data.fixed_email,
+        max_matches_limit: quota.max_matches_limit,
+        assigned_tokens_limit: quota.assigned_tokens_limit,
         created_by: ctx.ffadminUsername ?? 'Aryan Singh',
       },
     })
     .then(() => undefined, () => undefined);
 
-  return NextResponse.json({ staffAdmin: data }, { status: 201 });
+  return NextResponse.json(
+    {
+      staffAdmin: {
+        ...(data as Record<string, unknown>),
+        ...quota,
+      },
+    },
+    { status: 201 }
+  );
 }
 
 export async function PATCH(request: NextRequest) {
@@ -118,7 +145,26 @@ export async function PATCH(request: NextRequest) {
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ staffAdmin: data });
+
+  let mergedQuota: Record<string, unknown> = {};
+  if (parsed.data.max_matches_limit !== undefined || parsed.data.assigned_tokens_limit !== undefined) {
+    const quotaMap = await getAllStaffQuotaMap(db);
+    const prev = quotaMap[parsed.data.id] ?? DEFAULT_STAFF_QUOTA;
+    const updatedQuota = await setStaffQuotaLimits({
+      staffId: parsed.data.id,
+      maxMatchesLimit: parsed.data.max_matches_limit ?? prev.max_matches_limit,
+      assignedTokensLimit: parsed.data.assigned_tokens_limit ?? prev.assigned_tokens_limit,
+      client: db,
+    });
+    mergedQuota = { ...updatedQuota };
+  }
+
+  return NextResponse.json({
+    staffAdmin: {
+      ...(data as Record<string, unknown>),
+      ...mergedQuota,
+    },
+  });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -137,5 +183,6 @@ export async function DELETE(request: NextRequest) {
   const { error } = await db.from('staff_admins').delete().eq('id', id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  await removeStaffQuotaFallback(id, db);
   return NextResponse.json({ deleted: true, id });
 }

@@ -371,10 +371,6 @@ export function WalletLedgerClient({
             Available &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={() => setSectionTab('buy')}>
-              <PlusCircle className="h-3.5 w-3.5" />
-              <span>Add Money</span>
-            </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('withdraw')}>
               <Send className="h-3.5 w-3.5" />
               <span>Withdraw</span>
@@ -398,9 +394,13 @@ export function WalletLedgerClient({
             Play matches &rarr; win <strong className="text-amber-300">A Tokens</strong>.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" size="sm" onClick={() => setSectionTab('buy')}>
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Add Money</span>
+            </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setSectionTab('refer')}>
               <Gift className="h-3.5 w-3.5 text-amber-300" />
-              <span>Refer &amp; Earn (+9 AR)</span>
+              <span>Refer &amp; Earn (8% AR)</span>
             </Button>
           </div>
         </div>

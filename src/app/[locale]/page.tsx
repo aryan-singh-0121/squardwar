@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   Crown,
   LayoutDashboard,
-  Wallet,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
@@ -211,20 +210,12 @@ export default async function HomePage({
                       </Link>
                     </Button>
                     {session.user && (
-                      <>
-                        <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
-                          <Link href="/dashboard">
-                            <LayoutDashboard className="h-4 w-4 text-amber-300" />
-                            <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
-                          </Link>
-                        </Button>
-                        <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
-                          <Link href="/dashboard/wallet">
-                            <Wallet className="h-4 w-4 text-emerald-300" />
-                            <span>{locale === 'hi' ? 'वॉलेट' : 'Wallet'}</span>
-                          </Link>
-                        </Button>
-                      </>
+                      <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
+                        <Link href="/dashboard">
+                          <LayoutDashboard className="h-4 w-4 text-amber-300" />
+                          <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
+                        </Link>
+                      </Button>
                     )}
                   </div>
                 </HeroReveal>

@@ -16,10 +16,14 @@ import {
   sendSquadWarOtpEmail,
 } from '@/lib/auth/mail-otp';
 import { isAllowedOtpPurpose } from '@/lib/auth/profile-lock';
+import { enforceEmailOtpTargetLimits } from '@/lib/auth/otp-limits';
 
 const emailOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
 
-async function sendViaSupabaseEmailOtp(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+async function sendViaSupabaseEmailOtp(
+  email: string,
+  shouldCreateUser: boolean
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
   if (!supabaseUrl || !supabaseAnonKey) {
@@ -30,7 +34,7 @@ async function sendViaSupabaseEmailOtp(email: string): Promise<{ ok: true } | { 
   });
   const { error: otpError } = await publicClient.auth.signInWithOtp({
     email,
-    options: { shouldCreateUser: true },
+    options: { shouldCreateUser },
   });
   if (otpError) {
     return { ok: false, error: otpError.message };
@@ -66,14 +70,21 @@ export async function POST(request: NextRequest) {
     hashRateLimitKey('email_otp_ip', ip),
     hashRateLimitKey('email_otp_target', `${ip}:${email}`),
   ]);
-  const [ipRl, targetRl] = await Promise.all([
+  const [ipRl, targetRl, emailLimit] = await Promise.all([
     checkSharedRateLimit(ipKey, 10, 60_000),
     checkSharedRateLimit(targetKey, 5, 60_000),
+    enforceEmailOtpTargetLimits(email),
   ]);
   const rl = !ipRl.allowed ? ipRl : targetRl;
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
+      { status: 429 }
+    );
+  }
+  if (!emailLimit.allowed) {
+    return NextResponse.json(
+      { error: emailLimit.message, retryAfterSeconds: emailLimit.retryAfterSeconds },
       { status: 429 }
     );
   }
@@ -84,6 +95,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Security verification failed. Refresh and retry.' }, { status: 400 });
   }
 
+  let smtpFailureDetail: string | null = null;
   if (hasCustomMailTransportConfigured()) {
     const serviceDb = createServiceRoleSupabaseClient();
     if (serviceDb) {
@@ -109,17 +121,22 @@ export async function POST(request: NextRequest) {
           attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
           return res;
         }
+        smtpFailureDetail = mailResult.error;
+      } else if (linkError) {
+        smtpFailureDetail = linkError.message;
       }
     }
   }
 
   // Automatic fallback to Supabase built-in email OTP delivery whenever SMTP isn't configured or rejects login
-  const supaFallback = await sendViaSupabaseEmailOtp(email);
+  const supaFallback = await sendViaSupabaseEmailOtp(email, body?.purpose !== 'forgot_password');
   if (!supaFallback.ok) {
     return NextResponse.json(
       {
         code: 'SMTP_AND_SUPABASE_EMAIL_FAILED',
-        error: `Email OTP delivery failed (${supaFallback.error}). Update GMAIL_APP_PASSWORD or configure RESEND_API_KEY / Custom SMTP in Vercel & Supabase.`,
+        error: smtpFailureDetail
+          ? `${smtpFailureDetail} (Supabase fallback: ${supaFallback.error})`
+          : `Email OTP delivery failed (${supaFallback.error}). Update GMAIL_APP_PASSWORD for ${OTP_SENDER_EMAIL} or configure RESEND_API_KEY.`,
       },
       { status: 502 }
     );

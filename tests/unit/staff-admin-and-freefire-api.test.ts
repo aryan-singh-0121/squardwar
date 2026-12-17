@@ -7,6 +7,7 @@ import {
   hasCapability,
   isStaffAllowedAdminPath,
 } from '@/lib/permissions/roles';
+import { setStaffQuotaLimits, validateStaffTournamentBudget } from '@/features/admin/staff-quotas';
 import {
   isValidFreeFireUid,
   normalizeFreeFireRegion,
@@ -78,6 +79,30 @@ describe('Staff Admin & Father Admin Session RBAC', () => {
     expect(isStaffAllowedAdminPath('/notifications')).toBe(false);
     expect(isStaffAllowedAdminPath('/announcements')).toBe(false);
     expect(isStaffAllowedAdminPath('/support')).toBe(false);
+  });
+
+  it('validates fixed staff match creation limits and assigned token budgets cleanly', async () => {
+    const preview = await setStaffQuotaLimits({
+      staffId: '11111111-1111-4111-8111-111111111111',
+      maxMatchesLimit: 5,
+      assignedTokensLimit: 500,
+    });
+    expect(preview.max_matches_limit).toBe(5);
+    expect(preview.assigned_tokens_limit).toBe(500);
+
+    const overBudget = await validateStaffTournamentBudget({
+      staffId: '11111111-1111-4111-8111-111111111111',
+      plannedPrizeTokens: 1500,
+      isNewTournament: true,
+    });
+    expect(overBudget.ok).toBe(false);
+
+    const withinBudget = await validateStaffTournamentBudget({
+      staffId: '11111111-1111-4111-8111-111111111111',
+      plannedPrizeTokens: 400,
+      isNewTournament: true,
+    });
+    expect(withinBudget.ok).toBe(true);
   });
 });
 

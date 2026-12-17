@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
   const typeParam = searchParams.get('type');
   const errorParam = searchParams.get('error');
   const errorCode = searchParams.get('error_code');
+  const errorDescription = searchParams.get('error_description');
   const rawNext = searchParams.get('next');
   const nextLocale = rawNext?.startsWith('/hi') ? 'hi' : 'en';
   const next = sanitizeRedirectPath(rawNext, `/${nextLocale}`);
@@ -19,11 +20,22 @@ export async function GET(request: NextRequest) {
   const isRecoveryFlow =
     typeParam === 'recovery' || next.startsWith('/en/reset-password') || next.startsWith('/hi/reset-password');
 
+  const attachBrowseCookie = (res: NextResponse) => {
+    res.cookies.set('ax_browse', '1', {
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+      sameSite: 'lax',
+      httpOnly: false,
+    });
+    return res;
+  };
+
   if (errorParam || errorCode) {
     if (isRecoveryFlow) {
       return NextResponse.redirect(`${origin}/${locale}/reset-password?error=recovery_invalid`);
     }
-    return NextResponse.redirect(`${origin}/${locale}/login?error=${encodeURIComponent(errorCode || errorParam || 'auth_callback_failed')}`);
+    const errMsg = errorDescription || errorCode || errorParam || 'auth_callback_failed';
+    return NextResponse.redirect(`${origin}/${locale}/login?error=${encodeURIComponent(errMsg)}`);
   }
 
   const supabase = await createServerSupabaseClient();
@@ -61,18 +73,26 @@ export async function GET(request: NextRequest) {
               : `/${locale}`;
 
         if (mfa.requiresAdminEnrollment && !isRecoveryFlow && defaultDestination.startsWith(`/${locale}/admin`)) {
-          return NextResponse.redirect(
-            `${origin}/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(defaultDestination)}`
+          return attachBrowseCookie(
+            NextResponse.redirect(
+              `${origin}/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(defaultDestination)}`
+            )
           );
         }
-        if (mfa.requiresOtpVerification) {
-          return NextResponse.redirect(
-            `${origin}/${locale}/mfa?mode=verify&next=${encodeURIComponent(defaultDestination)}`
+        // Standard Google OAuth login goes straight to destination without OTP interruption unless admin
+        const isGoogleOAuth =
+          auth.user.app_metadata?.provider === 'google' ||
+          (auth.user.identities ?? []).some((i) => i.provider === 'google');
+        if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdmin)) {
+          return attachBrowseCookie(
+            NextResponse.redirect(
+              `${origin}/${locale}/mfa?mode=verify&next=${encodeURIComponent(defaultDestination)}`
+            )
           );
         }
-        return NextResponse.redirect(`${origin}${defaultDestination}`);
+        return attachBrowseCookie(NextResponse.redirect(`${origin}${defaultDestination}`));
       }
-      return NextResponse.redirect(`${origin}${next}`);
+      return attachBrowseCookie(NextResponse.redirect(`${origin}${next}`));
     }
   }
 

@@ -6,6 +6,7 @@ import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
+import { consumeStaffQuotaUsage, getStaffQuota } from '@/features/admin/staff-quotas';
 
 interface WinnerEntryInput {
   rank: number;
@@ -264,6 +265,23 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+    const plannedCombined = plannedTotalA + plannedTotalAR;
+    if (plannedCombined > 0) {
+      const quota = await getStaffQuota(ctx.staffId, db);
+      const remainingTokens = Math.max(0, quota.assigned_tokens_limit - quota.tokens_used_count);
+      if (plannedCombined > remainingTokens) {
+        return NextResponse.json(
+          {
+            error: `Release amount (${plannedCombined} tokens) exceeds your remaining assigned staff token limit (${remainingTokens} left of ${quota.assigned_tokens_limit}).`,
+            code: 'STAFF_TOKEN_LIMIT_EXCEEDED',
+          },
+          { status: 403 }
+        );
+      }
+    }
+  }
+
   const matchScope = body.matchId && isUuid(body.matchId) ? body.matchId : body.tournamentId;
   const releasedAccounts: Array<{
     rank: number;
@@ -366,6 +384,17 @@ export async function POST(request: NextRequest) {
         body: `Reward released for ${tournament.title_en}. Open Wallet to view balance.`,
         url: '/en/dashboard/wallet',
         tag: `win-${matchScope}-${acc.userId}`,
+      });
+    }
+  }
+
+  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+    const actualReleasedTokens = releasedAccounts.reduce((sum, r) => sum + Number(r.tokens ?? 0), 0);
+    if (actualReleasedTokens > 0) {
+      await consumeStaffQuotaUsage({
+        staffId: ctx.staffId,
+        tokensIncrement: actualReleasedTokens,
+        client: db,
       });
     }
   }

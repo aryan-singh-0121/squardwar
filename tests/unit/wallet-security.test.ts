@@ -239,14 +239,7 @@ function simulateRpc(name: string, args: Record<string, unknown>) {
       }
 
       case 'claim_welcome_and_referral': {
-        if (!state.transactions.some((t) => t.idempotency_key === 'welcome_9ar')) {
-          state.wallet.ar_balance += 9;
-          state.transactions.push({ idempotency_key: 'welcome_9ar', tx_type: 'welcome_bonus_credited', amount: 9 });
-        }
-        if (args.p_referral_code && !state.transactions.some((t) => t.idempotency_key === 'ref_9ar')) {
-          state.wallet.ar_balance += 9;
-          state.transactions.push({ idempotency_key: 'ref_9ar', tx_type: 'referral_ar_credited', amount: 9 });
-        }
+        // Signup welcome bonus is 0 AR; referral linkage only (8% AR paid on referred 1st deposit)
         return { data: state.wallet, error: null };
       }
 
@@ -826,7 +819,8 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(state.wallet.balance).toBe(700);
   });
 
-  it('22-23. Refunds AR Tokens on player self-cancellation and credits 9 AR Tokens on welcome/referral', async () => {
+  it('22-23. Refunds AR Tokens on player self-cancellation, awards 0 signup AR, and calculates 8% first-deposit referral bonus (max 100 AR)', async () => {
+    const { calculateReferralFirstDepositReward } = await import('@/features/wallet/referral-deposit-reward');
     state.wallet.balance = 100;
     state.wallet.ar_balance = 100;
 
@@ -863,12 +857,15 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(dupCancelRes.status).toBe(400);
     expect(state.wallet.ar_balance).toBe(100);
 
-    // 23. Welcome & referral credit AR Tokens (not withdrawable A Tokens)
+    // 23. Zero signup AR bonus; 8% on first deposit capped at 100 AR
     const refRes = await getReferrals(new NextRequest('http://localhost/api/v1/referrals?ref=AX123456'));
     expect(refRes.status).toBe(200);
     const refPayload = await refRes.json();
-    expect(refPayload.aBalance).toBe(100); // A Balance unchanged
-    expect(refPayload.arBalance).toBe(118); // +9 welcome AR + +9 referral AR
+    expect(refPayload.aBalance).toBe(100);
+    expect(refPayload.arBalance).toBe(100);
+    expect(calculateReferralFirstDepositReward(100)).toBe(8);
+    expect(calculateReferralFirstDepositReward(500)).toBe(40);
+    expect(calculateReferralFirstDepositReward(2500)).toBe(100);
   });
 
   it('24-25. Forwards full-slot Team vs Team rosterPlayers on 1-pay entry and auto-releases rooms at 20m', async () => {

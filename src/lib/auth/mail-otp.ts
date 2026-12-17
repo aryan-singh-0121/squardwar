@@ -137,51 +137,72 @@ export async function sendSquadWarOtpEmail({
     }
   }
 
-  // 3) Gmail SMTP with 16-character Google App Password
+  // 3) Gmail SMTP with 16-character Google App Password (try SMTPS 465 then STARTTLS 587)
   const gmailUser = process.env.GMAIL_SMTP_USER?.trim() || 'squardsupport@gmail.com';
   const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
   if (!appPassword) {
     return {
       ok: false,
       authError: true,
-      error: 'Email SMTP credentials are not configured yet (set GMAIL_APP_PASSWORD or RESEND_API_KEY).',
+      error: `Email SMTP credentials are not configured for ${gmailUser} (set GMAIL_APP_PASSWORD or RESEND_API_KEY).`,
     };
   }
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: {
-        user: gmailUser,
-        pass: appPassword,
-      },
-      connectionTimeout: 8000,
-    });
+  const mailOptions = {
+    from: `Squad War Support <${gmailUser}>`,
+    replyTo: OTP_REPLY_TO_EMAIL,
+    to: toEmail,
+    subject,
+    text: textBody,
+    html: buildOtpHtml({ heading, bodyCopy, otpCode, senderLabel: gmailUser }),
+  };
 
-    await transporter.sendMail({
-      from: `Squad War Support <${gmailUser}>`,
-      replyTo: OTP_REPLY_TO_EMAIL,
-      to: toEmail,
-      subject,
-      text: textBody,
-      html: buildOtpHtml({ heading, bodyCopy, otpCode, senderLabel: gmailUser }),
-    });
-    return { ok: true, provider: 'gmail' };
-  } catch (smtpErr) {
-    const rawMsg = smtpErr instanceof Error ? smtpErr.message : '';
-    const isAuth = /535|EAUTH|BadCredentials|Invalid login|Username and Password not accepted/i.test(rawMsg);
-    return {
-      ok: false,
-      authError: isAuth,
-      error: isAuth
-        ? `Gmail SMTP rejected login for ${gmailUser} (turn on 2-Step Verification on Google Account and set a valid 16-char App Password in GMAIL_APP_PASSWORD).`
-        : rawMsg
-          ? `SMTP error (${gmailUser}): ${rawMsg}`
-          : `Failed to send code from ${gmailUser}.`,
-    };
+  let lastSmtpErr: unknown = null;
+  for (const transportCfg of [
+    { port: 465, secure: true, requireTLS: false },
+    { port: 587, secure: false, requireTLS: true },
+  ]) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: 'smtp.gmail.com',
+        port: transportCfg.port,
+        secure: transportCfg.secure,
+        requireTLS: transportCfg.requireTLS,
+        auth: {
+          user: gmailUser,
+          pass: appPassword,
+        },
+        connectionTimeout: 8000,
+        greetingTimeout: 8000,
+        socketTimeout: 10000,
+        tls: {
+          minVersion: 'TLSv1.2',
+        },
+      });
+
+      await transporter.sendMail(mailOptions);
+      return { ok: true, provider: 'gmail' };
+    } catch (smtpErr) {
+      lastSmtpErr = smtpErr;
+      const rawMsg = smtpErr instanceof Error ? smtpErr.message : '';
+      // Do not retry 587 if Google already rejected the credentials on 465
+      if (/535|EAUTH|BadCredentials|Invalid login|Username and Password not accepted/i.test(rawMsg)) {
+        break;
+      }
+    }
   }
+
+  const rawMsg = lastSmtpErr instanceof Error ? lastSmtpErr.message : '';
+  const isAuth = /535|EAUTH|BadCredentials|Invalid login|Username and Password not accepted/i.test(rawMsg);
+  return {
+    ok: false,
+    authError: isAuth,
+    error: isAuth
+      ? `Gmail SMTP rejected login for ${gmailUser} (turn on 2-Step Verification on ${gmailUser} and update GMAIL_APP_PASSWORD).`
+      : rawMsg
+        ? `SMTP error (${gmailUser}): ${rawMsg}`
+        : `Failed to send code from ${gmailUser}.`,
+  };
 }
 
 export function attachTrustedTurnstileCookie(

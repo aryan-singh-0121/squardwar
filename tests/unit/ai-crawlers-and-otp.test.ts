@@ -6,7 +6,8 @@ import {
   buildMarkdownForPublicPath,
 } from '@/lib/seo/markdown-content';
 import { sendOtpSchema } from '@/lib/validation/schemas';
-import { hasCustomMailTransportConfigured } from '@/lib/auth/mail-otp';
+import { OTP_SENDER_EMAIL, hasCustomMailTransportConfigured } from '@/lib/auth/mail-otp';
+import { enforceEmailOtpTargetLimits, enforcePhoneOtpNumberLimits } from '@/lib/auth/otp-limits';
 
 vi.mock('@/features/tournaments/service', () => ({
   listPublicTournaments: vi.fn().mockResolvedValue({
@@ -152,5 +153,21 @@ describe('OTP & Mail Transport Validation Guards', () => {
 
     vi.stubEnv('RESEND_API_KEY', 're_test_123');
     expect(hasCustomMailTransportConfigured()).toBe(true);
+    expect(OTP_SENDER_EMAIL).toBe('squardsupport@gmail.com');
+  });
+
+  it('enforces per-number and per-email OTP rate limits', async () => {
+    const firstPhone = await enforcePhoneOtpNumberLimits('+919876500001', false);
+    expect(firstPhone.allowed).toBe(true);
+    const cooldownPhone = await enforcePhoneOtpNumberLimits('+919876500001', false);
+    expect(cooldownPhone.allowed).toBe(false);
+    if (!cooldownPhone.allowed) {
+      expect(cooldownPhone.retryAfterSeconds).toBeGreaterThan(0);
+    }
+
+    const firstEmail = await enforceEmailOtpTargetLimits('otp-limit-test@gmail.com', false);
+    expect(firstEmail.allowed).toBe(true);
+    const cooldownEmail = await enforceEmailOtpTargetLimits('otp-limit-test@gmail.com', false);
+    expect(cooldownEmail.allowed).toBe(false);
   });
 });

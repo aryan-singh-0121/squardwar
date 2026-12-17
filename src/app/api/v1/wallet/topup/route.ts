@@ -8,6 +8,7 @@ import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
+import { ensureFirstDepositReferralReward } from '@/features/wallet/referral-deposit-reward';
 import {
   isManualArTopupRequestEnabled,
   REAL_INR_DISABLED_CODE,
@@ -158,6 +159,18 @@ export async function PATCH(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  let referralRewardAr = 0;
+  if (parsed.data.status === 'approved' && data?.user_id) {
+    const refReward = await ensureFirstDepositReferralReward({
+      client: ctx.client,
+      topupId: data.id ?? parsed.data.topup_id,
+      depositorUserId: data.user_id,
+      amountInr: Number(data.amount_inr ?? 0),
+      utrNumber: data.utr_number,
+    });
+    referralRewardAr = refReward.rewardAr;
+  }
+
   if (data?.user_id) {
     await sendWebPushToUsers([data.user_id], {
       title:
@@ -173,5 +186,5 @@ export async function PATCH(request: NextRequest) {
     });
   }
 
-  return NextResponse.json({ topup: data });
+  return NextResponse.json({ topup: data, referralRewardAr });
 }

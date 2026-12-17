@@ -34,8 +34,9 @@ yarn-error.log*
 .env*
 !.env.example
 
-# vercel & cloudflare wrangler
+# vercel, supabase & cloudflare wrangler
 .vercel
+supabase/.temp/
 .wrangler/
 
 # typescript

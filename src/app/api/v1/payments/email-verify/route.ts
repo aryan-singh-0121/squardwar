@@ -6,6 +6,7 @@ import { parseUpiPaymentEmailText, verifyWebhookSecret } from '@/lib/utilities/t
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
+import { ensureFirstDepositReferralReward } from '@/features/wallet/referral-deposit-reward';
 import {
   isManualArTopupRequestEnabled,
   isRealInrMovementEnabled,
@@ -335,6 +336,14 @@ export async function POST(request: NextRequest) {
       .update({ webhook_event_id: webhookEventId })
       .eq('id', matchedTopup.id);
 
+    const refReward = await ensureFirstDepositReferralReward({
+      client: supabase,
+      topupId: matchedTopup.id,
+      depositorUserId: matchedTopup.user_id,
+      amountInr: Number(matchedTopup.amount_inr ?? 0),
+      utrNumber: normalizedUtr,
+    });
+
     await sendWebPushToUsers([matchedTopup.user_id], {
       title: `+${matchedTopup.amount_inr} AR Tokens Credited!`,
       body: `Add Money payment ₹${matchedTopup.amount_inr} (UTR ${normalizedUtr}) confirmed. AR Tokens credited for match play.`,
@@ -349,6 +358,7 @@ export async function POST(request: NextRequest) {
       extracted,
       topupId: matchedTopup.id,
       amountInr: matchedTopup.amount_inr,
+      referralRewardAr: refReward.rewardAr,
     });
   }
 

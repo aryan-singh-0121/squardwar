@@ -31,7 +31,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [aBalance, setABalance] = useState(0);
-  const [arBalance, setArBalance] = useState(9);
+  const [arBalance, setArBalance] = useState(0);
 
   useEffect(() => {
     if (suppressedRoute) return;
@@ -50,7 +50,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
             const data = await res.json();
             setReferralCode(data.referralCode ?? null);
             setABalance(data.aBalance ?? 0);
-            setArBalance(data.arBalance ?? 9);
+            setArBalance(data.arBalance ?? 0);
             if (pendingRef) localStorage.removeItem('arenax_pending_ref');
           }
         } catch {
@@ -80,7 +80,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
   const copyLink = () => {
     if (!referralUrl) return;
     navigator.clipboard.writeText(referralUrl);
-    toast.success('Referral link copied! Earn +9 AR per signup + 5% AR on wins.');
+    toast.success('Referral link copied! Earn 8% AR (max 100 AR) on friend 1st deposit.');
   };
 
   if (suppressedRoute || !open) return null;
@@ -118,11 +118,11 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
             <div className="inline-block">
               <Badge variant="warning" className="mb-1 border-amber-400/50 bg-amber-500/20">
                 <Gift className="mr-1 h-3 w-3 text-amber-300" />
-                {isLoggedIn ? 'REFER & EARN +9 AR' : '9 FREE AR TOKENS DROP'}
+                {isLoggedIn ? 'REFER & EARN 8% AR' : '8% REFERRAL AR BONUS'}
               </Badge>
             </div>
             <h3 className="ax-booyah-text font-display text-xl font-black uppercase leading-tight">
-              {isLoggedIn ? 'Invite Squads. Win A Tokens!' : 'Join Free & Claim 9 AR!'}
+              {isLoggedIn ? 'Invite Squads. Earn Up to 100 AR!' : 'Join Squad War & Play!'}
             </h3>
           </div>
         </div>
@@ -131,13 +131,13 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
             <div className="relative mt-3.5 grid grid-cols-3 gap-1.5 text-center font-mono text-[10px]">
               <div className="rounded-lg border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-2">
                 <Zap className="mx-auto mb-0.5 h-3.5 w-3.5 text-cyan-300" />
-                <p className="font-bold text-cyan-200">+9 AR</p>
-                <p className="text-[9px] text-slate-400">Account Open</p>
+                <p className="font-bold text-cyan-200">8% AR</p>
+                <p className="text-[9px] text-slate-400">1st Add Money</p>
               </div>
               <div className="rounded-lg border border-amber-400/30 bg-amber-500/10 px-1.5 py-2">
                 <Gift className="mx-auto mb-0.5 h-3.5 w-3.5 text-amber-300" />
-                <p className="font-bold text-amber-200">+9 AR</p>
-                <p className="text-[9px] text-slate-400">Per Referral</p>
+                <p className="font-bold text-amber-200">Max 100</p>
+                <p className="text-[9px] text-slate-400">AR Cap / Friend</p>
               </div>
               <div className="rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-2">
                 <Trophy className="mx-auto mb-0.5 h-3.5 w-3.5 text-emerald-300" />
@@ -163,7 +163,7 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
                     <Button size="sm" variant="outline" asChild>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `Join Squad War Free Fire Tournaments & claim 9 Free AR Tokens! Register via my link: ${referralUrl}`
+                          `Join Squad War Free Fire Tournaments! Register via my referral link: ${referralUrl}`
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -177,13 +177,13 @@ export function ReferralRewardPopup({ isLoggedIn }: { isLoggedIn: boolean }) {
             ) : (
               <div className="mt-3.5 space-y-2.5 text-xs text-slate-200">
                 <p className="leading-relaxed text-slate-300">
-                  Play matches using free <strong className="text-cyan-300">AR Tokens</strong> and win tournament <strong className="text-emerald-300">A Token</strong> rewards!
+                  Play matches with <strong className="text-cyan-300">AR Tokens</strong> and win withdrawable <strong className="text-emerald-300">A Token</strong> rewards!
                 </p>
                 <div className="transition-transform hover:scale-[1.02] active:scale-[0.98]">
                   <Button size="sm" asChild className="ax-ff-btn-gold w-full border-0 text-xs">
                     <Link href="/register" onClick={() => setOpen(false)}>
                       <Sparkles className="h-3.5 w-3.5" />
-                      <span>Claim 9 Free AR Tokens Now</span>
+                      <span>Create Account &amp; Play</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>

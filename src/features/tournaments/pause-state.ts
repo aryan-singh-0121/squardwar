@@ -1,3 +1,5 @@
+import { unstable_cache } from 'next/cache';
+import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 
 const SYSTEM_PAUSE_MARKER = '__ARENAX_PAUSE_STATE__';
@@ -12,7 +14,7 @@ export interface PauseStateEntry {
   pausedBy: string;
 }
 
-async function readPauseMap(): Promise<{
+async function readPauseMapUncached(): Promise<{
   recordId: string | null;
   map: Record<string, PauseStateEntry>;
 }> {
@@ -40,16 +42,25 @@ async function readPauseMap(): Promise<{
   }
 }
 
+const getCachedPauseMap = unstable_cache(
+  async () => {
+    const { map } = await readPauseMapUncached();
+    return map;
+  },
+  ['pause-state-map-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+);
+
 export async function getAllPauseStates(): Promise<Record<string, PauseStateEntry>> {
-  const { map } = await readPauseMap();
-  return map;
+  if (process.env.VITEST) return {};
+  return getCachedPauseMap();
 }
 
 export async function getPauseState(
   targetType: 'tournament' | 'match',
   targetId: string
 ): Promise<PauseStateEntry | null> {
-  const { map } = await readPauseMap();
+  const map = await getAllPauseStates();
   return map[`${targetType}:${targetId}`] ?? null;
 }
 
@@ -58,7 +69,7 @@ export async function setPauseState(entry: PauseStateEntry): Promise<void> {
   try {
     const admin = createServiceRoleSupabaseClient();
     if (!admin) return;
-    const { recordId, map } = await readPauseMap();
+    const { recordId, map } = await readPauseMapUncached();
     const key = `${entry.targetType}:${entry.targetId}`;
 
     if (entry.isPaused) {
@@ -70,6 +81,7 @@ export async function setPauseState(entry: PauseStateEntry): Promise<void> {
     const payload = JSON.stringify(map);
     if (recordId) {
       await admin.from('announcements').update({ body_en: payload }).eq('id', recordId);
+      revalidatePublicTag(CACHE_TAGS.tournaments);
       return;
     }
 
@@ -81,6 +93,7 @@ export async function setPauseState(entry: PauseStateEntry): Promise<void> {
       target_type: 'tournament',
       is_published: false,
     });
+    revalidatePublicTag(CACHE_TAGS.tournaments);
   } catch {
     // Non-fatal fallback
   }

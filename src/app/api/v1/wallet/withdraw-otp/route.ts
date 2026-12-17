@@ -11,6 +11,10 @@ import {
   attachWithdrawOtpGrantCookie,
   lockVerifiedProfileIdentity,
 } from '@/lib/auth/profile-lock';
+import {
+  enforceEmailOtpTargetLimits,
+  enforcePhoneOtpNumberLimits,
+} from '@/lib/auth/otp-limits';
 
 const withdrawOtpSchema = z.discriminatedUnion('action', [
   z.object({
@@ -117,39 +121,80 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const isAlreadyLinked = Boolean(registeredPhone && targetPhone === registeredPhone);
-      const { error } = isAlreadyLinked
-        ? await supabase.auth.signInWithOtp({ phone: targetPhone })
+      const phoneLimit = await enforcePhoneOtpNumberLimits(targetPhone);
+      if (!phoneLimit.allowed) {
+        return NextResponse.json(
+          {
+            code: 'PHONE_OTP_LIMIT_REACHED',
+            error: phoneLimit.message,
+            retryAfterSeconds: phoneLimit.retryAfterSeconds,
+          },
+          { status: 429 }
+        );
+      }
+
+      const isConfirmedLinked = Boolean(
+        registeredPhone && targetPhone === registeredPhone && auth.user.phone_confirmed_at
+      );
+      let otpMode: 'sms' | 'phone_change' = isConfirmedLinked ? 'sms' : 'phone_change';
+      let { error } = isConfirmedLinked
+        ? await supabase.auth.signInWithOtp({
+            phone: targetPhone,
+            options: { shouldCreateUser: false },
+          })
         : await supabase.auth.updateUser({ phone: targetPhone });
+
+      if (error && !isConfirmedLinked && /same|different|already.*current/i.test(error.message)) {
+        const resendRes = await supabase.auth.resend({ type: 'phone_change', phone: targetPhone });
+        error = resendRes.error;
+        if (error) {
+          const fallbackSms = await supabase.auth.signInWithOtp({
+            phone: targetPhone,
+            options: { shouldCreateUser: false },
+          });
+          if (!fallbackSms.error) {
+            error = null;
+            otpMode = 'sms';
+          }
+        }
+      }
+
       if (error) {
+        const isRateLimited = /20429|rate limit|over_sms_send_rate_limit|too many|security purposes/i.test(
+          error.message
+        );
         const isTrialUnverified = /21608|verified tester|during trial|unverified/i.test(error.message);
         const isUnsupported = /unsupported phone provider|phone_provider_disabled/i.test(error.message);
         const isInvalidTo = /60200|invalid parameter\s+`?to`?|invalid phone/i.test(error.message);
         return NextResponse.json(
           {
-            code: isInvalidTo
-              ? 'INVALID_PHONE_NUMBER'
-              : isTrialUnverified
-                ? 'TWILIO_TRIAL_UNVERIFIED'
-                : isUnsupported
-                  ? 'PHONE_PROVIDER_UNCONFIGURED'
-                  : undefined,
-            error: isInvalidTo
-              ? 'Enter a valid 10-digit Indian phone number (+91) without extra digits.'
-              : isTrialUnverified
-                ? 'Mobile SMS is in trial mode for unverified numbers. Use Gmail 6-Digit OTP for instant verification.'
-                : isUnsupported
-                  ? 'SMS OTP provider is currently inactive on Supabase. Choose Gmail 6-Digit OTP instead.'
-                  : error.message,
+            code: isRateLimited
+              ? 'PHONE_OTP_LIMIT_REACHED'
+              : isInvalidTo
+                ? 'INVALID_PHONE_NUMBER'
+                : isTrialUnverified
+                  ? 'TWILIO_TRIAL_UNVERIFIED'
+                  : isUnsupported
+                    ? 'PHONE_PROVIDER_UNCONFIGURED'
+                    : undefined,
+            error: isRateLimited
+              ? 'SMS OTP limit reached for this number. Wait a minute or use Gmail 6-Digit OTP.'
+              : isInvalidTo
+                ? 'Enter a valid 10-digit Indian phone number (+91) without extra digits.'
+                : isTrialUnverified
+                  ? 'Mobile SMS is in trial mode for unverified numbers. Use Gmail 6-Digit OTP for instant verification.'
+                  : isUnsupported
+                    ? 'SMS OTP provider is currently inactive on Supabase. Choose Gmail 6-Digit OTP instead.'
+                    : error.message,
           },
-          { status: 400 }
+          { status: isRateLimited ? 429 : 400 }
         );
       }
 
       return NextResponse.json({
         sent: true,
         channel: 'phone',
-        mode: isAlreadyLinked ? 'sms' : 'phone_change',
+        mode: otpMode,
         targetMasked: maskPhone(targetPhone),
       });
     }
@@ -158,6 +203,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         { error: 'Enter a valid Gmail address or switch to Phone OTP.' },
         { status: 400 }
+      );
+    }
+
+    const emailLimit = await enforceEmailOtpTargetLimits(targetEmail);
+    if (!emailLimit.allowed) {
+      return NextResponse.json(
+        { error: emailLimit.message, retryAfterSeconds: emailLimit.retryAfterSeconds },
+        { status: 429 }
       );
     }
 
@@ -218,15 +271,32 @@ export async function POST(request: NextRequest) {
     if (!targetPhone) {
       return NextResponse.json({ error: 'Enter your phone number to verify SMS OTP.' }, { status: 400 });
     }
-    const isAlreadyLinked = Boolean(registeredPhone && targetPhone === registeredPhone);
-    const { error } = await supabase.auth.verifyOtp({
+    const isConfirmedLinked = Boolean(
+      registeredPhone && targetPhone === registeredPhone && auth.user.phone_confirmed_at
+    );
+    const primaryType: 'sms' | 'phone_change' = isConfirmedLinked ? 'sms' : 'phone_change';
+    const fallbackType: 'sms' | 'phone_change' = isConfirmedLinked ? 'phone_change' : 'sms';
+    let { error } = await supabase.auth.verifyOtp({
       phone: targetPhone,
       token: parsed.data.code,
-      type: isAlreadyLinked ? 'sms' : 'phone_change',
+      type: primaryType,
     });
+    if (error) {
+      const retryVerify = await supabase.auth.verifyOtp({
+        phone: targetPhone,
+        token: parsed.data.code,
+        type: fallbackType,
+      });
+      if (!retryVerify.error) {
+        error = null;
+      }
+    }
     if (error) {
       return NextResponse.json({ error: error.message || 'Invalid or expired SMS OTP.' }, { status: 400 });
     }
+    await serviceDb.auth.admin
+      .updateUserById(auth.user.id, { phone: targetPhone, phone_confirm: true })
+      .catch(() => null);
     await lockVerifiedProfileIdentity(auth.user.id, 'withdrawal_otp');
     const res = NextResponse.json({ verified: true, locked: true, channel: 'phone' });
     attachWithdrawOtpGrantCookie(res, auth.user.id);
@@ -241,12 +311,21 @@ export async function POST(request: NextRequest) {
 
   let isEmailVerified = Boolean(!verifyErr && verifiedOk);
   if (!isEmailVerified && accountHasRealEmail && targetEmail === accountEmail) {
-    const { error: supaVerifyErr } = await supabase.auth.verifyOtp({
+    const emailVerify = await supabase.auth.verifyOtp({
       email: targetEmail,
       token: parsed.data.code,
       type: 'email',
     });
-    isEmailVerified = !supaVerifyErr;
+    if (!emailVerify.error) {
+      isEmailVerified = true;
+    } else {
+      const magicVerify = await supabase.auth.verifyOtp({
+        email: targetEmail,
+        token: parsed.data.code,
+        type: 'magiclink',
+      });
+      isEmailVerified = !magicVerify.error;
+    }
   }
 
   if (!isEmailVerified) {

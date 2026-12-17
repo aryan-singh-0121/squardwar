@@ -75,7 +75,7 @@ export default async function SettingsPage() {
           <Button variant="outline" asChild>
             <Link href="/register">
               <UserPlus className="h-4 w-4 text-cyan-300" />
-              <span>Create Account (+9 Free AR)</span>
+              <span>Create Account</span>
             </Link>
           </Button>
         </CardContent>

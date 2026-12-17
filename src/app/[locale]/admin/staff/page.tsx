@@ -1,8 +1,8 @@
 import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { listStaffAdminsWithQuotas } from '@/features/admin/staff-quotas';
 import { StaffAdminManager } from '@/components/admin/staff-manager';
-import type { StaffAdminAccount } from '@/types/database';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,12 +18,7 @@ export default async function AdminStaffPage({
   }
 
   const db = createServiceRoleSupabaseClient() ?? ctx.client;
-  const { data } = db
-    ? await db
-        .from('staff_admins')
-        .select('id, username, fixed_email, display_name, is_active, created_by, last_login_at, created_at, updated_at')
-        .order('created_at', { ascending: false })
-    : { data: [] };
+  const { staffAdmins } = db ? await listStaffAdminsWithQuotas(db) : { staffAdmins: [] };
 
-  return <StaffAdminManager initialStaff={(data ?? []) as StaffAdminAccount[]} />;
+  return <StaffAdminManager initialStaff={staffAdmins} />;
 }

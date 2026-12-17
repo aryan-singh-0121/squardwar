@@ -113,7 +113,16 @@ export function AuthPortal({
   useEffect(() => {
     const timer = setTimeout(() => {
       if (typeof window !== 'undefined') {
-        const refParam = new URLSearchParams(window.location.search).get('ref')?.trim();
+        const params = new URLSearchParams(window.location.search);
+        const oauthErr = params.get('error_description') || params.get('error');
+        if (oauthErr) {
+          const readableErr =
+            oauthErr === 'auth_callback_failed'
+              ? 'Google sign-in session could not be completed. Please click Continue with Google again.'
+              : oauthErr;
+          setFormError(readableErr);
+        }
+        const refParam = params.get('ref')?.trim();
         const savedRef =
           localStorage.getItem('arenax_pending_ref')?.trim() ?? readClientCookie('ax_pending_ref');
         const resolvedRef = refParam || savedRef;
@@ -223,6 +232,7 @@ export function AuthPortal({
         return;
       }
 
+      writeClientCookie('ax_browse', '1', 30);
       const supabase = createBrowserSupabaseClient();
       const refQuery = referralCode.trim() ? `&ref=${encodeURIComponent(referralCode.trim())}` : '';
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}${refQuery}`;
@@ -282,6 +292,7 @@ export function AuthPortal({
         return;
       }
 
+      writeClientCookie('ax_browse', '1', 30);
       const supabase = createBrowserSupabaseClient();
       if (mode === 'login') {
         if (!cfDeviceTrusted) {
@@ -350,7 +361,7 @@ export function AuthPortal({
             body: JSON.stringify({ referralCode }),
           }).catch(() => {});
         }
-        toast.success('Welcome! +9 AR Tokens added to your wallet.');
+        toast.success('Welcome to Squad War!');
         writeClientCookie('ax_browse', '1', 30);
         window.location.href = safeNext;
       }
@@ -471,16 +482,6 @@ export function AuthPortal({
                   : 'Fill in your details below to get started.'}
               </p>
             </div>
-
-            {mode === 'register' && (
-              <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs">
-                <span className="flex items-center gap-1.5 font-medium text-emerald-200">
-                  <Gift className="h-3.5 w-3.5 text-emerald-400" />
-                  Signup Bonus
-                </span>
-                <span className="font-mono font-bold text-emerald-300">+9 Free AR</span>
-              </div>
-            )}
 
             <div className="mt-5 space-y-4">
               {formError && (

@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   const refParam = request.nextUrl.searchParams.get('ref')?.trim() || null;
 
-  // Idempotently ensure new user gets their 9 Free A Tokens & referral linkage
+  // Idempotently ensure referral linkage on profile/referrals
   await supabase.rpc('claim_welcome_and_referral', {
     p_referral_code: refParam,
   });
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     referralCode: profile?.referral_code ?? null,
     referredBy: profile?.referred_by ?? null,
-    aBalance: Math.max(0, (wallet?.balance ?? 0) - (wallet?.reserved_balance ?? 0)),
+    aBalance: Math.max(0, wallet?.balance ?? 0),
     arBalance: wallet?.ar_balance ?? 0,
     arTotalEarned: wallet?.ar_total_earned ?? 0,
     welcomeBonusClaimed: wallet?.welcome_bonus_claimed ?? false,

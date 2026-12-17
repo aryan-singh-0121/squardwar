@@ -255,11 +255,22 @@ export default function ForgotPasswordPage() {
         }
         await supabase.auth.refreshSession().catch(() => null);
       } else {
-        const { error: verifyErr } = await supabase.auth.verifyOtp({
-          email: email.trim().toLowerCase(),
+        const cleanEmail = email.trim().toLowerCase();
+        let { error: verifyErr } = await supabase.auth.verifyOtp({
+          email: cleanEmail,
           token: cleanOtp,
           type: 'recovery',
         });
+        if (verifyErr) {
+          const emailFallback = await supabase.auth.verifyOtp({
+            email: cleanEmail,
+            token: cleanOtp,
+            type: 'email',
+          });
+          if (!emailFallback.error) {
+            verifyErr = null;
+          }
+        }
         if (verifyErr) {
           const msg = verifyErr.message || 'Invalid or expired 6-digit OTP.';
           setErrorMessage(msg);

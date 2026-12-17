@@ -228,11 +228,11 @@ export async function ensureUniqueUserCode(
   userId: string,
   client?: SupabaseClient | null
 ): Promise<string> {
-  const current = await getUserAdminControl(userId, client);
-  if (process.env.VITEST) return current.user_code;
+  const deterministicCode = computeDeterministic6DigitCode(userId);
+  if (process.env.VITEST) return deterministicCode;
 
   const db = client ?? createServiceRoleSupabaseClient();
-  if (!db) return current.user_code;
+  if (!db) return deterministicCode;
 
   const { data: existing } = await db
     .from('user_admin_controls')
@@ -242,7 +242,7 @@ export async function ensureUniqueUserCode(
 
   if (existing?.user_code) return String(existing.user_code);
 
-  let candidate = current.user_code;
+  let candidate = deterministicCode;
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const { error } = await db.from('user_admin_controls').insert({
       user_id: userId,
@@ -261,7 +261,7 @@ export async function ensureUniqueUserCode(
     }
     break;
   }
-  return current.user_code;
+  return deterministicCode;
 }
 
 export async function upsertUserAdminControl(

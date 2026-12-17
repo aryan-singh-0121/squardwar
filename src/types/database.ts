@@ -13,6 +13,10 @@ export interface StaffAdminAccount {
   last_login_at: string | null;
   created_at: string;
   updated_at: string;
+  max_matches_limit?: number;
+  matches_created_count?: number;
+  assigned_tokens_limit?: number;
+  tokens_used_count?: number;
 }
 
 export type TournamentMode = 'solo' | 'duo' | 'squad' | 'custom';

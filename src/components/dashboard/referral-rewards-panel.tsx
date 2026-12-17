@@ -93,16 +93,16 @@ export function ReferralRewardsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-xl text-cyan-300">
             <Gift className="h-5 w-5 text-amber-400" />
-            <span>Refer &amp; Earn Rewards (+9 AR &amp; 5% Win Share)</span>
+            <span>Refer &amp; Earn (8% First-Deposit AR Bonus)</span>
           </CardTitle>
-          <Badge variant={summary?.welcomeBonusClaimed ? 'success' : 'warning'} className="gap-1">
+          <Badge variant="success" className="gap-1">
             <Sparkles className="h-3 w-3" />
-            {summary?.welcomeBonusClaimed ? '+9 AR Welcome Claimed' : 'Welcome Gift Ready'}
+            Max 100 AR / Friend
           </Badge>
         </div>
         <CardDescription className="text-slate-300">
-          Share your invite code with friends. New players receive <strong className="text-amber-300">9 Free AR Tokens</strong> on join, you earn{' '}
-          <strong className="text-cyan-300">+9 AR Tokens</strong> per signup plus <strong className="text-cyan-300">5% AR Tokens</strong> on their wins!
+          Invite friends using your referral code. When your referred friend completes their <strong className="text-amber-300">first Add Money deposit</strong>, you receive{' '}
+          <strong className="text-cyan-300">8% in AR Tokens</strong> (up to <strong className="text-cyan-300">100 AR</strong> per referral).
         </CardDescription>
       </CardHeader>
 
@@ -163,7 +163,7 @@ export function ReferralRewardsPanel({
               <Button type="button" size="sm" variant="outline" asChild>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    `Join Squad War Free Fire Custom Tournaments & claim 9 Free AR Tokens! Sign up here: ${referralUrl}`
+                    `Join Squad War Free Fire Custom Tournaments! Register with my referral link: ${referralUrl}`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"

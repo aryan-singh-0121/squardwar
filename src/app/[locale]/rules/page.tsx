@@ -80,7 +80,7 @@ export default async function RulesAndLegalPage({
             <strong>1. A Tokens (Tournament Reward Balance):</strong> Primary tournament ledger tokens used to enter Token-Entry matches and awarded for tournament wins. Real ₹ deposits and ₹ withdrawals remain disabled until licensed payment compliance is activated.
           </p>
           <p>
-            <strong>2. AR Tokens (Play-Only Bonus):</strong> Kept separate from A Tokens. Earned from welcome gifts (+9 AR) and referral bonuses. AR Tokens cannot be withdrawn as cash, and are used strictly for entering eligible tournaments.
+            <strong>2. AR Tokens (Play-Only Balance):</strong> Kept separate from withdrawable A Tokens. Purchased via Add Money or earned via referral first-deposit bonuses (8% up to 100 AR). AR Tokens cannot be withdrawn directly as cash — use them in matches to win withdrawable A Tokens.
           </p>
           <p>
             <strong>3. Refunds &amp; Cancellations:</strong> Captains may cancel a registration before roster lock to receive an automatic refund of the exact A or AR Tokens spent. If an admin cancels a match, verified token entries are refunded once to the original token balance.

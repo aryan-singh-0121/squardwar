@@ -14,6 +14,7 @@ import {
   attachTrustedTurnstileCookie,
   sendSquadWarOtpEmail,
 } from '@/lib/auth/mail-otp';
+import { enforceEmailOtpTargetLimits } from '@/lib/auth/otp-limits';
 
 const resetOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
 
@@ -37,14 +38,21 @@ export async function POST(request: NextRequest) {
     hashRateLimitKey('reset_otp_ip', ip),
     hashRateLimitKey('reset_otp_target', `${ip}:${email}`),
   ]);
-  const [ipRl, targetRl] = await Promise.all([
+  const [ipRl, targetRl, emailLimit] = await Promise.all([
     checkSharedRateLimit(ipKey, 8, 60_000),
     checkSharedRateLimit(targetKey, 4, 60_000),
+    enforceEmailOtpTargetLimits(email),
   ]);
   const rl = !ipRl.allowed ? ipRl : targetRl;
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Please wait ${rl.retryAfterSeconds}s before trying again.` },
+      { status: 429 }
+    );
+  }
+  if (!emailLimit.allowed) {
+    return NextResponse.json(
+      { error: emailLimit.message, retryAfterSeconds: emailLimit.retryAfterSeconds },
       { status: 429 }
     );
   }
@@ -92,7 +100,7 @@ export async function POST(request: NextRequest) {
           auth: { persistSession: false, autoRefreshToken: false },
         });
         const { error: resetErr } = await publicClient.auth.resetPasswordForEmail(email, {
-          redirectTo: `${siteUrl}/en/reset-password`,
+          redirectTo: `${siteUrl}/auth/callback?next=/en/reset-password&type=recovery`,
         });
         if (!resetErr) {
           fallbackSent = true;

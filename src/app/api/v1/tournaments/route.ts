@@ -14,6 +14,10 @@ import {
 } from '@/features/tournaments/room-access';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import {
+  consumeStaffQuotaUsage,
+  validateStaffTournamentBudget,
+} from '@/features/admin/staff-quotas';
+import {
   invalidateCloudflareEdgeCache,
   readCloudflareEdgeCache,
   writeCloudflareEdgeCache,
@@ -115,6 +119,22 @@ export async function POST(request: NextRequest) {
     }),
     payment_qr_url: null,
   };
+
+  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+    const budgetCheck = await validateStaffTournamentBudget({
+      staffId: ctx.staffId,
+      plannedPrizeTokens: Number(payload.winning_prize_tokens ?? 0),
+      isNewTournament: !payload.id,
+      client: ctx.client,
+    });
+    if (!budgetCheck.ok) {
+      return NextResponse.json(
+        { error: budgetCheck.error, code: 'STAFF_QUOTA_EXCEEDED' },
+        { status: 403 }
+      );
+    }
+  }
+
   if (payload.id) {
     const { data: beforeUpdate } = await ctx.client
       .from('tournaments')
@@ -250,6 +270,14 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
+  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+    await consumeStaffQuotaUsage({
+      staffId: ctx.staffId,
+      matchIncrement: 1,
+      client: ctx.client,
+    });
+  }
+
   let createdMatchId: string | null = null;
   let roomSaved = false;
   if (autoCreateMatch) {
@@ -301,7 +329,13 @@ export async function POST(request: NextRequest) {
     action: 'create_tournament',
     target_type: 'tournament',
     target_id: data.id,
-    new_data: { ...data, autoCreatedMatchId: createdMatchId, roomSaved },
+    new_data: {
+      ...data,
+      autoCreatedMatchId: createdMatchId,
+      roomSaved,
+      createdByStaffId: ctx.staffId ?? null,
+      createdByStaffUsername: ctx.ffadminUsername ?? null,
+    },
   });
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
