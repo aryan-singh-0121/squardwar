@@ -10,7 +10,7 @@ export async function POST() {
 
   return NextResponse.json(
     {
-      error: 'Standalone security codes are disabled. OTP verification is only used during Withdrawal or Forgot Password.',
+      error: 'Standalone security codes are disabled. Email OTP is only used for security changes such as Forgot Password.',
       code: 'OTP_PURPOSE_RESTRICTED',
     },
     { status: 403 }

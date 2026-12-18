@@ -24,6 +24,7 @@ import type {
 } from '@/types/database';
 
 import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
+import { maybeRunScheduledMatchReminders } from '@/lib/notifications/match-reminders';
 
 export function filterAndPaginateTournaments(
   source: TournamentWithSlots[],
@@ -234,6 +235,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
   items: TournamentWithSlots[];
   total: number;
 }> {
+  maybeRunScheduledMatchReminders();
   if (!process.env.VITEST) {
     const snapshot = await getCachedPublicTournamentSnapshot();
     if (snapshot.fallbackCurated || snapshot.total <= snapshot.items.length) {

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -113,6 +115,8 @@ export default function RootLayout({
       </head>
       <body className="min-h-screen bg-[var(--ax-bg)] text-[var(--ax-text,#f8fafc)] antialiased selection:bg-amber-400/30 selection:text-white">
         {children}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

@@ -96,7 +96,6 @@ function stripLocale(pathname: string): { locale: string; rest: string } {
 }
 
 function getApiRatePolicy(pathname: string): { bucket: string; max: number; windowMs: number } | null {
-  if (pathname === '/api/v1/admin/mfa-verify') return { bucket: 'api_mfa', max: 10, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000 };
@@ -184,8 +183,14 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
   } else {
     // Allow BFCache restoration on public pages while ensuring fresh server revalidation
     response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
+    response.headers.set(
+      'X-Robots-Tag',
+      'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+    );
+    response.headers.set('X-AI-Crawler-Policy', 'allow');
     appendVaryHeader(response, 'Accept');
     response.headers.append('Link', '</llms.txt>; rel="alternate"; type="text/markdown"');
+    response.headers.append('Link', '</llms-full.txt>; rel="alternate"; type="text/markdown"');
   }
 }
 
@@ -235,6 +240,7 @@ export async function proxy(request: NextRequest) {
     pathname === '/offline' ||
     pathname === '/sw.js' ||
     pathname === '/manifest.webmanifest' ||
+    pathname.startsWith('/.well-known/') ||
     pathname === '/llms.txt' ||
     pathname === '/llms-full.txt' ||
     pathname === '/robots.txt' ||

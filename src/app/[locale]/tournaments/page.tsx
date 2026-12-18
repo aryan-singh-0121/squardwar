@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Trophy } from 'lucide-react';
+import { Trophy, ChevronRight } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { listPublicTournaments } from '@/features/tournaments/service';
 import { TournamentExplorer } from '@/components/tournament/tournament-explorer';
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
@@ -80,13 +81,48 @@ export default async function TournamentsPage({
         pollIntervalMs={25_000}
       />
       <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'CollectionPage',
-          name: t('title'),
-          url: `${siteUrl}/${locale}/tournaments`,
-        }}
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: t('title'),
+            url: `${siteUrl}/${locale}/tournaments`,
+            description:
+              'Live Solo, Duo, Squad & Clash Squad Free Fire custom tournaments on Squad War with atomic seat locking.',
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/${locale}` },
+              { '@type': 'ListItem', position: 2, name: t('title'), item: `${siteUrl}/${locale}/tournaments` },
+            ],
+          },
+          ...(items.length > 0
+            ? [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'ItemList',
+                  name: 'Active Free Fire Custom Tournaments',
+                  numberOfItems: items.length,
+                  itemListElement: items.slice(0, 12).map((item, idx) => ({
+                    '@type': 'ListItem',
+                    position: idx + 1,
+                    name: item.title_en,
+                    url: `${siteUrl}/${locale}/tournaments/${item.slug}`,
+                  })),
+                },
+              ]
+            : []),
+        ]}
       />
+      <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-xs text-slate-400">
+        <Link href="/" className="hover:text-cyan-300">
+          {locale === 'hi' ? 'होम' : 'Home'}
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+        <span className="font-medium text-slate-200">{t('title')}</span>
+      </nav>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Trophy className="h-6 w-6 text-amber-400" />
@@ -112,6 +148,35 @@ export default async function TournamentsPage({
         initialStatus={status}
         initialSort={sort}
       />
+
+      <nav
+        aria-label="Tournament Categories & Guides"
+        className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#0D1322]/75 px-4 py-3 text-xs text-slate-300"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-semibold text-white">Modes:</span>
+          <Link href="/solo-tournaments" className="text-cyan-300 hover:underline">
+            Solo &amp; 1v1
+          </Link>
+          <Link href="/duo-tournaments" className="text-cyan-300 hover:underline">
+            Duo 2v2
+          </Link>
+          <Link href="/squad-tournaments" className="text-cyan-300 hover:underline">
+            Squad 4v4
+          </Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link href="/how-to-join" className="text-amber-300 hover:underline">
+            How to Join
+          </Link>
+          <Link href="/rules" className="text-slate-300 hover:text-white hover:underline">
+            Fair Play Rules
+          </Link>
+          <Link href="/winners" className="text-slate-300 hover:text-white hover:underline">
+            Daily Winners
+          </Link>
+        </div>
+      </nav>
     </div>
   );
 }

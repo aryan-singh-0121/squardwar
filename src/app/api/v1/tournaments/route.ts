@@ -23,6 +23,7 @@ import {
   readCloudflareEdgeCache,
   writeCloudflareEdgeCache,
 } from '@/lib/cloudflare/edge-client';
+import { maybeRunScheduledMatchReminders } from '@/lib/notifications/match-reminders';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
 const VALID_STATUSES: TournamentStatus[] = [
@@ -36,6 +37,7 @@ const VALID_STATUSES: TournamentStatus[] = [
 ];
 
 export async function GET(request: NextRequest) {
+  maybeRunScheduledMatchReminders();
   const sp = request.nextUrl.searchParams;
   const search = sp.get('search') ?? undefined;
   const mode = (sp.get('mode') as TournamentMode | 'all') ?? 'all';

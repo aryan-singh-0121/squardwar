@@ -117,15 +117,12 @@ vi.mock('@/lib/auth/ffadmin', async () => {
 
 import { GET as getFreeFirePlayer } from '@/app/api/v1/freefire/player/route';
 import { POST as postVerifyLock } from '@/app/api/v1/profile/verify-lock/route';
-import { POST as postAdminMfaVerify } from '@/app/api/v1/admin/mfa-verify/route';
+import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { POST as postOtpVerify } from '@/app/api/v1/auth/otp/verify/route';
 import { POST as postWithdrawOtp } from '@/app/api/v1/wallet/withdraw-otp/route';
 import { POST as postProfileContact } from '@/app/api/v1/profile/contact/route';
-import { createVaultMfaStepupToken } from '@/lib/auth/totp';
 
 describe('Security Audit & Hardening Regressions', () => {
-  const origTotpSecret = process.env.FFADMIN_TOTP_SECRET;
-
   beforeEach(() => {
     state.authUser = {
       id: '550e8400-e29b-41d4-a716-446655440099',
@@ -138,11 +135,9 @@ describe('Security Audit & Hardening Regressions', () => {
     state.ownProfileFilterId = null;
     state.verifyOtpError = null;
     state.updatePhoneError = null;
-    process.env.FFADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXP';
   });
 
   afterEach(() => {
-    process.env.FFADMIN_TOTP_SECRET = origTotpSecret;
     vi.unstubAllEnvs();
   });
 
@@ -179,36 +174,11 @@ describe('Security Audit & Hardening Regressions', () => {
     expect(allowedRes.status).toBe(200);
   });
 
-  it('locks /api/v1/admin/mfa-verify after 5 wrong TOTP codes', async () => {
-    const ipHeader = { 'x-real-ip': '198.51.100.77', 'Content-Type': 'application/json' };
-    for (let i = 0; i < 4; i += 1) {
-      const res = await postAdminMfaVerify(
-        new NextRequest('http://localhost/api/v1/admin/mfa-verify', {
-          method: 'POST',
-          headers: ipHeader,
-          body: JSON.stringify({ code: '000000' }),
-        })
-      );
-      expect(res.status).toBe(401);
-    }
-    const fifth = await postAdminMfaVerify(
-      new NextRequest('http://localhost/api/v1/admin/mfa-verify', {
-        method: 'POST',
-        headers: ipHeader,
-        body: JSON.stringify({ code: '000000' }),
-      })
-    );
-    expect(fifth.status).toBe(429);
-    const json = await fifth.json();
-    expect(json.blocked).toBe(true);
-  });
-
-  it('fails closed in totp.ts when production secrets are missing', () => {
-    vi.stubEnv('NODE_ENV', 'production');
-    vi.stubEnv('VITEST', '');
-    vi.stubEnv('FFADMIN_SESSION_SECRET', '');
-    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
-    expect(() => createVaultMfaStepupToken('Admin')).toThrow(/must be set in production/i);
+  it('allows Vault Admin sessions to access payouts directly without Vault TOTP step-up', async () => {
+    const ctx = await getAuthorizedAdminContext('manage_wallet_payouts');
+    expect(ctx.authorized).toBe(true);
+    expect(ctx.mfaRequired).toBe(false);
+    expect(ctx.ffadminUsername).toBe('VaultOwner');
   });
 
   it('disables phone SMS OTP verification and withdrawal OTP endpoints with 410 Gone', async () => {

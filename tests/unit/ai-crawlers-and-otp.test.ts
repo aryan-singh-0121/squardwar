@@ -127,6 +127,46 @@ describe('AI Crawler Permissions & Agentic Markdown Negotiation', () => {
     expect(missing.markdown).toContain('/llms.txt');
     expect(missing.markdown).toContain('/sitemap.xml');
   });
+
+  it('grants explicit robots.txt & /.well-known/llms.txt access to AI search & research assistants', async () => {
+    const robotsConfig = await robots();
+    const rules = Array.isArray(robotsConfig.rules) ? robotsConfig.rules : [robotsConfig.rules];
+    const agents = new Set(
+      rules.flatMap((r) => (Array.isArray(r.userAgent) ? r.userAgent : [r.userAgent]))
+    );
+    for (const bot of [
+      'GPTBot',
+      'OAI-SearchBot',
+      'ChatGPT-User',
+      'ClaudeBot',
+      'Claude-User',
+      'Claude-SearchBot',
+      'PerplexityBot',
+      'Perplexity-User',
+      'Google-Extended',
+      'Gemini-Deep-Research',
+      'Grok',
+      'xAI-Bot',
+      'MistralAI-User',
+      'DuckAssistBot',
+      'Diffbot',
+      'AI2Bot',
+    ]) {
+      expect(agents.has(bot)).toBe(true);
+    }
+
+    const aiRule = rules.find((r) => r.userAgent === 'Grok');
+    expect(aiRule?.allow).toContain('/.well-known/llms.txt');
+    expect(aiRule?.allow).toContain('/api/v1/public-markdown');
+
+    const { NextRequest } = await import('next/server');
+    const wellKnownRoute = await import('@/app/.well-known/llms.txt/route');
+    const res = await wellKnownRoute.GET(
+      new NextRequest('https://squad-war-wheat.vercel.app/.well-known/llms.txt')
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/markdown');
+  });
 });
 
 describe('OTP & Mail Transport Validation Guards', () => {

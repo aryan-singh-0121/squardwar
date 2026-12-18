@@ -12,12 +12,10 @@ import {
   isValidBankUtrReference,
 } from '@/app/api/v1/payments/email-verify/route';
 import {
-  createVaultMfaStepupToken,
-  generateTotpCode,
-  verifyBase32TotpCode,
-  verifyVaultMfaStepupToken,
-} from '@/lib/auth/totp';
-import { verifyFfadminCredentials } from '@/lib/auth/ffadmin';
+  createFfadminSessionToken,
+  verifyFfadminCredentials,
+  verifyFfadminSessionToken,
+} from '@/lib/auth/ffadmin';
 
 const origEnv = { ...process.env };
 
@@ -75,7 +73,7 @@ describe('Strict Payment Webhook Sender & UTR Rules', () => {
   });
 });
 
-describe('Master Admin Env-Only Credentials & Vault TOTP Step-Up', () => {
+describe('Master Admin Env-Only Credentials & Vault Session Verification', () => {
   it('fails closed when FFADMIN env credentials are missing (zero built-in secrets)', () => {
     delete process.env.FFADMIN_USERNAME;
     delete process.env.FFADMIN_PASSWORD;
@@ -83,16 +81,13 @@ describe('Master Admin Env-Only Credentials & Vault TOTP Step-Up', () => {
     expect(verifyFfadminCredentials('Aryan Singh', 'Singh@@1122', '922915')).toBe(false);
   });
 
-  it('verifies Base32 TOTP codes and HMAC step-up session tokens', () => {
-    const secret = 'JBSWY3DPEHPK3PXP';
-    const now = Date.now();
-    const validCode = generateTotpCode(secret, now);
-    expect(verifyBase32TotpCode(secret, validCode, now)).toBe(true);
-    expect(verifyBase32TotpCode(secret, '000000', now)).toBe(false);
-
-    const stepupToken = createVaultMfaStepupToken('Aryan Singh');
-    expect(verifyVaultMfaStepupToken(stepupToken, 'Aryan Singh')).toBe(true);
-    expect(verifyVaultMfaStepupToken(stepupToken, 'SomeoneElse')).toBe(false);
+  it('signs and verifies Vault Admin HMAC session tokens cleanly', () => {
+    const token = createFfadminSessionToken('Aryan Singh', { role: 'super_admin' });
+    const verified = verifyFfadminSessionToken(token);
+    expect(verified.valid).toBe(true);
+    expect(verified.username).toBe('Aryan Singh');
+    expect(verified.role).toBe('super_admin');
+    expect(verifyFfadminSessionToken(`${token}tampered`).valid).toBe(false);
   });
 });
 

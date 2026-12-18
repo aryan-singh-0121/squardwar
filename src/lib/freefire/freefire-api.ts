@@ -31,7 +31,7 @@ export interface FreeFirePlayerLookupResult {
   headPic: number | null;
   banStatus: string | null;
   isBanned: boolean | null;
-  source: 'siambhau_freefire_api' | 'squad_war_registry' | 'unconfigured';
+  source: 'gameskinbo_freefire_api' | 'siambhau_freefire_api' | 'squad_war_registry' | 'unconfigured';
   apiConfigured: boolean;
   message?: string;
 }
@@ -42,7 +42,7 @@ interface CacheEntry {
 }
 
 const lookupCache = new Map<string, CacheEntry>();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+const CACHE_TTL_MS = 60 * 60 * 1000;
 
 export function sanitizeFreeFireUid(input: string | null | undefined): string {
   return String(input ?? '').replace(/\D/g, '').slice(0, 15);
@@ -61,11 +61,13 @@ export function normalizeFreeFireRegion(region: string | null | undefined): Free
 }
 
 function getFreeFireApiConfig() {
-  const baseUrl = (process.env.FREEFIRE_API_BASE_URL?.trim() || 'https://siambhau69.eu.cc').replace(/\/+$/, '');
+  const baseUrl = (process.env.FREEFIRE_API_BASE_URL?.trim() || 'https://api.gameskinbo.com').replace(/\/+$/, '');
   const apiKey = process.env.FREEFIRE_API_KEY?.trim() || '';
+  const provider: 'gameskinbo' | 'siambhau' = baseUrl.toLowerCase().includes('siambhau') ? 'siambhau' : 'gameskinbo';
   return {
     baseUrl,
     apiKey,
+    provider,
     configured: Boolean(apiKey),
   };
 }
@@ -98,6 +100,63 @@ function emptyFreeFireLookupResult(params: {
     source: params.source,
     apiConfigured: params.apiConfigured,
     message: params.message,
+  };
+}
+
+function readNum(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null;
+}
+
+function readStr(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+export function normalizeGamesKinboPlayerPayload(
+  uid: string,
+  region: FreeFireRegion,
+  payload: Record<string, unknown> | null
+): FreeFirePlayerLookupResult {
+  const account = (payload?.AccountInfo ?? payload?.accountInfo ?? null) as Record<string, unknown> | null;
+  const profile = (payload?.AccountProfileInfo ?? payload?.accountProfileInfo ?? null) as Record<string, unknown> | null;
+  const guild = (
+    payload?.GuildInfo ??
+    payload?.guildInfo ??
+    payload?.ClanInfo ??
+    payload?.clanBasicInfo ??
+    null
+  ) as Record<string, unknown> | null;
+
+  const nickname = readStr(account?.AccountName ?? account?.nickname ?? payload?.nickname);
+  if (!account || !nickname) {
+    return emptyFreeFireLookupResult({
+      uid,
+      region,
+      source: 'gameskinbo_freefire_api',
+      apiConfigured: true,
+      message: 'Free Fire UID was not found in this region.',
+    });
+  }
+
+  const resolvedRegion = normalizeFreeFireRegion(readStr(account.AccountRegion) ?? region);
+
+  return {
+    found: true,
+    uid: readStr(account.AccountUid ?? account.AccountId ?? account.uid) ?? uid,
+    region: resolvedRegion,
+    nickname,
+    level: readNum(account.AccountLevel),
+    likes: readNum(account.AccountLikes),
+    brRank: readNum(profile?.BrRankPoint ?? profile?.BrMaxRank),
+    csRank: readNum(profile?.CsRankPoint ?? profile?.CsMaxRank),
+    guildName: readStr(guild?.GuildName ?? guild?.ClanName ?? guild?.clanName),
+    releaseVersion: readStr(account.AccountSeasonId ? `S${String(account.AccountSeasonId)}` : null),
+    avatarId: readNum(profile?.AvatarId ?? account.AccountAvatarId),
+    bannerId: readNum(profile?.BannerId ?? account.AccountBannerId),
+    headPic: readNum(profile?.HeadPic ?? account.AccountHeadPic),
+    banStatus: 'Active',
+    isBanned: false,
+    source: 'gameskinbo_freefire_api',
+    apiConfigured: true,
   };
 }
 
@@ -156,19 +215,21 @@ export async function lookupFreeFirePlayer(
 ): Promise<FreeFirePlayerLookupResult> {
   const uid = sanitizeFreeFireUid(rawUid);
   const region = normalizeFreeFireRegion(rawRegion);
-  const { baseUrl, apiKey, configured } = getFreeFireApiConfig();
+  const { baseUrl, apiKey, provider, configured } = getFreeFireApiConfig();
+  const providerSource: FreeFirePlayerLookupResult['source'] =
+    provider === 'gameskinbo' ? 'gameskinbo_freefire_api' : 'siambhau_freefire_api';
 
   if (!isValidFreeFireUid(uid)) {
     return emptyFreeFireLookupResult({
       uid,
       region,
-      source: configured ? 'siambhau_freefire_api' : 'unconfigured',
+      source: configured ? providerSource : 'unconfigured',
       apiConfigured: configured,
       message: 'Enter a valid 6 to 15 digit numeric Free Fire UID.',
     });
   }
 
-  const cacheKey = `${region}:${uid}:${configured ? 'live' : 'nocfg'}`;
+  const cacheKey = `${provider}:${region}:${uid}:${configured ? 'live' : 'nocfg'}`;
   const cached = lookupCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
@@ -180,11 +241,49 @@ export async function lookupFreeFirePlayer(
       region,
       source: 'unconfigured',
       apiConfigured: false,
-      message: 'Live FreeFireApi key (FREEFIRE_API_KEY from siambhau/FreeFireApi) not set in environment; local Squad War registry check applied.',
+      message: 'Live Free Fire API key (FREEFIRE_API_KEY) not set in environment; local Squad War registry check applied.',
     });
   }
 
   try {
+    if (provider === 'gameskinbo') {
+      const infoUrl = `${baseUrl}/ff-info/get?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}`;
+      const res = await fetch(infoUrl, {
+        headers: {
+          'x-api-key': apiKey,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(6500),
+        cache: 'no-store',
+      });
+
+      const payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+      if (!res.ok) {
+        const message =
+          res.status === 402
+            ? 'Free Fire UID was not found in this region.'
+            : res.status === 429
+              ? 'Free Fire API lookup quota reached temporarily; retry shortly or save UID directly.'
+              : readStr(payload?.error) ?? 'Unable to verify Free Fire UID right now.';
+        return emptyFreeFireLookupResult({
+          uid,
+          region,
+          source: 'gameskinbo_freefire_api',
+          apiConfigured: true,
+          message,
+        });
+      }
+
+      const normalized = normalizeGamesKinboPlayerPayload(uid, region, payload);
+      if (normalized.found) {
+        lookupCache.set(cacheKey, {
+          expiresAt: Date.now() + CACHE_TTL_MS,
+          value: normalized,
+        });
+      }
+      return normalized;
+    }
+
     const infoUrl = `${baseUrl}/freefireinfo/bhau?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}&key=${encodeURIComponent(apiKey)}`;
     const banUrl = `${baseUrl}/bancheck/bancheck?uid=${encodeURIComponent(uid)}&key=${encodeURIComponent(apiKey)}`;
 
@@ -218,9 +317,9 @@ export async function lookupFreeFirePlayer(
     return emptyFreeFireLookupResult({
       uid,
       region,
-      source: 'siambhau_freefire_api',
+      source: providerSource,
       apiConfigured: true,
-      message: 'FreeFireApi upstream timed out. Please retry or check local verified UID.',
+      message: 'Free Fire API upstream timed out. Please retry or save UID directly.',
     });
   }
 }

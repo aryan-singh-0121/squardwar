@@ -11,6 +11,7 @@ import { setStaffQuotaLimits, validateStaffTournamentBudget } from '@/features/a
 import {
   isValidFreeFireUid,
   normalizeFreeFireRegion,
+  normalizeGamesKinboPlayerPayload,
   normalizeSiamBhauPlayerPayload,
   sanitizeFreeFireUid,
 } from '@/lib/freefire/freefire-api';
@@ -146,5 +147,36 @@ describe('siambhau/FreeFireApi Plugin Integration', () => {
     expect(normalized.guildName).toBe('SquadWarEsports');
     expect(normalized.isBanned).toBe(false);
     expect(normalized.source).toBe('siambhau_freefire_api');
+  });
+
+  it('normalizes GamesKinbo /ff-info/get payloads cleanly', () => {
+    const normalized = normalizeGamesKinboPlayerPayload('5153327464', 'IND', {
+      AccountInfo: {
+        AccountName: 'KinboChamp',
+        AccountLevel: 82,
+        AccountLikes: 39696,
+        AccountRegion: 'IND',
+        AccountSeasonId: 48,
+      },
+      AccountProfileInfo: {
+        BrRankPoint: 5943,
+        CsRankPoint: 79,
+      },
+      GuildInfo: {
+        GuildName: 'SquadWarIND',
+      },
+    });
+
+    expect(normalized.found).toBe(true);
+    expect(normalized.uid).toBe('5153327464');
+    expect(normalized.region).toBe('IND');
+    expect(normalized.nickname).toBe('KinboChamp');
+    expect(normalized.level).toBe(82);
+    expect(normalized.likes).toBe(39696);
+    expect(normalized.brRank).toBe(5943);
+    expect(normalized.csRank).toBe(79);
+    expect(normalized.guildName).toBe('SquadWarIND');
+    expect(normalized.releaseVersion).toBe('S48');
+    expect(normalized.source).toBe('gameskinbo_freefire_api');
   });
 });

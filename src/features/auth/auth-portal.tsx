@@ -84,8 +84,6 @@ export function AuthPortal({
 
   const [authCapabilities, setAuthCapabilities] = useState<{
     google: boolean;
-    apple: boolean;
-    phone: boolean;
   } | null>(null);
 
   const [email, setEmail] = useState('');
@@ -95,7 +93,7 @@ export function AuthPortal({
   const [usernameEdited, setUsernameEdited] = useState(false);
   const [fullName, setFullName] = useState('');
   const [optionalPhone, setOptionalPhone] = useState('');
-  const [loadingProvider, setLoadingProvider] = useState<'google' | 'apple' | 'email' | null>(null);
+  const [loadingProvider, setLoadingProvider] = useState<'google' | 'email' | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isCredentialError, setIsCredentialError] = useState(false);
   const [referralCode, setReferralCode] = useState('');
@@ -154,12 +152,10 @@ export function AuthPortal({
         headers: { apikey: supabaseAnonKey },
       })
         .then((res) => (res.ok ? res.json() : null))
-        .then((settings: { external?: { google?: boolean; apple?: boolean; phone?: boolean } } | null) => {
+        .then((settings: { external?: { google?: boolean } } | null) => {
           if (settings?.external) {
             setAuthCapabilities({
               google: Boolean(settings.external.google),
-              apple: Boolean(settings.external.apple),
-              phone: Boolean(settings.external.phone),
             });
           }
         })
@@ -219,8 +215,7 @@ export function AuthPortal({
     window.location.href = destination;
   };
 
-  const handleOAuthLogin = async (provider: 'google' | 'apple') => {
-    const label = provider === 'google' ? 'Google' : 'Apple';
+  const handleOAuthLogin = async () => {
     setFormError(null);
     setIsCredentialError(false);
     if (!configured) {
@@ -229,10 +224,10 @@ export function AuthPortal({
       toast.error(msg);
       return;
     }
-    setLoadingProvider(provider);
+    setLoadingProvider('google');
     try {
-      if (authCapabilities && authCapabilities[provider] === false) {
-        const msg = `${label} sign-in is unavailable right now. Use email below.`;
+      if (authCapabilities && authCapabilities.google === false) {
+        const msg = 'Google sign-in is unavailable right now. Use email below.';
         setFormError(msg);
         toast.error(msg);
         setLoadingProvider(null);
@@ -244,10 +239,10 @@ export function AuthPortal({
       const refQuery = referralCode.trim() ? `&ref=${encodeURIComponent(referralCode.trim())}` : '';
       const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}${refQuery}`;
       const { error } = await supabase.auth.signInWithOAuth({
-        provider,
+        provider: 'google',
         options: {
           redirectTo,
-          ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+          queryParams: { prompt: 'select_account' },
         },
       });
       if (error) {
@@ -256,7 +251,7 @@ export function AuthPortal({
         setLoadingProvider(null);
       }
     } catch {
-      const msg = `Could not connect to ${label}. Try again.`;
+      const msg = 'Could not connect to Google. Try again.';
       setFormError(msg);
       toast.error(msg);
       setLoadingProvider(null);
@@ -557,7 +552,7 @@ export function AuthPortal({
                     <div className="flex flex-wrap gap-2 pl-6">
                       <button
                         type="button"
-                        onClick={() => handleOAuthLogin('google')}
+                        onClick={() => handleOAuthLogin()}
                         disabled={loading}
                         className="cursor-pointer rounded-md border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:border-slate-400"
                       >
@@ -577,7 +572,7 @@ export function AuthPortal({
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => handleOAuthLogin('google')}
+                onClick={() => handleOAuthLogin()}
                 disabled={loading}
                 className="h-11 w-full justify-between rounded-xl border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 shadow-none hover:bg-slate-100 hover:text-slate-950"
               >
@@ -612,21 +607,6 @@ export function AuthPortal({
                   Instant
                 </span>
               </Button>
-
-              {authCapabilities?.apple && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleOAuthLogin('apple')}
-                  disabled={loading}
-                  className="h-11 w-full justify-center gap-2.5 rounded-xl border-slate-700 bg-[#090D16] text-sm font-semibold text-white hover:bg-slate-800"
-                >
-                  <svg className="h-4 w-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M16.37 1.64c0 1.14-.42 2.2-1.1 3.01-.73.88-1.93 1.56-3.11 1.46-.15-1.12.4-2.29 1.08-3.04.72-.82 1.97-1.44 3.13-1.43ZM20.5 17.27c-.56 1.25-.83 1.81-1.56 2.92-1.01 1.55-2.43 3.48-4.18 3.5-1.56.02-1.97-1.01-4.1-1-2.12.01-2.57 1.02-4.13 1-1.75-.02-3.09-1.76-4.1-3.31-2.82-4.3-3.12-9.35-1.38-12.03 1.23-1.9 3.18-3.01 5.01-3.01 1.87 0 3.04 1.02 4.59 1.02 1.5 0 2.41-1.02 4.57-1.02 1.63 0 3.36.89 4.59 2.42-4.04 2.21-3.38 7.98.69 9.51Z" />
-                  </svg>
-                  <span>{loadingProvider === 'apple' ? 'Connecting Apple...' : 'Continue with Apple'}</span>
-                </Button>
-              )}
 
               <div className="relative flex items-center">
                 <div className="flex-grow border-t border-slate-800" />
