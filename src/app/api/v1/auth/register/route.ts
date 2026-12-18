@@ -4,17 +4,13 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { ensureUniqueUserCode } from '@/features/admin/user-controls';
-import { allocateUniqueUsername } from '@/lib/utilities/username';
+import { allocateUniqueUsername, normalizePhoneNumberInput } from '@/lib/utilities/username';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
   verifyTurnstileToken,
 } from '@/lib/utilities/turnstile';
-import {
-  OTP_SENDER_EMAIL,
-  attachTrustedTurnstileCookie,
-  sendSquadWarOtpEmail,
-} from '@/lib/auth/mail-otp';
+import { attachTrustedTurnstileCookie } from '@/lib/auth/mail-otp';
 
 const registerSchema = z.object({
   email: z.string().trim().email('Enter a valid email address.'),
@@ -28,6 +24,7 @@ const registerSchema = z.object({
     .trim()
     .regex(/^[a-zA-Z0-9_]{3,32}$/, 'Username must be 3-32 characters (letters, numbers, underscores).'),
   fullName: z.string().trim().min(2, 'Enter your full name.').max(80),
+  phoneNumber: z.string().trim().max(24).optional().or(z.literal('')),
   preferredLanguage: z.enum(['en', 'hi']).optional().default('en'),
   referralCode: z.string().trim().max(32).optional(),
   captchaToken: z.string().optional(),
@@ -82,27 +79,45 @@ export async function POST(request: NextRequest) {
     .eq('username', chosenUsername)
     .maybeSingle();
 
+  const rawOptionalPhone = parsed.data.phoneNumber?.trim() ?? '';
+  let normalizedOptionalPhone: string | undefined;
+  if (rawOptionalPhone) {
+    const cleanPhone = normalizePhoneNumberInput(rawOptionalPhone);
+    if (!cleanPhone) {
+      return NextResponse.json(
+        { error: 'Enter a valid 10-digit Indian phone number (or leave Phone Number blank — it is optional).' },
+        { status: 400 }
+      );
+    }
+    normalizedOptionalPhone = cleanPhone;
+  }
+
   const finalUsername = existingWithHandle ? uniqueUsername : chosenUsername;
 
   const { data, error } = await serviceDb.auth.admin.createUser({
     email,
     password: parsed.data.password,
     email_confirm: true,
+    ...(normalizedOptionalPhone ? { phone: normalizedOptionalPhone, phone_confirm: true } : {}),
     user_metadata: {
       username: finalUsername,
       full_name: parsed.data.fullName,
       preferred_language: parsed.data.preferredLanguage,
       referral_code_used: parsed.data.referralCode || undefined,
+      ...(normalizedOptionalPhone ? { contact_phone: normalizedOptionalPhone } : {}),
     },
   });
 
   if (error || !data.user) {
     const msg = error?.message ?? 'Could not create account.';
     const alreadyExists = /already been registered|already exists|duplicate/i.test(msg);
+    const phoneConflict = /phone/i.test(msg);
     return NextResponse.json(
       {
         error: alreadyExists
-          ? 'This email is already registered. Please sign in with Password or Continue with Google.'
+          ? phoneConflict
+            ? 'That phone number is already linked to another account. Leave Phone Number blank (it is optional) or use another number.'
+            : 'This email is already registered. Please sign in with Password or Continue with Google.'
           : msg,
       },
       { status: alreadyExists ? 409 : 400 }
@@ -152,5 +167,3 @@ export async function POST(request: NextRequest) {
   attachTrustedTurnstileCookie(res, request.headers, trustedDevice);
   return res;
 }
-
-export { OTP_SENDER_EMAIL, sendSquadWarOtpEmail };

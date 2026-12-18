@@ -244,8 +244,8 @@ export function AccountLinkingPanel({
           </div>
           <CardDescription className="text-xs text-slate-300">
             {identityVerified
-              ? 'Your profile passed OTP verification and is permanently locked against unauthorized edits.'
-              : 'Gmail and mobile number cannot be changed manually. Verification completes via 6-digit OTP on Withdrawal or Forgot Password.'}
+              ? 'Your profile passed Gmail OTP verification and is permanently locked against unauthorized edits.'
+              : 'Gmail stays fixed to your account. Phone number is optional and stored only so support can contact you if needed (no SMS OTP). Resetting your password via Forgot Password verifies your profile via Gmail OTP.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -266,26 +266,29 @@ export function AccountLinkingPanel({
             <div className="flex min-w-0 items-center gap-2">
               <Smartphone className="h-4 w-4 shrink-0 text-violet-400" />
               <div className="min-w-0">
-                <p className="text-[10px] uppercase text-slate-400">Registered Phone</p>
-                <p className="truncate font-semibold text-white">{currentPhone || 'Not linked'}</p>
+                <p className="text-[10px] uppercase text-slate-400">Contact Phone (Optional)</p>
+                <p className="truncate font-semibold text-white">{currentPhone || 'Not provided (optional)'}</p>
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-              <Lock className="h-3 w-3" /> Fixed
+              {identityVerified ? (
+                <>
+                  <Lock className="h-3 w-3" /> Fixed
+                </>
+              ) : (
+                'Contact Only'
+              )}
             </span>
           </div>
 
           {!identityVerified && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs sm:col-span-2">
-              <span className="text-rose-200">
-                Ready to verify &amp; lock your profile via Gmail/Phone OTP?
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/60 px-3.5 py-2.5 text-xs sm:col-span-2">
+              <span className="text-slate-300">
+                Need to reset your password or verify via 6-digit Gmail OTP?
               </span>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>
-                  <Link href="/dashboard/wallet?tab=withdraw">Verify via Withdraw OTP</Link>
-                </Button>
-                <Button size="sm" variant="ghost" asChild>
-                  <Link href="/forgot-password">Forgot Password OTP</Link>
+                  <Link href="/forgot-password">Forgot Password Gmail OTP</Link>
                 </Button>
               </div>
             </div>

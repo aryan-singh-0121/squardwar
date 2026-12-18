@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Mail,
+  Phone,
   Eye,
   EyeOff,
   AlertCircle,
@@ -93,6 +94,7 @@ export function AuthPortal({
   const [username, setUsername] = useState('');
   const [usernameEdited, setUsernameEdited] = useState(false);
   const [fullName, setFullName] = useState('');
+  const [optionalPhone, setOptionalPhone] = useState('');
   const [loadingProvider, setLoadingProvider] = useState<'google' | 'apple' | 'email' | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isCredentialError, setIsCredentialError] = useState(false);
@@ -358,6 +360,7 @@ export function AuthPortal({
             password,
             username,
             fullName,
+            phoneNumber: optionalPhone.trim() || undefined,
             preferredLanguage: locale === 'hi' ? 'hi' : 'en',
             referralCode: referralCode || undefined,
             captchaToken: turnstileToken || undefined,
@@ -704,6 +707,26 @@ export function AuthPortal({
                   </div>
                   <GmailQuickChip value={email} onApply={setEmail} />
                 </div>
+
+                {mode === 'register' && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="optionalPhone" className="text-xs font-medium text-slate-300">
+                      Phone Number <span className="text-slate-500">(Optional &bull; Contact Only)</span>
+                    </Label>
+                    <div className="relative">
+                      <Phone className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-slate-500" />
+                      <Input
+                        id="optionalPhone"
+                        type="tel"
+                        autoComplete="tel"
+                        className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-amber-400"
+                        value={optionalPhone}
+                        onChange={(e) => setOptionalPhone(e.target.value.replace(/[^0-9+]/g, '').slice(0, 15))}
+                        placeholder="+91 9876543210 (optional)"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">

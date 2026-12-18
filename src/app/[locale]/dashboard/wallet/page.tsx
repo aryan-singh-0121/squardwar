@@ -104,14 +104,6 @@ export default async function DashboardWalletPage({
       defaultPhone={session.user.phone ?? ''}
       defaultHolderName={session.profile?.full_name ?? ''}
       referralCode={profile?.referral_code ?? undefined}
-      identityVerified={Boolean(session.profile?.identity_verified)}
-      identityLocked={Boolean(session.profile?.identity_locked)}
-      registeredEmail={
-        session.user.email && !/@users\.squadwar\.local$/i.test(session.user.email)
-          ? session.user.email
-          : ''
-      }
-      registeredPhone={session.user.phone ?? ''}
       merchantUpiId={siteSettings.contact_config?.merchantUpiId?.trim() || SQUAD_WAR_UPI_ID}
     />
   );

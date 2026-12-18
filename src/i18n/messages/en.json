@@ -64,7 +64,7 @@
     },
     "steps": {
       "step1Title": "Create Verified Profile",
-      "step1Desc": "Sign in with Email or Mobile OTP (+91) and add your Free Fire UID & in-game nickname.",
+      "step1Desc": "Sign in with Google or Email and add your Free Fire UID & in-game nickname.",
       "step2Title": "Build Solo, Duo or Squad",
       "step2Desc": "Form your lineup with verified teammates. One team per player per tournament.",
       "step3Title": "Lock Slot & Join Room",
@@ -129,7 +129,7 @@
     "welcomeBack": "Welcome Back to Squad War",
     "createAccount": "Create Your Squad War Account",
     "emailTab": "Email & Password",
-    "phoneTab": "Mobile OTP (+91)",
+    "phoneTab": "Contact Phone (Optional)",
     "email": "Email Address",
     "password": "Password",
     "username": "Squad War Username",

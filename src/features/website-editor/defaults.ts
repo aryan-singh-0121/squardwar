@@ -71,8 +71,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       {
         titleEn: 'Create Verified Profile',
         titleHi: 'सत्यापित प्रोफ़ाइल बनाएं',
-        descEn: 'Sign in with Email or +91 Mobile OTP and link your Free Fire UID & in-game nickname.',
-        descHi: 'ईमेल या +91 मोबाइल OTP से साइन इन करें और अपना Free Fire UID व निकनेम जोड़ें।',
+        descEn: 'Sign in with Google or Email and link your Free Fire UID & in-game nickname.',
+        descHi: 'Google या ईमेल से साइन इन करें और अपना Free Fire UID व निकनेम जोड़ें।',
       },
       {
         titleEn: 'Build Solo, Duo or Squad',

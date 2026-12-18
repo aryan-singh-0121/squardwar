@@ -523,7 +523,7 @@ export function ProfileForm({
             </span>
             <div className="min-w-0 flex-1">
               <Label htmlFor="profilePhone" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Phone Number (+91)
+                Phone Number (Optional &bull; Contact Only)
               </Label>
               <Input
                 id="profilePhone"
@@ -531,7 +531,7 @@ export function ProfileForm({
                 value={contactPhone}
                 onChange={(e) => setContactPhone(e.target.value)}
                 disabled={!isEditing || lockContactAll}
-                placeholder="+91 9876543210"
+                placeholder="+91 9876543210 (optional)"
                 className={
                   !isEditing || lockContactAll
                     ? 'h-7 border-0 bg-transparent px-0 font-mono text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'

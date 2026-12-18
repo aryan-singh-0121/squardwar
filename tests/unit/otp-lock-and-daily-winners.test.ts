@@ -1,37 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import {
-  WITHDRAW_OTP_COOKIE,
-  isAllowedOtpPurpose,
-  signWithdrawOtpGrant,
-  verifyWithdrawOtpGrantValue,
-} from '@/lib/auth/profile-lock';
+import { isAllowedOtpPurpose } from '@/lib/auth/profile-lock';
+import { OTP_SENDER_EMAIL } from '@/lib/auth/mail-otp';
 import { computeDailyTopWinners, getIstTodayUtcRange } from '@/features/tournaments/service';
 
 describe('OTP Lock Guards & Daily Top 3 Winners', () => {
-  it('restricts OTP purposes strictly to Withdrawal and Forgot Password actions', () => {
-    expect(isAllowedOtpPurpose('withdraw')).toBe(true);
+  it('restricts OTP purposes strictly to Forgot Password recovery emails from squardsupport@gmail.com', () => {
+    expect(OTP_SENDER_EMAIL).toBe('squardsupport@gmail.com');
     expect(isAllowedOtpPurpose('forgot_password')).toBe(true);
 
+    expect(isAllowedOtpPurpose('withdraw')).toBe(false);
     expect(isAllowedOtpPurpose('login')).toBe(false);
     expect(isAllowedOtpPurpose('profile_change')).toBe(false);
     expect(isAllowedOtpPurpose('account_verify')).toBe(false);
     expect(isAllowedOtpPurpose('')).toBe(false);
     expect(isAllowedOtpPurpose(null)).toBe(false);
-  });
-
-  it('signs and validates HMAC-bound withdrawal OTP grant cookies per user and TTL', () => {
-    const uid = '550e8400-e29b-41d4-a716-446655440001';
-    const otherUid = '550e8400-e29b-41d4-a716-446655440099';
-    const now = 1_700_000_000_000;
-
-    const grant = signWithdrawOtpGrant(uid, now);
-    expect(grant).toBeTruthy();
-    expect(WITHDRAW_OTP_COOKIE).toBe('ax_withdraw_otp_grant');
-
-    expect(verifyWithdrawOtpGrantValue(grant, uid, now + 60_000)).toBe(true);
-    expect(verifyWithdrawOtpGrantValue(grant, otherUid, now + 60_000)).toBe(false);
-    expect(verifyWithdrawOtpGrantValue(grant, uid, now + 20 * 60_000)).toBe(false);
-    expect(verifyWithdrawOtpGrantValue(`${grant}tamper`, uid, now + 60_000)).toBe(false);
   });
 
   it('computes strictly Top 3 daily winners ordered by most match wins today', () => {

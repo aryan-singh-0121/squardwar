@@ -10,10 +10,8 @@ import {
   matchRefundSchema,
   matchResultSchema,
   quickTournamentEntrySchema,
-  sendOtpSchema,
   tournamentUpsertSchema,
   utrNumberSchema,
-  verifyOtpSchema,
   walletTopupRequestSchema,
   winRewardSchema,
   withdrawalRequestSchema,
@@ -72,11 +70,22 @@ describe('ArenaX Validation & Security Primitives', () => {
     expect(freefireUidSchema.safeParse('abc123456').success).toBe(false);
   });
 
-  it('validates mobile OTP send & 6-digit verify payloads with +91 default', () => {
-    const parsedSend = sendOtpSchema.parse({ phoneNumber: '9876543210' });
-    expect(parsedSend.countryCode).toBe('+91');
-    expect(verifyOtpSchema.safeParse({ phone: '+919876543210', token: '123456' }).success).toBe(true);
-    expect(verifyOtpSchema.safeParse({ phone: '+919876543210', token: '12345' }).success).toBe(false);
+  it('allows optional contact phone number on withdrawal requests while rejecting invalid digits', () => {
+    expect(
+      withdrawalRequestSchema.safeParse({
+        amount: 50,
+        account_holder_name: 'Aryan Singh',
+        upi_id: 'player@okicici',
+      }).success
+    ).toBe(true);
+    expect(
+      withdrawalRequestSchema.safeParse({
+        amount: 50,
+        phone_number: '12345',
+        account_holder_name: 'Aryan Singh',
+        upi_id: 'player@okicici',
+      }).success
+    ).toBe(false);
   });
 
   it('validates email registration schema', () => {

@@ -211,39 +211,14 @@ describe('Security Audit & Hardening Regressions', () => {
     expect(() => createVaultMfaStepupToken('Admin')).toThrow(/must be set in production/i);
   });
 
-  it('enforces per-phone rate limit on /api/v1/auth/otp/verify across rotating IPs', async () => {
-    state.verifyOtpError = 'Invalid OTP';
-    const targetPhone = '+919999888777';
-    for (let i = 1; i <= 5; i += 1) {
-      const res = await postOtpVerify(
-        new NextRequest('http://localhost/api/v1/auth/otp/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-real-ip': `192.0.2.${i}` },
-          body: JSON.stringify({ phone: targetPhone, token: '123456' }),
-        })
-      );
-      expect(res.status).toBe(400);
-    }
-    const sixth = await postOtpVerify(
-      new NextRequest('http://localhost/api/v1/auth/otp/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-real-ip': '192.0.2.99' },
-        body: JSON.stringify({ phone: targetPhone, token: '123456' }),
-      })
-    );
-    expect(sixth.status).toBe(429);
-  });
+  it('disables phone SMS OTP verification and withdrawal OTP endpoints with 410 Gone', async () => {
+    const phoneOtpRes = await postOtpVerify();
+    expect(phoneOtpRes.status).toBe(410);
+    expect((await phoneOtpRes.json()).code).toBe('PHONE_OTP_REMOVED');
 
-  it('rejects duplicate phone linkage with 409 before locking identity on /api/v1/wallet/withdraw-otp', async () => {
-    state.updatePhoneError = 'Phone number already exists';
-    const res = await postWithdrawOtp(
-      new NextRequest('http://localhost/api/v1/wallet/withdraw-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-real-ip': '203.0.113.88' },
-        body: JSON.stringify({ action: 'verify', channel: 'phone', phoneNumber: '9876543210', code: '123456' }),
-      })
-    );
-    expect(res.status).toBe(409);
+    const withdrawOtpRes = await postWithdrawOtp();
+    expect(withdrawOtpRes.status).toBe(410);
+    expect((await withdrawOtpRes.json()).code).toBe('WITHDRAW_OTP_REMOVED');
   });
 
   it('keeps signup email fixed on /api/v1/profile/contact for email-registered users', async () => {

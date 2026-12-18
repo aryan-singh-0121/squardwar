@@ -48,3 +48,7 @@ next-env.d.ts
 *.idsig
 *.keystore
 /android-app/build/
+
+# local prompt archives (contain user-pasted credentials; keep untracked)
+SQUAD_WAR_ALL_COMMANDS_A_TO_Z.txt
+SQUAD_WAR_FINAL_PROMPT.txt

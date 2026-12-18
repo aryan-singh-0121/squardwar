@@ -1,10 +1,6 @@
 import { checkSharedRateLimit, type RateLimitResult } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 
-const PHONE_OTP_COOLDOWN_MS = 60_000;
-const PHONE_OTP_HOURLY_MAX = 3;
-const PHONE_OTP_DAILY_MAX = 5;
-
 const EMAIL_OTP_COOLDOWN_MS = 60_000;
 const EMAIL_OTP_HOURLY_MAX = 5;
 const EMAIL_OTP_DAILY_MAX = 12;
@@ -69,23 +65,6 @@ async function enforceOtpBucketLimits(
   }
 
   return { allowed: true };
-}
-
-export async function enforcePhoneOtpNumberLimits(
-  normalizedPhone: string,
-  bypassInTests = process.env.VITEST === 'true'
-): Promise<OtpLimitResult> {
-  return enforceOtpBucketLimits(normalizedPhone.trim(), bypassInTests, {
-    prefixes: ['phone_otp_cd', 'phone_otp_1h', 'phone_otp_24h'],
-    cooldownMs: PHONE_OTP_COOLDOWN_MS,
-    hourlyMax: PHONE_OTP_HOURLY_MAX,
-    dailyMax: PHONE_OTP_DAILY_MAX,
-    messages: {
-      cooldown: (s) => `Please wait ${s}s before requesting another SMS OTP on this number.`,
-      hourly: (max) => `Number OTP hourly limit reached (max ${max}/hour). Try again later or use Gmail OTP.`,
-      daily: (max) => `Daily SMS OTP limit reached for this number (max ${max}/day). Use Gmail OTP instead.`,
-    },
-  });
 }
 
 export async function enforceEmailOtpTargetLimits(

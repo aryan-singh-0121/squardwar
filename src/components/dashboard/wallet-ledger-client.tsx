@@ -13,9 +13,6 @@ import {
   PlusCircle,
   CheckCircle2,
   Gift,
-  Lock,
-  Mail,
-  ShieldAlert,
   QrCode,
   RefreshCw,
   Coins,
@@ -53,10 +50,6 @@ export function WalletLedgerClient({
   defaultPhone = '',
   defaultHolderName = '',
   referralCode,
-  identityVerified = false,
-  identityLocked = false,
-  registeredEmail = '',
-  registeredPhone = '',
   merchantUpiId = SQUAD_WAR_UPI_ID,
 }: {
   initialTab?: WalletSectionTab;
@@ -69,10 +62,6 @@ export function WalletLedgerClient({
   defaultPhone?: string;
   defaultHolderName?: string;
   referralCode?: string;
-  identityVerified?: boolean;
-  identityLocked?: boolean;
-  registeredEmail?: string;
-  registeredPhone?: string;
   merchantUpiId?: string;
 }) {
   const locale = useLocale();
@@ -83,17 +72,6 @@ export function WalletLedgerClient({
   const [accountHolderName, setAccountHolderName] = useState(defaultHolderName);
   const [upiId, setUpiId] = useState('');
   const [busy, setBusy] = useState(false);
-
-  // Withdrawal OTP Verification & Permanent Profile Lock state
-  const [wdOtpChannel, setWdOtpChannel] = useState<'email' | 'phone'>(registeredEmail ? 'email' : 'phone');
-  const [wdOtpEmailInput, setWdOtpEmailInput] = useState(registeredEmail);
-  const [wdOtpPhoneInput, setWdOtpPhoneInput] = useState(registeredPhone || defaultPhone);
-  const [wdOtpCode, setWdOtpCode] = useState('');
-  const [wdOtpSentTarget, setWdOtpSentTarget] = useState<string | null>(null);
-  const [wdOtpBusy, setWdOtpBusy] = useState(false);
-  const [wdOtpVerifiedSession, setWdOtpVerifiedSession] = useState(false);
-  const [profileVerifiedState, setProfileVerifiedState] = useState(identityVerified);
-  const [profileLockedState, setProfileLockedState] = useState(identityLocked);
 
   // Add Cash -> Buy A Tokens state
   const [addAmount, setAddAmount] = useState('100');
@@ -194,90 +172,8 @@ export function WalletLedgerClient({
   const numericAmount = Number(amount);
   const amountRuleOk = Number.isInteger(numericAmount) && numericAmount >= 50 && numericAmount % 50 === 0;
 
-  const activeOtpEmail = (registeredEmail || wdOtpEmailInput).trim();
-  const activeOtpPhone = (registeredPhone || wdOtpPhoneInput || phoneNumber).trim();
-
-  const handleSendWithdrawOtp = async () => {
-    if (wdOtpChannel === 'email' && !activeOtpEmail) {
-      toast.error('Enter your Gmail address to receive the 6-digit OTP.');
-      return;
-    }
-    if (wdOtpChannel === 'phone' && !activeOtpPhone) {
-      toast.error('Enter your 10-digit phone number (+91) to receive the SMS OTP.');
-      return;
-    }
-    setWdOtpBusy(true);
-    try {
-      const res = await fetch('/api/v1/wallet/withdraw-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'send',
-          channel: wdOtpChannel,
-          ...(wdOtpChannel === 'email' ? { email: activeOtpEmail } : { phoneNumber: activeOtpPhone }),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        if (
-          wdOtpChannel === 'phone' &&
-          (data.code === 'TWILIO_TRIAL_UNVERIFIED' || data.code === 'PHONE_PROVIDER_UNCONFIGURED')
-        ) {
-          toast.error('SMS OTP unavailable on trial number — switched to Gmail 6-Digit OTP.');
-          setWdOtpChannel('email');
-          setWdOtpSentTarget(null);
-          return;
-        }
-        toast.error(data.error || 'Could not send withdrawal OTP.');
-        return;
-      }
-      setWdOtpSentTarget(data.targetMasked || (wdOtpChannel === 'email' ? activeOtpEmail : activeOtpPhone));
-      toast.success(`6-digit OTP sent to ${data.targetMasked || wdOtpChannel}!`);
-    } finally {
-      setWdOtpBusy(false);
-    }
-  };
-
-  const handleVerifyWithdrawOtp = async () => {
-    const clean = wdOtpCode.replace(/\D/g, '').slice(0, 6);
-    if (clean.length !== 6) {
-      toast.error('Enter the 6-digit OTP sent to your Gmail/Phone.');
-      return;
-    }
-    setWdOtpBusy(true);
-    try {
-      const res = await fetch('/api/v1/wallet/withdraw-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'verify',
-          channel: wdOtpChannel,
-          code: clean,
-          ...(wdOtpChannel === 'email' ? { email: activeOtpEmail } : { phoneNumber: activeOtpPhone }),
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast.error(data.error || 'Invalid or expired OTP.');
-        return;
-      }
-      setWdOtpVerifiedSession(true);
-      setProfileVerifiedState(true);
-      setProfileLockedState(true);
-      setWdOtpCode('');
-      toast.success('OTP verified! Your profile is now Green Verified & permanently locked.');
-      router.refresh();
-    } finally {
-      setWdOtpBusy(false);
-    }
-  };
-
   const handleWithdraw = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!wdOtpVerifiedSession) {
-      toast.error('Verify the 6-digit OTP above before submitting withdrawal.');
-      return;
-    }
     if (!amountRuleOk) {
       toast.error('Withdrawal amount must be at least 50 and a multiple of 50 (e.g. 50, 100, 150, 200).');
       return;
@@ -303,17 +199,12 @@ export function WalletLedgerClient({
       const data = await res.json();
       if (!res.ok) {
         toast.error(data.error || 'Could not submit withdrawal request');
-        if (data.code === 'WITHDRAW_OTP_REQUIRED') {
-          setWdOtpVerifiedSession(false);
-        }
         if (data.code === 'MFA_AAL2_REQUIRED') {
           router.push(`/mfa?mode=verify&next=/${locale}/dashboard/wallet`);
         }
         return;
       }
       setAmount('50');
-      setWdOtpVerifiedSession(false);
-      setWdOtpSentTarget(null);
       toast.success('Withdrawal request submitted! Tokens deduct once Admin confirms payout.');
       router.refresh();
     } finally {
@@ -656,137 +547,6 @@ export function WalletLedgerClient({
           />
         </CardHeader>
         <CardContent className="space-y-5">
-          {/* Verification & Permanent Profile Lock Banner + Withdrawal OTP Gate */}
-          <div
-            className={`space-y-3 rounded-xl border p-4 text-xs ${
-              wdOtpVerifiedSession || profileVerifiedState
-                ? 'border-emerald-500/45 bg-emerald-950/20'
-                : 'border-rose-500/45 bg-rose-950/20'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                {wdOtpVerifiedSession || profileVerifiedState ? (
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
-                ) : (
-                  <ShieldAlert className="h-4 w-4 text-rose-400" />
-                )}
-                <span className="font-bold text-white">
-                  {wdOtpVerifiedSession
-                    ? 'Withdrawal OTP Verified (Ready to Submit)'
-                    : profileVerifiedState
-                      ? 'Profile Verified & Fixed — Confirm Fresh 6-Digit OTP to Withdraw'
-                      : 'Profile Unverified — Verify OTP Once (Locks Profile Permanently)'}
-                </span>
-              </div>
-              <Badge variant={profileVerifiedState ? 'success' : 'danger'} className="gap-1">
-                {profileVerifiedState ? (
-                  <>
-                    <Lock className="h-3 w-3" /> {profileLockedState ? 'Verified • Fixed' : 'Verified'}
-                  </>
-                ) : (
-                  'Unverified'
-                )}
-              </Badge>
-            </div>
-
-            {!wdOtpVerifiedSession && (
-              <div className="space-y-2.5 pt-1">
-                <div className="grid gap-3 sm:grid-cols-12 sm:items-end">
-                  <div className="flex gap-2 sm:col-span-4">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWdOtpChannel('email');
-                        setWdOtpSentTarget(null);
-                      }}
-                      className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
-                        wdOtpChannel === 'email'
-                          ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200'
-                          : 'border-slate-700 bg-slate-950 text-slate-300'
-                      }`}
-                    >
-                      <Mail className="mr-1 inline h-3.5 w-3.5" /> Gmail OTP
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWdOtpChannel('phone');
-                        setWdOtpSentTarget(null);
-                      }}
-                      className={`flex-1 cursor-pointer rounded-lg border px-2.5 py-2 text-[11px] font-bold transition ${
-                        wdOtpChannel === 'phone'
-                          ? 'border-violet-400/60 bg-violet-500/20 text-violet-200'
-                          : 'border-slate-700 bg-slate-950 text-slate-300'
-                      }`}
-                    >
-                      <Phone className="mr-1 inline h-3.5 w-3.5" /> Phone OTP
-                    </button>
-                  </div>
-
-                  <div className="sm:col-span-3">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleSendWithdrawOtp}
-                      disabled={
-                        wdOtpBusy ||
-                        (wdOtpChannel === 'email' ? !activeOtpEmail : !activeOtpPhone)
-                      }
-                      className="w-full"
-                    >
-                      {wdOtpSentTarget ? 'Resend OTP' : 'Send 6-Digit OTP'}
-                    </Button>
-                  </div>
-
-                  <div className="flex gap-2 sm:col-span-5">
-                    <Input
-                      value={wdOtpCode}
-                      onChange={(e) => setWdOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="Enter 6-digit OTP"
-                      maxLength={6}
-                      className="font-mono tracking-[0.25em]"
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={handleVerifyWithdrawOtp}
-                      disabled={wdOtpBusy || wdOtpCode.replace(/\D/g, '').length !== 6}
-                    >
-                      Verify &amp; Lock
-                    </Button>
-                  </div>
-                </div>
-
-                {wdOtpChannel === 'email' && !registeredEmail && (
-                  <Input
-                    type="email"
-                    value={wdOtpEmailInput}
-                    onChange={(e) => setWdOtpEmailInput(e.target.value)}
-                    placeholder="Enter your Gmail address for OTP (e.g. player@gmail.com)"
-                    className="h-9 text-xs"
-                  />
-                )}
-                {wdOtpChannel === 'phone' && !registeredPhone && (
-                  <Input
-                    type="tel"
-                    value={wdOtpPhoneInput}
-                    onChange={(e) => setWdOtpPhoneInput(e.target.value.replace(/[^0-9+]/g, ''))}
-                    placeholder="Enter 10-digit Phone Number (+919876543210)"
-                    className="h-9 font-mono text-xs"
-                  />
-                )}
-              </div>
-            )}
-
-            {wdOtpSentTarget && !wdOtpVerifiedSession && (
-              <p className="text-[11px] text-cyan-200">
-                OTP dispatched to <strong>{wdOtpSentTarget}</strong>. Verifying permanently locks your profile details.
-              </p>
-            )}
-          </div>
-
           <form onSubmit={handleWithdraw} className="space-y-4">
             <div className="space-y-2">
               <Label>Quick Select Amount (&ge; 50 &bull; Multiple of 50)</Label>
@@ -844,15 +604,14 @@ export function WalletLedgerClient({
               <div className="space-y-1.5">
                 <Label htmlFor="wd-phone">
                   <Phone className="mr-1 inline h-3.5 w-3.5 text-cyan-400" />
-                  Phone Number *
+                  Phone Number (Optional)
                 </Label>
                 <Input
                   id="wd-phone"
                   type="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value.replace(/[^0-9+]/g, ''))}
-                  required
-                  placeholder="9876543210"
+                  placeholder="Optional (for payout contact)"
                 />
               </div>
 
@@ -871,20 +630,18 @@ export function WalletLedgerClient({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="flex items-center gap-1.5 text-xs text-slate-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span>OTP &amp; admin verified payout.</span>
+                <span>Admin verified UPI payout.</span>
               </p>
               <Button
                 type="submit"
-                disabled={!withdrawalEnabled || !wdOtpVerifiedSession || busy || availableToWithdraw < 50 || !amountRuleOk}
+                disabled={!withdrawalEnabled || busy || availableToWithdraw < 50 || !amountRuleOk}
                 className="ax-ff-btn-gold border-0 px-6"
               >
                 {!withdrawalEnabled
                   ? 'Withdrawals Disabled'
-                  : !wdOtpVerifiedSession
-                    ? 'Verify OTP Above First'
-                    : busy
-                      ? 'Submitting...'
-                      : 'Request Withdrawal'}
+                  : busy
+                    ? 'Submitting...'
+                    : 'Request Withdrawal'}
               </Button>
             </div>
           </form>

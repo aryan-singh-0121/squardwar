@@ -90,7 +90,7 @@ export function resolveClientIp(headers: Headers): string {
 
 export { resolveCloudflareContext };
 
-export function isTurnstileConfigured(): boolean {
+function isTurnstileConfigured(): boolean {
   return Boolean(
     process.env.TURNSTILE_SECRET_KEY?.trim() ||
       process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY?.trim()

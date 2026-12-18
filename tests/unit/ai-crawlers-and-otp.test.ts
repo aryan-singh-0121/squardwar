@@ -5,9 +5,9 @@ import {
   buildLlmsTxt,
   buildMarkdownForPublicPath,
 } from '@/lib/seo/markdown-content';
-import { sendOtpSchema } from '@/lib/validation/schemas';
+import { withdrawalRequestSchema } from '@/lib/validation/schemas';
 import { OTP_SENDER_EMAIL, hasCustomMailTransportConfigured } from '@/lib/auth/mail-otp';
-import { enforceEmailOtpTargetLimits, enforcePhoneOtpNumberLimits } from '@/lib/auth/otp-limits';
+import { enforceEmailOtpTargetLimits } from '@/lib/auth/otp-limits';
 
 vi.mock('@/features/tournaments/service', () => ({
   listPublicTournaments: vi.fn().mockResolvedValue({
@@ -130,15 +130,30 @@ describe('AI Crawler Permissions & Agentic Markdown Negotiation', () => {
 });
 
 describe('OTP & Mail Transport Validation Guards', () => {
-  it('accepts valid 10-digit Indian +91 mobile numbers and blocks 13-digit malformed Twilio inputs', () => {
+  it('treats contact phone number as optional on withdrawal requests while validating entered digits', () => {
     expect(
-      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '9876543210' }).success
+      withdrawalRequestSchema.safeParse({
+        amount: 100,
+        phone_number: '',
+        account_holder_name: 'Aryan Singh',
+        upi_id: 'player@okicici',
+      }).success
     ).toBe(true);
     expect(
-      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '9293232323333' }).success
-    ).toBe(false);
+      withdrawalRequestSchema.safeParse({
+        amount: 100,
+        phone_number: '9876543210',
+        account_holder_name: 'Aryan Singh',
+        upi_id: 'player@okicici',
+      }).success
+    ).toBe(true);
     expect(
-      sendOtpSchema.safeParse({ countryCode: '+91', phoneNumber: '12345' }).success
+      withdrawalRequestSchema.safeParse({
+        amount: 100,
+        phone_number: '12345',
+        account_holder_name: 'Aryan Singh',
+        upi_id: 'player@okicici',
+      }).success
     ).toBe(false);
   });
 
@@ -156,18 +171,13 @@ describe('OTP & Mail Transport Validation Guards', () => {
     expect(OTP_SENDER_EMAIL).toBe('squardsupport@gmail.com');
   });
 
-  it('enforces per-number and per-email OTP rate limits', async () => {
-    const firstPhone = await enforcePhoneOtpNumberLimits('+919876500001', false);
-    expect(firstPhone.allowed).toBe(true);
-    const cooldownPhone = await enforcePhoneOtpNumberLimits('+919876500001', false);
-    expect(cooldownPhone.allowed).toBe(false);
-    if (!cooldownPhone.allowed) {
-      expect(cooldownPhone.retryAfterSeconds).toBeGreaterThan(0);
-    }
-
+  it('enforces per-email OTP rate limits for Forgot Password requests', async () => {
     const firstEmail = await enforceEmailOtpTargetLimits('otp-limit-test@gmail.com', false);
     expect(firstEmail.allowed).toBe(true);
     const cooldownEmail = await enforceEmailOtpTargetLimits('otp-limit-test@gmail.com', false);
     expect(cooldownEmail.allowed).toBe(false);
+    if (!cooldownEmail.allowed) {
+      expect(cooldownEmail.retryAfterSeconds).toBeGreaterThan(0);
+    }
   });
 });

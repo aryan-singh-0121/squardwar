@@ -17,8 +17,6 @@ const verifySchema = z.object({
       'squadwar_auth',
       'player_login',
       'player_register',
-      'player_email_otp',
-      'player_phone_otp',
       'forgot_password',
       'ffadmin_login',
     ])

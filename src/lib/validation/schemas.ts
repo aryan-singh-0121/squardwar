@@ -13,11 +13,6 @@ export const freefireUidSchema = z
   .trim()
   .regex(/^[0-9]{6,15}$/, 'Free Fire UID must be 6 to 15 digits');
 
-const phoneSchema = z
-  .string()
-  .trim()
-  .regex(/^\+[1-9][0-9]{7,14}$/, 'Enter a valid international phone number (e.g. +919876543210)');
-
 export const emailRegisterSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
   password: z
@@ -33,27 +28,6 @@ export const emailRegisterSchema = z.object({
 const emailLoginSchema = z.object({
   email: z.string().trim().email('Invalid email address'),
   password: z.string().min(1, 'Password is required'),
-});
-
-export const sendOtpSchema = z
-  .object({
-    countryCode: z.string().trim().regex(/^\+[1-9][0-9]{0,3}$/, 'Invalid country code').default('+91'),
-    phoneNumber: z.string().trim().regex(/^[0-9]{6,14}$/, 'Enter a valid mobile number without spaces'),
-    captchaToken: z.string().optional(),
-  })
-  .superRefine((val, ctx) => {
-    if (val.countryCode === '+91' && !/^[0-9]{10}$/.test(val.phoneNumber)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['phoneNumber'],
-        message: 'Enter a valid 10-digit Indian mobile number.',
-      });
-    }
-  });
-
-export const verifyOtpSchema = z.object({
-  phone: phoneSchema,
-  token: z.string().trim().regex(/^[0-9]{6}$/, 'OTP must be a 6-digit code'),
 });
 
 export const profileUpdateSchema = z.object({
@@ -237,7 +211,11 @@ export const withdrawalRequestSchema = z.object({
   phone_number: z
     .string()
     .trim()
-    .regex(/^(\+?[0-9]{10,14})$/, 'Enter a valid 10-digit phone number (e.g. 9876543210 or +919876543210)'),
+    .refine((v) => !v || /^(\+?[0-9]{10,14})$/.test(v), {
+      message: 'Enter a valid 10-digit phone number (e.g. 9876543210 or +919876543210)',
+    })
+    .optional()
+    .default(''),
   account_holder_name: z
     .string()
     .trim()
@@ -245,7 +223,6 @@ export const withdrawalRequestSchema = z.object({
     .max(80, 'Account holder name is too long')
     .transform(stripUnsafeHtml),
   upi_id: z.string().trim().min(5).max(80).regex(/^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/, 'Enter a valid UPI ID (e.g. player@upi)'),
-  otp_code: z.string().trim().regex(/^[0-9]{6}$/, 'Enter valid 6-digit OTP').optional(),
   idempotency_key: z.string().trim().max(80).optional(),
 });
 

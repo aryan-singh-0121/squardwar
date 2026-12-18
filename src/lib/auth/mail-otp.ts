@@ -22,28 +22,26 @@ export function hasCustomMailTransportConfigured(): boolean {
 }
 
 function buildOtpHtml({
-  heading,
-  bodyCopy,
   otpCode,
   senderLabel,
 }: {
-  heading: string;
-  bodyCopy: string;
   otpCode: string;
   senderLabel: string;
 }) {
   return `
-    <div style="font-family:system-ui,-apple-system,sans-serif;max-width:460px;margin:0 auto;background:#080c18;color:#f8fafc;padding:28px;border-radius:16px;border:1px solid #334155;">
-      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;color:#fbbf24;font-weight:700;">Squad War • Free Fire Arena</p>
-      <h2 style="margin:0 0 12px;font-size:20px;color:#ffffff;">${heading}</h2>
-      <p style="margin:0 0 20px;font-size:14px;color:#cbd5e1;line-height:1.5;">
-        ${bodyCopy}
+    <div style="background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px 20px;color:#111827;">
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#1f2937;">
+        We received a request to confirm the following action on your <strong>Squad War</strong> account:
+        <strong>reset your password</strong>. Use this code:
       </p>
-      <div style="background:#0f172a;border:1px solid #f59e0b;border-radius:12px;padding:18px;text-align:center;margin:0 0 20px;">
-        <span style="font-family:ui-monospace,monospace;font-size:32px;font-weight:800;letter-spacing:0.28em;color:#fde68a;">${otpCode}</span>
+      <div style="margin:20px 0 22px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em;color:#111827;">
+        ${otpCode}
       </div>
-      <p style="margin:0;font-size:12px;color:#94a3b8;">
-        Sent from <strong>${senderLabel}</strong>. Never share this code with anyone.
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#374151;">
+        This code expires in 5 minutes. If you did not request it, you can safely ignore this email.
+      </p>
+      <p style="margin:0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
+        Squad War Support &bull; ${senderLabel}
       </p>
     </div>
   `;
@@ -52,31 +50,21 @@ function buildOtpHtml({
 export async function sendSquadWarOtpEmail({
   toEmail,
   otpCode,
-  purpose,
 }: {
   toEmail: string;
   otpCode: string;
-  purpose: 'login' | 'recovery' | 'withdraw';
+  purpose?: 'recovery';
 }): Promise<{ ok: true; provider: 'resend' | 'smtp' | 'gmail' } | { ok: false; error: string; authError?: boolean }> {
-  const isRecovery = purpose === 'recovery';
-  const isWithdraw = purpose === 'withdraw';
-  const subject = isRecovery
-    ? `${otpCode} is your Squad War password reset OTP`
-    : isWithdraw
-      ? `${otpCode} is your Squad War withdrawal verification OTP`
-      : `${otpCode} is your Squad War verification code`;
-  const heading = isRecovery
-    ? 'Password Reset 6-Digit OTP'
-    : isWithdraw
-      ? 'Withdrawal Verification 6-Digit OTP'
-      : 'Your Verification Code';
-  const bodyCopy = isRecovery
-    ? 'Enter the 6-digit password recovery code below in Squad War to set a new password and verify your account:'
-    : isWithdraw
-      ? 'Enter the 6-digit OTP below to verify your Squad War profile and authorize your token withdrawal:'
-      : 'Enter the one-time numeric code below in Squad War to verify securely:';
-
-  const textBody = `${heading}: ${otpCode}\n\n${bodyCopy}\nCode: ${otpCode}\n\nDo not share this code with anyone.`;
+  const subject = `Your Squad War security code: ${otpCode}`;
+  const textBody = [
+    'We received a request to confirm the following action on your Squad War account: reset your password. Use this code:',
+    '',
+    otpCode,
+    '',
+    'This code expires in 5 minutes. If you did not request it, you can safely ignore this email.',
+    '',
+    `Squad War Support (${OTP_SENDER_EMAIL})`,
+  ].join('\n');
 
   // 1) Prefer Resend HTTP API when configured
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -95,7 +83,7 @@ export async function sendSquadWarOtpEmail({
           reply_to: OTP_REPLY_TO_EMAIL,
           subject,
           text: textBody,
-          html: buildOtpHtml({ heading, bodyCopy, otpCode, senderLabel: OTP_SENDER_EMAIL }),
+          html: buildOtpHtml({ otpCode, senderLabel: OTP_SENDER_EMAIL }),
         }),
         signal: AbortSignal.timeout(8000),
       });
@@ -107,7 +95,7 @@ export async function sendSquadWarOtpEmail({
     }
   }
 
-  // 2) Prefer explicit custom SMTP server if configured (Brevo, SendGrid, Mailgun, Zoho, etc.)
+  // 2) Prefer explicit custom SMTP server if configured
   const customHost = process.env.SMTP_HOST?.trim();
   const customPort = Number(process.env.SMTP_PORT?.trim() || '465') || 465;
   const customUser = process.env.SMTP_USER?.trim();
@@ -124,12 +112,12 @@ export async function sendSquadWarOtpEmail({
         connectionTimeout: 8000,
       });
       await transporter.sendMail({
-        from: `Squad War Support <${customFrom}>`,
+        from: `Squad War <${customFrom}>`,
         replyTo: OTP_REPLY_TO_EMAIL,
         to: toEmail,
         subject,
         text: textBody,
-        html: buildOtpHtml({ heading, bodyCopy, otpCode, senderLabel: customFrom }),
+        html: buildOtpHtml({ otpCode, senderLabel: customFrom }),
       });
       return { ok: true, provider: 'smtp' };
     } catch {
@@ -144,17 +132,17 @@ export async function sendSquadWarOtpEmail({
     return {
       ok: false,
       authError: true,
-      error: `Email SMTP credentials are not configured for ${gmailUser} (set GMAIL_APP_PASSWORD or RESEND_API_KEY).`,
+      error: `Email SMTP credentials are not configured for ${gmailUser}. Set a valid 16-char Google App Password in GMAIL_APP_PASSWORD.`,
     };
   }
 
   const mailOptions = {
-    from: `Squad War Support <${gmailUser}>`,
+    from: `Squad War <${gmailUser}>`,
     replyTo: OTP_REPLY_TO_EMAIL,
     to: toEmail,
     subject,
     text: textBody,
-    html: buildOtpHtml({ heading, bodyCopy, otpCode, senderLabel: gmailUser }),
+    html: buildOtpHtml({ otpCode, senderLabel: gmailUser }),
   };
 
   let lastSmtpErr: unknown = null;

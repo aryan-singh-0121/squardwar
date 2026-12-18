@@ -385,12 +385,6 @@ import { GET as getReferrals, POST as postReferrals } from '@/app/api/v1/referra
 import { POST as postAdminReward, PATCH as patchAdminWithdraw, PUT as putAdminAdjust, DELETE as deleteAdminRefund } from '@/app/api/v1/admin/tokens/route';
 import { PATCH as patchAdminCancelMatch } from '@/app/api/v1/admin/matches/route';
 import { POST as postMatchReminders } from '@/app/api/v1/cron/match-reminders/route';
-import { WITHDRAW_OTP_COOKIE, signWithdrawOtpGrant } from '@/lib/auth/profile-lock';
-
-function wdOtpHeaders(userId = state.authUserId): Record<string, string> {
-  const token = signWithdrawOtpGrant(userId || '') || '';
-  return token ? { cookie: `${WITHDRAW_OTP_COOKIE}=${encodeURIComponent(token)}` } : {};
-}
 
 function jsonReq(url: string, method: string, body: unknown, headers: Record<string, string> = {}) {
   return new NextRequest(url, {
@@ -532,53 +526,30 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(state.wallet.balance).toBe(400);
   });
 
-  it('9-12. Enforces withdrawal balance cap, reservation, single reversal, and blocks double approval', async () => {
+  it('9-12. Enforces withdrawal balance cap, reservation, single reversal, and blocks double approval (no OTP required)', async () => {
     state.wallet.balance = 300;
-
-    // 9a. Withdrawal without OTP verification is strictly rejected (403)
-    const noOtpWd = await postWithdraw(
-      jsonReq('http://localhost/api/v1/wallet', 'POST', {
-        amount: 50,
-        phone_number: '9876543210',
-        account_holder_name: 'Aryan',
-        upi_id: 'aryan@okicici',
-        idempotency_key: 'wd-no-otp',
-      })
-    );
-    expect(noOtpWd.status).toBe(403);
-    expect((await noOtpWd.json()).code).toBe('WITHDRAW_OTP_REQUIRED');
 
     // 9. Cannot withdraw more than available
     const overWd = await postWithdraw(
-      jsonReq(
-        'http://localhost/api/v1/wallet',
-        'POST',
-        {
-          amount: 400,
-          phone_number: '9876543210',
-          account_holder_name: 'Aryan',
-          upi_id: 'aryan@okicici',
-          idempotency_key: 'wd-over',
-        },
-        wdOtpHeaders()
-      )
+      jsonReq('http://localhost/api/v1/wallet', 'POST', {
+        amount: 400,
+        phone_number: '9876543210',
+        account_holder_name: 'Aryan',
+        upi_id: 'aryan@okicici',
+        idempotency_key: 'wd-over',
+      })
     );
     expect(overWd.status).toBe(400);
 
-    // 10. Valid 200 withdrawal -> moves to reserved_balance atomically
+    // 10. Valid 200 withdrawal (without OTP) -> moves to reserved_balance atomically; optional phone allowed
     const validWd = await postWithdraw(
-      jsonReq(
-        'http://localhost/api/v1/wallet',
-        'POST',
-        {
-          amount: 200,
-          phone_number: '9876543210',
-          account_holder_name: 'Aryan',
-          upi_id: 'aryan@okicici',
-          idempotency_key: 'wd-1',
-        },
-        wdOtpHeaders()
-      )
+      jsonReq('http://localhost/api/v1/wallet', 'POST', {
+        amount: 200,
+        phone_number: '',
+        account_holder_name: 'Aryan',
+        upi_id: 'aryan@okicici',
+        idempotency_key: 'wd-1',
+      })
     );
     expect(validWd.status).toBe(201);
     const { withdrawal } = await validWd.json();
@@ -587,18 +558,13 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
 
     // Repeated second 200 withdrawal cannot double-reserve beyond remaining 100
     const secondWd = await postWithdraw(
-      jsonReq(
-        'http://localhost/api/v1/wallet',
-        'POST',
-        {
-          amount: 200,
-          phone_number: '9876543210',
-          account_holder_name: 'Aryan',
-          upi_id: 'aryan@okicici',
-          idempotency_key: 'wd-2',
-        },
-        wdOtpHeaders()
-      )
+      jsonReq('http://localhost/api/v1/wallet', 'POST', {
+        amount: 200,
+        phone_number: '9876543210',
+        account_holder_name: 'Aryan',
+        upi_id: 'aryan@okicici',
+        idempotency_key: 'wd-2',
+      })
     );
     expect(secondWd.status).toBe(400);
 
@@ -787,18 +753,13 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     // 20. When INR is enabled, >= 50 multiples of 50 (e.g. 50, 150) are accepted
     process.env.NEXT_PUBLIC_REAL_INR_ENABLED = 'true';
     const wd50 = await postWithdraw(
-      jsonReq(
-        'http://localhost/api/v1/wallet',
-        'POST',
-        {
-          amount: 50,
-          phone_number: '9876543210',
-          account_holder_name: 'Aryan',
-          upi_id: 'aryan@okicici',
-          idempotency_key: 'wd-min-50',
-        },
-        wdOtpHeaders()
-      )
+      jsonReq('http://localhost/api/v1/wallet', 'POST', {
+        amount: 50,
+        phone_number: '9876543210',
+        account_holder_name: 'Aryan',
+        upi_id: 'aryan@okicici',
+        idempotency_key: 'wd-min-50',
+      })
     );
     expect(wd50.status).toBe(201);
     expect(state.wallet.balance).toBe(600);

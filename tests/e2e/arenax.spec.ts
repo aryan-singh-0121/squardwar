@@ -47,9 +47,9 @@ test.describe('ArenaX Platform E2E Verification', () => {
     await expect(page.getByRole('button', { name: /Use\s*playerone@gmail\.com/i })).toBeVisible();
 
     await page.goto('/en/forgot-password');
-    await expect(page.getByRole('button', { name: /Gmail OTP/i })).toBeVisible();
-    await page.getByRole('button', { name: /\+91 Number OTP/i }).click();
-    await expect(page.locator('#resetCountryCode')).toHaveValue('+91');
+    await expect(page.getByText(/GMAIL 6-DIGIT OTP/i)).toBeVisible();
+    await expect(page.locator('#resetEmail')).toBeVisible();
+    await expect(page.getByRole('button', { name: /\+91 Number OTP/i })).toHaveCount(0);
   });
 
   test('serves PWA manifest and service worker safely', async ({ request }) => {
