@@ -43,6 +43,107 @@ interface CacheEntry {
 
 const lookupCache = new Map<string, CacheEntry>();
 const CACHE_TTL_MS = 60 * 60 * 1000;
+const PER_KEY_WINDOW_MS = 60_000;
+const PER_KEY_MAX_RPM = 5;
+const RATE_LIMIT_COOLDOWN_MS = 65_000;
+const QUOTA_EXHAUSTED_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+const AUTH_ERROR_COOLDOWN_MS = 30 * 60 * 1000;
+
+interface FreeFireKeyPoolState {
+  cursor: number;
+  cooldownUntil: Map<string, number>;
+  minuteHits: Map<string, number[]>;
+}
+
+const globalForKeyPool = globalThis as unknown as {
+  __axFreeFireKeyPool?: FreeFireKeyPoolState;
+};
+
+function getKeyPool(): FreeFireKeyPoolState {
+  if (!globalForKeyPool.__axFreeFireKeyPool) {
+    globalForKeyPool.__axFreeFireKeyPool = {
+      cursor: 0,
+      cooldownUntil: new Map<string, number>(),
+      minuteHits: new Map<string, number[]>(),
+    };
+  }
+  return globalForKeyPool.__axFreeFireKeyPool;
+}
+
+export function resetFreeFireKeyPoolForTests(): void {
+  lookupCache.clear();
+  const pool = getKeyPool();
+  pool.cursor = 0;
+  pool.cooldownUntil.clear();
+  pool.minuteHits.clear();
+}
+
+export function parseFreeFireApiKeys(
+  rawList: string | null | undefined,
+  fallbackSingle?: string | null
+): string[] {
+  const seen = new Set<string>();
+  const combined = [rawList ?? '', fallbackSingle ?? ''].join(',');
+  for (const part of combined.split(/[\s,;]+/)) {
+    const clean = part.trim();
+    if (clean && !seen.has(clean)) {
+      seen.add(clean);
+    }
+  }
+  return Array.from(seen);
+}
+
+export function selectRoundRobinApiKeyOrder(keys: string[], now = Date.now()): string[] {
+  if (keys.length === 0) return [];
+  const pool = getKeyPool();
+  const ordered: string[] = [];
+  const start = pool.cursor % keys.length;
+
+  for (let offset = 0; offset < keys.length; offset += 1) {
+    const idx = (start + offset) % keys.length;
+    const key = keys[idx];
+    const cooldownEnd = pool.cooldownUntil.get(key) ?? 0;
+    if (cooldownEnd > now) {
+      continue;
+    }
+    if (cooldownEnd > 0) {
+      pool.cooldownUntil.delete(key);
+    }
+
+    const recentHits = (pool.minuteHits.get(key) ?? []).filter((ts) => now - ts < PER_KEY_WINDOW_MS);
+    pool.minuteHits.set(key, recentHits);
+    if (recentHits.length < PER_KEY_MAX_RPM) {
+      ordered.push(key);
+    }
+  }
+
+  if (ordered.length > 0) {
+    const pickedIndex = keys.indexOf(ordered[0]);
+    pool.cursor = (pickedIndex + 1) % keys.length;
+  }
+
+  return ordered;
+}
+
+function recordKeyUse(key: string, keys: string[], now = Date.now()): void {
+  const pool = getKeyPool();
+  const recent = (pool.minuteHits.get(key) ?? []).filter((ts) => now - ts < PER_KEY_WINDOW_MS);
+  recent.push(now);
+  pool.minuteHits.set(key, recent);
+  const usedIndex = keys.indexOf(key);
+  if (usedIndex >= 0 && keys.length > 1) {
+    pool.cursor = (usedIndex + 1) % keys.length;
+  }
+}
+
+function markKeyCooldown(key: string, durationMs: number, keys: string[], now = Date.now()): void {
+  const pool = getKeyPool();
+  pool.cooldownUntil.set(key, now + durationMs);
+  const failedIndex = keys.indexOf(key);
+  if (failedIndex >= 0 && keys.length > 1) {
+    pool.cursor = (failedIndex + 1) % keys.length;
+  }
+}
 
 export function sanitizeFreeFireUid(input: string | null | undefined): string {
   return String(input ?? '').replace(/\D/g, '').slice(0, 15);
@@ -62,13 +163,14 @@ export function normalizeFreeFireRegion(region: string | null | undefined): Free
 
 function getFreeFireApiConfig() {
   const baseUrl = (process.env.FREEFIRE_API_BASE_URL?.trim() || 'https://api.gameskinbo.com').replace(/\/+$/, '');
-  const apiKey = process.env.FREEFIRE_API_KEY?.trim() || '';
+  const apiKeys = parseFreeFireApiKeys(process.env.FREEFIRE_API_KEYS, process.env.FREEFIRE_API_KEY);
   const provider: 'gameskinbo' | 'siambhau' = baseUrl.toLowerCase().includes('siambhau') ? 'siambhau' : 'gameskinbo';
   return {
     baseUrl,
-    apiKey,
+    apiKey: apiKeys[0] ?? '',
+    apiKeys,
     provider,
-    configured: Boolean(apiKey),
+    configured: apiKeys.length > 0,
   };
 }
 
@@ -215,7 +317,7 @@ export async function lookupFreeFirePlayer(
 ): Promise<FreeFirePlayerLookupResult> {
   const uid = sanitizeFreeFireUid(rawUid);
   const region = normalizeFreeFireRegion(rawRegion);
-  const { baseUrl, apiKey, provider, configured } = getFreeFireApiConfig();
+  const { baseUrl, apiKeys, provider, configured } = getFreeFireApiConfig();
   const providerSource: FreeFirePlayerLookupResult['source'] =
     provider === 'gameskinbo' ? 'gameskinbo_freefire_api' : 'siambhau_freefire_api';
 
@@ -241,40 +343,128 @@ export async function lookupFreeFirePlayer(
       region,
       source: 'unconfigured',
       apiConfigured: false,
-      message: 'Live Free Fire API key (FREEFIRE_API_KEY) not set in environment; local Squad War registry check applied.',
+      message: 'Live Free Fire API key (FREEFIRE_API_KEY / FREEFIRE_API_KEYS) not set in environment; local Squad War registry check applied.',
     });
   }
 
-  try {
-    if (provider === 'gameskinbo') {
-      const infoUrl = `${baseUrl}/ff-info/get?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}`;
-      const res = await fetch(infoUrl, {
-        headers: {
-          'x-api-key': apiKey,
-          Accept: 'application/json',
-        },
-        signal: AbortSignal.timeout(6500),
-        cache: 'no-store',
-      });
+  const candidateKeys = selectRoundRobinApiKeyOrder(apiKeys);
+  if (candidateKeys.length === 0) {
+    return emptyFreeFireLookupResult({
+      uid,
+      region,
+      source: providerSource,
+      apiConfigured: true,
+      message: 'Free Fire lookup keys reached 5 req/min per-key limit; retry in a few seconds or save UID directly.',
+    });
+  }
 
-      const payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-      if (!res.ok) {
-        const message =
-          res.status === 402
-            ? 'Free Fire UID was not found in this region.'
-            : res.status === 429
-              ? 'Free Fire API lookup quota reached temporarily; retry shortly or save UID directly.'
-              : readStr(payload?.error) ?? 'Unable to verify Free Fire UID right now.';
+  if (provider === 'gameskinbo') {
+    let lastErrorMessage = 'Unable to verify Free Fire UID right now.';
+
+    for (const key of candidateKeys) {
+      recordKeyUse(key, apiKeys);
+      try {
+        const infoUrl = `${baseUrl}/ff-info/get?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}`;
+        const res = await fetch(infoUrl, {
+          headers: {
+            'x-api-key': key,
+            Accept: 'application/json',
+          },
+          signal: AbortSignal.timeout(6500),
+          cache: 'no-store',
+        });
+
+        const payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        if (res.ok) {
+          const normalized = normalizeGamesKinboPlayerPayload(uid, region, payload);
+          if (normalized.found) {
+            lookupCache.set(cacheKey, {
+              expiresAt: Date.now() + CACHE_TTL_MS,
+              value: normalized,
+            });
+          }
+          return normalized;
+        }
+
+        const rawErr = readStr(payload?.error) ?? '';
+        if (res.status === 402) {
+          return emptyFreeFireLookupResult({
+            uid,
+            region,
+            source: 'gameskinbo_freefire_api',
+            apiConfigured: true,
+            message: 'Free Fire UID was not found in this region.',
+          });
+        }
+
+        if (res.status === 429) {
+          const isMonthlyExhausted = /limit exceeded|upgrade your plan/i.test(rawErr);
+          markKeyCooldown(
+            key,
+            isMonthlyExhausted ? QUOTA_EXHAUSTED_COOLDOWN_MS : RATE_LIMIT_COOLDOWN_MS,
+            apiKeys
+          );
+          lastErrorMessage = 'Free Fire API lookup quota reached temporarily; retry shortly or save UID directly.';
+          continue;
+        }
+
+        if (res.status === 401 || res.status === 403) {
+          markKeyCooldown(key, AUTH_ERROR_COOLDOWN_MS, apiKeys);
+          lastErrorMessage = rawErr || 'Free Fire API key rejected by provider.';
+          continue;
+        }
+
+        lastErrorMessage = rawErr || lastErrorMessage;
+      } catch {
+        markKeyCooldown(key, RATE_LIMIT_COOLDOWN_MS, apiKeys);
+        lastErrorMessage = 'Free Fire API upstream timed out. Please retry or save UID directly.';
+      }
+    }
+
+    return emptyFreeFireLookupResult({
+      uid,
+      region,
+      source: 'gameskinbo_freefire_api',
+      apiConfigured: true,
+      message: lastErrorMessage,
+    });
+  }
+
+  let lastSiamErr = 'Free Fire API upstream timed out. Please retry or save UID directly.';
+  for (const key of candidateKeys) {
+    recordKeyUse(key, apiKeys);
+    try {
+      const infoUrl = `${baseUrl}/freefireinfo/bhau?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}&key=${encodeURIComponent(key)}`;
+      const banUrl = `${baseUrl}/bancheck/bancheck?uid=${encodeURIComponent(uid)}&key=${encodeURIComponent(key)}`;
+
+      const [infoRes, banRes] = await Promise.all([
+        fetch(infoUrl, { signal: AbortSignal.timeout(6500), cache: 'no-store' }),
+        fetch(banUrl, { signal: AbortSignal.timeout(6500), cache: 'no-store' }).catch(() => null),
+      ]);
+
+      if (infoRes.status === 429 || infoRes.status === 401 || infoRes.status === 403) {
+        markKeyCooldown(
+          key,
+          infoRes.status === 429 ? RATE_LIMIT_COOLDOWN_MS : AUTH_ERROR_COOLDOWN_MS,
+          apiKeys
+        );
+        continue;
+      }
+
+      const infoJson = infoRes.ok ? ((await infoRes.json().catch(() => null)) as Record<string, unknown> | null) : null;
+      const banJson = banRes?.ok ? ((await banRes.json().catch(() => null)) as Record<string, unknown> | null) : null;
+
+      if (infoJson?.error) {
         return emptyFreeFireLookupResult({
           uid,
           region,
-          source: 'gameskinbo_freefire_api',
+          source: 'siambhau_freefire_api',
           apiConfigured: true,
-          message,
+          message: String(infoJson.error),
         });
       }
 
-      const normalized = normalizeGamesKinboPlayerPayload(uid, region, payload);
+      const normalized = normalizeSiamBhauPlayerPayload(uid, region, infoJson, banJson);
       if (normalized.found) {
         lookupCache.set(cacheKey, {
           expiresAt: Date.now() + CACHE_TTL_MS,
@@ -282,44 +472,17 @@ export async function lookupFreeFirePlayer(
         });
       }
       return normalized;
+    } catch {
+      markKeyCooldown(key, RATE_LIMIT_COOLDOWN_MS, apiKeys);
+      lastSiamErr = 'Free Fire API upstream timed out. Please retry or save UID directly.';
     }
-
-    const infoUrl = `${baseUrl}/freefireinfo/bhau?uid=${encodeURIComponent(uid)}&region=${encodeURIComponent(region)}&key=${encodeURIComponent(apiKey)}`;
-    const banUrl = `${baseUrl}/bancheck/bancheck?uid=${encodeURIComponent(uid)}&key=${encodeURIComponent(apiKey)}`;
-
-    const [infoRes, banRes] = await Promise.all([
-      fetch(infoUrl, { signal: AbortSignal.timeout(6500), cache: 'no-store' }),
-      fetch(banUrl, { signal: AbortSignal.timeout(6500), cache: 'no-store' }).catch(() => null),
-    ]);
-
-    const infoJson = infoRes.ok ? ((await infoRes.json().catch(() => null)) as Record<string, unknown> | null) : null;
-    const banJson = banRes?.ok ? ((await banRes.json().catch(() => null)) as Record<string, unknown> | null) : null;
-
-    if (infoJson?.error) {
-      return emptyFreeFireLookupResult({
-        uid,
-        region,
-        source: 'siambhau_freefire_api',
-        apiConfigured: true,
-        message: String(infoJson.error),
-      });
-    }
-
-    const normalized = normalizeSiamBhauPlayerPayload(uid, region, infoJson, banJson);
-    if (normalized.found) {
-      lookupCache.set(cacheKey, {
-        expiresAt: Date.now() + CACHE_TTL_MS,
-        value: normalized,
-      });
-    }
-    return normalized;
-  } catch {
-    return emptyFreeFireLookupResult({
-      uid,
-      region,
-      source: providerSource,
-      apiConfigured: true,
-      message: 'Free Fire API upstream timed out. Please retry or save UID directly.',
-    });
   }
+
+  return emptyFreeFireLookupResult({
+    uid,
+    region,
+    source: 'siambhau_freefire_api',
+    apiConfigured: true,
+    message: lastSiamErr,
+  });
 }

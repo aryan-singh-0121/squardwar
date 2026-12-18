@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createFfadminSessionToken,
   verifyFfadminSessionToken,
@@ -10,11 +10,21 @@ import {
 import { setStaffQuotaLimits, validateStaffTournamentBudget } from '@/features/admin/staff-quotas';
 import {
   isValidFreeFireUid,
+  lookupFreeFirePlayer,
   normalizeFreeFireRegion,
   normalizeGamesKinboPlayerPayload,
   normalizeSiamBhauPlayerPayload,
+  parseFreeFireApiKeys,
+  resetFreeFireKeyPoolForTests,
   sanitizeFreeFireUid,
+  selectRoundRobinApiKeyOrder,
 } from '@/lib/freefire/freefire-api';
+
+afterEach(() => {
+  resetFreeFireKeyPoolForTests();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
 
 describe('Staff Admin & Father Admin Session RBAC', () => {
   it('distinguishes super_admin (Father Admin) and staff_admin cookie tokens cleanly', () => {
@@ -178,5 +188,107 @@ describe('siambhau/FreeFireApi Plugin Integration', () => {
     expect(normalized.guildName).toBe('SquadWarIND');
     expect(normalized.releaseVersion).toBe('S48');
     expect(normalized.source).toBe('gameskinbo_freefire_api');
+  });
+
+  it('parses multi-key lists without duplicates and rotates keys strictly round-robin with 429 failover', async () => {
+    const keys = parseFreeFireApiKeys('key_a, key_b\nkey_c, key_a', 'key_d');
+    expect(keys).toEqual(['key_a', 'key_b', 'key_c', 'key_d']);
+
+    resetFreeFireKeyPoolForTests();
+    expect(selectRoundRobinApiKeyOrder(keys)[0]).toBe('key_a');
+    expect(selectRoundRobinApiKeyOrder(keys)[0]).toBe('key_b');
+    expect(selectRoundRobinApiKeyOrder(keys)[0]).toBe('key_c');
+    expect(selectRoundRobinApiKeyOrder(keys)[0]).toBe('key_d');
+    expect(selectRoundRobinApiKeyOrder(keys)[0]).toBe('key_a');
+
+    resetFreeFireKeyPoolForTests();
+    vi.stubEnv('FREEFIRE_API_BASE_URL', 'https://api.gameskinbo.com');
+    vi.stubEnv('FREEFIRE_API_KEYS', 'pool_k1,pool_k2,pool_k3');
+    vi.stubEnv('FREEFIRE_API_KEY', '');
+
+    const usedHeaders: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        const hdrs = (init?.headers ?? {}) as Record<string, string>;
+        const sentKey = hdrs['x-api-key'];
+        usedHeaders.push(sentKey);
+        if (sentKey === 'pool_k1') {
+          return new Response(JSON.stringify({ error: 'Rate limit exceeded' }), {
+            status: 429,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            AccountInfo: {
+              AccountName: `PlayerFrom_${sentKey}`,
+              AccountLevel: 65,
+              AccountRegion: 'IND',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      })
+    );
+
+    // Call 1: pool_k1 hits 429 -> immediately fails over to pool_k2 within same request!
+    const first = await lookupFreeFirePlayer('1234567890', 'IND');
+    expect(first.found).toBe(true);
+    expect(first.nickname).toBe('PlayerFrom_pool_k2');
+    expect(usedHeaders).toEqual(['pool_k1', 'pool_k2']);
+
+    // Call 2: different UID rotates round-robin cleanly to pool_k3 (and pool_k1 remains in cooldown)
+    const second = await lookupFreeFirePlayer('2345678901', 'IND');
+    expect(second.found).toBe(true);
+    expect(second.nickname).toBe('PlayerFrom_pool_k3');
+    expect(usedHeaders).toEqual(['pool_k1', 'pool_k2', 'pool_k3']);
+
+    // Call 3: wraps to pool_k2 directly because pool_k1 is still cooling down
+    const third = await lookupFreeFirePlayer('3456789012', 'IND');
+    expect(third.found).toBe(true);
+    expect(third.nickname).toBe('PlayerFrom_pool_k2');
+  });
+
+  it('proactively enforces 5 requests/minute cap per key without failing lookup when other keys are available', async () => {
+    resetFreeFireKeyPoolForTests();
+    vi.stubEnv('FREEFIRE_API_BASE_URL', 'https://api.gameskinbo.com');
+    vi.stubEnv('FREEFIRE_API_KEYS', 'cap_k1,cap_k2');
+    vi.stubEnv('FREEFIRE_API_KEY', '');
+
+    let k1Calls = 0;
+    let k2Calls = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string | URL, init?: RequestInit) => {
+        const sentKey = ((init?.headers ?? {}) as Record<string, string>)['x-api-key'];
+        if (sentKey === 'cap_k1') k1Calls += 1;
+        if (sentKey === 'cap_k2') k2Calls += 1;
+        return new Response(
+          JSON.stringify({
+            AccountInfo: {
+              AccountName: `Ok_${sentKey}`,
+              AccountLevel: 50,
+              AccountRegion: 'IND',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      })
+    );
+
+    // Run 10 unique lookups across 2 keys -> max 5 per key!
+    for (let i = 0; i < 10; i += 1) {
+      const uid = `900000000${i}`;
+      const res = await lookupFreeFirePlayer(uid, 'IND');
+      expect(res.found).toBe(true);
+    }
+    expect(k1Calls).toBe(5);
+    expect(k2Calls).toBe(5);
+
+    // 11th unique lookup within the same 60s window stops cleanly without burning upstream
+    const capped = await lookupFreeFirePlayer('9000000099', 'IND');
+    expect(capped.found).toBe(false);
+    expect(capped.message).toMatch(/5 req\/min/i);
   });
 });
