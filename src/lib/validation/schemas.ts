@@ -34,7 +34,9 @@ export const profileUpdateSchema = z.object({
   username: usernameSchema,
   full_name: z.string().trim().min(2).max(80),
   freefire_uid: freefireUidSchema,
-  game_nickname: z.string().trim().min(1).max(40),
+  game_nickname: z.string().trim().max(40).optional().default(''),
+  ff_level: z.coerce.number().int().min(1).max(200).nullable().optional(),
+  freefire_region: z.string().trim().max(8).optional().default('IND'),
   preferred_language: z.enum(['en', 'hi']),
 });
 
@@ -95,6 +97,7 @@ export const quickTournamentEntrySchema = z.object({
     .max(40, 'Free Fire IGN cannot exceed 40 characters')
     .transform(stripUnsafeHtml),
   freefireUid: freefireUidSchema,
+  freefireRegion: z.string().trim().max(8).optional().default('IND'),
   paymentReference: z.string().trim().max(80).optional().default(''),
   paymentProofPath: z.string().trim().max(300).optional(),
   teamName: z.string().trim().max(48).optional().transform((v) => (v ? stripUnsafeHtml(v) : '')),

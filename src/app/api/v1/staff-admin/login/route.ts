@@ -178,6 +178,7 @@ export async function POST(request: NextRequest) {
     role: 'staff_admin',
     staffId: result.id,
     fixedEmail: result.fixed_email || fixedEmail,
+    userAgent: request.headers.get('user-agent'),
   });
 
   const response = NextResponse.json({

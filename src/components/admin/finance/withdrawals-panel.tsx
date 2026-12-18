@@ -334,16 +334,18 @@ export function WithdrawalsPanel({
                     )}
                     {(w.status === 'pending' || w.status === 'approved') && (
                       <>
-                        <Button
-                          size="sm"
-                          disabled={busy}
-                          onClick={() => {
-                            setCancelTarget(null);
-                            setConfirmPayTarget(w);
-                          }}
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" /> Pay &amp; Finalize
-                        </Button>
+                        {w.status === 'approved' && (
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => {
+                              setCancelTarget(null);
+                              setConfirmPayTarget(w);
+                            }}
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Pay &amp; Finalize
+                          </Button>
+                        )}
                         <Button
                           size="sm"
                           variant="destructive"

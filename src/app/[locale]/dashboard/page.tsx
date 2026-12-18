@@ -79,6 +79,11 @@ export default async function DashboardOverviewPage({
             <strong className="font-mono text-cyan-300">
               {session.profile?.freefire_uid || 'Not configured'}
             </strong>
+            {session.profile?.ff_level ? (
+              <span className="ml-2 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                Lv.{session.profile.ff_level}
+              </span>
+            ) : null}
           </p>
         </div>
         {!session.profile?.freefire_uid && (

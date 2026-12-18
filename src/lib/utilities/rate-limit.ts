@@ -18,7 +18,41 @@ export interface RateLimitResult {
   allowed: boolean;
   remaining: number;
   retryAfterSeconds: number;
-  backend?: 'upstash' | 'cloudflare_d1' | 'supabase' | 'memory';
+  backend?: 'upstash' | 'cloudflare_d1' | 'supabase' | 'memory' | 'fail_closed';
+}
+
+export interface SharedRateLimitOptions {
+  failClosed?: boolean;
+}
+
+const CRITICAL_FAIL_CLOSED_PATTERNS = [
+  'api_auth',
+  'api_ffadmin',
+  'api_staffadmin',
+  'api_wallet',
+  'api_pay',
+  'api_reg',
+  'api_uploads',
+  'ffadmin',
+  'staff_admin',
+  'staffadmin',
+  'otp',
+  'withdraw',
+  'topup',
+  'wallet',
+  'register',
+  'upload',
+  'quick_entry',
+  'quick-entry',
+  'switch_seat',
+];
+
+function isCriticalFailClosedKey(key: string, options?: SharedRateLimitOptions): boolean {
+  if (options?.failClosed === true) return true;
+  if (options?.failClosed === false) return false;
+  if (process.env.RATE_LIMIT_FAIL_CLOSED === 'true') return true;
+  const lower = key.toLowerCase();
+  return CRITICAL_FAIL_CLOSED_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
 function pruneStore(now: number) {
@@ -76,7 +110,8 @@ export function checkRateLimit(key: string, maxRequests = 10, windowMs = 60_000)
 export async function checkSharedRateLimit(
   key: string,
   maxRequests = 10,
-  windowMs = 60_000
+  windowMs = 60_000,
+  options?: SharedRateLimitOptions
 ): Promise<RateLimitResult> {
   if (process.env.VITEST) {
     return checkRateLimit(key, maxRequests, windowMs);
@@ -167,6 +202,18 @@ export async function checkSharedRateLimit(
     } catch {
       // Fall through to memory fallback
     }
+  }
+
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    if (isCriticalFailClosedKey(key, options)) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: 15,
+        backend: 'fail_closed',
+      };
+    }
+    return checkRateLimit(key, Math.min(maxRequests, 5), Math.min(windowMs, 60_000));
   }
 
   return checkRateLimit(key, maxRequests, windowMs);

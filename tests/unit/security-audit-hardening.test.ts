@@ -1,5 +1,16 @@
+import crypto from 'node:crypto';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { buildStrictStaticAssetCsp } from '@/lib/security/csp';
+
+vi.mock('next-intl/middleware', async () => {
+  const { NextResponse } = await import('next/server');
+  return {
+    default: () => () => NextResponse.next(),
+  };
+});
+
+import { proxy } from '@/proxy';
 
 const state = vi.hoisted(() => ({
   authUser: {
@@ -202,5 +213,62 @@ describe('Security Audit & Hardening Regressions', () => {
     expect(res.status).toBe(400);
     const json = await res.json();
     expect(json.error).toMatch(/permanently fixed/i);
+  });
+
+  it('enforces Vault TOTP step-up when ADMIN_ENFORCE_VAULT_TOTP=true and binds sessions to User-Agent + revocation', async () => {
+    vi.stubEnv('ADMIN_ENFORCE_VAULT_TOTP', 'true');
+    vi.stubEnv('FFADMIN_TOTP_SECRET', 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ');
+
+    const denied = await getAuthorizedAdminContext('manage_wallet_payouts');
+    expect(denied.authorized).toBe(false);
+    expect(denied.mfaRequired).toBe(true);
+
+    const step = BigInt(Math.floor(Date.now() / 1000 / 30));
+    const buf = Buffer.alloc(8);
+    buf.writeBigUInt64BE(step);
+    const hmac = crypto.createHmac('sha1', Buffer.from('12345678901234567890', 'ascii')).update(buf).digest();
+    const offset = hmac[hmac.length - 1] & 0x0f;
+    const validTotp = String(
+      (((hmac[offset] & 0x7f) << 24) |
+        ((hmac[offset + 1] & 0xff) << 16) |
+        ((hmac[offset + 2] & 0xff) << 8) |
+        (hmac[offset + 3] & 0xff)) %
+        1_000_000
+    ).padStart(6, '0');
+
+    const allowed = await getAuthorizedAdminContext('manage_wallet_payouts', { inlineTotpCode: validTotp });
+    expect(allowed.authorized).toBe(true);
+    expect(allowed.mfaRequired).toBe(false);
+
+    const ff = await import('@/lib/auth/ffadmin');
+    const token = ff.createFfadminSessionToken('VaultOwner', {
+      role: 'super_admin',
+      userAgent: 'Mozilla/5.0 SquadWarBrowser',
+    });
+    expect(ff.verifyFfadminSessionToken(token, { userAgent: 'Mozilla/5.0 SquadWarBrowser' }).valid).toBe(true);
+    expect(ff.verifyFfadminSessionToken(token, { userAgent: 'AttackerBot/9.9' }).valid).toBe(false);
+    expect(ff.verifyFfadminSessionToken(token, { userAgent: null }).valid).toBe(false);
+
+    await ff.revokeFfadminSession(token);
+    expect(ff.verifyFfadminSessionToken(token, { userAgent: 'Mozilla/5.0 SquadWarBrowser' }).valid).toBe(false);
+  });
+
+  it('serves strict unsafe-inline-free static asset CSP and isolates public vs authenticated proxy cache headers', async () => {
+    const strictCsp = buildStrictStaticAssetCsp();
+    expect(strictCsp).not.toContain('unsafe-inline');
+    expect(strictCsp).toContain("script-src 'self'");
+
+    const anonRes = await proxy(new NextRequest('http://localhost/en', { method: 'GET' }));
+    expect(anonRes.headers.get('cache-control')).toContain('public');
+    expect(anonRes.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(anonRes.headers.get('set-cookie')).toBeNull();
+
+    const authReq = new NextRequest('http://localhost/en', {
+      method: 'GET',
+      headers: { cookie: 'sb-test-auth-token=fake-jwt' },
+    });
+    const authRes = await proxy(authReq);
+    expect(authRes.headers.get('cache-control')).toContain('private');
+    expect(authRes.headers.get('cache-control')).toContain('no-cache');
   });
 });

@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
     // Only check the authenticated caller's own saved profile (prevent cross-player PII/ban enumeration)
     const { data: ownProfile } = await supabase
       .from('profiles')
-      .select('username, game_nickname, freefire_uid, account_status')
+      .select('username, game_nickname, freefire_uid, ff_level, account_status')
       .eq('id', auth.user.id)
       .eq('freefire_uid', uid)
       .maybeSingle();
@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
           ...result,
           found: true,
           nickname: ownProfile.game_nickname || ownProfile.username,
+          level: typeof ownProfile.ff_level === 'number' ? ownProfile.ff_level : result.level,
           banStatus:
             ownProfile.account_status === 'banned'
               ? 'Banned on Squad War'

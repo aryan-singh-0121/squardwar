@@ -50,6 +50,9 @@ export function ProfileForm({
   const [username, setUsername] = useState(profile.username ?? '');
   const [freefireUid, setFreefireUid] = useState(profile.freefire_uid ?? '');
   const [gameNickname, setGameNickname] = useState(profile.game_nickname ?? '');
+  const [ffLevel, setFfLevel] = useState<number | null>(
+    typeof profile.ff_level === 'number' ? profile.ff_level : null
+  );
   const [contactEmail, setContactEmail] = useState(verifiedEmail ?? '');
   const [contactPhone, setContactPhone] = useState(verifiedPhone ?? '');
   const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? '');
@@ -72,8 +75,9 @@ export function ProfileForm({
   const isLocked = Boolean(profile.identity_locked);
   const lockFullName = isLocked && Boolean(profile.full_name?.trim());
   const lockUsername = isLocked;
-  const lockFfUid = isLocked && Boolean(profile.freefire_uid?.trim());
-  const lockFfNick = isLocked && Boolean(profile.game_nickname?.trim());
+  const hasPermanentFfUid = Boolean(profile.freefire_uid?.trim());
+  const lockFfUid = hasPermanentFfUid;
+  const lockFfNick = hasPermanentFfUid && Boolean(profile.game_nickname?.trim());
   const allCoreLocked = lockFullName && lockUsername && lockFfUid && lockFfNick;
 
   const lockContactAll = isVerified || isLocked;
@@ -137,6 +141,9 @@ export function ProfileForm({
         source: data.source,
         message: data.message,
       });
+      if (typeof data.level === 'number' && data.level >= 1) {
+        setFfLevel(data.level);
+      }
       if (data.found && data.nickname) {
         setGameNickname(data.nickname);
         toast.success(`Verified FF Player: ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
@@ -177,6 +184,7 @@ export function ProfileForm({
     setUsername(profile.username ?? '');
     setFreefireUid(profile.freefire_uid ?? '');
     setGameNickname(profile.game_nickname ?? '');
+    setFfLevel(typeof profile.ff_level === 'number' ? profile.ff_level : null);
     setContactEmail(verifiedEmail ?? '');
     setContactPhone(verifiedPhone ?? '');
     setUidPreview(null);
@@ -198,6 +206,8 @@ export function ProfileForm({
             full_name: fullName,
             freefire_uid: freefireUid,
             game_nickname: gameNickname,
+            ff_level: ffLevel,
+            freefire_region: ffRegion,
             preferred_language: profile.preferred_language ?? 'en',
           }),
         });
@@ -205,6 +215,13 @@ export function ProfileForm({
         if (!res.ok) {
           toast.error(data.error || 'Failed to save profile details');
           return;
+        }
+        if (data?.profile) {
+          setFreefireUid(data.profile.freefire_uid ?? freefireUid);
+          setGameNickname(data.profile.game_nickname ?? gameNickname);
+          if (typeof data.profile.ff_level === 'number') {
+            setFfLevel(data.profile.ff_level);
+          }
         }
       }
 
@@ -470,8 +487,7 @@ export function ProfileForm({
                 value={gameNickname}
                 onChange={(e) => setGameNickname(e.target.value)}
                 disabled={!isEditing || lockFfNick}
-                required
-                placeholder="Not set"
+                placeholder={lockFfUid ? 'Not set' : 'Auto-fills from UID verify'}
                 className={
                   !isEditing || lockFfNick
                     ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
@@ -479,6 +495,11 @@ export function ProfileForm({
                 }
               />
             </div>
+            {ffLevel !== null && (
+              <span className="inline-flex shrink-0 items-center rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300">
+                Lv.{ffLevel}
+              </span>
+            )}
             {lockFfNick && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
                 <Lock className="h-3 w-3" /> Fixed

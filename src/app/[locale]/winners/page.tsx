@@ -44,7 +44,7 @@ export default async function WinnersPage({
   const tCommon = await getTranslations('common');
   const [{ champions }, { players: dailyPlayers, dateLabelIst }, { teams }] = await Promise.all([
     getPlatformPublicTelemetry(),
-    getDailyAllPlayersLeaderboard(200),
+    getDailyAllPlayersLeaderboard(50),
     getGlobalLeaderboards(),
   ]);
   const siteUrl = getSiteUrl();

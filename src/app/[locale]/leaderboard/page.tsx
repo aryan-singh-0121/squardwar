@@ -41,7 +41,7 @@ export default async function LeaderboardPage({
   const tNav = await getTranslations('nav');
   const tCommon = await getTranslations('common');
   const [{ players: dailyPlayers, dateLabelIst }, { teams }] = await Promise.all([
-    getDailyAllPlayersLeaderboard(200),
+    getDailyAllPlayersLeaderboard(50),
     getGlobalLeaderboards(),
   ]);
 

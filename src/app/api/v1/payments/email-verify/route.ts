@@ -209,10 +209,11 @@ export async function POST(request: NextRequest) {
       .digest('hex');
 
   // Atomic Event-ID replay check across BOTH email_payment_logs and wallet_topup_requests
+  // Only short-circuit as duplicate if the event actually finished crediting ('matched' + settled order)
   const [{ data: existingEventLog }, { data: existingEventTopup }] = await Promise.all([
     supabase
       .from('email_payment_logs')
-      .select('id, match_status')
+      .select('id, match_status, matched_topup_id, matched_registration_id')
       .eq('webhook_event_id', webhookEventId)
       .maybeSingle(),
     supabase
@@ -222,14 +223,48 @@ export async function POST(request: NextRequest) {
       .maybeSingle(),
   ]);
 
-  if (existingEventLog || existingEventTopup) {
+  if (existingEventTopup && existingEventTopup.status === 'approved') {
     return NextResponse.json({
       matched: true,
       duplicate: true,
       eventId: webhookEventId,
-      topupId: existingEventTopup?.id ?? null,
-      status: existingEventTopup?.status ?? existingEventLog?.match_status,
+      topupId: existingEventTopup.id,
+      status: existingEventTopup.status,
     });
+  }
+
+  if (existingEventLog?.match_status === 'processing') {
+    return NextResponse.json(
+      {
+        error: 'Webhook event is currently being processed. Retry shortly.',
+        retryable: true,
+        eventId: webhookEventId,
+      },
+      { status: 409 }
+    );
+  }
+
+  if (existingEventLog?.match_status === 'matched') {
+    let downstreamSettled = true;
+    if (existingEventLog.matched_topup_id) {
+      const { data: linkedTopup } = await supabase
+        .from('wallet_topup_requests')
+        .select('status')
+        .eq('id', existingEventLog.matched_topup_id)
+        .maybeSingle();
+      if (linkedTopup?.status === 'pending') {
+        downstreamSettled = false;
+      }
+    }
+    if (downstreamSettled) {
+      return NextResponse.json({
+        matched: true,
+        duplicate: true,
+        eventId: webhookEventId,
+        topupId: existingEventTopup?.id ?? existingEventLog.matched_topup_id ?? null,
+        status: existingEventTopup?.status ?? existingEventLog.match_status,
+      });
+    }
   }
 
   const [{ data: candidates }, { data: pendingTopups }] = await Promise.all([
@@ -260,20 +295,44 @@ export async function POST(request: NextRequest) {
     (t) => t.utr_number && t.utr_number.trim().toUpperCase() === normalizedUtr
   );
 
+  const persistEventLogStatus = async (
+    nextStatus: 'processing' | 'matched' | 'unmatched' | 'manual_review' | 'failed',
+    extras?: { matched_topup_id?: string | null; matched_registration_id?: string | null }
+  ): Promise<{ conflict?: boolean }> => {
+    const payload = {
+      sender_email: parsed.data.senderEmail || '',
+      subject: parsed.data.subject || 'Email Payment Alert',
+      parsed_amount: extracted.amountInr,
+      parsed_utr: normalizedUtr,
+      raw_excerpt: parsed.data.bodyText.slice(0, 800),
+      matched_registration_id: extras?.matched_registration_id ?? null,
+      matched_topup_id: extras?.matched_topup_id ?? null,
+      match_status: nextStatus,
+      processed_by: adminCtx?.adminId ?? null,
+    };
+
+    if (existingEventLog) {
+      await supabase
+        .from('email_payment_logs')
+        .update(payload)
+        .eq('webhook_event_id', webhookEventId);
+      return {};
+    }
+
+    const { error: insertErr } = await supabase.from('email_payment_logs').insert({
+      ...payload,
+      webhook_event_id: webhookEventId,
+    });
+    if (insertErr && insertErr.code === '23505') {
+      return { conflict: true };
+    }
+    return {};
+  };
+
   if (utrTopupCandidates.length === 1 && utrRegCandidates.length === 0) {
     const candidateTopup = utrTopupCandidates[0];
     if (Number(candidateTopup.amount_inr) !== extracted.amountInr) {
-      await supabase.from('email_payment_logs').insert({
-        sender_email: parsed.data.senderEmail || '',
-        subject: parsed.data.subject || 'Email Payment Alert',
-        parsed_amount: extracted.amountInr,
-        parsed_utr: normalizedUtr,
-        raw_excerpt: parsed.data.bodyText.slice(0, 800),
-        matched_topup_id: candidateTopup.id,
-        match_status: 'manual_review',
-        webhook_event_id: webhookEventId,
-        processed_by: adminCtx?.adminId ?? null,
-      });
+      await persistEventLogStatus('manual_review', { matched_topup_id: candidateTopup.id });
       return NextResponse.json(
         {
           error: `Amount mismatch: payment order is ₹${candidateTopup.amount_inr} but bank alert reported ₹${extracted.amountInr}.`,
@@ -294,28 +353,46 @@ export async function POST(request: NextRequest) {
   const matchedTopup = totalMatches === 1 && utrTopupMatches.length === 1 ? utrTopupMatches[0] : undefined;
   const matchedReg = totalMatches === 1 && utrRegMatches.length === 1 ? utrRegMatches[0] : undefined;
 
-  const { error: logErr } = await supabase.from('email_payment_logs').insert({
-    sender_email: parsed.data.senderEmail || '',
-    subject: parsed.data.subject || 'Email Payment Alert',
-    parsed_amount: extracted.amountInr,
-    parsed_utr: normalizedUtr,
-    raw_excerpt: parsed.data.bodyText.slice(0, 800),
-    matched_registration_id: matchedReg?.id ?? null,
-    matched_topup_id: matchedTopup?.id ?? null,
-    match_status: matchedReg || matchedTopup ? 'matched' : isAmbiguous ? 'manual_review' : 'unmatched',
-    webhook_event_id: webhookEventId,
-    processed_by: adminCtx?.adminId ?? null,
-  });
+  if (!matchedTopup && !matchedReg) {
+    const unresolvedStatus = isAmbiguous ? 'manual_review' : 'unmatched';
+    const res = await persistEventLogStatus(unresolvedStatus);
+    if (res.conflict) {
+      return NextResponse.json(
+        { error: 'Concurrent webhook event conflict; retry shortly.', retryable: true, eventId: webhookEventId },
+        { status: 409 }
+      );
+    }
+    return NextResponse.json({
+      matched: false,
+      requiresManualReview: isAmbiguous || totalMatches === 0,
+      extracted,
+      message: isAmbiguous
+        ? 'Ambiguous match: multiple pending orders match this UTR & amount. Flagged for manual review.'
+        : 'No exact UTR + amount + trusted sender match found. Held for manual review.',
+    });
+  }
 
-  if (logErr && logErr.code === '23505') {
-    return NextResponse.json({ matched: true, duplicate: true, eventId: webhookEventId });
+  // Acquire processing lease BEFORE running RPCs; only mark 'matched' after downstream state succeeds
+  const claimRes = await persistEventLogStatus('processing', {
+    matched_topup_id: matchedTopup?.id ?? null,
+    matched_registration_id: matchedReg?.id ?? null,
+  });
+  if (claimRes.conflict) {
+    return NextResponse.json(
+      { error: 'Webhook event is already being processed. Retry shortly.', retryable: true, eventId: webhookEventId },
+      { status: 409 }
+    );
   }
 
   if (matchedTopup) {
     const treasuryCheck = await assertTreasuryCanIssue(supabase, 'AR', matchedTopup.amount_inr);
     if (!treasuryCheck.allowed) {
+      await supabase
+        .from('email_payment_logs')
+        .update({ match_status: 'failed' })
+        .eq('webhook_event_id', webhookEventId);
       return NextResponse.json(
-        { error: treasuryCheck.message, code: treasuryCheck.code },
+        { error: treasuryCheck.message, code: treasuryCheck.code, retryable: false },
         { status: 400 }
       );
     }
@@ -328,13 +405,25 @@ export async function POST(request: NextRequest) {
       p_verified_amount_inr: extracted.amountInr,
     });
     if (topupErr) {
-      return NextResponse.json({ error: topupErr.message }, { status: 400 });
+      await supabase
+        .from('email_payment_logs')
+        .update({ match_status: 'failed' })
+        .eq('webhook_event_id', webhookEventId);
+      return NextResponse.json(
+        { error: topupErr.message, retryable: true, eventId: webhookEventId },
+        { status: 503 }
+      );
     }
 
     await supabase
       .from('wallet_topup_requests')
       .update({ webhook_event_id: webhookEventId })
       .eq('id', matchedTopup.id);
+
+    await supabase
+      .from('email_payment_logs')
+      .update({ match_status: 'matched', matched_topup_id: matchedTopup.id })
+      .eq('webhook_event_id', webhookEventId);
 
     const refReward = await ensureFirstDepositReferralReward({
       client: supabase,
@@ -363,17 +452,14 @@ export async function POST(request: NextRequest) {
   }
 
   if (!matchedReg) {
-    return NextResponse.json({
-      matched: false,
-      requiresManualReview: isAmbiguous || totalMatches === 0,
-      extracted,
-      message: isAmbiguous
-        ? 'Ambiguous match: multiple pending orders match this UTR & amount. Flagged for manual review.'
-        : 'No exact UTR + amount + trusted sender match found. Held for manual review.',
-    });
+    return NextResponse.json({ matched: false, requiresManualReview: true, extracted });
   }
 
   if (!realInrEnabled) {
+    await supabase
+      .from('email_payment_logs')
+      .update({ match_status: 'failed' })
+      .eq('webhook_event_id', webhookEventId);
     return NextResponse.json(
       { error: REAL_INR_DISABLED_MESSAGE, code: REAL_INR_DISABLED_CODE },
       { status: 403 }
@@ -396,8 +482,20 @@ export async function POST(request: NextRequest) {
     .eq('id', matchedReg.id);
 
   if (updateErr) {
-    return NextResponse.json({ error: updateErr.message }, { status: 400 });
+    await supabase
+      .from('email_payment_logs')
+      .update({ match_status: 'failed' })
+      .eq('webhook_event_id', webhookEventId);
+    return NextResponse.json(
+      { error: updateErr.message, retryable: true, eventId: webhookEventId },
+      { status: 503 }
+    );
   }
+
+  await supabase
+    .from('email_payment_logs')
+    .update({ match_status: 'matched', matched_registration_id: matchedReg.id })
+    .eq('webhook_event_id', webhookEventId);
 
   await supabase.rpc('issue_tickets_for_registration', { p_registration_id: matchedReg.id });
 

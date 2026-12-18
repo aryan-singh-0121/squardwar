@@ -1,12 +1,12 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
-import { buildContentSecurityPolicy } from './src/lib/security/csp';
+import { buildStrictStaticAssetCsp } from './src/lib/security/csp';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const isHttpsDeployment = process.env.VERCEL === '1' || process.env.ENFORCE_HTTPS === 'true';
 
-const fallbackStaticCsp = buildContentSecurityPolicy();
+const strictStaticAssetCsp = buildStrictStaticAssetCsp();
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -62,32 +62,8 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
-        source: '/(offline|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|google.*\\.html)',
-        headers: [{ key: 'Content-Security-Policy', value: fallbackStaticCsp }],
-      },
-      {
-        source: '/(en|hi)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
-        ],
-      },
-      {
-        source: '/(en|hi)/(tournaments|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
-        ],
-      },
-      {
-        source: '/(en|hi)/(rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses)',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' },
-        ],
-      },
-      {
-        source: '/(en|hi)/tournaments/:path*',
-        headers: [
-          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
-        ],
+        source: '/(sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|google.*\\.html|\\.well-known/.*)',
+        headers: [{ key: 'Content-Security-Policy', value: strictStaticAssetCsp }],
       },
       {
         source: '/(images|icons|logo)/:path*',

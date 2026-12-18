@@ -18,8 +18,38 @@ export interface DailyLeaderboardPlayerRow {
   total_points: number;
 }
 
+type GlobalLeaderboardPlayerRow = DailyLeaderboardPlayerRow;
+
+interface GlobalLeaderboardTeamRow {
+  tournament_id: string;
+  team_id: string;
+  team_name: string;
+  team_tag: string | null;
+  booyahs: number;
+  total_kills: number;
+  total_points: number;
+  tournaments:
+    | { title_en: string; title_hi: string | null; slug: string }
+    | Array<{ title_en: string; title_hi: string | null; slug: string }>
+    | null;
+}
+
+interface GlobalLeaderboardTournamentRow {
+  id: string;
+  slug: string;
+  title_en: string;
+  title_hi: string | null;
+  status: string;
+}
+
+interface GlobalLeaderboardsPayload {
+  players: GlobalLeaderboardPlayerRow[];
+  teams: GlobalLeaderboardTeamRow[];
+  tournaments: GlobalLeaderboardTournamentRow[];
+}
+
 async function fetchDailyAllPlayersLeaderboardRaw(
-  limit = 200
+  limit = 50
 ): Promise<{ players: DailyLeaderboardPlayerRow[]; dateLabelIst: string }> {
   const { startIso, endIso } = getIstTodayUtcRange();
   const istDateLabel = new Intl.DateTimeFormat('en-IN', {
@@ -29,11 +59,12 @@ async function fetchDailyAllPlayersLeaderboardRaw(
     year: 'numeric',
   }).format(new Date());
 
-  if (!process.env.VITEST && limit === 200) {
+  const cacheKey = limit === 50 ? 'daily_leaderboard_v1' : `daily_leaderboard_v1_${limit}`;
+  if (!process.env.VITEST && (limit === 50 || limit === 200)) {
     const edgeCached = await readCloudflareEdgeCache<{
       players: DailyLeaderboardPlayerRow[];
       dateLabelIst: string;
-    }>('daily_leaderboard_v1', 'leaderboard');
+    }>(cacheKey, 'leaderboard');
     if (edgeCached) return edgeCached;
   }
 
@@ -42,6 +73,37 @@ async function fetchDailyAllPlayersLeaderboardRaw(
   const readDb = serviceDb ?? pubDb;
   if (!readDb) {
     return { players: [], dateLabelIst: istDateLabel };
+  }
+
+  try {
+    const { data: rpcRows, error: rpcErr } = await readDb.rpc('get_daily_players_leaderboard', {
+      p_start_iso: startIso,
+      p_end_iso: endIso,
+      p_limit: limit,
+    });
+    if (!rpcErr && Array.isArray(rpcRows)) {
+      const players: DailyLeaderboardPlayerRow[] = rpcRows.map((row) => {
+        const r = row as Record<string, unknown>;
+        return {
+          player_id: String(r.player_id ?? ''),
+          username: String(r.username ?? ''),
+          game_nickname: r.game_nickname ? String(r.game_nickname) : null,
+          avatar_url: r.avatar_url ? String(r.avatar_url) : null,
+          tournaments_joined: Number(r.tournaments_joined ?? 0),
+          matches_played: Number(r.matches_played ?? 0),
+          wins: Number(r.wins ?? 0),
+          team_kills: Number(r.team_kills ?? 0),
+          total_points: Math.round(Number(r.total_points ?? 0) * 100) / 100,
+        };
+      });
+      const result = { players, dateLabelIst: istDateLabel };
+      if (!process.env.VITEST && (limit === 50 || limit === 200)) {
+        void writeCloudflareEdgeCache(cacheKey, result, 300, 'leaderboard');
+      }
+      return result;
+    }
+  } catch {
+    // Fall back to direct JS aggregation if RPC is unavailable
   }
 
   const [{ data: profiles }, { data: todayResults }, { data: todayWinTxs }] = await Promise.all([
@@ -176,8 +238,8 @@ async function fetchDailyAllPlayersLeaderboardRaw(
   );
 
   const result = { players, dateLabelIst: istDateLabel };
-  if (!process.env.VITEST && limit === 200) {
-    void writeCloudflareEdgeCache('daily_leaderboard_v1', result, 300, 'leaderboard');
+  if (!process.env.VITEST && (limit === 50 || limit === 200)) {
+    void writeCloudflareEdgeCache(cacheKey, result, 300, 'leaderboard');
   }
   return result;
 }
@@ -188,19 +250,18 @@ const getCachedDailyPlayersLeaderboard = unstable_cache(
   { revalidate: 360, tags: [CACHE_TAGS.tournaments, CACHE_TAGS.leaderboards] }
 );
 
-export const getDailyAllPlayersLeaderboard = cache(async (limit = 200) => {
+export const getDailyAllPlayersLeaderboard = cache(async (limit = 50) => {
   return process.env.VITEST
     ? fetchDailyAllPlayersLeaderboardRaw(limit)
     : getCachedDailyPlayersLeaderboard(limit);
 });
 
-async function fetchGlobalLeaderboardsRaw() {
+async function fetchGlobalLeaderboardsRaw(): Promise<GlobalLeaderboardsPayload> {
   if (!process.env.VITEST) {
-    const edgeCached = await readCloudflareEdgeCache<{
-      players: unknown[];
-      teams: unknown[];
-      tournaments: unknown[];
-    }>('global_leaderboards_v1', 'leaderboard');
+    const edgeCached = await readCloudflareEdgeCache<GlobalLeaderboardsPayload>(
+      'global_leaderboards_v1',
+      'leaderboard'
+    );
     if (edgeCached) return edgeCached;
   }
 
@@ -212,13 +273,13 @@ async function fetchGlobalLeaderboardsRaw() {
   const [{ data: players }, { data: teams }, { data: tournaments }] = await Promise.all([
     supabase
       .from('leaderboard_player_view')
-      .select('*')
+      .select('player_id, username, avatar_url, game_nickname, tournaments_joined, matches_played, wins, team_kills, total_points')
       .order('total_points', { ascending: false })
       .order('wins', { ascending: false })
       .limit(50),
     supabase
       .from('leaderboard_tournament_view')
-      .select('*, tournaments(title_en, title_hi, slug)')
+      .select('tournament_id, team_id, team_name, team_tag, booyahs, total_kills, total_points, tournaments(title_en, title_hi, slug)')
       .order('total_points', { ascending: false })
       .order('total_kills', { ascending: false })
       .limit(50),
@@ -230,10 +291,10 @@ async function fetchGlobalLeaderboardsRaw() {
       .limit(20),
   ]);
 
-  const payload = {
-    players: players ?? [],
-    teams: teams ?? [],
-    tournaments: tournaments ?? [],
+  const payload: GlobalLeaderboardsPayload = {
+    players: (players ?? []) as GlobalLeaderboardPlayerRow[],
+    teams: (teams ?? []) as GlobalLeaderboardTeamRow[],
+    tournaments: (tournaments ?? []) as GlobalLeaderboardTournamentRow[],
   };
   if (!process.env.VITEST) {
     void writeCloudflareEdgeCache('global_leaderboards_v1', payload, 360, 'leaderboard');

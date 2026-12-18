@@ -126,7 +126,10 @@ export async function POST(request: NextRequest) {
 
   await clearSharedLoginFailures([userKey, ipKey]);
 
-  const sessionToken = createFfadminSessionToken(username, { role: 'super_admin' });
+  const sessionToken = createFfadminSessionToken(username, {
+    role: 'super_admin',
+    userAgent: request.headers.get('user-agent'),
+  });
   const response = NextResponse.json({
     authenticated: true,
     username,

@@ -37,3 +37,23 @@ export function buildContentSecurityPolicy(nonce?: string): string {
     ...(isHttpsDeployment ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 }
+
+/**
+ * Strict static-resource CSP without `'unsafe-inline'` for non-HTML files
+ * (service worker, manifest, sitemaps, verification files, static images).
+ */
+export function buildStrictStaticAssetCsp(): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+    ...(isHttpsDeployment ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+}

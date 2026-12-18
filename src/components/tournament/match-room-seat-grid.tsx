@@ -434,6 +434,11 @@ export function MatchRoomSeatGrid({
                             <p className="truncate font-display text-xs font-bold tracking-wide text-white sm:text-sm">
                               {displayName}
                             </p>
+                            {typeof occupied.player_level === 'number' && occupied.player_level > 0 && (
+                              <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                                Lv.{occupied.player_level}
+                              </span>
+                            )}
                             {userIdLabel && (
                               <span className="hidden truncate rounded bg-white/5 px-1.5 py-0.5 font-mono text-[9px] text-slate-300 sm:inline">
                                 {userIdLabel}

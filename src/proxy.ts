@@ -93,21 +93,23 @@ function stripLocale(pathname: string): { locale: string; rest: string } {
   return { locale: 'en', rest: pathname };
 }
 
-function getApiRatePolicy(pathname: string): { bucket: string; max: number; windowMs: number } | null {
-  if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/wallet')) return { bucket: 'api_wallet', max: 45, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/registrations')) return { bucket: 'api_reg', max: 30, windowMs: 60_000 };
+function getApiRatePolicy(
+  pathname: string
+): { bucket: string; max: number; windowMs: number; failClosed?: boolean } | null {
+  if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/wallet')) return { bucket: 'api_wallet', max: 45, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/registrations')) return { bucket: 'api_reg', max: 30, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/matches/')) return { bucket: 'api_matches', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/freefire/')) return { bucket: 'api_freefire', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/teams')) return { bucket: 'api_teams', max: 30, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/tournaments/report')) return { bucket: 'api_report', max: 15, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/disputes')) return { bucket: 'api_disputes', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/support/')) return { bucket: 'api_support', max: 20, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/uploads')) return { bucket: 'api_uploads', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/uploads')) return { bucket: 'api_uploads', max: 20, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/profile')) return { bucket: 'api_profile', max: 35, windowMs: 60_000 };
   return null;
 }
@@ -186,7 +188,8 @@ function applySecurityMetadataHeaders(
   response: NextResponse,
   pathname: string,
   cfRay: string | null,
-  cspValue?: string
+  cspValue?: string,
+  options?: { isAuthenticatedOrSetCookie?: boolean; method?: string }
 ) {
   if (cfRay) {
     response.headers.set('X-CF-Ray-Ref', cfRay);
@@ -194,6 +197,15 @@ function applySecurityMetadataHeaders(
   if (cspValue) {
     response.headers.set('Content-Security-Policy', cspValue);
   }
+
+  const preserveRoutePublicCache =
+    pathname === '/llms.txt' ||
+    pathname === '/llms-full.txt' ||
+    pathname.startsWith('/.well-known/') ||
+    pathname === '/api/v1/analytics/ga4-init' ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml';
+
   const isPrivateOrAuthRoute =
     pathname.includes('/admin') ||
     pathname.includes('/ffadmin') ||
@@ -210,7 +222,10 @@ function applySecurityMetadataHeaders(
 
   if (isPrivateOrAuthRoute) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-    if (pathname !== '/api/v1/tournaments') {
+    if (
+      !preserveRoutePublicCache &&
+      !(pathname === '/api/v1/tournaments' && (options?.method ?? 'GET') === 'GET')
+    ) {
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
   } else {
@@ -225,19 +240,23 @@ function applySecurityMetadataHeaders(
         normalizedPublicPath
       );
     const isLocalizedEntry = /^\/(en|hi)(\/|$)/.test(pathname);
+    const hasCookieMutationOrAuth =
+      Boolean(options?.isAuthenticatedOrSetCookie) || response.headers.has('set-cookie');
 
-    if (!isRedirectResponse && isLocalizedEntry && isSemiStaticPublicRoute) {
+    if (preserveRoutePublicCache) {
+      // Preserve explicit route Cache-Control on machine-readable SEO / llms assets
+    } else if (!isRedirectResponse && isLocalizedEntry && isSemiStaticPublicRoute && !hasCookieMutationOrAuth) {
       response.headers.set(
         'Cache-Control',
         'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
       );
-    } else if (!isRedirectResponse && isLocalizedEntry && isLivePublicCatalogRoute) {
+    } else if (!isRedirectResponse && isLocalizedEntry && isLivePublicCatalogRoute && !hasCookieMutationOrAuth) {
       response.headers.set(
         'Cache-Control',
         'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
       );
     } else {
-      // Keep tournament detail routes (joined room credentials), maintenance, and redirects private
+      // Keep authenticated, Set-Cookie, tournament detail, maintenance, and redirect responses private
       response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
     }
     response.headers.set(
@@ -274,7 +293,9 @@ export async function proxy(request: NextRequest) {
     const policy = getApiRatePolicy(pathname);
     if (policy) {
       const rateKey = await hashRateLimitKey(policy.bucket, cf.ip);
-      const rl = await checkSharedRateLimit(rateKey, policy.max, policy.windowMs);
+      const rl = await checkSharedRateLimit(rateKey, policy.max, policy.windowMs, {
+        failClosed: policy.failClosed,
+      });
       if (!rl.allowed) {
         return NextResponse.json(
           { error: `Rate limit exceeded. Retry in ${rl.retryAfterSeconds}s.` },
@@ -312,8 +333,26 @@ export async function proxy(request: NextRequest) {
     pathname === '/google8008b6226c39aa3d.html'
   ) {
     const response = NextResponse.next();
-    await updateSupabaseSession(request, response);
-    applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue);
+    const isStatelessPublicEndpoint =
+      (pathname === '/api/v1/tournaments' && request.method === 'GET') ||
+      pathname === '/llms.txt' ||
+      pathname === '/llms-full.txt' ||
+      pathname === '/robots.txt' ||
+      pathname === '/sitemap.xml' ||
+      pathname.startsWith('/.well-known/');
+
+    if (!isStatelessPublicEndpoint) {
+      await updateSupabaseSession(request, response);
+    }
+    applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue, {
+      method: request.method,
+      isAuthenticatedOrSetCookie:
+        !isStatelessPublicEndpoint &&
+        (response.headers.has('set-cookie') ||
+          request.cookies
+            .getAll()
+            .some((c) => c.name.startsWith('sb-') || c.name === 'arenax_ffadmin_session')),
+    });
     return response;
   }
 
@@ -411,8 +450,11 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue);
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') || c.name === 'arenax_ffadmin_session');
   const queryRef = request.nextUrl.searchParams.get('ref')?.trim().toUpperCase();
+  const setsReferralCookie = Boolean(queryRef && /^[A-Z0-9_-]{4,32}$/.test(queryRef));
   if (queryRef && /^[A-Z0-9_-]{4,32}$/.test(queryRef)) {
     response.cookies.set('ax_pending_ref', queryRef, {
       path: '/',
@@ -422,6 +464,11 @@ export async function proxy(request: NextRequest) {
       httpOnly: false,
     });
   }
+  applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue, {
+    method: request.method,
+    isAuthenticatedOrSetCookie:
+      Boolean(user) || hasAuthCookie || setsReferralCookie || response.headers.has('set-cookie'),
+  });
   return response;
 }
 

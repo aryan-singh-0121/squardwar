@@ -5,7 +5,7 @@ import {
   resolveEdgeClientIp,
   verifyCloudflareOriginRequest,
 } from '@/lib/security/cloudflare';
-import { checkRateLimit } from '@/lib/utilities/rate-limit';
+import { checkRateLimit, checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import {
   TURNSTILE_DEVICE_COOKIE,
   createTurnstileDeviceCookieValue,
@@ -166,5 +166,26 @@ describe('Cloudflare security & rate limiting', () => {
       cookie: `${TURNSTILE_DEVICE_COOKIE}=${cookieVal}tamper`,
     });
     expect(hasTrustedTurnstileDeviceCookie(tamperedHeaders)).toBe(false);
+  });
+
+  it('fails closed on critical buckets in production when distributed stores are unavailable', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VITEST', '');
+    vi.stubEnv('UPSTASH_REDIS_REST_URL', '');
+    vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '');
+    vi.stubEnv('CF_EDGE_WORKER_URL', '');
+    vi.stubEnv('CLOUDFLARE_EDGE_WORKER_URL', '');
+    vi.stubEnv('CF_D1_EDGE_URL', '');
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+
+    const criticalRes = await checkSharedRateLimit(`api_auth:test-${Date.now()}`, 25, 60_000);
+    expect(criticalRes.allowed).toBe(false);
+    expect(criticalRes.backend).toBe('fail_closed');
+
+    const nonCriticalRes = await checkSharedRateLimit(`public_telemetry:test-${Date.now()}`, 25, 60_000);
+    expect(nonCriticalRes.allowed).toBe(true);
+    expect(nonCriticalRes.backend).toBe('memory');
+    expect(nonCriticalRes.remaining).toBeLessThanOrEqual(4);
   });
 });

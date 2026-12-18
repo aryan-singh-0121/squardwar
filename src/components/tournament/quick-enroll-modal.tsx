@@ -8,6 +8,7 @@ import {
   Coins,
   Gamepad2,
   Lock,
+  SearchCheck,
   ShieldCheck,
   Wallet,
   X,
@@ -44,6 +45,7 @@ export function QuickEnrollModal({
   locale,
   defaultIgn,
   defaultUid,
+  defaultFfLevel = null,
   userId,
 }: {
   tournamentId: string;
@@ -65,6 +67,7 @@ export function QuickEnrollModal({
   locale: string;
   defaultIgn?: string;
   defaultUid?: string;
+  defaultFfLevel?: number | null;
   userId?: string;
 }) {
   const router = useRouter();
@@ -103,8 +106,24 @@ export function QuickEnrollModal({
   const [switchingToSeat, setSwitchingToSeat] = useState<number | null>(null);
   const isBrTeamSlot = (gameMode === 'br_rank' || gameMode === 'battle_royale') && teamSize > 1;
   const requiresTeamRoster = Boolean(isTeamVsTeam || isBrTeamSlot);
+  const [joinedIdentity, setJoinedIdentity] = useState<{
+    uid: string;
+    ign: string;
+    level: number | null;
+  } | null>(null);
+  const boundUid = ((defaultUid ?? '').trim() || joinedIdentity?.uid || '').replace(/\D/g, '').slice(0, 15);
+  const boundIgn = (defaultIgn ?? '').trim() || joinedIdentity?.ign || '';
+  const boundLevel =
+    typeof defaultFfLevel === 'number' ? defaultFfLevel : (joinedIdentity?.level ?? null);
+  const hasPermanentUid = Boolean(boundUid && boundIgn);
+
   const [freefireIgn, setFreefireIgn] = useState(defaultIgn ?? '');
   const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 15));
+  const [ffRegion, setFfRegion] = useState('IND');
+  const [checkingUid, setCheckingUid] = useState(false);
+  const [verifiedLevel, setVerifiedLevel] = useState<number | null>(
+    typeof defaultFfLevel === 'number' ? defaultFfLevel : null
+  );
   const [teamName, setTeamName] = useState('');
   const [teammates, setTeammates] = useState<Array<{ ign: string; uid: string }>>(() =>
     requiresTeamRoster ? Array.from({ length: Math.max(0, teamSize - 1) }, () => ({ ign: '', uid: '' })) : []
@@ -155,8 +174,13 @@ export function QuickEnrollModal({
       .catch(() => {});
   }, [open, isSignedIn, entryFee]);
 
-  const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 15);
-  const ignValid = freefireIgn.trim().length >= 2;
+  const effectiveUid = hasPermanentUid
+    ? boundUid
+    : freefireUid.replace(/\D/g, '').slice(0, 15);
+  const effectiveIgn = hasPermanentUid ? boundIgn : freefireIgn.trim();
+  const effectiveLevel = hasPermanentUid ? boundLevel : verifiedLevel;
+  const cleanUid = effectiveUid;
+  const ignValid = hasPermanentUid || effectiveIgn.length >= 2 || /^[0-9]{6,15}$/.test(cleanUid);
   const uidValid = /^[0-9]{6,15}$/.test(cleanUid);
   const teamNameValid = !isTeamVsTeam || teamName.trim().length >= 2;
   const teammatesValid =
@@ -167,6 +191,33 @@ export function QuickEnrollModal({
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
   const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teamNameValid && teammatesValid && tokenBalanceOk;
 
+  const lookupUidOnce = async (targetUid: string): Promise<{ ign: string; level: number | null } | null> => {
+    setCheckingUid(true);
+    try {
+      const res = await fetch(
+        `/api/v1/freefire/player?uid=${encodeURIComponent(targetUid)}&region=${encodeURIComponent(ffRegion)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        toast.error(data?.error || 'Could not verify Free Fire UID');
+        return null;
+      }
+      if (typeof data.level === 'number' && data.level >= 1) {
+        setVerifiedLevel(data.level);
+      }
+      if (data.found && data.nickname) {
+        setFreefireIgn(data.nickname);
+        toast.success(`Verified ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
+        return { ign: String(data.nickname), level: typeof data.level === 'number' ? data.level : null };
+      }
+      toast.info(data.message || 'Enter your Free Fire Name (IGN).');
+      return null;
+    } finally {
+      setCheckingUid(false);
+    }
+  };
+
   const executeEnrollRequest = async (): Promise<boolean> => {
     if (myLockedSeat) {
       toast.error(`Seat #${myLockedSeat.seat_number ?? 1} is already joined for your account. Tap any open seat to switch.`);
@@ -176,13 +227,19 @@ export function QuickEnrollModal({
       toast.error('Please select an open seat in the match room.');
       return false;
     }
-    if (!ignValid) {
-      toast.error('Enter your exact Free Fire Username (IGN).');
-      return false;
-    }
     if (!uidValid) {
       toast.error('Enter a valid 6–15 digit Free Fire UID.');
       return false;
+    }
+    let resolvedSubmitIgn = effectiveIgn;
+    if (!hasPermanentUid && resolvedSubmitIgn.length < 2) {
+      const fetched = await lookupUidOnce(cleanUid);
+      if (fetched?.ign && fetched.ign.trim().length >= 2) {
+        resolvedSubmitIgn = fetched.ign.trim();
+      } else {
+        toast.error('Enter your Free Fire Name (IGN) or check UID first.');
+        return false;
+      }
     }
     if (!teamNameValid) {
       toast.error('Enter your Team Name to lock the full Team vs Team slot.');
@@ -201,7 +258,7 @@ export function QuickEnrollModal({
     try {
       const rosterPlayers = requiresTeamRoster
         ? [
-            { ign: freefireIgn.trim(), uid: cleanUid },
+            { ign: resolvedSubmitIgn, uid: cleanUid },
             ...resolvedTeammates.map((p) => ({ ign: p.ign.trim(), uid: p.uid.replace(/\D/g, '').slice(0, 15) })),
           ]
         : undefined;
@@ -211,8 +268,9 @@ export function QuickEnrollModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           tournamentId,
-          freefireIgn: freefireIgn.trim(),
+          freefireIgn: resolvedSubmitIgn,
           freefireUid: cleanUid,
+          freefireRegion: ffRegion,
           teamName: teamName.trim() || undefined,
           rosterPlayers,
           seatNumber: selectedSeat,
@@ -229,6 +287,18 @@ export function QuickEnrollModal({
           window.location.href = `/${locale}/mfa?mode=verify&next=/${locale}/tournaments/${tournamentSlug}`;
         }
         return false;
+      }
+      if (data?.profileIdentity?.freefireUid || data?.profileIdentity?.gameNickname) {
+        const nextUid = String(data.profileIdentity.freefireUid || cleanUid);
+        const nextIgn = String(data.profileIdentity.gameNickname || resolvedSubmitIgn);
+        const nextLvl =
+          typeof data.profileIdentity.ffLevel === 'number' ? data.profileIdentity.ffLevel : verifiedLevel;
+        setJoinedIdentity({ uid: nextUid, ign: nextIgn, level: nextLvl });
+        setFreefireUid(nextUid);
+        setFreefireIgn(nextIgn);
+        if (typeof nextLvl === 'number') {
+          setVerifiedLevel(nextLvl);
+        }
       }
       const seatBooked = data?.registration?.seat_number ?? selectedSeat;
       setLockedSeatResult(seatBooked);
@@ -378,7 +448,8 @@ export function QuickEnrollModal({
                           Joined &amp; {entryFee > 0 ? `${entryFee} ${payMethod} Paid` : 'Confirmed'} • Seat #{lockedSeatResult ?? selectedSeat}
                         </p>
                         <p className="font-mono text-xs text-cyan-300">
-                          {freefireIgn.trim()} • UID: {cleanUid}
+                          {effectiveIgn || freefireIgn.trim()}
+                          {effectiveLevel ? ` • Lv.${effectiveLevel}` : ''} • UID: {cleanUid}
                         </p>
                       </div>
                     </div>
@@ -401,9 +472,10 @@ export function QuickEnrollModal({
                             {
                               seat_number: lockedSeatResult ?? selectedSeat,
                               captain_id: userId ?? 'me',
-                              player_ign: freefireIgn.trim(),
+                              player_ign: effectiveIgn || freefireIgn.trim(),
                               player_uid: cleanUid,
-                              team_name: teamName.trim() || freefireIgn.trim(),
+                              player_level: effectiveLevel,
+                              team_name: teamName.trim() || effectiveIgn || freefireIgn.trim(),
                               team_side: ((lockedSeatResult ?? selectedSeat) % 2 === 1 ? 'ally' : 'enemy'),
                             } as RoomSeatEntry,
                           ]
@@ -500,52 +572,93 @@ export function QuickEnrollModal({
                   </div>
 
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-xl border border-cyan-400/25 bg-cyan-500/10 p-3 text-xs text-cyan-100">
-                      <p className="flex items-center gap-1.5 font-bold text-cyan-300">
-                        <Gamepad2 className="h-4 w-4" />
-                        <span>
-                          {defaultUid && defaultIgn
-                            ? 'Free Fire ID Prefilled from Profile'
-                            : 'Step 2: Free Fire ID Details'}
+                    {hasPermanentUid ? (
+                      <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-slate-950/75 px-3.5 py-2.5">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Gamepad2 className="h-4 w-4 shrink-0 text-amber-400" />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-bold text-white">
+                              {boundIgn}
+                              {boundLevel ? (
+                                <span className="ml-1.5 font-mono text-[11px] font-semibold text-amber-300">
+                                  Lv.{boundLevel}
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="font-mono text-xs text-cyan-300">UID: {boundUid}</p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 font-mono text-[11px] font-bold text-amber-300">
+                          Seat #{selectedSeat}
                         </span>
-                      </p>
-                      <p className="mt-1 text-slate-200">
-                        {!isTeamVsTeam && (maximumSlots > 12 || gameMode === 'br_rank' || gameMode === 'battle_royale')
-                          ? `Selected Seat #${selectedSeat} — you can switch any open seat right after joining.`
-                          : `Auto-assigned Side ${selectedSeat % 2 === 1 ? 'A' : 'B'} Seat #${selectedSeat} — you can switch any open seat right after joining.`}
-                      </p>
-                    </div>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 rounded-xl border border-white/10 bg-slate-950/75 p-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                            <Gamepad2 className="h-4 w-4" />
+                            <span>Free Fire UID (Saved Once to Account)</span>
+                          </span>
+                          {verifiedLevel !== null && (
+                            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+                              Lv.{verifiedLevel}
+                            </span>
+                          )}
+                        </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="quick-ff-ign">Free Fire Name (IGN) *</Label>
-                        <Input
-                          id="quick-ff-ign"
-                          value={freefireIgn}
-                          onChange={(e) => setFreefireIgn(e.target.value)}
-                          required
-                          placeholder="e.g. ARYAN_OP"
-                        />
+                        <div className="space-y-1.5">
+                          <Label htmlFor="quick-ff-uid">Free Fire UID *</Label>
+                          <div className="flex gap-1.5">
+                            <Input
+                              id="quick-ff-uid"
+                              inputMode="numeric"
+                              maxLength={15}
+                              value={cleanUid}
+                              onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                              required
+                              placeholder="Enter 6–15 digit UID"
+                              className="flex-1 font-mono tracking-wider"
+                            />
+                            <select
+                              aria-label="Free Fire Region"
+                              value={ffRegion}
+                              onChange={(e) => setFfRegion(e.target.value)}
+                              className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-slate-200"
+                            >
+                              <option value="IND">IND</option>
+                              <option value="BD">BD</option>
+                              <option value="SG">SG</option>
+                              <option value="BR">BR</option>
+                              <option value="ID">ID</option>
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!uidValid || checkingUid}
+                              onClick={() => void lookupUidOnce(cleanUid)}
+                              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                            >
+                              <SearchCheck className="h-3.5 w-3.5" />
+                              {checkingUid ? '...' : 'Verify'}
+                            </button>
+                          </div>
+                          {cleanUid.length > 0 && !uidValid && (
+                            <p className="text-[11px] text-amber-300">
+                              Enter 6–15 digits ({Math.max(0, 6 - cleanUid.length)} more minimum)
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <Label htmlFor="quick-ff-ign">Free Fire Username (IGN)</Label>
+                          <Input
+                            id="quick-ff-ign"
+                            value={freefireIgn}
+                            onChange={(e) => setFreefireIgn(e.target.value)}
+                            placeholder="Auto-fills on Verify"
+                          />
+                        </div>
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="quick-ff-uid">
-                          Free Fire UID ({cleanUid.length}/6–15 digits) *
-                        </Label>
-                        <Input
-                          id="quick-ff-uid"
-                          inputMode="numeric"
-                          maxLength={15}
-                          value={cleanUid}
-                          onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
-                          required
-                          placeholder="6–15 digit Free Fire UID"
-                          className="font-mono tracking-wider"
-                        />
-                        {cleanUid.length > 0 && !uidValid && (
-                          <p className="text-[11px] text-amber-300">Enter 6–15 digits ({Math.max(0, 6 - cleanUid.length)} more minimum)</p>
-                        )}
-                      </div>
-                    </div>
+                    )}
 
                     {(mode !== 'solo' || requiresTeamRoster) && (
                       <div className="space-y-1.5">

@@ -16,6 +16,8 @@ interface SimState {
   registrations: Map<string, { id: string; tournament_id: string; user_id: string; status: string; payment_status: string; payment_amount: number; roster_players?: unknown; seat_number?: number | null }>;
   topups: Map<string, { id: string; user_id: string; amount_inr: number; utr_number: string; status: string; webhook_event_id?: string }>;
   withdrawals: Map<string, { id: string; user_id: string; amount: number; status: string; upi_id: string; idem?: string | null }>;
+  emailLogs: Map<string, Record<string, unknown>>;
+  forceNextTopupRpcError: string | null;
   transactions: Array<{ idempotency_key: string | null; tx_type: string; amount: number }>;
   auditLogs: Array<{ action: string; amount: number; reason: string }>;
   authUserId: string | null;
@@ -30,6 +32,8 @@ const state: SimState = {
   registrations: new Map(),
   topups: new Map(),
   withdrawals: new Map(),
+  emailLogs: new Map(),
+  forceNextTopupRpcError: null,
   transactions: [],
   auditLogs: [],
   authUserId: '550e8400-e29b-41d4-a716-446655440001',
@@ -66,6 +70,11 @@ function simulateRpc(name: string, args: Record<string, unknown>) {
     }
 
     case 'process_wallet_topup_request': {
+      if (state.forceNextTopupRpcError) {
+        const msg = state.forceNextTopupRpcError;
+        state.forceNextTopupRpcError = null;
+        return { data: null, error: { message: msg } };
+      }
       const topup = state.topups.get(String(args.p_topup_id));
       if (!topup) return { data: null, error: { message: 'TOPUP_NOT_FOUND' } };
       if (topup.status !== 'pending') return { data: null, error: { message: 'ALREADY_PROCESSED' } };
@@ -168,6 +177,9 @@ function simulateRpc(name: string, args: Record<string, unknown>) {
         return { data: req, error: null };
       }
       if (args.p_status === 'paid') {
+        if (req.status !== 'approved') {
+          return { data: null, error: { message: 'APPROVAL_REQUIRED' } };
+        }
         state.wallet.reserved_balance -= req.amount;
         state.wallet.total_withdrawn += req.amount;
         req.status = 'paid';
@@ -325,6 +337,20 @@ function makeSupabaseMock() {
               }),
             };
           }
+          if (table === 'wallet_topup_requests' && col === 'id') {
+            return {
+              maybeSingle: async () => ({
+                data: state.topups.get(String(val)) ?? null,
+              }),
+            };
+          }
+          if (table === 'email_payment_logs' && col === 'webhook_event_id') {
+            return {
+              maybeSingle: async () => ({
+                data: state.emailLogs.get(String(val)) ?? null,
+              }),
+            };
+          }
           return {
             maybeSingle: async () => ({ data: table === 'token_wallets' ? state.wallet : null }),
             gte: () => ({ order: () => ({ limit: async () => ({ data: state.transactions }) }) }),
@@ -332,13 +358,24 @@ function makeSupabaseMock() {
           };
         },
       }),
-      insert: async () => ({ error: null }),
+      insert: async (row?: Record<string, unknown>) => {
+        if (table === 'email_payment_logs' && row && typeof row.webhook_event_id === 'string') {
+          state.emailLogs.set(row.webhook_event_id, { id: `log-${state.emailLogs.size + 1}`, ...row });
+        }
+        return { error: null };
+      },
       update: (patch: Record<string, unknown>) => ({
         eq: async (_col: string, val: unknown) => {
           if (table === 'wallet_topup_requests') {
             const existing = state.topups.get(String(val));
             if (existing && typeof patch.webhook_event_id === 'string') {
               existing.webhook_event_id = patch.webhook_event_id;
+            }
+          }
+          if (table === 'email_payment_logs') {
+            const existing = state.emailLogs.get(String(val));
+            if (existing) {
+              state.emailLogs.set(String(val), { ...existing, ...patch });
             }
           }
           return { error: null };
@@ -357,12 +394,16 @@ vi.mock('@/lib/supabase/admin', () => ({
   createServiceRoleSupabaseClient: () => makeSupabaseMock(),
 }));
 
-vi.mock('@/lib/auth/ffadmin', () => ({
-  getFfadminSessionFromCookies: async () => ({
-    valid: state.ffadminValid,
-    username: state.ffadminValid ? 'Aryan Singh' : undefined,
-  }),
-}));
+vi.mock('@/lib/auth/ffadmin', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/auth/ffadmin')>('@/lib/auth/ffadmin');
+  return {
+    ...actual,
+    getFfadminSessionFromCookies: async () => ({
+      valid: state.ffadminValid,
+      username: state.ffadminValid ? 'Aryan Singh' : undefined,
+    }),
+  };
+});
 
 vi.mock('@/lib/notifications/push-sender', () => ({
   sendWebPushToUsers: async () => {},
@@ -402,6 +443,8 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     state.registrations.clear();
     state.topups.clear();
     state.withdrawals.clear();
+    state.emailLogs.clear();
+    state.forceNextTopupRpcError = null;
     state.transactions = [];
     state.auditLogs = [];
     state.authUserId = '550e8400-e29b-41d4-a716-446655440001';
@@ -969,6 +1012,110 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
       );
       expect(disabledWebhook.status).toBe(403);
       expect((await disabledWebhook.json()).code).toBe('REAL_INR_DISABLED');
+      expect(state.wallet.balance).toBe(650);
+    } finally {
+      if (prevSecret === undefined) delete process.env.EMAIL_READER_WEBHOOK_SECRET;
+      else process.env.EMAIL_READER_WEBHOOK_SECRET = prevSecret;
+    }
+  });
+
+  it('30. Enforces pending -> approved -> paid withdrawal transitions and blocks direct pending -> paid bypass', async () => {
+    const wdRes = await postWithdraw(
+      jsonReq('http://localhost/api/v1/wallet', 'POST', {
+        amount: 100,
+        phone_number: '',
+        account_holder_name: 'Aryan',
+        upi_id: 'aryan@okicici',
+        idempotency_key: 'wd-state-machine-1',
+      })
+    );
+    expect(wdRes.status).toBe(201);
+    const { withdrawal } = await wdRes.json();
+    expect(state.wallet.balance).toBe(400);
+    expect(state.wallet.reserved_balance).toBe(100);
+
+    state.ffadminValid = true;
+    // Direct pending -> paid bypass must fail with APPROVAL_REQUIRED
+    const directPaidRes = await patchAdminWithdraw(
+      jsonReq('http://localhost/api/v1/admin/tokens', 'PATCH', {
+        request_id: withdrawal.id,
+        status: 'paid',
+        payout_reference: 'UTR_SKIP_123',
+      })
+    );
+    expect(directPaidRes.status).toBe(400);
+    expect((await directPaidRes.json()).error).toContain('APPROVAL_REQUIRED');
+    expect(state.wallet.reserved_balance).toBe(100);
+
+    // Approve first, then mark paid succeeds atomically
+    const approveRes = await patchAdminWithdraw(
+      jsonReq('http://localhost/api/v1/admin/tokens', 'PATCH', {
+        request_id: withdrawal.id,
+        status: 'approved',
+      })
+    );
+    expect(approveRes.status).toBe(200);
+    expect(state.wallet.reserved_balance).toBe(100);
+
+    const paidRes = await patchAdminWithdraw(
+      jsonReq('http://localhost/api/v1/admin/tokens', 'PATCH', {
+        request_id: withdrawal.id,
+        status: 'paid',
+        payout_reference: 'UTR_PAID_456',
+      })
+    );
+    expect(paidRes.status).toBe(200);
+    expect(state.wallet.reserved_balance).toBe(0);
+    expect(state.wallet.total_withdrawn).toBe(100);
+  });
+
+  it('31. Allows payment webhook retry after transient RPC failure without false duplicate blocking', async () => {
+    const prevSecret = process.env.EMAIL_READER_WEBHOOK_SECRET;
+    process.env.EMAIL_READER_WEBHOOK_SECRET = 'test-webhook-secret-123';
+    try {
+      await postTopup(
+        jsonReq('http://localhost/api/v1/wallet/topup', 'POST', {
+          amount_inr: 150,
+          utr_number: '112233445566',
+          idempotency_key: 'topup-retry-1',
+        })
+      );
+
+      state.forceNextTopupRpcError = 'TRANSIENT_DB_ERROR';
+      const failedAttempt = await postEmailVerify(
+        jsonReq(
+          'http://localhost/api/v1/payments/email-verify',
+          'POST',
+          {
+            senderEmail: 'alerts@hdfcbank.net',
+            subject: 'UPI Credit ₹150',
+            bodyText: 'Credited Rs 150 via UPI Ref 112233445566 to amarmgr229-2@okhdfcbank',
+          },
+          { 'x-webhook-secret': 'test-webhook-secret-123', 'x-webhook-event-id': 'evt_retry_112233445566' }
+        )
+      );
+      expect(failedAttempt.status).toBe(503);
+      expect((await failedAttempt.json()).retryable).toBe(true);
+      expect(state.wallet.balance).toBe(500);
+      expect(state.emailLogs.get('evt_retry_112233445566')?.match_status).toBe('failed');
+
+      // Retry SAME webhook event must now process cleanly and credit wallet
+      const retryAttempt = await postEmailVerify(
+        jsonReq(
+          'http://localhost/api/v1/payments/email-verify',
+          'POST',
+          {
+            senderEmail: 'alerts@hdfcbank.net',
+            subject: 'UPI Credit ₹150',
+            bodyText: 'Credited Rs 150 via UPI Ref 112233445566 to amarmgr229-2@okhdfcbank',
+          },
+          { 'x-webhook-secret': 'test-webhook-secret-123', 'x-webhook-event-id': 'evt_retry_112233445566' }
+        )
+      );
+      expect(retryAttempt.status).toBe(200);
+      const retryJson = await retryAttempt.json();
+      expect(retryJson.matched).toBe(true);
+      expect(retryJson.duplicate).not.toBe(true);
       expect(state.wallet.balance).toBe(650);
     } finally {
       if (prevSecret === undefined) delete process.env.EMAIL_READER_WEBHOOK_SECRET;

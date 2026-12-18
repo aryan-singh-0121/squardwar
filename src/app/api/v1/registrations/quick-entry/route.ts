@@ -1,14 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { quickTournamentEntrySchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
-import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { CACHE_TAGS, revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
 import { syncRegistrationTicketAndImmediateRoom } from '@/features/tournaments/room-access';
 import { getUserAdminControl } from '@/features/admin/user-controls';
+import { lookupFreeFirePlayer, normalizeFreeFireRegion } from '@/lib/freefire/freefire-api';
 import {
   DIRECT_QR_MATCH_DISABLED_MESSAGE,
   isDirectQrMatchEntryAllowed,
@@ -23,7 +25,11 @@ export async function POST(request: NextRequest) {
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
 
   const [{ data: profileRow }, userCtrl] = await Promise.all([
-    supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('account_status, freefire_uid, game_nickname, ff_level')
+      .eq('id', auth.user.id)
+      .maybeSingle(),
     getUserAdminControl(auth.user.id),
   ]);
   if (profileRow && profileRow.account_status !== 'active') {
@@ -96,8 +102,60 @@ export async function POST(request: NextRequest) {
     (tourney?.game_mode === 'br_rank' || tourney?.game_mode === 'battle_royale') &&
     effectiveTeamSize > 1;
   const requiresFullTeamRoster = Boolean(tourney?.is_team_vs_team || isBrTeamSlot);
-  const rosterInput = parsed.data.rosterPlayers ?? [];
+  const savedUid = typeof profileRow?.freefire_uid === 'string' ? profileRow.freefire_uid.trim() : '';
+  const savedIgn = typeof profileRow?.game_nickname === 'string' ? profileRow.game_nickname.trim() : '';
+  const savedLevel = typeof profileRow?.ff_level === 'number' ? profileRow.ff_level : null;
 
+  const resolvedUid = savedUid || parsed.data.freefireUid;
+  let resolvedIgn = savedIgn || parsed.data.freefireIgn;
+  let resolvedLevel: number | null = savedLevel;
+
+  if (!savedUid) {
+    if (!process.env.VITEST) {
+      const serviceDb = createServiceRoleSupabaseClient();
+      const uniquenessClient = serviceDb ?? supabase;
+      const { data: duplicateOwner } = await uniquenessClient
+        .from('profiles')
+        .select('id')
+        .eq('freefire_uid', resolvedUid)
+        .maybeSingle();
+
+      if (duplicateOwner && duplicateOwner.id !== auth.user.id) {
+        return NextResponse.json(
+          {
+            error: 'This Free Fire UID is already linked to another Squad War account.',
+            code: 'UID_ALREADY_IN_USE',
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    const region = normalizeFreeFireRegion(parsed.data.freefireRegion);
+    const lookupRes = await lookupFreeFirePlayer(resolvedUid, region);
+    if (lookupRes.found) {
+      if (lookupRes.nickname?.trim()) {
+        resolvedIgn = lookupRes.nickname.trim().slice(0, 40);
+      }
+      if (typeof lookupRes.level === 'number' && lookupRes.level >= 1) {
+        resolvedLevel = Math.min(200, Math.round(lookupRes.level));
+      }
+    } else if (
+      lookupRes.apiConfigured &&
+      lookupRes.source !== 'unconfigured' &&
+      /not found|does not exist/i.test(lookupRes.message ?? '')
+    ) {
+      return NextResponse.json(
+        {
+          error: lookupRes.message || 'Free Fire UID was not found. Enter a valid Free Fire UID.',
+          code: 'UID_NOT_FOUND',
+        },
+        { status: 400 }
+      );
+    }
+  }
+
+  let rosterInput = parsed.data.rosterPlayers ?? [];
   if (requiresFullTeamRoster && effectiveTeamSize > 1 && rosterInput.length < effectiveTeamSize) {
     return NextResponse.json(
       {
@@ -106,10 +164,16 @@ export async function POST(request: NextRequest) {
       { status: 400 }
     );
   }
+  if (rosterInput.length > 0) {
+    rosterInput = [
+      { ign: resolvedIgn, uid: resolvedUid },
+      ...rosterInput.slice(1),
+    ];
+  }
 
   const normalizedTeamName =
     parsed.data.teamName?.trim() ||
-    (requiresFullTeamRoster ? `${parsed.data.freefireIgn.trim()}'s Team` : '');
+    (requiresFullTeamRoster ? `${resolvedIgn.trim()}'s Team` : '');
 
   if (parsed.data.seatNumber) {
     const adminAssigned = await getAdminAssignedRoomSeats(parsed.data.tournamentId);
@@ -123,8 +187,8 @@ export async function POST(request: NextRequest) {
 
   const { data, error } = await supabase.rpc('submit_quick_tournament_entry', {
     p_tournament_id: parsed.data.tournamentId,
-    p_ff_ign: parsed.data.freefireIgn,
-    p_ff_uid: parsed.data.freefireUid,
+    p_ff_ign: resolvedIgn,
+    p_ff_uid: resolvedUid,
     p_payment_reference: cleanUtr || null,
     p_payment_proof_path: parsed.data.paymentProofPath || null,
     p_team_name: normalizedTeamName || null,
@@ -132,6 +196,7 @@ export async function POST(request: NextRequest) {
     p_idempotency_key: parsed.data.idempotencyKey ?? null,
     p_roster_players: rosterInput,
     p_seat_number: parsed.data.seatNumber ?? null,
+    p_ff_level: resolvedLevel,
   });
 
   if (error) {
@@ -147,10 +212,16 @@ export async function POST(request: NextRequest) {
   });
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
+  revalidatePublicTag(userSessionTag(auth.user.id));
 
   return NextResponse.json(
     {
       registration: data,
+      profileIdentity: {
+        freefireUid: resolvedUid,
+        gameNickname: resolvedIgn,
+        ffLevel: resolvedLevel,
+      },
       roomReleasedImmediately: syncRes.roomReleasedImmediately,
       roomId: syncRes.roomId,
       roomPassword: syncRes.roomPassword,

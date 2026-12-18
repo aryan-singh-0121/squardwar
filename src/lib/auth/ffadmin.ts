@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 
 export const FFADMIN_COOKIE_NAME = 'arenax_ffadmin_session';
+export const FFADMIN_STEPUP_COOKIE = 'arenax_ffadmin_mfa';
 const LOCK_DURATION_MS = 60 * 60 * 1000; // 1 hour
 const MAX_ATTEMPTS = 5;
 
@@ -15,6 +16,7 @@ interface AttemptRecord {
 const globalForAuth = globalThis as unknown as {
   __ffadminAttempts?: Map<string, AttemptRecord>;
   __ffadminUsedCaptchaNonces?: Map<string, number>;
+  __ffadminRevokedJtis?: Map<string, number>;
 };
 
 const attemptsMap = globalForAuth.__ffadminAttempts ?? new Map<string, AttemptRecord>();
@@ -22,6 +24,9 @@ globalForAuth.__ffadminAttempts = attemptsMap;
 
 const usedNoncesMap = globalForAuth.__ffadminUsedCaptchaNonces ?? new Map<string, number>();
 globalForAuth.__ffadminUsedCaptchaNonces = usedNoncesMap;
+
+const revokedJtisMap = globalForAuth.__ffadminRevokedJtis ?? new Map<string, number>();
+globalForAuth.__ffadminRevokedJtis = revokedJtisMap;
 
 function getSigningSecret(): string {
   const configured = process.env.FFADMIN_SESSION_SECRET?.trim() ?? '';
@@ -252,16 +257,31 @@ export interface FfadminSessionOptions {
   role?: FfadminSessionRole;
   staffId?: string;
   fixedEmail?: string;
+  userAgent?: string | null;
+}
+
+function computeUserAgentHash(userAgent: string | null | undefined): string | null {
+  const normalized = userAgent?.trim().toLowerCase().slice(0, 256);
+  if (!normalized) return null;
+  return crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(`ua:${normalized}`)
+    .digest('hex')
+    .slice(0, 16);
 }
 
 export function createFfadminSessionToken(username: string, options: FfadminSessionOptions = {}): string {
   const exp = Date.now() + 8 * 60 * 60 * 1000; // 8 hours
   const role: FfadminSessionRole = options.role === 'staff_admin' ? 'staff_admin' : 'super_admin';
+  const jti = crypto.randomUUID();
+  const uaHash = computeUserAgentHash(options.userAgent);
   const payload = Buffer.from(
     JSON.stringify({
       sub: 'ffadmin',
       username,
       role,
+      jti,
+      ...(uaHash ? { uaHash } : {}),
       ...(options.staffId ? { staffId: options.staffId } : {}),
       ...(options.fixedEmail ? { fixedEmail: options.fixedEmail } : {}),
       exp,
@@ -271,12 +291,18 @@ export function createFfadminSessionToken(username: string, options: FfadminSess
   return `${payload}.${sig}`;
 }
 
-export function verifyFfadminSessionToken(token: string | undefined | null): {
+export function verifyFfadminSessionToken(
+  token: string | undefined | null,
+  options?: { userAgent?: string | null }
+): {
   valid: boolean;
   username?: string;
   role?: FfadminSessionRole;
   staffId?: string;
   fixedEmail?: string;
+  jti?: string;
+  uaHash?: string;
+  exp?: number;
 } {
   if (!token) return { valid: false };
   const parts = token.split('.');
@@ -293,10 +319,25 @@ export function verifyFfadminSessionToken(token: string | undefined | null): {
       role?: FfadminSessionRole;
       staffId?: string;
       fixedEmail?: string;
+      jti?: string;
+      uaHash?: string;
       exp?: number;
     };
-    if (parsed.sub !== 'ffadmin' || !parsed.exp || Date.now() > parsed.exp) {
+    const now = Date.now();
+    if (parsed.sub !== 'ffadmin' || !parsed.exp || now > parsed.exp) {
       return { valid: false };
+    }
+    if (parsed.jti) {
+      const revokedExp = revokedJtisMap.get(parsed.jti);
+      if (revokedExp && revokedExp > now) {
+        return { valid: false };
+      }
+    }
+    if (parsed.uaHash && options?.userAgent !== undefined) {
+      const expectedUaHash = computeUserAgentHash(options.userAgent);
+      if (!expectedUaHash || !safeEqual(parsed.uaHash, expectedUaHash)) {
+        return { valid: false };
+      }
     }
     return {
       valid: true,
@@ -304,17 +345,184 @@ export function verifyFfadminSessionToken(token: string | undefined | null): {
       role: parsed.role === 'staff_admin' ? 'staff_admin' : 'super_admin',
       staffId: parsed.staffId,
       fixedEmail: parsed.fixedEmail,
+      jti: parsed.jti,
+      uaHash: parsed.uaHash,
+      exp: parsed.exp,
     };
   } catch {
     return { valid: false };
   }
 }
 
-export async function getFfadminSessionFromCookies() {
+export async function revokeFfadminSession(token: string | null | undefined): Promise<void> {
+  const parsed = verifyFfadminSessionToken(token);
+  if (!parsed.valid || !parsed.jti || !parsed.exp) return;
+
+  const now = Date.now();
+  for (const [k, exp] of revokedJtisMap.entries()) {
+    if (exp <= now) revokedJtisMap.delete(k);
+  }
+  revokedJtisMap.set(parsed.jti, parsed.exp);
+
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      await serviceClient.rpc('revoke_admin_session_jti', {
+        p_jti: parsed.jti,
+        p_expires_at: new Date(parsed.exp).toISOString(),
+      });
+    } catch {
+      // Non-fatal: cookie is deleted client-side & jti stays cached in local isolate
+    }
+  }
+}
+
+export async function isFfadminSessionRevoked(jti: string | undefined | null): Promise<boolean> {
+  if (!jti) return false;
+  const now = Date.now();
+  const cachedExp = revokedJtisMap.get(jti);
+  if (cachedExp && cachedExp > now) {
+    return true;
+  }
+
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      const { data, error } = await serviceClient.rpc('is_admin_session_revoked', {
+        p_jti: jti,
+      });
+      if (!error && data === true) {
+        revokedJtisMap.set(jti, now + 8 * 60 * 60 * 1000);
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function decodeBase32(input: string): Buffer {
+  const cleaned = input.replace(/[\s=-]+/g, '').toUpperCase();
+  let bits = 0;
+  let value = 0;
+  const bytes: number[] = [];
+  for (const char of cleaned) {
+    const idx = BASE32_ALPHABET.indexOf(char);
+    if (idx === -1) continue;
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 0xff);
+    }
+  }
+  return Buffer.from(bytes);
+}
+
+export function verifyFfadminTotpCode(
+  secretBase32: string | undefined | null,
+  rawCode: string | undefined | null,
+  nowMs = Date.now()
+): boolean {
+  const secretStr = secretBase32?.trim();
+  const code = rawCode?.replace(/\s+/g, '') ?? '';
+  if (!secretStr || !/^\d{6}$/.test(code)) return false;
+
+  const key = decodeBase32(secretStr);
+  if (key.length < 10) return false;
+
+  const currentStep = Math.floor(nowMs / 1000 / 30);
+  for (const offset of [-1, 0, 1]) {
+    const counter = currentStep + offset;
+    if (counter < 0) continue;
+    const counterBuf = Buffer.alloc(8);
+    counterBuf.writeBigUInt64BE(BigInt(counter));
+    const hmac = crypto.createHmac('sha1', key).update(counterBuf).digest();
+    const offsetByte = hmac[hmac.length - 1] & 0x0f;
+    const binary =
+      ((hmac[offsetByte] & 0x7f) << 24) |
+      ((hmac[offsetByte + 1] & 0xff) << 16) |
+      ((hmac[offsetByte + 2] & 0xff) << 8) |
+      (hmac[offsetByte + 3] & 0xff);
+    const otp = String(binary % 1_000_000).padStart(6, '0');
+    if (safeEqual(code, otp)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isVaultTotpEnforced(): boolean {
+  return process.env.ADMIN_ENFORCE_VAULT_TOTP === 'true';
+}
+
+export function createFfadminStepUpToken(username: string, userAgent?: string | null): string {
+  const exp = Date.now() + 30 * 60 * 1000; // 30 minutes step-up window
+  const uaHash = computeUserAgentHash(userAgent);
+  const payload = Buffer.from(
+    JSON.stringify({
+      sub: 'ffadmin_mfa',
+      username,
+      ...(uaHash ? { uaHash } : {}),
+      exp,
+    })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyFfadminStepUpToken(
+  token: string | undefined | null,
+  expectedUsername: string,
+  userAgent?: string | null
+): boolean {
+  if (!token) return false;
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', getSigningSecret()).update(payload).digest('base64url');
+  if (!safeEqual(sig, expectedSig)) return false;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      sub?: string;
+      username?: string;
+      uaHash?: string;
+      exp?: number;
+    };
+    if (parsed.sub !== 'ffadmin_mfa' || !parsed.exp || Date.now() > parsed.exp) {
+      return false;
+    }
+    if ((parsed.username ?? '').toLowerCase() !== expectedUsername.toLowerCase()) {
+      return false;
+    }
+    if (parsed.uaHash && userAgent !== undefined) {
+      const expectedUaHash = computeUserAgentHash(userAgent);
+      if (!expectedUaHash || !safeEqual(parsed.uaHash, expectedUaHash)) {
+        return false;
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getFfadminSessionFromCookies(): Promise<ReturnType<typeof verifyFfadminSessionToken>> {
   try {
     const cookieStore = await cookies();
     const token = cookieStore.get(FFADMIN_COOKIE_NAME)?.value;
-    return verifyFfadminSessionToken(token);
+    let userAgent: string | null | undefined = undefined;
+    try {
+      const hdrs = await headers();
+      userAgent = hdrs.get('user-agent');
+    } catch {
+      userAgent = undefined;
+    }
+    return verifyFfadminSessionToken(token, { userAgent });
   } catch {
     return { valid: false };
   }

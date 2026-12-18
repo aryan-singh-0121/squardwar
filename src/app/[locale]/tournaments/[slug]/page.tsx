@@ -262,6 +262,7 @@ export default async function TournamentDetailPage({
                 locale={locale}
                 defaultIgn={session.profile?.game_nickname ?? ''}
                 defaultUid={session.profile?.freefire_uid ?? ''}
+                defaultFfLevel={session.profile?.ff_level ?? null}
                 userId={session.user?.id}
               />
             ) : (

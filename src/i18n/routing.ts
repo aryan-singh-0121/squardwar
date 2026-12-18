@@ -5,4 +5,5 @@ export const routing = defineRouting({
   defaultLocale: 'en',
   localePrefix: 'always',
   alternateLinks: false,
+  localeCookie: false,
 });

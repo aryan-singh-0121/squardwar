@@ -128,7 +128,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
   }
 
   const { data: rpcRows, error: rpcError } = await supabase.rpc('get_public_tournaments_with_slots', {
-    p_limit: 60,
+    p_limit: 100,
   });
 
   if (!rpcError && Array.isArray(rpcRows)) {
@@ -166,12 +166,12 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     return snapshot;
   }
 
-  const { data: rows, count, error } = await supabase
+  const { data: rows, error } = await supabase
     .from('tournaments')
-    .select(PUBLIC_TOURNAMENT_LIST_COLUMNS, { count: 'exact' })
+    .select(PUBLIC_TOURNAMENT_LIST_COLUMNS)
     .neq('status', 'draft')
     .order('start_at', { ascending: true })
-    .range(0, 59);
+    .range(0, 99);
 
   if (error) {
     return {
@@ -198,7 +198,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
 
   const snapshot = {
     items: merged,
-    total: count ?? merged.length,
+    total: merged.length,
     fallbackCurated: false,
   };
   if (!process.env.VITEST) {
@@ -223,7 +223,7 @@ async function mergeTournamentSlots(
   if (ids.length > 0) {
     const { data: slotRows } = await supabase
       .from('tournament_slot_counts')
-      .select('*')
+      .select('tournament_id, reserved_slots, remaining_slots')
       .in('tournament_id', ids);
 
     (slotRows ?? []).forEach((row) => {
@@ -284,7 +284,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
     }
   }
 
-  const supabase = await createServerSupabaseClient();
+  const supabase = createPublicSupabaseClient() ?? (await createServerSupabaseClient());
   if (!supabase) return emptyTournamentResult();
 
   const page = Math.max(1, params.page ?? 1);
@@ -294,7 +294,7 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
 
   let query = supabase
     .from('tournaments')
-    .select('*', { count: 'exact' })
+    .select(PUBLIC_TOURNAMENT_LIST_COLUMNS, { count: 'estimated' })
     .neq('status', 'draft');
 
   if (params.mode && params.mode !== 'all') {
@@ -362,6 +362,7 @@ export interface RoomSeatEntry {
   captain_id: string;
   avatar_url?: string | null;
   username?: string;
+  player_level?: number | null;
   team_side?: 'ally' | 'enemy';
   is_admin_assigned?: boolean;
 }
@@ -441,8 +442,18 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
     adminSeats,
     tournamentPauseState,
   ] = await Promise.all([
-    supabase.from('tournament_slot_counts').select('*').eq('tournament_id', tournament.id).maybeSingle(),
-    supabase.from('matches').select('*').eq('tournament_id', tournament.id).order('match_number', { ascending: true }),
+    supabase
+      .from('tournament_slot_counts')
+      .select('tournament_id, reserved_slots, remaining_slots')
+      .eq('tournament_id', tournament.id)
+      .maybeSingle(),
+    supabase
+      .from('matches')
+      .select(
+        'id, tournament_id, match_number, map, scheduled_at, room_release_at, status, created_at, title, mode, game_mode, custom_team_size, is_team_vs_team'
+      )
+      .eq('tournament_id', tournament.id)
+      .order('match_number', { ascending: true }),
     supabase.from('scoring_rules').select('*').eq('tournament_id', tournament.id).maybeSingle(),
     supabase
       .from('registrations')
@@ -451,7 +462,7 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
       .eq('status', 'approved'),
     supabase
       .from('leaderboard_tournament_view')
-      .select('*')
+      .select('tournament_id, team_id, team_name, team_tag, logo_url, total_kills, placement_points, kill_points, total_points, best_placement, booyahs')
       .eq('tournament_id', tournament.id)
       .order('total_points', { ascending: false })
       .order('total_kills', { ascending: false }),
