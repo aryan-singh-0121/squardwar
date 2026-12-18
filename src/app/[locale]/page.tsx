@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import {
@@ -56,6 +57,99 @@ export async function generateMetadata({
   };
 }
 
+async function DeferredTopPlayersSection({ title }: { title: string }) {
+  const telemetry = await getPlatformPublicTelemetry();
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Crown className="h-4 w-4 text-amber-400" />
+            <h2 className="font-display text-sm font-bold text-white sm:text-base">{title}</h2>
+            {telemetry.topPlayers.length === 0 && (
+              <span className="text-xs text-slate-400">&bull; Win today to claim #1</span>
+            )}
+          </div>
+          <Button variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-amber-300 hover:text-amber-200" asChild>
+            <Link href="/winners">Leaderboard &rarr;</Link>
+          </Button>
+        </div>
+
+        {telemetry.topPlayers.length > 0 && (
+          <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
+            {telemetry.topPlayers.slice(0, 3).map((p, idx) => (
+              <div
+                key={p.player_id}
+                className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#080B12] px-3 py-2 text-xs"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono font-bold text-amber-300">#{idx + 1}</span>
+                  <span className="truncate font-semibold text-white">
+                    {p.game_nickname || p.username}
+                  </span>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-emerald-300 tabular-nums">
+                  {p.wins}W • {p.total_points}p
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+async function DeferredChampionsSection({
+  title,
+  subtitle,
+  viewDetailsLabel,
+}: {
+  title: string;
+  subtitle: string;
+  viewDetailsLabel: string;
+}) {
+  const telemetry = await getPlatformPublicTelemetry();
+  if (telemetry.champions.length === 0) return null;
+  return (
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">{title}</h2>
+          <p className="mt-1 text-base text-slate-400">{subtitle}</p>
+        </div>
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/winners">{viewDetailsLabel}</Link>
+        </Button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {telemetry.champions.map((c) => (
+          <div key={`${c.tournament_id}-${c.team_id}`} className="ax-glass-card ax-glow-border rounded-xl p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2 font-display text-xl font-bold text-white">
+                <Crown className="h-5 w-5 text-amber-400" />
+                {c.team_name}
+              </span>
+              <Badge variant="purple">{c.booyahs} Booyah</Badge>
+            </div>
+            <p className="mt-2 text-sm text-cyan-300 tabular-nums">
+              {c.total_points} Verified Tournament Points
+            </p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function HomeRankersSkeleton() {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
+      <div className="h-12 animate-pulse rounded-xl border border-white/[0.06] bg-[#0D111A]" />
+    </div>
+  );
+}
+
 export default async function HomePage({
   params,
   searchParams,
@@ -69,9 +163,8 @@ export default async function HomePage({
   const session = await getAuthSessionContext();
   const isDraftPreview = sp.preview === 'draft' && isAnyAdmin(session.roles);
 
-  const [settings, telemetry, allFeatured] = await Promise.all([
+  const [settings, allFeatured] = await Promise.all([
     getPublishedSiteSettings(isDraftPreview),
-    getPlatformPublicTelemetry(),
     listPublicTournaments({ pageSize: 48 }),
   ]);
 
@@ -110,9 +203,6 @@ export default async function HomePage({
     tickerItems.push(
       `REGISTRATION OPEN: ${pickLocalized(locale, tr.title_en, tr.title_hi)} • ${tr.remaining_slots} slots left`
     )
-  );
-  telemetry.announcements.forEach((a) =>
-    tickerItems.push(pickLocalized(locale, a.title_en, a.title_hi))
   );
 
   const orderedSections = [...settings.homepage_config.sections]
@@ -242,81 +332,22 @@ export default async function HomePage({
           ? { title: tHome('sections.topPlayers'), subtitle: tHome('sections.topPlayersSub') }
           : rawHeading;
         return (
-          <section key="top_players" className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-            <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Crown className="h-4 w-4 text-amber-400" />
-                  <h2 className="font-display text-sm font-bold text-white sm:text-base">
-                    {heading.title}
-                  </h2>
-                  {telemetry.topPlayers.length === 0 && (
-                    <span className="text-xs text-slate-400">&bull; Win today to claim #1</span>
-                  )}
-                </div>
-                <Button variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-amber-300 hover:text-amber-200" asChild>
-                  <Link href="/winners">Leaderboard &rarr;</Link>
-                </Button>
-              </div>
-
-              {telemetry.topPlayers.length > 0 && (
-                <div className="mt-2.5 grid gap-2 sm:grid-cols-3">
-                  {telemetry.topPlayers.slice(0, 3).map((p, idx) => (
-                    <div
-                      key={p.player_id}
-                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#080B12] px-3 py-2 text-xs"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="font-mono font-bold text-amber-300">#{idx + 1}</span>
-                        <span className="truncate font-semibold text-white">
-                          {p.game_nickname || p.username}
-                        </span>
-                      </div>
-                      <span className="shrink-0 font-mono text-[11px] text-emerald-300 tabular-nums">
-                        {p.wins}W • {p.total_points}p
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
+          <Suspense key="top_players" fallback={<HomeRankersSkeleton />}>
+            <DeferredTopPlayersSection title={heading.title} />
+          </Suspense>
         );
       }
 
       case 'champions': {
-        if (telemetry.champions.length === 0) return null;
         const heading = sectionTitle(sec, tHome('sections.champions'), tHome('sections.championsSub'));
         return (
-          <section key="champions" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <h2 className="font-display text-3xl font-bold text-white sm:text-4xl">
-                  {heading.title}
-                </h2>
-                <p className="mt-1 text-base text-slate-400">{heading.subtitle}</p>
-              </div>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/winners">{tCommon('viewDetails')}</Link>
-              </Button>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {telemetry.champions.map((c) => (
-                <div key={`${c.tournament_id}-${c.team_id}`} className="ax-glass-card ax-glow-border rounded-xl p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="flex items-center gap-2 font-display text-xl font-bold text-white">
-                      <Crown className="h-5 w-5 text-amber-400" />
-                      {c.team_name}
-                    </span>
-                    <Badge variant="purple">{c.booyahs} Booyah</Badge>
-                  </div>
-                  <p className="mt-2 text-sm text-cyan-300 tabular-nums">
-                    {c.total_points} Verified Tournament Points
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
+          <Suspense key="champions" fallback={null}>
+            <DeferredChampionsSection
+              title={heading.title}
+              subtitle={heading.subtitle}
+              viewDetailsLabel={tCommon('viewDetails')}
+            />
+          </Suspense>
         );
       }
 
@@ -436,7 +467,7 @@ export default async function HomePage({
         </div>
       )}
       {settings.homepage_config.showTicker !== false && (
-        <LiveBroadcastTicker items={tickerItems} liveCount={telemetry.liveMatches} />
+        <LiveBroadcastTicker items={tickerItems} liveCount={liveResult.items.length} />
       )}
       {orderedSections.map((sec) => (
         <div key={sec.id}>

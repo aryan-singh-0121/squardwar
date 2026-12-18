@@ -52,8 +52,8 @@ const nextConfig: NextConfig = {
   experimental: {
     inlineCss: true,
     staleTimes: {
-      dynamic: 45,
-      static: 360,
+      dynamic: 150,
+      static: 300,
     },
     optimizePackageImports: [
       'lucide-react',

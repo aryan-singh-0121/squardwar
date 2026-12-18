@@ -26,6 +26,8 @@ interface ReferralSummary {
   referrals: ReferralItem[];
 }
 
+const REFERRAL_CACHE_TTL_MS = 150_000; // 2.5 minutes
+
 export function ReferralRewardsPanel({
   initialReferralCode,
   compact = false,
@@ -36,21 +38,49 @@ export function ReferralRewardsPanel({
   const locale = useLocale();
   const [summary, setSummary] = useState<ReferralSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const cacheKey = `sqw_ref_cache_v1_${initialReferralCode || 'self'}`;
 
   const loadSummary = useCallback(async () => {
+    let usedFreshCache = false;
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { ts?: number; data?: ReferralSummary };
+        if (parsed?.data) {
+          setSummary(parsed.data);
+          setLoading(false);
+          if (typeof parsed.ts === 'number' && Date.now() - parsed.ts < REFERRAL_CACHE_TTL_MS) {
+            usedFreshCache = true;
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (usedFreshCache) return;
+
     try {
       const res = await fetch('/api/v1/referrals', { cache: 'no-store' });
       if (res.ok) {
         const data = (await res.json()) as ReferralSummary;
         setSummary(data);
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), data }));
+        } catch {
+          // Ignore storage quota errors
+        }
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [cacheKey]);
 
   useEffect(() => {
-    loadSummary();
+    const timer = setTimeout(() => {
+      void loadSummary();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadSummary]);
 
   const code = summary?.referralCode || initialReferralCode || '';

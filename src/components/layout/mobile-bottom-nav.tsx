@@ -42,13 +42,13 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
         {items.map((item) => {
           const active =
             pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href));
-          const shouldPrefetch = isLoggedIn || !item.href.startsWith('/dashboard') ? undefined : false;
+          const shouldPrefetch = isLoggedIn || !item.href.startsWith('/dashboard');
           return (
             <Link
               key={item.href}
               href={item.href}
               prefetch={shouldPrefetch}
-              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-t-xl px-1 py-1.5 text-[10px] font-semibold transition-colors ${
+              className={`relative flex min-h-[58px] flex-col items-center justify-center gap-0.5 rounded-t-xl px-1 py-1.5 text-[10px] font-semibold transition-all duration-75 active:scale-[0.95] active:opacity-80 ${
                 active
                   ? 'bg-gradient-to-b from-amber-500/15 to-transparent text-amber-300'
                   : 'text-slate-400 hover:text-white'

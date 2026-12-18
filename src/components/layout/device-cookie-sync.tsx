@@ -2,10 +2,12 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from '@/i18n/navigation';
-import { writeJsonCookie } from '@/lib/utilities/client-cookies';
+import { readJsonCookie, writeJsonCookie } from '@/lib/utilities/client-cookies';
 
 const DEVICE_CACHE_KEY = 'sqw_device_cache_v1';
-const RECONNECT_REFRESH_COOLDOWN_MS = 120_000;
+const PUBLIC_TOURNAMENTS_CACHE_KEY = 'sqw_public_tournaments_v1';
+const CACHE_REFRESH_TTL_MS = 150_000; // 2.5 minutes
+const RECONNECT_REFRESH_COOLDOWN_MS = 150_000;
 
 export function DeviceCookieSync({
   locale,
@@ -30,6 +32,7 @@ export function DeviceCookieSync({
   const lastSyncRef = useRef(0);
   const lastFingerprintRef = useRef('');
   const lastPathCookieRef = useRef('');
+  const preloadedModeRef = useRef<string | null>(null);
 
   const summaryId = userSummary?.id ?? '';
   const summaryUsername = userSummary?.username ?? '';
@@ -79,6 +82,13 @@ export function DeviceCookieSync({
         writeJsonCookie('ax_device_user', { loggedIn: false, updatedAt: Date.now() }, 7);
         try {
           localStorage.setItem(DEVICE_CACHE_KEY, JSON.stringify({ cfg: configPayload, user: null }));
+          // Clear user-scoped referral caches on logout
+          for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith('sqw_ref_cache_v1_')) {
+              localStorage.removeItem(k);
+            }
+          }
         } catch {
           // Ignore storage errors
         }
@@ -116,7 +126,95 @@ export function DeviceCookieSync({
     writeJsonCookie('ax_nav_state', { locale, path: pathname, ts: Date.now() }, 14);
   }, [locale, pathname]);
 
-  // Refresh server payload only when coming back online after being disconnected (avoid background focus lag)
+  // After initial load settles, preload secondary routes & warm public tournaments cache every 2.5 minutes
+  useEffect(() => {
+    if (
+      pathname &&
+      (pathname.includes('/admin') || pathname.includes('/ffadmin') || pathname.includes('/staff-admin'))
+    ) {
+      return;
+    }
+
+    const modeKey = `${locale}:${summaryId ? 'auth' : 'guest'}`;
+    let cancelled = false;
+    const timers: Array<ReturnType<typeof setTimeout>> = [];
+
+    const runWarmup = () => {
+      if (cancelled) return;
+
+      if (preloadedModeRef.current !== modeKey) {
+        preloadedModeRef.current = modeKey;
+        const routesToWarm = summaryId
+          ? [
+              '/',
+              '/tournaments',
+              '/dashboard/tickets',
+              '/dashboard/wallet',
+              '/dashboard/history',
+              '/winners',
+              '/rules',
+              '/settings',
+              '/dashboard',
+            ]
+          : ['/', '/tournaments', '/winners', '/rules', '/login', '/register', '/forgot-password'];
+
+        routesToWarm.forEach((route, idx) => {
+          const t = setTimeout(() => {
+            if (!cancelled) {
+              try {
+                router.prefetch(route);
+              } catch {
+                // Ignore prefetch errors on offline connections
+              }
+            }
+          }, idx * 120);
+          timers.push(t);
+        });
+      }
+
+      // Warm public tournaments JSON snapshot at most once every 2.5 minutes
+      const epochCookie = readJsonCookie<{ ts?: number }>('ax_cache_epoch');
+      const ageMs = epochCookie?.ts ? Date.now() - epochCookie.ts : Number.POSITIVE_INFINITY;
+      if (ageMs >= CACHE_REFRESH_TTL_MS && (typeof navigator === 'undefined' || navigator.onLine)) {
+        writeJsonCookie('ax_cache_epoch', { ts: Date.now() }, 1);
+        fetch('/api/v1/tournaments?pageSize=48', { priority: 'low' } as RequestInit)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((payload) => {
+            if (!cancelled && payload) {
+              try {
+                localStorage.setItem(
+                  PUBLIC_TOURNAMENTS_CACHE_KEY,
+                  JSON.stringify({ ts: Date.now(), payload })
+                );
+              } catch {
+                // Ignore storage quota errors
+              }
+            }
+          })
+          .catch(() => {});
+      }
+    };
+
+    const startTimer = setTimeout(() => {
+      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+        (window as Window & { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback(runWarmup);
+      } else {
+        runWarmup();
+      }
+    }, 550);
+    timers.push(startTimer);
+
+    // Refresh background cache every 2.5 minutes while active
+    const interval = setInterval(runWarmup, CACHE_REFRESH_TTL_MS);
+
+    return () => {
+      cancelled = true;
+      timers.forEach((t) => clearTimeout(t));
+      clearInterval(interval);
+    };
+  }, [locale, pathname, router, summaryId]);
+
+  // Refresh server payload only when coming back online after being disconnected
   useEffect(() => {
     const handleReconnect = () => {
       const now = Date.now();
