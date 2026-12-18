@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
@@ -60,6 +61,21 @@ export async function POST(request: NextRequest) {
   const captchaOk = trustedDevice ? true : await verifyTurnstileToken(body?.captchaToken, ip);
   if (!captchaOk) {
     return NextResponse.json({ error: 'Complete the Cloudflare security verification check.' }, { status: 400 });
+  }
+
+  const sessionClient = await createServerSupabaseClient();
+  if (sessionClient) {
+    const { data: sessionAuth } = await sessionClient.auth.getUser();
+    const signedInEmail = sessionAuth.user?.email?.trim().toLowerCase() ?? '';
+    if (signedInEmail && !/@users\.squadwar\.local$/i.test(signedInEmail) && email !== signedInEmail) {
+      return NextResponse.json(
+        {
+          error: `Use your account's fixed registered email (${signedInEmail}) to request a password reset OTP.`,
+          code: 'FIXED_EMAIL_MISMATCH',
+        },
+        { status: 403 }
+      );
+    }
   }
 
   const serviceDb = createServiceRoleSupabaseClient();

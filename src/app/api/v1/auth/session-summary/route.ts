@@ -15,6 +15,7 @@ export async function GET() {
       {
         isLoggedIn: false,
         userId: null,
+        email: '',
         username: null,
         fullName: '',
         freefireUid: '',
@@ -29,10 +30,13 @@ export async function GET() {
   }
 
   const session = await getAuthSessionContext();
+  const rawEmail = session.user?.email?.trim().toLowerCase() ?? '';
+  const fixedEmail = rawEmail && !/@users\.squadwar\.local$/i.test(rawEmail) ? rawEmail : '';
   return NextResponse.json(
     {
       isLoggedIn: Boolean(session.user),
       userId: session.user?.id ?? null,
+      email: fixedEmail,
       username: session.profile?.username ?? null,
       fullName: session.profile?.full_name ?? '',
       freefireUid: session.profile?.freefire_uid ?? '',

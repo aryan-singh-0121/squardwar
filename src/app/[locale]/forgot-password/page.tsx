@@ -9,7 +9,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Flame,
   KeyRound,
   Lock,
   Mail,
@@ -25,7 +24,7 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TurnstileWidget } from '@/components/security/turnstile-widget';
-import { checkTrustedTurnstileDevice, verifyClientTurnstile } from '@/lib/utilities/turnstile-client';
+import { checkTrustedTurnstileDevice } from '@/lib/utilities/turnstile-client';
 import { readClientCookie } from '@/lib/utilities/client-cookies';
 
 function autoNormalizeGmail(raw: string): string {
@@ -40,8 +39,9 @@ export default function ForgotPasswordPage() {
   const router = useRouter();
 
   const [email, setEmail] = useState('');
+  const [fixedAccountEmail, setFixedAccountEmail] = useState('');
   const [sentSenderLabel, setSentSenderLabel] = useState<string>('squardsupport@gmail.com');
-  const [step, setStep] = useState<'request' | 'verify' | 'done'>('request');
+  const [step, setStep] = useState<'request' | 'verify_otp' | 'set_password' | 'done'>('request');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -54,6 +54,7 @@ export default function ForgotPasswordPage() {
   const [cfDeviceTrusted, setCfDeviceTrusted] = useState(false);
 
   useEffect(() => {
+    let active = true;
     const timer = setTimeout(() => {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
@@ -63,11 +64,27 @@ export default function ForgotPasswordPage() {
         const prefill = queryEmail || savedEmail;
         if (prefill) setEmail(prefill);
       }
+
+      fetch('/api/v1/auth/session-summary', { credentials: 'same-origin' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((summary: { isLoggedIn?: boolean; email?: string } | null) => {
+          if (!active || !summary?.isLoggedIn || !summary.email) return;
+          const fixed = summary.email.trim().toLowerCase();
+          if (fixed) {
+            setFixedAccountEmail(fixed);
+            setEmail(fixed);
+          }
+        })
+        .catch(() => null);
+
       checkTrustedTurnstileDevice().then((trusted) => {
-        if (trusted) setCfDeviceTrusted(true);
+        if (active && trusted) setCfDeviceTrusted(true);
       });
     }, 0);
-    return () => clearTimeout(timer);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -76,17 +93,14 @@ export default function ForgotPasswordPage() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  const handleTurnstileSolved = async (token: string) => {
+  const handleTurnstileSolved = (token: string) => {
     setTurnstileToken(token);
-    if (!token) return;
-    const res = await verifyClientTurnstile(token, 'squadwar_auth');
-    if (res.ok && res.trusted) setCfDeviceTrusted(true);
   };
 
-  const showGmailChip = email.trim().length >= 2 && !email.includes('@');
+  const showGmailChip = !fixedAccountEmail && email.trim().length >= 2 && !email.includes('@');
 
-  const requestResetOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const requestResetOtp = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setErrorMessage(null);
 
     const { configured } = getSupabasePublicConfig();
@@ -97,7 +111,7 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    const targetEmail = autoNormalizeGmail(email);
+    const targetEmail = (fixedAccountEmail || autoNormalizeGmail(email)).trim().toLowerCase();
     setEmail(targetEmail);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
       const msg = 'Please enter a valid Gmail / email address.';
@@ -108,17 +122,6 @@ export default function ForgotPasswordPage() {
 
     setLoading(true);
     try {
-      if (!cfDeviceTrusted) {
-        const cfCheck = await verifyClientTurnstile(turnstileToken, 'squadwar_auth');
-        if (!cfCheck.ok) {
-          const msg = cfCheck.error || 'Complete the human verification check.';
-          setErrorMessage(msg);
-          toast.error(msg);
-          return;
-        }
-        setCfDeviceTrusted(true);
-      }
-
       const res = await fetch('/api/v1/auth/password-reset/otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -136,7 +139,8 @@ export default function ForgotPasswordPage() {
       }
 
       setSentSenderLabel(data.sender || 'squardsupport@gmail.com');
-      setStep('verify');
+      setCfDeviceTrusted(true);
+      setStep('verify_otp');
       setCooldown(60);
       toast.success(`If registered, a 6-digit security code has been sent from squardsupport@gmail.com to ${targetEmail}.`);
     } catch {
@@ -150,7 +154,7 @@ export default function ForgotPasswordPage() {
     }
   };
 
-  const verifyOtpAndUpdatePassword = async (e: React.FormEvent) => {
+  const verifyOtpOnly = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -161,38 +165,16 @@ export default function ForgotPasswordPage() {
       toast.error(msg);
       return;
     }
-    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
-      const msg = 'New password must be 8+ characters with letters and numbers.';
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      const msg = 'New password and confirm password must match.';
-      setErrorMessage(msg);
-      toast.error(msg);
-      return;
-    }
 
     setLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      const cleanEmail = email.trim().toLowerCase();
-      let { error: verifyErr } = await supabase.auth.verifyOtp({
+      const cleanEmail = (fixedAccountEmail || email).trim().toLowerCase();
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
         email: cleanEmail,
         token: cleanOtp,
         type: 'recovery',
       });
-      if (verifyErr) {
-        const emailFallback = await supabase.auth.verifyOtp({
-          email: cleanEmail,
-          token: cleanOtp,
-          type: 'email',
-        });
-        if (!emailFallback.error) {
-          verifyErr = null;
-        }
-      }
       if (verifyErr) {
         const msg = verifyErr.message || 'Invalid or expired 6-digit OTP.';
         setErrorMessage(msg);
@@ -211,6 +193,39 @@ export default function ForgotPasswordPage() {
         return;
       }
 
+      setNewPassword('');
+      setConfirmPassword('');
+      setStep('set_password');
+      toast.success('OTP verified! Now set your new password.');
+    } catch {
+      const msg = 'Network error verifying OTP. Please retry.';
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const saveNewPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      const msg = 'New password must be 8+ characters with letters and numbers.';
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      const msg = 'New password and confirm password must match.';
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const supabase = createBrowserSupabaseClient();
       const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
       if (updateErr) {
         setErrorMessage(updateErr.message);
@@ -226,7 +241,7 @@ export default function ForgotPasswordPage() {
         window.location.href = `/${locale}`;
       }, 900);
     } catch {
-      const msg = 'Network error verifying OTP. Please retry.';
+      const msg = 'Network error updating password. Please retry.';
       setErrorMessage(msg);
       toast.error(msg);
     } finally {
@@ -239,15 +254,33 @@ export default function ForgotPasswordPage() {
       <div className="mx-auto max-w-md">
         <Card className="rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] shadow-2xl">
           <CardHeader className="space-y-1.5 pb-4">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="default" className="w-fit text-[10px] uppercase tracking-wider">
+                GMAIL 6-DIGIT OTP
+              </Badge>
+              <span className="text-[11px] font-medium text-slate-400">
+                {step === 'request'
+                  ? '1/3 · Email'
+                  : step === 'verify_otp'
+                    ? '2/3 · Verify OTP'
+                    : step === 'set_password'
+                      ? '3/3 · New Password'
+                      : 'Completed'}
+              </span>
+            </div>
             <CardTitle className="font-display text-xl font-bold text-white sm:text-2xl">
               {t('resetPasswordTitle')}
             </CardTitle>
             <CardDescription className="text-xs text-slate-400">
               {step === 'request'
-                ? 'Enter your Gmail to receive a 6-digit OTP.'
-                : step === 'verify'
-                  ? `Enter the 6-digit code sent to ${email} and set a new password.`
-                  : 'Password updated.'}
+                ? fixedAccountEmail
+                  ? `OTP will be sent to your fixed Gmail (${fixedAccountEmail}).`
+                  : 'Enter your registered Gmail to receive a 6-digit OTP.'
+                : step === 'verify_otp'
+                  ? `Enter the 6-digit OTP sent from ${sentSenderLabel} to ${email}.`
+                  : step === 'set_password'
+                    ? `OTP verified for ${email}. Create your new password below.`
+                    : 'Password updated successfully.'}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -268,8 +301,8 @@ export default function ForgotPasswordPage() {
                   <Link href="/">Go to Home</Link>
                 </Button>
               </div>
-            ) : step === 'verify' ? (
-              <form onSubmit={verifyOtpAndUpdatePassword} className="space-y-4">
+            ) : step === 'verify_otp' ? (
+              <form onSubmit={verifyOtpOnly} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="resetOtp">6-Digit OTP Code *</Label>
                   <Input
@@ -283,6 +316,46 @@ export default function ForgotPasswordPage() {
                     placeholder="123456"
                     className="text-center font-mono text-lg font-bold tracking-[0.3em]"
                   />
+                </div>
+
+                <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading || otpCode.length < 6}>
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{loading ? 'Verifying OTP...' : 'Verify OTP'}</span>
+                </Button>
+
+                <div className="flex items-center justify-between pt-1 text-xs">
+                  {!fixedAccountEmail ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStep('request');
+                        setOtpCode('');
+                        setErrorMessage(null);
+                      }}
+                      className="cursor-pointer text-slate-400 hover:text-white"
+                    >
+                      Change Email
+                    </button>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-slate-400">
+                      <Lock className="h-3 w-3" /> Fixed Gmail
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    disabled={cooldown > 0 || loading}
+                    onClick={() => void requestResetOtp()}
+                    className="cursor-pointer font-semibold text-amber-300 disabled:text-slate-500"
+                  >
+                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend 6-Digit OTP'}
+                  </button>
+                </div>
+              </form>
+            ) : step === 'set_password' ? (
+              <form onSubmit={saveNewPassword} className="space-y-4">
+                <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>OTP verified for {email}</span>
                 </div>
 
                 <div className="space-y-1.5">
@@ -323,49 +396,45 @@ export default function ForgotPasswordPage() {
                   />
                 </div>
 
-                <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading || otpCode.length < 6}>
+                <Button type="submit" className="ax-ff-btn-gold w-full border-0" disabled={loading}>
                   <ShieldCheck className="h-4 w-4" />
-                  <span>{loading ? 'Updating Password...' : 'Verify OTP & Reset Password'}</span>
+                  <span>{loading ? 'Saving Password...' : 'Save New Password'}</span>
                 </Button>
-
-                <div className="flex items-center justify-between pt-1 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep('request');
-                      setOtpCode('');
-                      setErrorMessage(null);
-                    }}
-                    className="cursor-pointer text-slate-400 hover:text-white"
-                  >
-                    Change Email
-                  </button>
-                  <button
-                    type="button"
-                    disabled={cooldown > 0 || loading}
-                    onClick={requestResetOtp}
-                    className="cursor-pointer font-semibold text-amber-300 disabled:text-slate-500"
-                  >
-                    {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend 6-Digit OTP'}
-                  </button>
-                </div>
               </form>
             ) : (
               <form onSubmit={requestResetOtp} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="resetEmail">{t('email')}</Label>
-                  <Input
-                    id="resetEmail"
-                    type="text"
-                    inputMode="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    onBlur={() => {
-                      if (email.trim() && !email.includes('@')) setEmail(autoNormalizeGmail(email));
-                    }}
-                    placeholder="playername@gmail.com"
-                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="resetEmail">{t('email')}</Label>
+                    {fixedAccountEmail && (
+                      <Badge variant="success" className="gap-1 border-emerald-500/40 bg-emerald-500/10 text-[10px] text-emerald-300">
+                        <Lock className="h-2.5 w-2.5" /> Fixed Account Email
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="relative">
+                    {fixedAccountEmail && (
+                      <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-emerald-400" />
+                    )}
+                    <Input
+                      id="resetEmail"
+                      type="text"
+                      inputMode="email"
+                      required
+                      readOnly={Boolean(fixedAccountEmail)}
+                      value={email}
+                      onChange={(e) => {
+                        if (!fixedAccountEmail) setEmail(e.target.value);
+                      }}
+                      onBlur={() => {
+                        if (!fixedAccountEmail && email.trim() && !email.includes('@')) {
+                          setEmail(autoNormalizeGmail(email));
+                        }
+                      }}
+                      placeholder="playername@gmail.com"
+                      className={fixedAccountEmail ? 'border-emerald-500/35 bg-slate-900/70 pl-9 text-slate-200' : undefined}
+                    />
+                  </div>
                   {showGmailChip && (
                     <button
                       type="button"

@@ -83,8 +83,8 @@ export function AccountLinkingPanel({
   const [busy, setBusy] = useState(false);
 
   const lockFullName = identityLocked && Boolean(currentFullName.trim());
-  const lockGameNick = identityLocked && Boolean(currentGameNickname.trim());
-  const lockFfUid = identityLocked && Boolean(currentFreefireUid.trim());
+  const lockGameNick = Boolean(currentFreefireUid.trim()) && Boolean(currentGameNickname.trim());
+  const lockFfUid = Boolean(currentFreefireUid.trim());
   const allGameFieldsLocked = lockFullName && lockGameNick && lockFfUid;
 
   const toggleSection = (key: Exclude<SettingsAccordionKey, null>) => {
@@ -178,8 +178,8 @@ export function AccountLinkingPanel({
 
   const handleUpdatePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPassword.length < 8) {
-      toast.error('New password must be at least 8 characters.');
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/[0-9]/.test(newPassword)) {
+      toast.error('New password must be at least 8 characters and include both letters and numbers.');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -288,7 +288,15 @@ export function AccountLinkingPanel({
               </span>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>
-                  <Link href="/forgot-password">Forgot Password Gmail OTP</Link>
+                  <Link
+                    href={
+                      currentEmail?.trim()
+                        ? `/forgot-password?email=${encodeURIComponent(currentEmail.trim())}`
+                        : '/forgot-password'
+                    }
+                  >
+                    Forgot Password Gmail OTP
+                  </Link>
                 </Button>
               </div>
             </div>
@@ -458,9 +466,21 @@ export function AccountLinkingPanel({
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Confirm new password"
               />
-              <Button type="submit" disabled={busy}>
-                Change Password
-              </Button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button type="submit" disabled={busy}>
+                  Change Password
+                </Button>
+                <Link
+                  href={
+                    currentEmail?.trim()
+                      ? `/forgot-password?email=${encodeURIComponent(currentEmail.trim())}`
+                      : '/forgot-password'
+                  }
+                  className="text-xs font-medium text-cyan-300 hover:underline"
+                >
+                  Forgot Password? Verify via Gmail OTP
+                </Link>
+              </div>
             </form>
             <MfaPanel mode="settings" isAdmin={isAdmin} nextUrl={`/${locale}/dashboard/settings`} />
           </CardContent>

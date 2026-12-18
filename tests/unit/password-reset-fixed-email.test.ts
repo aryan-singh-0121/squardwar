@@ -1,0 +1,154 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { NextRequest } from 'next/server';
+
+const state = {
+  sessionUser: null as { id: string; email?: string | null } | null,
+  generatedOtp: '654321',
+  mailOk: true,
+};
+
+const generateLinkMock = vi.fn(async ({ type, email }: { type: string; email: string }) => ({
+  data: {
+    properties: {
+      email_otp: state.generatedOtp,
+      action_link: `https://example.supabase.co/auth/v1/verify?type=${type}&email=${email}`,
+    },
+  },
+  error: null,
+}));
+
+const sendSquadWarOtpEmailMock = vi.fn(async () => ({
+  ok: state.mailOk,
+  provider: 'gmail' as const,
+  error: state.mailOk ? undefined : 'SMTP error',
+  authError: false,
+}));
+
+vi.mock('@/lib/supabase/server', () => ({
+  createServerSupabaseClient: vi.fn(async () => ({
+    auth: {
+      getUser: vi.fn(async () => ({ data: { user: state.sessionUser } })),
+    },
+  })),
+}));
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createServiceRoleSupabaseClient: vi.fn(() => ({
+    auth: {
+      admin: {
+        generateLink: generateLinkMock,
+      },
+    },
+  })),
+}));
+
+vi.mock('@/lib/utilities/rate-limit', () => ({
+  checkSharedRateLimit: vi.fn(async () => ({
+    allowed: true,
+    remaining: 5,
+    resetAt: Date.now() + 60_000,
+    retryAfterSeconds: 0,
+  })),
+}));
+
+vi.mock('@/lib/security/cloudflare', () => ({
+  hashRateLimitKey: vi.fn(async (_prefix: string, id: string) => `rl:${id}`),
+}));
+
+vi.mock('@/lib/utilities/turnstile', () => ({
+  hasTrustedTurnstileDeviceCookie: vi.fn(() => true),
+  resolveClientIp: vi.fn(() => '127.0.0.1'),
+  verifyTurnstileToken: vi.fn(async () => true),
+}));
+
+vi.mock('@/lib/auth/otp-limits', () => ({
+  enforceEmailOtpTargetLimits: vi.fn(async () => ({
+    allowed: true,
+    remainingMinute: 1,
+    remainingDay: 5,
+    retryAfterSeconds: 0,
+  })),
+}));
+
+vi.mock('@/lib/auth/mail-otp', () => ({
+  OTP_SENDER_EMAIL: 'squardsupport@gmail.com',
+  attachTrustedTurnstileCookie: vi.fn(),
+  sendSquadWarOtpEmail: sendSquadWarOtpEmailMock,
+}));
+
+describe('POST /api/v1/auth/password-reset/otp fixed email enforcement', () => {
+  beforeEach(() => {
+    state.sessionUser = null;
+    state.generatedOtp = '654321';
+    state.mailOk = true;
+    generateLinkMock.mockClear();
+    sendSquadWarOtpEmailMock.mockClear();
+  });
+
+  it('rejects 403 when a signed-in user requests OTP for a different email than their fixed account email', async () => {
+    state.sessionUser = { id: 'user-1', email: 'fixedplayer@gmail.com' };
+    const { POST } = await import('@/app/api/v1/auth/password-reset/otp/route');
+
+    const req = new NextRequest('https://squad-war.local/api/v1/auth/password-reset/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'attacker@gmail.com' }),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(403);
+    expect(json.code).toBe('FIXED_EMAIL_MISMATCH');
+    expect(generateLinkMock).not.toHaveBeenCalled();
+    expect(sendSquadWarOtpEmailMock).not.toHaveBeenCalled();
+  });
+
+  it('allows OTP send when signed-in user matches their fixed registered email (case-insensitive)', async () => {
+    state.sessionUser = { id: 'user-1', email: 'fixedplayer@gmail.com' };
+    const { POST } = await import('@/app/api/v1/auth/password-reset/otp/route');
+
+    const req = new NextRequest('https://squad-war.local/api/v1/auth/password-reset/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'FixedPlayer@Gmail.com' }),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.sent).toBe(true);
+    expect(json.sender).toBe('squardsupport@gmail.com');
+    expect(generateLinkMock).toHaveBeenCalledWith({
+      type: 'recovery',
+      email: 'fixedplayer@gmail.com',
+    });
+    expect(sendSquadWarOtpEmailMock).toHaveBeenCalledWith({
+      toEmail: 'fixedplayer@gmail.com',
+      otpCode: '654321',
+      purpose: 'recovery',
+    });
+  });
+
+  it('allows signed-out forgot password flow for any valid registered email', async () => {
+    state.sessionUser = null;
+    const { POST } = await import('@/app/api/v1/auth/password-reset/otp/route');
+
+    const req = new NextRequest('https://squad-war.local/api/v1/auth/password-reset/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'signedout@gmail.com' }),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(200);
+    expect(json.sent).toBe(true);
+    expect(generateLinkMock).toHaveBeenCalledWith({
+      type: 'recovery',
+      email: 'signedout@gmail.com',
+    });
+  });
+});
