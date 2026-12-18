@@ -86,25 +86,25 @@ export function TournamentCard({
           />
         )}
 
-        <div className="absolute bottom-2.5 left-3 right-3 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="rounded-full border border-cyan-400/45 bg-[#070B14]/90 px-2.5 py-0.5 font-semibold text-cyan-300 backdrop-blur-sm">
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-nowrap items-center gap-1 overflow-x-auto text-[10px] sm:gap-1.5 sm:text-[11px]">
+          <span className="shrink-0 whitespace-nowrap rounded-full border border-cyan-400/45 bg-[#070B14]/90 px-2 py-0.5 font-semibold text-cyan-300 backdrop-blur-sm">
             {t(`gameModes.${tournament.game_mode}`)}
           </span>
 
           {prizeTokens > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/55 bg-amber-950/80 px-2.5 py-0.5 font-mono font-bold text-amber-200 backdrop-blur-sm">
-              <Trophy className="h-3 w-3 text-amber-300" />
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/55 bg-amber-950/80 px-2 py-0.5 font-mono font-bold text-amber-200 backdrop-blur-sm">
+              <Trophy className="h-3 w-3 shrink-0 text-amber-300" />
               <span>Win {prizeTokens} A</span>
             </span>
           )}
           {(tournament.per_kill_tokens ?? 0) > 0 && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/50 bg-cyan-950/80 px-2.5 py-0.5 font-mono font-bold text-cyan-200 backdrop-blur-sm">
-              <span>+{tournament.per_kill_tokens} A / Kill</span>
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-cyan-400/50 bg-cyan-950/80 px-2 py-0.5 font-mono font-bold text-cyan-200 backdrop-blur-sm">
+              <span>+{tournament.per_kill_tokens}/Kill</span>
             </span>
           )}
 
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-emerald-400/45 bg-emerald-950/80 px-2.5 py-0.5 font-mono font-bold text-emerald-300 backdrop-blur-sm">
-            <Coins className="h-3 w-3 text-emerald-300" />
+          <span className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-emerald-400/45 bg-emerald-950/80 px-2 py-0.5 font-mono font-bold text-emerald-300 backdrop-blur-sm">
+            <Coins className="h-3 w-3 shrink-0 text-emerald-300" />
             <span>{entryFee > 0 ? `Entry ${entryFee} Tokens` : tCommon('freeEntry')}</span>
           </span>
         </div>
@@ -145,6 +145,7 @@ export function TournamentCard({
           <div className="mt-3">
             <TournamentCountdown
               targetIso={countdownTarget}
+              createdAtIso={tournament.created_at}
               label={canJoinNow || effectiveStatus === 'published' ? 'Starts In' : 'Match'}
             />
           </div>

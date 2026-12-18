@@ -13,6 +13,11 @@ const ReferralRewardPopup = dynamic(
   { ssr: false }
 );
 
+const GuestLoginPopup = dynamic(
+  () => import('./guest-login-popup').then((m) => m.GuestLoginPopup),
+  { ssr: false }
+);
+
 export function LazyAmbientPopups({ userId }: { userId?: string }) {
   const [hydratedIdle, setHydratedIdle] = useState(false);
 
@@ -26,11 +31,11 @@ export function LazyAmbientPopups({ userId }: { userId?: string }) {
     let idleId: number | null = null;
 
     const enable = () => {
-      timerId = setTimeout(() => setHydratedIdle(true), 2200);
+      timerId = setTimeout(() => setHydratedIdle(true), 1200);
     };
 
     if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(enable, { timeout: 2500 });
+      idleId = w.requestIdleCallback(enable, { timeout: 1500 });
     } else {
       enable();
     }
@@ -47,8 +52,8 @@ export function LazyAmbientPopups({ userId }: { userId?: string }) {
 
   return (
     <>
-      {userId ? <NotificationPopupManager userId={userId} /> : null}
-      <ReferralRewardPopup isLoggedIn={Boolean(userId)} />
+      {userId ? <NotificationPopupManager userId={userId} /> : <GuestLoginPopup />}
+      {userId ? <ReferralRewardPopup isLoggedIn /> : null}
     </>
   );
 }

@@ -12,167 +12,52 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
+import { formatDateTime } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
 import type { MatchHistoryRecord } from '@/features/results/history';
-import type { TokenTransaction } from '@/types/database';
+import type { TokenTransaction, WithdrawalRequest } from '@/types/database';
+import {
+  buildUnifiedHistoryRows,
+  type HistoryFilterTab,
+  type UnifiedHistoryRow,
+} from '@/lib/wallet/history-format';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-
-type ActivityKind = 'credit' | 'debit' | 'win' | 'loss' | 'cancelled';
-type HistoryFilterTab = 'all' | 'credit' | 'debit' | 'cancelled';
-
-interface UnifiedHistoryRow {
-  id: string;
-  kind: ActivityKind;
-  title: string;
-  subtitle: string;
-  amount: number;
-  currency: 'A' | 'AR' | 'FREE';
-  isPositive: boolean;
-  balanceAfter: number | null;
-  timestamp: string;
-  href?: string;
-}
-
-function classifyTransaction(tx: TokenTransaction): ActivityKind {
-  if (tx.tx_type === 'win_reward_credited') return 'win';
-  if (
-    tx.tx_type === 'match_refund' ||
-    tx.tx_type === 'withdrawal_refunded' ||
-    tx.tx_type === 'withdrawal_reversal' ||
-    tx.status === 'refunded'
-  ) {
-    return 'cancelled';
-  }
-  if (tx.direction === 'credit') return 'credit';
-  return 'debit';
-}
-
-function summarizeTxTitle(tx: TokenTransaction): string {
-  switch (tx.tx_type) {
-    case 'win_reward_credited':
-      return 'Match Win Reward';
-    case 'deposit':
-    case 'add_cash_credited':
-      return 'Money Added (AR Play)';
-    case 'welcome_bonus_credited':
-      return 'Welcome Bonus';
-    case 'referral_ar_credited':
-      return 'Referral Reward';
-    case 'entry_fee_paid':
-    case 'match_entry':
-    case 'ar_entry_fee_spent':
-      return 'Match Entry Paid';
-    case 'match_refund':
-      return 'Match Cancelled Refund';
-    case 'withdrawal_requested':
-    case 'withdrawal_reserve':
-      return 'Withdrawal Reserved';
-    case 'withdrawal_completed':
-      return 'Withdrawal Paid';
-    case 'withdrawal_refunded':
-    case 'withdrawal_reversal':
-      return 'Withdrawal Cancelled Refund';
-    case 'admin_credit':
-    case 'admin_debit':
-    case 'admin_adjustment':
-      return 'Admin Balance Update';
-    default:
-      return 'Wallet Activity';
-  }
-}
-
-function shortenHistoryNote(tx: TokenTransaction): string {
-  switch (tx.tx_type) {
-    case 'welcome_bonus_credited':
-      return 'Account Open';
-    case 'referral_ar_credited':
-      return 'Referral Bonus';
-    case 'deposit':
-    case 'add_cash_credited':
-      return tx.reference_code ? `UTR ${tx.reference_code}` : 'UPI Deposit';
-    case 'entry_fee_paid':
-    case 'match_entry':
-    case 'ar_entry_fee_spent':
-      return 'Match Entry';
-    case 'win_reward_credited':
-      return 'Match Win';
-    case 'match_refund':
-      return 'Auto Refund';
-    case 'withdrawal_requested':
-    case 'withdrawal_reserve':
-      return tx.upi_id ? `To ${tx.upi_id}` : 'Withdraw Held';
-    case 'withdrawal_completed':
-      return tx.upi_id ? `Paid • ${tx.upi_id}` : 'Payout Sent';
-    case 'withdrawal_refunded':
-    case 'withdrawal_reversal':
-      return 'Returned to Wallet';
-    default:
-      return tx.reference_code ? `Ref ${tx.reference_code}` : 'Wallet';
-  }
-}
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
 export function MatchHistoryClient({
+  userId,
   records,
   transactions = [],
+  withdrawals = [],
 }: {
+  userId?: string;
   records: MatchHistoryRecord[];
   transactions?: TokenTransaction[];
+  withdrawals?: WithdrawalRequest[];
 }) {
   const locale = useLocale();
   const [filter, setFilter] = useState<HistoryFilterTab>('all');
   const [search, setSearch] = useState('');
 
-  const feedRows = useMemo<UnifiedHistoryRow[]>(() => {
-    const txRows: UnifiedHistoryRow[] = transactions.map((tx) => {
-      const kind = classifyTransaction(tx);
-      const currency: 'A' | 'AR' = tx.token_currency === 'AR' ? 'AR' : 'A';
-      return {
-        id: `tx-${tx.id}`,
-        kind,
-        title: summarizeTxTitle(tx),
-        subtitle: shortenHistoryNote(tx),
-        amount: tx.amount,
-        currency,
-        isPositive: tx.direction === 'credit',
-        balanceAfter: typeof tx.balance_after === 'number' ? tx.balance_after : null,
-        timestamp: tx.created_at,
-        href: tx.tournament_id ? '/tournaments' : '/dashboard/wallet',
-      };
-    });
+  const feedRows = useMemo<UnifiedHistoryRow[]>(
+    () => buildUnifiedHistoryRows({ locale, records, transactions, withdrawals }),
+    [locale, records, transactions, withdrawals]
+  );
 
-    // Include finished matches (loss/cancelled/win or free matches) inline with history
-    const matchRows: UnifiedHistoryRow[] = records
-      .filter((r) => r.outcome === 'loss' || (r.entryAmount === 0 && (r.outcome === 'win' || r.outcome === 'cancelled')))
-      .map((r) => {
-        const title = pickLocalized(locale, r.tournamentTitleEn, r.tournamentTitleHi);
-        const kind: ActivityKind = r.outcome === 'win' ? 'win' : r.outcome === 'cancelled' ? 'cancelled' : 'loss';
-        return {
-          id: `match-${r.id}`,
-          kind,
-          title,
-          subtitle:
-            kind === 'win'
-              ? `Rank #${r.placement ?? 1}`
-              : kind === 'cancelled'
-                ? 'Cancelled'
-                : r.map,
-          amount: r.prizeTokens > 0 ? r.prizeTokens : r.refundedTokens > 0 ? r.refundedTokens : r.entryAmount,
-          currency: r.entryAmount === 0 && r.prizeTokens === 0 ? 'FREE' : r.entryCurrency,
-          isPositive: r.prizeTokens > 0 || r.refundedTokens > 0,
-          balanceAfter: null,
-          timestamp: r.scheduledAt || r.joinedAt,
-          href: '/tournaments',
-        };
-      });
-
-    return [...txRows, ...matchRows].sort(
-      (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-    );
-  }, [locale, records, transactions]);
+  const syncTargets = useMemo(
+    () =>
+      userId
+        ? [
+            { table: 'token_transactions', filter: `user_id=eq.${userId}` },
+            { table: 'withdrawal_requests', filter: `user_id=eq.${userId}` },
+            { table: 'wallet_topup_requests', filter: `user_id=eq.${userId}` },
+          ]
+        : [],
+    [userId]
+  );
 
   const counts = useMemo(() => {
     const res = { all: feedRows.length, credit: 0, debit: 0, cancelled: 0 };
@@ -200,6 +85,7 @@ export function MatchHistoryClient({
 
   return (
     <div className="space-y-4">
+      {syncTargets.length > 0 && <LiveSyncListener targets={syncTargets} pollIntervalMs={20_000} />}
       <Card className="border-white/[0.07] bg-[#0B101C]/95">
         <CardHeader className="space-y-3 pb-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -262,14 +148,19 @@ export function MatchHistoryClient({
             filtered.map((row) => {
               const badgeMeta =
                 row.kind === 'win'
-                  ? { label: 'WIN', variant: 'success' as const, Icon: Trophy, amtColor: 'text-emerald-300' }
+                  ? { label: row.badgeText || 'WIN', variant: 'success' as const, Icon: Trophy, amtColor: 'text-emerald-300' }
                   : row.kind === 'credit'
-                    ? { label: 'CREDIT', variant: 'success' as const, Icon: ArrowDownLeft, amtColor: 'text-emerald-300' }
+                    ? { label: row.badgeText || 'CREDIT', variant: 'success' as const, Icon: ArrowDownLeft, amtColor: 'text-emerald-300' }
                     : row.kind === 'cancelled'
-                      ? { label: 'CANCELLED', variant: 'warning' as const, Icon: XCircle, amtColor: 'text-amber-300' }
+                      ? { label: row.badgeText || 'CANCELLED', variant: 'warning' as const, Icon: XCircle, amtColor: 'text-amber-300' }
                       : row.kind === 'loss'
-                        ? { label: 'LOSS', variant: 'danger' as const, Icon: Flame, amtColor: 'text-rose-300' }
-                        : { label: 'DEBIT', variant: 'danger' as const, Icon: ArrowUpRight, amtColor: 'text-rose-300' };
+                        ? { label: row.badgeText || 'LOSS', variant: 'danger' as const, Icon: Flame, amtColor: 'text-rose-300' }
+                        : {
+                            label: row.badgeText || 'DEBIT',
+                            variant: row.badgeText === 'PENDING' ? ('warning' as const) : ('danger' as const),
+                            Icon: ArrowUpRight,
+                            amtColor: row.badgeText === 'PENDING' ? 'text-amber-300' : 'text-rose-300',
+                          };
 
               return (
                 <div

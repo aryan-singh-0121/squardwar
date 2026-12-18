@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 import { Link } from '@/i18n/navigation';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
-import { sanitizeRedirectPath } from '@/lib/utilities/sanitize';
+import { resolvePostLoginDestination } from '@/lib/utilities/sanitize';
 import { buildBaseUsernameFromName } from '@/lib/utilities/username';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
 import { Button } from '@/components/ui/button';
@@ -79,7 +79,7 @@ export function AuthPortal({
   const t = useTranslations('auth');
   const tNav = useTranslations('nav');
 
-  const safeNext = sanitizeRedirectPath(nextUrl, `/${locale}`);
+  const safeNext = resolvePostLoginDestination(nextUrl, locale);
   const { url: supabaseUrl, anonKey: supabaseAnonKey, configured } = getSupabasePublicConfig();
 
   const [authCapabilities, setAuthCapabilities] = useState<{
@@ -201,6 +201,8 @@ export function AuthPortal({
         };
         if (!nextUrl && mfa.isAdmin) {
           destination = `/${locale}/admin`;
+        } else {
+          destination = resolvePostLoginDestination(target, locale, Boolean(mfa.isAdmin));
         }
         if (mfa.requiresAdminEnrollment && destination.startsWith(`/${locale}/admin`)) {
           window.location.href = `/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(destination)}`;

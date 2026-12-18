@@ -27,9 +27,9 @@ export function MobileBottomNav({ isLoggedIn }: { isLoggedIn: boolean }) {
     : [
         { href: '/', label: 'Home', icon: Home },
         { href: '/tournaments', label: 'Lobbies', icon: Trophy },
-        { href: '/dashboard/history', label: 'History', icon: History },
+        { href: '/login', label: 'History', icon: History },
         { href: '/winners', label: 'Winners', icon: Crown },
-        { href: '/dashboard/wallet', label: 'Wallet', icon: Wallet },
+        { href: '/login', label: 'Wallet', icon: Wallet },
       ];
 
   return (

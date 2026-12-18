@@ -132,7 +132,7 @@ export async function sendSquadWarOtpEmail({
     return {
       ok: false,
       authError: true,
-      error: `Email SMTP credentials are not configured for ${gmailUser}. Set a valid 16-char Google App Password in GMAIL_APP_PASSWORD.`,
+      error: 'Email OTP delivery is temporarily unavailable. Please try again later or contact support.',
     };
   }
 
@@ -186,10 +186,8 @@ export async function sendSquadWarOtpEmail({
     ok: false,
     authError: isAuth,
     error: isAuth
-      ? `Gmail SMTP rejected login for ${gmailUser} (turn on 2-Step Verification on ${gmailUser} and update GMAIL_APP_PASSWORD).`
-      : rawMsg
-        ? `SMTP error (${gmailUser}): ${rawMsg}`
-        : `Failed to send code from ${gmailUser}.`,
+      ? 'Unable to deliver reset OTP right now. Please try again shortly or contact support.'
+      : 'Could not send OTP email right now. Please retry in a moment.',
   };
 }
 

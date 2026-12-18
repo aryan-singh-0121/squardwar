@@ -1,15 +1,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
-import { getAdminRoomSecretsMap, upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import { getAdminRoomSecretsMap } from '@/features/tournaments/room-secrets';
 import {
-  computeRoomReleaseIso,
-  notifyJoinedPlayersWithRoomCredentials,
+  saveAndPublishMatchRoomCredentials,
+  startTournamentEarlyNow,
   type RoomReleaseMode,
 } from '@/features/tournaments/room-access';
 import { getAllUserAdminControls } from '@/features/admin/user-controls';
 import { resolveSeatSide } from '@/lib/tournaments/prize-calculator';
-import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
-import { invalidateCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
+import { revalidateAndPurgeTournaments } from '@/lib/cache/tags';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
@@ -210,6 +209,24 @@ export async function PATCH(
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
   }
 
+  if (body.action === 'start_now') {
+    const started = await startTournamentEarlyNow({
+      client: ctx.client,
+      tournamentId,
+      adminId: ctx.adminId,
+    });
+    if (!started.ok) {
+      return NextResponse.json({ error: started.error || 'Could not start match' }, { status: started.status });
+    }
+    await revalidateAndPurgeTournaments();
+    return NextResponse.json({
+      saved: true,
+      started: true,
+      tournament: started.tournament,
+      notifiedCount: started.notifiedCount,
+    });
+  }
+
   const { data: tournament, error: tErr } = await ctx.client
     .from('tournaments')
     .select('*')
@@ -260,7 +277,7 @@ export async function PATCH(
     updatedTournament = nextT;
   }
 
-  // 2. Room ID / Password + Release Timing update on primary Match
+  // 2. Room ID / Password + Release Timing update on primary Match (reuses shared helper)
   const roomId = typeof body.roomId === 'string' ? body.roomId.trim() : '';
   const roomPassword = typeof body.roomPassword === 'string' ? body.roomPassword.trim() : '';
   const roomReleaseMode: RoomReleaseMode = body.roomReleaseMode === 'now' ? 'now' : 'before_match';
@@ -268,102 +285,29 @@ export async function PATCH(
     ? Number(body.roomReleaseMinutesBefore)
     : 20;
 
-  let roomSaved = false;
-  let notifiedCount = 0;
-  let releaseAtIso = updatedTournament.start_at;
-
-  const { data: existingMatch } = await ctx.client
-    .from('matches')
-    .select('*')
-    .eq('tournament_id', tournamentId)
-    .order('match_number', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-
-  const plan = computeRoomReleaseIso({
-    scheduledAtIso: updatedTournament.start_at,
-    mode: roomReleaseMode,
-    minutesBefore: roomReleaseMinutesBefore,
+  const roomResult = await saveAndPublishMatchRoomCredentials({
+    client: ctx.client,
+    tournament: updatedTournament,
+    roomId,
+    roomPassword,
+    roomReleaseMode,
+    roomReleaseMinutesBefore,
   });
-  releaseAtIso = plan.releaseAtIso;
 
-  let targetMatchId = existingMatch?.id ?? null;
-  let targetMatchNumber = existingMatch?.match_number ?? 1;
-
-  const shouldReleaseRoomNow = Boolean(roomId && roomPassword && plan.isImmediate);
-  const nextMatchStatus = shouldReleaseRoomNow
-    ? 'room_released'
-    : existingMatch?.status === 'live' || existingMatch?.status === 'completed' || existingMatch?.status === 'cancelled'
-      ? existingMatch.status
-      : 'scheduled';
-
-  if (!targetMatchId) {
-    const { data: insertedMatch } = await ctx.client
-      .from('matches')
-      .insert({
-        tournament_id: tournamentId,
-        match_number: 1,
-        map: updatedTournament.map,
-        is_team_vs_team: Boolean(updatedTournament.is_team_vs_team),
-        scheduled_at: updatedTournament.start_at,
-        room_release_at: releaseAtIso,
-        status: nextMatchStatus,
-      })
-      .select('*')
-      .maybeSingle();
-    targetMatchId = insertedMatch?.id ?? null;
-    targetMatchNumber = insertedMatch?.match_number ?? 1;
-  } else {
-    await ctx.client
-      .from('matches')
-      .update({
-        scheduled_at: updatedTournament.start_at,
-        room_release_at: releaseAtIso,
-        status: nextMatchStatus,
-      })
-      .eq('id', targetMatchId);
+  if (roomResult.error) {
+    return NextResponse.json({ error: roomResult.error }, { status: 400 });
   }
 
-  if (targetMatchId && roomId && roomPassword) {
-    const secretRes = await upsertMatchRoomCredentials(ctx.client, {
-      matchId: targetMatchId,
-      roomId,
-      roomPassword,
-      releaseAt: releaseAtIso,
-    });
-    if (secretRes.error) {
-      return NextResponse.json({ error: secretRes.error }, { status: 400 });
-    }
-    roomSaved = true;
-
-    if (shouldReleaseRoomNow) {
-      const pushRes = await notifyJoinedPlayersWithRoomCredentials({
-        tournamentId,
-        matchId: targetMatchId,
-        tournamentTitle: updatedTournament.title_en,
-        tournamentSlug: updatedTournament.slug,
-        matchNumber: targetMatchNumber,
-        mapName: updatedTournament.map,
-        scheduledAt: updatedTournament.start_at,
-        roomId,
-        roomPassword,
-        mode: 'now',
-      });
-      notifiedCount = pushRes.notifiedCount;
-    }
-  }
-
-  revalidatePublicTag(CACHE_TAGS.tournaments);
-  void invalidateCloudflareEdgeCache('public_tournaments_v1');
+  await revalidateAndPurgeTournaments();
 
   return NextResponse.json({
     saved: true,
     tournament: updatedTournament,
-    matchId: targetMatchId,
-    roomSaved,
-    releaseAtIso,
-    roomReleasedNow: shouldReleaseRoomNow,
-    notifiedCount,
+    matchId: roomResult.matchId,
+    roomSaved: roomResult.roomSaved,
+    releaseAtIso: roomResult.releaseAtIso,
+    roomReleasedNow: roomResult.releasedNow,
+    notifiedCount: roomResult.notifiedCount,
   });
 }
 
@@ -434,8 +378,7 @@ export async function POST(
     });
   }
 
-  revalidatePublicTag(CACHE_TAGS.tournaments);
-  void invalidateCloudflareEdgeCache('public_tournaments_v1');
+  await revalidateAndPurgeTournaments();
 
   return NextResponse.json({
     cancelled: true,

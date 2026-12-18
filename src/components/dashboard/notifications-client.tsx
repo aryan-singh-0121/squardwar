@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
-import { Bell, CheckCheck, BellRing, Send, LifeBuoy } from 'lucide-react';
+import { Bell, CheckCheck, BellRing, LifeBuoy } from 'lucide-react';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { NotificationItem } from '@/types/database';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -75,86 +75,60 @@ export function NotificationsClient({ items }: { items: NotificationItem[] }) {
     else toast.success('Push notifications enabled on this device!');
   };
 
-  const sendTestPush = async () => {
-    setBusy(true);
-    try {
-      const res = await fetch('/api/v1/admin/notifications/push', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'self_test' }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        toast.error(data.error || 'Could not send test push');
-        return;
-      }
-      toast.success(`Test push dispatched (sent: ${data.sent}, failed: ${data.failed})`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <div>
-          <CardTitle className="flex items-center gap-2 text-2xl">
-            <Bell className="h-5 w-5 text-cyan-400" />
-            <span>Notifications & Web Push</span>
-          </CardTitle>
-          <CardDescription>
-            Receive instant alerts for approvals, room credential releases, and score updates.
-          </CardDescription>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => setOnlyUnread((u) => !u)}>
-            {onlyUnread ? 'Show All' : 'Unread Only'}
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2.5 pb-4">
+        <CardTitle className="flex items-center gap-2 text-lg font-bold text-white sm:text-xl">
+          <Bell className="h-5 w-5 text-cyan-400" />
+          <span>Notifications</span>
+        </CardTitle>
+        <div className="flex flex-wrap gap-1.5">
+          <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={() => setOnlyUnread((u) => !u)}>
+            {onlyUnread ? 'All' : 'Unread'}
           </Button>
-          <Button variant="outline" size="sm" onClick={enableWebPush}>
-            <BellRing className="h-4 w-4 text-cyan-400" />
-            <span>Enable Push Alerts</span>
+          <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" onClick={enableWebPush}>
+            <BellRing className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Push</span>
           </Button>
-          <Button variant="outline" size="sm" disabled={busy} onClick={sendTestPush}>
-            <Send className="h-4 w-4 text-violet-400" />
-            <span>Test Push</span>
+          <Button variant="secondary" size="sm" className="h-8 px-2.5 text-xs" disabled={busy} onClick={markAllRead}>
+            <CheckCheck className="h-3.5 w-3.5" />
+            <span>Mark Read</span>
           </Button>
-          <Button variant="secondary" size="sm" disabled={busy} onClick={markAllRead}>
-            <CheckCheck className="h-4 w-4" />
-            <span>Mark All Read</span>
-          </Button>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="h-8 px-2.5 text-xs" asChild>
             <Link href="/dashboard/support">
-              <LifeBuoy className="h-4 w-4 text-amber-400" />
-              <span>Support Chat</span>
+              <LifeBuoy className="h-3.5 w-3.5 text-amber-400" />
+              <span>Support</span>
             </Link>
           </Button>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-2.5">
         {visibleItems.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-400">No notifications to display.</p>
+          <p className="py-8 text-center text-xs text-slate-400">No notifications yet.</p>
         ) : (
           visibleItems.map((n) => (
             <div
               key={n.id}
-              className={`rounded-xl border p-4 transition ${
+              className={`rounded-xl border px-3.5 py-3 transition ${
                 n.read_at
                   ? 'border-slate-800 bg-slate-950/40'
                   : 'border-cyan-400/35 bg-cyan-500/10'
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-base font-bold text-white">
+                <p className="text-sm font-bold text-white">
                   {pickLocalized(locale, n.title_en, n.title_hi)}
                 </p>
-                <Badge variant={n.read_at ? 'muted' : 'default'}>
+                <Badge variant={n.read_at ? 'muted' : 'default'} className="h-5 px-1.5 text-[10px]">
                   {n.read_at ? 'Read' : 'New'}
                 </Badge>
               </div>
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1 text-xs text-slate-300">
                 {pickLocalized(locale, n.message_en, n.message_hi)}
               </p>
-              <p className="mt-2 font-mono text-xs text-slate-500">{formatDateTime(n.created_at, locale)}</p>
+              <p className="mt-1.5 font-mono text-[10px] text-slate-500" suppressHydrationWarning>
+                {formatDateTime(n.created_at, locale)}
+              </p>
             </div>
           ))
         )}

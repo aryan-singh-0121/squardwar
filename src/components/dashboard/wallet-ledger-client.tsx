@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { UpiPaymentQrCard } from '@/components/ui/upi-payment-qr-card';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
 import { ReferralRewardsPanel } from '@/components/dashboard/referral-rewards-panel';
@@ -229,6 +230,14 @@ export function WalletLedgerClient({
 
   return (
     <div className="space-y-5">
+      <LiveSyncListener
+        targets={[
+          { table: 'token_wallets', filter: `user_id=eq.${wallet.user_id}` },
+          { table: 'wallet_topup_requests', filter: `user_id=eq.${wallet.user_id}` },
+          { table: 'withdrawal_requests', filter: `user_id=eq.${wallet.user_id}` },
+        ]}
+        pollIntervalMs={15_000}
+      />
       {/* Clean Wallet Tabs — Only Wallet Actions */}
       <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#0D111A] p-2 sm:flex-wrap sm:overflow-visible">
         {(

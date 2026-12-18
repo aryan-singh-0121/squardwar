@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';
 import { Key, Lock, Copy, Clock } from 'lucide-react';
 import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
 import { useMatchRoomReveal } from '@/features/tournaments/room-reveal-client';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -16,16 +17,37 @@ export interface TicketViewItem {
   matchNumber: number | null;
   tournamentTitleEn: string;
   tournamentTitleHi: string;
+  tournamentSlug?: string | null;
   map: string;
   gameMode: string;
   scheduledAt: string | null;
   roomReleaseAt: string | null;
+  roomVisible?: boolean;
+  roomId?: string | null;
+  roomPassword?: string | null;
+  roomConfigured?: boolean;
 }
 
-export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
+export function MatchTicketsClient({
+  userId,
+  tickets,
+}: {
+  userId?: string;
+  tickets: TicketViewItem[];
+}) {
   const locale = useLocale();
   const { secrets, loadingId, revealRoom } = useMatchRoomReveal('Room details not released yet.');
   const autoCheckedRef = useRef<Set<string>>(new Set());
+
+  const syncTargets = useMemo(
+    () => [
+      { table: 'matches' },
+      ...(userId
+        ? [{ table: 'match_tickets', filter: `user_id=eq.${userId}` }]
+        : [{ table: 'match_tickets' }]),
+    ],
+    [userId]
+  );
 
   useEffect(() => {
     fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
@@ -34,10 +56,11 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
   useEffect(() => {
     const now = Date.now();
     for (const tkt of tickets) {
+      if (tkt.roomVisible && tkt.roomId && tkt.roomPassword) continue;
       if (!tkt.matchId || secrets[tkt.matchId] || autoCheckedRef.current.has(tkt.matchId)) continue;
       const releaseMs = tkt.roomReleaseAt ? Date.parse(tkt.roomReleaseAt) : 0;
       const startMs = tkt.scheduledAt ? Date.parse(tkt.scheduledAt) : 0;
-      if ((releaseMs > 0 && now >= releaseMs) || (startMs > 0 && now >= startMs)) {
+      if (tkt.roomConfigured && ((releaseMs > 0 && now >= releaseMs) || (startMs > 0 && now >= startMs))) {
         autoCheckedRef.current.add(tkt.matchId);
         void revealRoom(tkt.matchId);
       }
@@ -51,6 +74,7 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
 
   return (
     <div className="space-y-4">
+      <LiveSyncListener targets={syncTargets} pollIntervalMs={20_000} />
       <div className="flex items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 font-display text-xl font-bold text-white sm:text-2xl">
           <Key className="h-5 w-5 text-amber-400" />
@@ -73,7 +97,12 @@ export function MatchTicketsClient({ tickets }: { tickets: TicketViewItem[] }) {
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {tickets.map((tkt) => {
-            const revealed = tkt.matchId ? secrets[tkt.matchId] : undefined;
+            const clientRevealed = tkt.matchId ? secrets[tkt.matchId] : undefined;
+            const revealed =
+              clientRevealed ??
+              (tkt.roomVisible && tkt.roomId && tkt.roomPassword
+                ? { roomId: tkt.roomId, roomPassword: tkt.roomPassword }
+                : undefined);
 
             return (
               <Card key={tkt.id} className="ax-ff-frame rounded-2xl">

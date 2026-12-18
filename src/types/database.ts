@@ -154,6 +154,8 @@ export interface TokenTransaction {
   upi_id: string | null;
   match_id: string | null;
   tournament_id: string | null;
+  registration_id?: string | null;
+  withdrawal_request_id?: string | null;
   note: string;
   created_at: string;
 }

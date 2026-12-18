@@ -29,6 +29,7 @@ import { InteractiveRoomSeatMap } from '@/components/tournament/interactive-room
 import { TournamentRoomAccessCard } from '@/components/tournament/tournament-room-access-card';
 import { TournamentRulesToggle } from '@/components/tournament/tournament-rules-toggle';
 import { TournamentScoringToggle } from '@/components/tournament/tournament-scoring-toggle';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
 export const dynamic = 'force-dynamic';
 
@@ -148,6 +149,14 @@ export default async function TournamentDetailPage({
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <LiveSyncListener
+        targets={[
+          { table: 'tournaments', filter: `id=eq.${tournament.id}` },
+          { table: 'matches', filter: `tournament_id=eq.${tournament.id}` },
+          { table: 'registrations', filter: `tournament_id=eq.${tournament.id}` },
+        ]}
+        pollIntervalMs={20_000}
+      />
       <JsonLd
         data={[
           {
@@ -269,7 +278,11 @@ export default async function TournamentDetailPage({
                 )}
               </div>
             )}
-            <SegmentedHudCountdown targetIso={tournament.start_at} label="STARTS IN" />
+            <SegmentedHudCountdown
+              targetIso={tournament.start_at}
+              createdAtIso={tournament.created_at}
+              label="STARTS IN"
+            />
           </div>
         </div>
       </div>

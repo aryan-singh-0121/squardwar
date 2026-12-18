@@ -307,14 +307,11 @@ export async function proxy(request: NextRequest) {
 
   if ((rest === '/login' || rest === '/register') && user && !request.nextUrl.searchParams.get('error')) {
     const rawNext = request.nextUrl.searchParams.get('next');
-    const safeNext =
-      rawNext &&
-      rawNext.startsWith('/') &&
-      !rawNext.startsWith('//') &&
-      !rawNext.includes('/login') &&
-      !rawNext.includes('/register')
-        ? rawNext
-        : `/${locale}`;
+    const strippedNext = rawNext ? rawNext.split('?')[0] : '';
+    const isLobbyNext =
+      Boolean(strippedNext) &&
+      (/^\/(?:en|hi)\/tournaments\/[^/]+/.test(strippedNext) || /^\/tournaments\/[^/]+/.test(strippedNext));
+    const safeNext = isLobbyNext && rawNext ? rawNext : `/${locale}`;
     const dashUrl = request.nextUrl.clone();
     dashUrl.pathname = safeNext.split('?')[0];
     dashUrl.search = safeNext.includes('?') ? `?${safeNext.split('?').slice(1).join('?')}` : '';
@@ -324,7 +321,6 @@ export async function proxy(request: NextRequest) {
   if (isPlayerProtected && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = `/${locale}/login`;
-    loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
   }
 

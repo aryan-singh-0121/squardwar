@@ -30,3 +30,17 @@ export function revalidatePublicTag(tag: string) {
     void invalidateCloudflareEdgeCache('public_site_settings_v1');
   }
 }
+
+export async function revalidateAndPurgeTournaments(): Promise<void> {
+  if (process.env.VITEST) return;
+  try {
+    revalidateTag(CACHE_TAGS.tournaments, 'default');
+  } catch {
+    // Ignore when executed outside a Next.js request context
+  }
+  await Promise.allSettled([
+    invalidateCloudflareEdgeCache('public_tournaments_v1'),
+    invalidateCloudflareEdgeCache('public_tournament_snapshot_v1'),
+    invalidateCloudflareEdgeCache('public_platform_telemetry_v1'),
+  ]);
+}

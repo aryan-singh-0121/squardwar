@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { getPlayerTournamentRoomAccess } from '@/features/tournaments/room-access';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
@@ -30,33 +32,68 @@ export async function POST(
     p_match_id: matchId,
   });
 
-  if (error) {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!error && row) {
     return NextResponse.json(
-      { error: error.message },
-      { status: 403, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+      {
+        matchId: row.match_id,
+        roomId: row.room_id,
+        roomPassword: row.room_password,
+        releaseAt: row.release_at,
+      },
+      {
+        headers: {
+          'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+          Pragma: 'no-cache',
+        },
+      }
     );
   }
 
-  const row = Array.isArray(data) ? data[0] : data;
-  if (!row) {
-    return NextResponse.json(
-      { error: 'Room credentials unavailable' },
-      { status: 404, headers: { 'Cache-Control': 'no-store' } }
-    );
+  // Fallback check via service-role for approved captain/team-member registrations & mirror credentials
+  const admin = createServiceRoleSupabaseClient();
+  if (admin) {
+    const { data: matchRow } = await admin
+      .from('matches')
+      .select('id, tournament_id, match_number, status, scheduled_at, room_release_at')
+      .eq('id', matchId)
+      .maybeSingle();
+
+    if (matchRow) {
+      const access = await getPlayerTournamentRoomAccess({
+        tournamentId: matchRow.tournament_id,
+        userId: auth.user.id,
+        matches: [matchRow],
+      });
+
+      if (access.isJoined && access.roomVisible && access.roomId && access.roomPassword) {
+        return NextResponse.json(
+          {
+            matchId: matchRow.id,
+            roomId: access.roomId,
+            roomPassword: access.roomPassword,
+            releaseAt: access.releaseAt,
+          },
+          {
+            headers: {
+              'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+              Pragma: 'no-cache',
+            },
+          }
+        );
+      }
+
+      if (access.isJoined && !access.roomConfigured) {
+        return NextResponse.json(
+          { error: 'Room ID & Password have not been set by Admin yet.' },
+          { status: 404, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+    }
   }
 
   return NextResponse.json(
-    {
-      matchId: row.match_id,
-      roomId: row.room_id,
-      roomPassword: row.room_password,
-      releaseAt: row.release_at,
-    },
-    {
-      headers: {
-        'Cache-Control': 'no-store, no-cache, must-revalidate, private',
-        Pragma: 'no-cache',
-      },
-    }
+    { error: error?.message || 'Room credentials are not released yet.' },
+    { status: error ? 403 : 404, headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
   );
 }

@@ -11,6 +11,7 @@ import {
   Lock,
   Minus,
   PauseCircle,
+  Play,
   PlayCircle,
   Plus,
   RefreshCw,
@@ -202,7 +203,9 @@ export function TournamentInspectConsole({
   };
   const [releasingTokens, setReleasingTokens] = useState(false);
 
-  // Cancellation + refund state
+  // Early start & cancellation state
+  const [confirmStartOpen, setConfirmStartOpen] = useState(false);
+  const [startingEarly, setStartingEarly] = useState(false);
   const [cancelReason, setCancelReason] = useState('Cancelled by Admin — full token refund issued');
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -453,6 +456,31 @@ export function TournamentInspectConsole({
     }
   };
 
+  const handleStartEarlyNow = async () => {
+    if (!data) return;
+    setStartingEarly(true);
+    try {
+      const res = await fetch(`/api/v1/admin/tournaments/${encodeURIComponent(tournamentId)}/inspect`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'start_now' }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(json.error || 'Could not start match');
+        return;
+      }
+      toast.success(
+        `Match started live! Countdown set to 00h 00m${json.notifiedCount ? ` • ${json.notifiedCount} players notified` : ''}.`
+      );
+      setConfirmStartOpen(false);
+      await loadDetails();
+      onChanged?.();
+    } finally {
+      setStartingEarly(false);
+    }
+  };
+
   const handleCancelAndRefund = async () => {
     if (!data) return;
     setCancelling(true);
@@ -653,6 +681,19 @@ export function TournamentInspectConsole({
                 <Send className="h-3.5 w-3.5" />
                 Send Room ID & Password Now
               </Button>
+              {data.tournament.status !== 'live' && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConfirmStartOpen(true)}
+                  disabled={startingEarly}
+                  className="border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                >
+                  <Play className="h-3.5 w-3.5 text-emerald-300" />
+                  Start Match Now
+                </Button>
+              )}
             </div>
           </div>
           ) : null}
@@ -1176,6 +1217,17 @@ export function TournamentInspectConsole({
         busy={releasingTokens}
         onCancel={() => setConfirmReleaseOpen(false)}
         onConfirm={() => void handleReleaseWinners()}
+      />
+
+      <ConfirmActionDialog
+        open={confirmStartOpen}
+        title="Start Match Now?"
+        description={`This will immediately drop "${data?.tournament.title_en}" countdown to 00h 00m, close registrations, mark status LIVE, and push Room credentials to joined players if saved.`}
+        confirmLabel="Confirm & Start Match"
+        variant="primary"
+        busy={startingEarly}
+        onCancel={() => setConfirmStartOpen(false)}
+        onConfirm={() => void handleStartEarlyNow()}
       />
 
       <ConfirmActionDialog

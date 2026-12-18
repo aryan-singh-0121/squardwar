@@ -185,16 +185,22 @@ export default async function LocaleLayout({
         <Toaster
           position="top-center"
           closeButton
+          visibleToasts={3}
+          duration={4500}
+          offset="max(env(safe-area-inset-top, 12px), 16px)"
+          mobileOffset={{ top: 'max(env(safe-area-inset-top, 14px), 16px)', left: 12, right: 12 }}
           toastOptions={{
             classNames: {
               toast:
-                'rounded-xl border border-slate-700/90 bg-[#111827] px-4 py-3 text-xs font-medium text-slate-100 shadow-2xl',
-              title: 'font-semibold text-slate-100',
-              description: 'text-slate-300',
-              error: '!border-rose-500/40 !bg-[#1B1218] !text-rose-100',
-              success: '!border-emerald-500/40 !bg-[#0E1B16] !text-emerald-100',
-              warning: '!border-amber-500/40 !bg-[#1B160D] !text-amber-100',
-              closeButton: '!border-slate-700 !bg-slate-800 !text-slate-300 hover:!bg-slate-700',
+                'rounded-2xl border border-white/15 bg-[#101625]/95 px-4 py-3 text-xs font-medium text-slate-100 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:max-w-md',
+              title: 'font-semibold leading-snug text-slate-100',
+              description: 'text-slate-300 leading-snug',
+              error: '!border-rose-500/50 !bg-[#1A1018]/96 !text-rose-100',
+              success: '!border-emerald-500/45 !bg-[#0C1915]/96 !text-emerald-100',
+              warning: '!border-amber-500/50 !bg-[#1A150B]/96 !text-amber-100',
+              info: '!border-cyan-500/45 !bg-[#0D1624]/96 !text-cyan-100',
+              closeButton:
+                '!border-white/15 !bg-slate-900 !text-slate-300 hover:!bg-slate-800 hover:!text-white',
             },
           }}
         />

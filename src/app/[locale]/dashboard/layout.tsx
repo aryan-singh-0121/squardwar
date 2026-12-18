@@ -37,7 +37,7 @@ export default async function DashboardLayout({
   }
 
   if (!session.user) {
-    redirect(`/${locale}/login?next=/${locale}/dashboard`);
+    redirect(`/${locale}/login`);
   }
 
   const supabase = await createServerSupabaseClient();
@@ -48,7 +48,7 @@ export default async function DashboardLayout({
       (session.user.identities ?? []).some((i) => i.provider === 'google');
     const mfa = await getServerMfaState(supabase, isAdminAccount);
     if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdminAccount)) {
-      redirect(`/${locale}/mfa?mode=verify&next=/${locale}/dashboard`);
+      redirect(`/${locale}/mfa?mode=verify&next=/${locale}`);
     }
   }
 

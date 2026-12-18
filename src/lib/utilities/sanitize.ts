@@ -42,3 +42,29 @@ export function sanitizeRedirectPath(nextPath: string | null | undefined, fallba
   }
   return trimmed;
 }
+
+/**
+ * Ensures players always land on the Home page after login unless they are explicitly
+ * returning to a specific tournament match page or an admin view.
+ */
+export function resolvePostLoginDestination(
+  rawNext: string | null | undefined,
+  locale: string,
+  isAdmin = false
+): string {
+  const safeLocale = locale === 'hi' ? 'hi' : 'en';
+  const defaultDestination = isAdmin ? `/${safeLocale}/admin` : `/${safeLocale}`;
+  const safe = sanitizeRedirectPath(rawNext, defaultDestination);
+  if (!rawNext || safe === defaultDestination) return defaultDestination;
+
+  const stripped = safe.split('?')[0] ?? safe;
+  const isSpecificLobby =
+    /^\/(?:en|hi)\/tournaments\/[^/]+/.test(stripped) || /^\/tournaments\/[^/]+/.test(stripped);
+  const isAdminTarget =
+    isAdmin && (/^\/(?:en|hi)\/admin(?:\/|$)/.test(stripped) || /^\/admin(?:\/|$)/.test(stripped));
+
+  if (isSpecificLobby || isAdminTarget) {
+    return safe;
+  }
+  return defaultDestination;
+}

@@ -25,7 +25,10 @@ export function DashboardChrome({
 }) {
   const pathname = usePathname() ?? '/dashboard';
   const hideSubNavAndId =
-    pathname.startsWith('/dashboard/wallet') || pathname.startsWith('/dashboard/history');
+    pathname.startsWith('/dashboard/wallet') ||
+    pathname.startsWith('/dashboard/history') ||
+    pathname.startsWith('/dashboard/notifications') ||
+    pathname.startsWith('/dashboard/profile');
 
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8">

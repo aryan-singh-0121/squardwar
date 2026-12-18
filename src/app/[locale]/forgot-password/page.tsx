@@ -223,7 +223,7 @@ export default function ForgotPasswordPage() {
       setStep('done');
       toast.success('Password updated & account verified.');
       setTimeout(() => {
-        window.location.href = `/${locale}/dashboard`;
+        window.location.href = `/${locale}`;
       }, 900);
     } catch {
       const msg = 'Network error verifying OTP. Please retry.';
@@ -238,49 +238,34 @@ export default function ForgotPasswordPage() {
     <div className="min-h-[calc(100vh-4rem)] bg-[#090D16] px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-md">
         <Card className="rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] shadow-2xl">
-          <CardHeader className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <Badge variant="warning" className="w-fit border-amber-400/40 bg-amber-400/10 text-amber-300">
-                <Flame className="mr-1 h-3 w-3" /> GMAIL 6-DIGIT OTP
-              </Badge>
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-400">
-                <span className={step === 'request' ? 'text-amber-300' : 'text-emerald-400'}>1. Request</span>
-                <span>/</span>
-                <span className={step === 'verify' ? 'text-amber-300' : step === 'done' ? 'text-emerald-400' : ''}>
-                  2. OTP &amp; New Password
-                </span>
-              </div>
-            </div>
-            <div>
-              <CardTitle className="font-display text-2xl font-bold text-white">{t('resetPasswordTitle')}</CardTitle>
-              <CardDescription className="mt-1 text-xs text-slate-400">
-                {step === 'request'
-                  ? 'Enter your registered Gmail address to receive a 6-digit security code from squardsupport@gmail.com.'
-                  : step === 'verify'
-                    ? `Enter the 6-digit code sent from ${sentSenderLabel} to ${email} and set a new password.`
-                    : 'Your password has been updated securely.'}
-              </CardDescription>
-            </div>
+          <CardHeader className="space-y-1.5 pb-4">
+            <CardTitle className="font-display text-xl font-bold text-white sm:text-2xl">
+              {t('resetPasswordTitle')}
+            </CardTitle>
+            <CardDescription className="text-xs text-slate-400">
+              {step === 'request'
+                ? 'Enter your Gmail to receive a 6-digit OTP.'
+                : step === 'verify'
+                  ? `Enter the 6-digit code sent to ${email} and set a new password.`
+                  : 'Password updated.'}
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {errorMessage && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+              <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-400" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             {step === 'done' ? (
-              <div className="space-y-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+              <div className="space-y-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-200">
                 <div className="flex items-center gap-2 font-bold text-emerald-300">
-                  <CheckCircle2 className="h-5 w-5" />
+                  <CheckCircle2 className="h-4 w-4" />
                   <span>Password Updated</span>
                 </div>
-                <p className="text-xs leading-relaxed">
-                  Password updated successfully for <strong>{email}</strong>. Redirecting to your Player Dashboard...
-                </p>
                 <Button size="sm" asChild className="w-full">
-                  <Link href="/dashboard">Go to Dashboard</Link>
+                  <Link href="/">Go to Home</Link>
                 </Button>
               </div>
             ) : step === 'verify' ? (
@@ -367,11 +352,6 @@ export default function ForgotPasswordPage() {
               </form>
             ) : (
               <form onSubmit={requestResetOtp} className="space-y-4">
-                <div className="flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
-                  <Mail className="h-4 w-4 shrink-0 text-amber-300" />
-                  <span>6-digit OTP is sent only to your Gmail from squardsupport@gmail.com.</span>
-                </div>
-
                 <div className="space-y-1.5">
                   <Label htmlFor="resetEmail">{t('email')}</Label>
                   <Input

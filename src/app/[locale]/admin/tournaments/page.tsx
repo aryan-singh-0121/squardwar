@@ -15,7 +15,7 @@ export default async function AdminTournamentsPage() {
         db.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
         db
           .from('matches')
-          .select('id, tournament_id, match_number')
+          .select('id, tournament_id, match_number, status, scheduled_at, room_release_at')
           .order('match_number', { ascending: true })
           .limit(100),
         getAdminRoomSecretsMap(),
@@ -30,7 +30,13 @@ export default async function AdminTournamentsPage() {
 
   const roomCredentialsByTournament: Record<
     string,
-    { matchId: string; room_id: string; room_password: string }
+    {
+      matchId: string;
+      room_id: string;
+      room_password: string;
+      releaseMode: 'now' | 'before_match';
+      minutesBefore: number;
+    }
   > = {};
 
   for (const m of matchRows ?? []) {
@@ -38,11 +44,23 @@ export default async function AdminTournamentsPage() {
     const mid = String(m.id);
     if (!roomCredentialsByTournament[tid]) {
       const secret = secretsMap[mid];
+      const scheduledMs = m.scheduled_at ? Date.parse(String(m.scheduled_at)) : NaN;
+      const releaseMs = m.room_release_at ? Date.parse(String(m.room_release_at)) : NaN;
+      const diffMins =
+        Number.isFinite(scheduledMs) && Number.isFinite(releaseMs)
+          ? Math.max(5, Math.min(60, Math.round((scheduledMs - releaseMs) / 60_000)))
+          : 20;
+      const isNow =
+        m.status === 'room_released' ||
+        m.status === 'live' ||
+        (Number.isFinite(scheduledMs) && Number.isFinite(releaseMs) && scheduledMs <= releaseMs);
       if (secret) {
         roomCredentialsByTournament[tid] = {
           matchId: mid,
           room_id: secret.room_id,
           room_password: secret.room_password,
+          releaseMode: isNow ? 'now' : 'before_match',
+          minutesBefore: Number.isFinite(diffMins) && diffMins > 0 ? diffMins : 20,
         };
       }
     }

@@ -4,7 +4,7 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { ensureUniqueUserCode } from '@/features/admin/user-controls';
 import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
-import { sanitizeRedirectPath } from '@/lib/utilities/sanitize';
+import { resolvePostLoginDestination, sanitizeRedirectPath } from '@/lib/utilities/sanitize';
 import type { AdminRole } from '@/types/database';
 
 export async function GET(request: NextRequest) {
@@ -17,10 +17,13 @@ export async function GET(request: NextRequest) {
   const errorDescription = searchParams.get('error_description');
   const rawNext = searchParams.get('next');
   const nextLocale = rawNext?.startsWith('/hi') ? 'hi' : 'en';
-  const next = sanitizeRedirectPath(rawNext, `/${nextLocale}`);
-  const locale = next.startsWith('/hi') ? 'hi' : 'en';
+  const sanitizedRaw = sanitizeRedirectPath(rawNext, `/${nextLocale}`);
   const isRecoveryFlow =
-    typeParam === 'recovery' || next.startsWith('/en/reset-password') || next.startsWith('/hi/reset-password');
+    typeParam === 'recovery' ||
+    sanitizedRaw.startsWith('/en/reset-password') ||
+    sanitizedRaw.startsWith('/hi/reset-password');
+  const next = isRecoveryFlow ? sanitizedRaw : resolvePostLoginDestination(rawNext, nextLocale);
+  const locale = next.startsWith('/hi') ? 'hi' : 'en';
 
   const attachBrowseCookie = (res: NextResponse) => {
     res.cookies.set('ax_browse', '1', {
@@ -74,11 +77,7 @@ export async function GET(request: NextRequest) {
 
         const defaultDestination = isRecoveryFlow
           ? `/${locale}/reset-password?recovery=1`
-          : rawNext
-            ? next
-            : isAdmin
-              ? `/${locale}/admin`
-              : `/${locale}`;
+          : resolvePostLoginDestination(rawNext, locale, isAdmin);
 
         if (mfa.requiresAdminEnrollment && !isRecoveryFlow && defaultDestination.startsWith(`/${locale}/admin`)) {
           return attachBrowseCookie(

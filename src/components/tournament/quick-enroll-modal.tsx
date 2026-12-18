@@ -234,9 +234,11 @@ export function QuickEnrollModal({
       setLockedSeatResult(seatBooked);
       setSubmitted(true);
       toast.success(
-        entryFee > 0
-          ? `Confirmed! Paid ${entryFee} ${payMethod} Tokens from Wallet • Seat #${seatBooked}`
-          : `Confirmed! Joined Seat #${seatBooked}`
+        data?.roomReleasedImmediately && data?.roomId
+          ? `Joined Seat #${seatBooked}! Room ID: ${data.roomId} • Pass: ${data.roomPassword}`
+          : entryFee > 0
+            ? `Confirmed! Paid ${entryFee} ${payMethod} Tokens from Wallet • Seat #${seatBooked}`
+            : `Confirmed! Joined Seat #${seatBooked}`
       );
       router.refresh();
       return true;

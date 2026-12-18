@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { adminCancelMatchSchema, matchUpsertSchema, roomCredentialsSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
-import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
-import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
+import { CACHE_TAGS, revalidateAndPurgeTournaments, revalidatePublicTag } from '@/lib/cache/tags';
+import { getAdminRoomSecretsMap, upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
 import {
   computeRoomReleaseIso,
   notifyJoinedPlayersWithRoomCredentials,
@@ -93,16 +93,35 @@ export async function PUT(request: NextRequest) {
   }
 
   const sendNow = body?.sendNow === true || body?.roomReleaseMode === 'now';
-  const { data: matchRow } = await ctx.client
-    .from('matches')
-    .select('id, match_number, map, scheduled_at, status, tournament_id, tournaments(title_en, slug)')
-    .eq('id', parsed.data.match_id)
-    .maybeSingle();
+  const [{ data: matchRow }, secretsMap] = await Promise.all([
+    ctx.client
+      .from('matches')
+      .select('id, match_number, map, scheduled_at, room_release_at, status, tournament_id, tournaments(title_en, slug)')
+      .eq('id', parsed.data.match_id)
+      .maybeSingle(),
+    getAdminRoomSecretsMap(),
+  ]);
+
+  const prevSecret = secretsMap[parsed.data.match_id];
+  const credentialsChanged = Boolean(
+    !prevSecret ||
+      prevSecret.room_id !== parsed.data.room_id.trim() ||
+      prevSecret.room_password !== parsed.data.room_password.trim()
+  );
+  const wasAlreadyReleased = Boolean(
+    matchRow &&
+      (matchRow.status === 'room_released' ||
+        matchRow.status === 'live' ||
+        (matchRow.room_release_at && Date.parse(matchRow.room_release_at) <= Date.now()))
+  );
 
   const releasePlan = sendNow
     ? computeRoomReleaseIso({ scheduledAtIso: matchRow?.scheduled_at ?? parsed.data.release_at, mode: 'now' })
     : null;
-  const effectiveReleaseAt = releasePlan?.releaseAtIso ?? parsed.data.release_at;
+  const effectiveReleaseAt =
+    wasAlreadyReleased && credentialsChanged
+      ? new Date().toISOString()
+      : (releasePlan?.releaseAtIso ?? parsed.data.release_at);
 
   const { error } = await upsertMatchRoomCredentials(ctx.client, {
     matchId: parsed.data.match_id,
@@ -114,11 +133,13 @@ export async function PUT(request: NextRequest) {
   if (error) return NextResponse.json({ error }, { status: 400 });
 
   let notifiedCount = 0;
-  if (sendNow && matchRow) {
-    await ctx.client
-      .from('matches')
-      .update({ status: 'room_released', room_release_at: effectiveReleaseAt })
-      .eq('id', matchRow.id);
+  if ((sendNow || (wasAlreadyReleased && credentialsChanged)) && matchRow) {
+    if (matchRow.status !== 'live') {
+      await ctx.client
+        .from('matches')
+        .update({ status: 'room_released', room_release_at: effectiveReleaseAt })
+        .eq('id', matchRow.id);
+    }
 
     const tr = Array.isArray(matchRow.tournaments) ? matchRow.tournaments[0] : matchRow.tournaments;
     const pushed = await notifyJoinedPlayersWithRoomCredentials({
@@ -132,11 +153,12 @@ export async function PUT(request: NextRequest) {
       roomId: parsed.data.room_id,
       roomPassword: parsed.data.room_password,
       mode: 'now',
+      isUpdated: Boolean(prevSecret && credentialsChanged),
     });
     notifiedCount = pushed.notifiedCount;
   }
 
-  revalidatePublicTag(CACHE_TAGS.tournaments);
+  await revalidateAndPurgeTournaments();
   return NextResponse.json({ saved: true, notifiedCount });
 }
 

@@ -24,6 +24,7 @@ import { JsonLd } from '@/components/seo/json-ld';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { HomeTournamentFilter } from '@/components/tournament/home-tournament-filter';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { HeroReveal } from '@/components/animations/motion-primitives';
 import { LiveBroadcastTicker } from '@/components/animations/tournament-hud';
 
@@ -453,6 +454,10 @@ export default async function HomePage({
 
   return (
     <div className="overflow-x-clip">
+      <LiveSyncListener
+        targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
+        pollIntervalMs={25_000}
+      />
       <JsonLd data={structuredData} />
       {!session.configured && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-xs text-amber-200 sm:text-sm">

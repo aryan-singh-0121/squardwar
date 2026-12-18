@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, Save, Users, Swords, ChevronDown, X, FileText, ShieldCheck } from 'lucide-react';
+import { Plus, Copy, Trash2, Upload, Coins, Zap, KeyRound, Pencil, Trophy, PauseCircle, PlayCircle, Play, ListChecks, Save, Users, Swords, ChevronDown, X, FileText, ShieldCheck } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import {
@@ -16,6 +16,7 @@ import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
 import { QuickDateTimePicker, formatLocalInput } from '@/components/admin/quick-datetime-picker';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
 const DeclareWinnersPanel = dynamic(
   () => import('@/components/admin/declare-winners-panel').then((m) => m.DeclareWinnersPanel),
@@ -165,7 +166,16 @@ export function AdminTournamentManager({
   pauseStatesMap = {},
 }: {
   tournaments: Tournament[];
-  roomCredentialsByTournament?: Record<string, { matchId: string; room_id: string; room_password: string }>;
+  roomCredentialsByTournament?: Record<
+    string,
+    {
+      matchId: string;
+      room_id: string;
+      room_password: string;
+      releaseMode?: 'now' | 'before_match';
+      minutesBefore?: number;
+    }
+  >;
   pauseStatesMap?: Record<string, PauseStateEntry>;
 }) {
   const router = useRouter();
@@ -344,6 +354,8 @@ export function AdminTournamentManager({
     const savedCreds = duplicate ? undefined : roomCredentialsByTournament[t.id];
     setCustomRoomId(savedCreds?.room_id ?? '');
     setCustomRoomPassword(savedCreds?.room_password ?? '');
+    setRoomReleaseMode(savedCreds?.releaseMode ?? 'before_match');
+    setRoomReleaseMinutesBefore(savedCreds?.minutesBefore ?? 20);
     setShowDescriptionBox(Boolean(t.description_en?.trim()));
     setShowRulesBox(Boolean(t.rules_en?.trim()));
     setActiveTab('create');
@@ -441,6 +453,29 @@ export function AdminTournamentManager({
       setEditingId(undefined);
       setCustomRoomId('');
       setCustomRoomPassword('');
+      setActiveTab('list');
+      router.refresh();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startTournamentNow = async (t: Tournament) => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/v1/tournaments', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: t.id, action: 'start_now' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.error || 'Could not start tournament');
+        return;
+      }
+      toast.success(
+        `Started "${t.title_en}" now! Countdown set to 00h 00m${data.notifiedCount ? ` • ${data.notifiedCount} players notified` : ''}.`
+      );
       router.refresh();
     } finally {
       setBusy(false);
@@ -551,6 +586,10 @@ export function AdminTournamentManager({
 
   return (
     <div className="space-y-6">
+      <LiveSyncListener
+        targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
+        pollIntervalMs={20_000}
+      />
       {/* Easy Tab Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/75 p-3">
         <div className="flex flex-wrap gap-2">
@@ -1002,11 +1041,10 @@ export function AdminTournamentManager({
 
             <div className="space-y-2 sm:col-span-2">
               <QuickDateTimePicker
-                label="Match Start Time (Drives Auto Countdown)"
+                label="Match Start Time (Hours & Minutes)"
                 value={startAt}
                 onChange={setStartAt}
                 accent="violet"
-                presets={[]}
               />
             </div>
 
@@ -1547,9 +1585,31 @@ export function AdminTournamentManager({
                   </Button>
                 ) : (
                   !isFinished && (
-                    <Button size="sm" variant="outline" onClick={() => loadForEdit(t, false)}>
-                      <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
-                    </Button>
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() =>
+                          setConfirmState({
+                            title: `Start "${t.title_en}" Right Now?`,
+                            description:
+                              'Timer will drop to 00h 00m immediately, registrations will close, and match status becomes LIVE.',
+                            confirmLabel: 'Confirm & Start Now',
+                            variant: 'primary',
+                            onConfirm: async () => {
+                              await startTournamentNow(t);
+                            },
+                          })
+                        }
+                        className="border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                      >
+                        <Play className="h-3.5 w-3.5 text-emerald-300" /> Start Now
+                      </Button>
+                      <Button size="sm" variant="outline" onClick={() => loadForEdit(t, false)}>
+                        <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
+                      </Button>
+                    </>
                   )
                 )}
                 {!isPostStartLocked && !isFinished && (

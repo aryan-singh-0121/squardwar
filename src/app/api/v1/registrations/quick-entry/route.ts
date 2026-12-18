@@ -7,6 +7,7 @@ import { resolveClientIp } from '@/lib/utilities/turnstile';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
+import { syncRegistrationTicketAndImmediateRoom } from '@/features/tournaments/room-access';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import {
   DIRECT_QR_MATCH_DISABLED_MESSAGE,
@@ -137,14 +138,27 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  const regRow = data as { id?: string; team_id?: string } | null;
+  const syncRes = await syncRegistrationTicketAndImmediateRoom({
+    tournamentId: parsed.data.tournamentId,
+    userId: auth.user.id,
+    registrationId: regRow?.id ?? null,
+    teamId: regRow?.team_id ?? null,
+  });
+
   revalidatePublicTag(CACHE_TAGS.tournaments);
 
   return NextResponse.json(
     {
       registration: data,
-      message: parsed.data.tokenCurrency
-        ? `Confirmed! Paid ${parsed.data.tokenCurrency} Tokens from Wallet & joined match.`
-        : 'Confirmed! Your Free Fire seat is locked in this match.',
+      roomReleasedImmediately: syncRes.roomReleasedImmediately,
+      roomId: syncRes.roomId,
+      roomPassword: syncRes.roomPassword,
+      message: syncRes.roomReleasedImmediately
+        ? `Joined! Room ID (${syncRes.roomId}) & Password sent to your Tickets & Alerts.`
+        : parsed.data.tokenCurrency
+          ? `Confirmed! Paid ${parsed.data.tokenCurrency} Tokens from Wallet & joined match.`
+          : 'Confirmed! Your Free Fire seat is locked in this match.',
     },
     { status: 201 }
   );

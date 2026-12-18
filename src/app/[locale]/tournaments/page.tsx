@@ -3,6 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Trophy } from 'lucide-react';
 import { listPublicTournaments } from '@/features/tournaments/service';
 import { TournamentExplorer } from '@/components/tournament/tournament-explorer';
+import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
@@ -74,6 +75,10 @@ export default async function TournamentsPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <LiveSyncListener
+        targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
+        pollIntervalMs={25_000}
+      />
       <JsonLd
         data={{
           '@context': 'https://schema.org',

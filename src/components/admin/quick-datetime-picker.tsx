@@ -42,11 +42,29 @@ function combineParts(dateStr: string, h12: number, min: number, period: 'AM' | 
   return formatLocalInput(dt.getTime());
 }
 
+function formatHoursMinutesRemaining(targetIso: string): string {
+  const ms = Date.parse(targetIso);
+  if (!Number.isFinite(ms)) return 'Not set';
+  const diff = ms - Date.now();
+  if (diff <= 0) return 'Starts Now (0h 0m)';
+  const totalMins = Math.max(1, Math.ceil(diff / 60_000));
+  const hrs = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  return hrs > 0 ? `Starts in ${hrs}h ${mins}m` : `Starts in ${mins}m`;
+}
+
 export function QuickDateTimePicker({
   label,
   value,
   onChange,
-  presets = [],
+  presets = [
+    { label: '+15m', getValue: () => formatLocalInput(Date.now() + 15 * 60_000) },
+    { label: '+30m', getValue: () => formatLocalInput(Date.now() + 30 * 60_000) },
+    { label: '+1h', getValue: () => formatLocalInput(Date.now() + 60 * 60_000) },
+    { label: '+2h', getValue: () => formatLocalInput(Date.now() + 2 * 3_600_000) },
+    { label: 'Today 8 PM', getValue: () => buildClockPreset(0, 20, 0) },
+    { label: 'Today 9 PM', getValue: () => buildClockPreset(0, 21, 0) },
+  ],
   accent = 'amber',
   helperText,
 }: {
@@ -83,6 +101,7 @@ export function QuickDateTimePicker({
     hour: '2-digit',
     minute: '2-digit',
   });
+  const remainingLabel = formatHoursMinutesRemaining(value);
 
   return (
     <div className={`space-y-2.5 rounded-xl border ${borderCls} bg-slate-950/85 p-3.5`}>
@@ -91,9 +110,14 @@ export function QuickDateTimePicker({
           <Clock className="h-3.5 w-3.5" />
           <span>{label}</span>
         </Label>
-        <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-200">
-          {friendlyTime}
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
+            {remainingLabel}
+          </span>
+          <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+            {friendlyTime}
+          </span>
+        </div>
       </div>
 
       {presets.length > 0 && (
