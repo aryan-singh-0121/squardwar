@@ -161,7 +161,7 @@ export function CmsWebsiteEditor({
             <span>Reset Defaults</span>
           </Button>
           <Button variant="outline" size="sm" asChild>
-            <a href={`/${locale}?preview=draft`} target="_blank" rel="noopener noreferrer">
+            <a href={`/${locale}/admin/cms/preview`} target="_blank" rel="noopener noreferrer">
               <Eye className="h-4 w-4" />
               <span>Preview Draft</span>
             </a>

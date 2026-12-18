@@ -82,7 +82,10 @@ const SITE_SETTINGS_EDGE_CACHE_KEY = 'public_site_settings_v1';
 
 async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
   if (!process.env.VITEST) {
-    const edgeCached = await readCloudflareEdgeCache<SiteSettings>(SITE_SETTINGS_EDGE_CACHE_KEY);
+    const edgeCached = await readCloudflareEdgeCache<SiteSettings>(
+      SITE_SETTINGS_EDGE_CACHE_KEY,
+      'settings'
+    );
     if (edgeCached) return edgeCached;
   }
 
@@ -98,7 +101,7 @@ async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
   if (!data) return DEFAULT_SITE_SETTINGS;
   const normalized = normalizeSiteSettingsRow(data as Record<string, unknown>);
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache(SITE_SETTINGS_EDGE_CACHE_KEY, normalized, 600);
+    void writeCloudflareEdgeCache(SITE_SETTINGS_EDGE_CACHE_KEY, normalized, 600, 'settings');
   }
   return normalized;
 }

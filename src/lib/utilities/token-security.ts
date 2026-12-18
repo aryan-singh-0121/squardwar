@@ -2,8 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 function getLedgerSigningSecret(): string {
   const serverSecret =
+    process.env.WALLET_RECEIPT_SECRET?.trim() ||
     process.env.FFADMIN_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     process.env.RATE_LIMIT_SALT?.trim();
 
   if (serverSecret) {
@@ -11,7 +11,7 @@ function getLedgerSigningSecret(): string {
   }
 
   if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
-    throw new Error('FFADMIN_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY must be set in production for ledger receipts.');
+    throw new Error('WALLET_RECEIPT_SECRET, FFADMIN_SESSION_SECRET, or RATE_LIMIT_SALT must be set in production for ledger receipts.');
   }
 
   return 'arenax-ledger-integrity-dev-only';

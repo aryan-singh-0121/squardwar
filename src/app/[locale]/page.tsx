@@ -1,18 +1,16 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   Trophy,
-  Zap,
   ChevronRight,
   AlertTriangle,
   Crown,
-  LayoutDashboard,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
-import { getAuthSessionContext } from '@/features/auth/session';
-import { isAnyAdmin } from '@/lib/permissions/roles';
+import { getSupabasePublicConfig } from '@/lib/supabase/env';
+import { HeroDashboardCta } from '@/components/layout/hero-dashboard-cta';
 import {
   getPlatformPublicTelemetry,
   listPublicTournaments,
@@ -28,7 +26,7 @@ import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { HeroReveal } from '@/components/animations/motion-primitives';
 import { LiveBroadcastTicker } from '@/components/animations/tournament-hud';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -153,19 +151,15 @@ function HomeRankersSkeleton() {
 
 export default async function HomePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ preview?: string }>;
 }) {
   const { locale } = await params;
-  const sp = await searchParams;
+  setRequestLocale(locale);
 
-  const session = await getAuthSessionContext();
-  const isDraftPreview = sp.preview === 'draft' && isAnyAdmin(session.roles);
-
+  const supabaseConfigured = getSupabasePublicConfig().configured;
   const [settings, allFeatured] = await Promise.all([
-    getPublishedSiteSettings(isDraftPreview),
+    getPublishedSiteSettings(false),
     listPublicTournaments({ pageSize: 48 }),
   ]);
 
@@ -300,14 +294,7 @@ export default async function HomePage({
                         <ChevronRight className="h-4 w-4" />
                       </Link>
                     </Button>
-                    {session.user && (
-                      <Button size="lg" variant="outline" className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]" asChild>
-                        <Link href="/dashboard">
-                          <LayoutDashboard className="h-4 w-4 text-amber-300" />
-                          <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
-                        </Link>
-                      </Button>
-                    )}
+                    <HeroDashboardCta locale={locale} />
                   </div>
                 </HeroReveal>
               </div>
@@ -459,16 +446,10 @@ export default async function HomePage({
         pollIntervalMs={25_000}
       />
       <JsonLd data={structuredData} />
-      {!session.configured && (
+      {!supabaseConfigured && (
         <div className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-3 text-center text-xs text-amber-200 sm:text-sm">
           <AlertTriangle className="mr-1.5 inline h-4 w-4" />
           <strong>{tCommon('setupRequiredTitle')}:</strong> {tCommon('setupRequiredBody')}
-        </div>
-      )}
-      {isDraftPreview && (
-        <div className="border-b border-violet-500/40 bg-violet-500/20 px-4 py-2 text-center text-xs font-semibold text-violet-200">
-          <Zap className="mr-1 inline h-3.5 w-3.5" />
-          CMS DRAFT PREVIEW MODE (Visible to Administrators Only)
         </div>
       )}
       {settings.homepage_config.showTicker !== false && (

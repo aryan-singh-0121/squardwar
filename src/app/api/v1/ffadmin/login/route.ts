@@ -9,6 +9,7 @@ import {
   verifyFfadminCredentials,
 } from '@/lib/auth/ffadmin';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { recordCloudflareSecurityEvent } from '@/lib/cloudflare/edge-client';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -39,6 +40,12 @@ export async function POST(request: NextRequest) {
   const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
   const turnstileOk = trustedDevice ? true : await verifyTurnstileToken(body?.turnstileToken, ip);
   if (!turnstileOk) {
+    void recordCloudflareSecurityEvent({
+      eventType: 'ffadmin_turnstile_failed',
+      path: '/api/v1/ffadmin/login',
+      ipHash: ipKey,
+      country: request.headers.get('cf-ipcountry'),
+    });
     return NextResponse.json(
       { error: 'Cloudflare security verification failed. Refresh and retry.' },
       { status: 400 }
@@ -64,8 +71,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3. Verify interactive SVG CAPTCHA before evaluating credentials
-  const captchaOk = verifyCaptchaChallenge(captchaToken, captchaAnswer);
+  // 3. Verify interactive SVG CAPTCHA before evaluating credentials (atomic single-use nonce)
+  const captchaOk = await verifyCaptchaChallenge(captchaToken, captchaAnswer);
   if (!captchaOk) {
     const [uFail, iFail] = await Promise.all([
       recordSharedLoginFailure(userKey),
@@ -95,6 +102,14 @@ export async function POST(request: NextRequest) {
     ]);
     const blocked = uFail.blocked || iFail.blocked;
     const remaining = Math.min(uFail.remainingAttempts, iFail.remainingAttempts);
+    void recordCloudflareSecurityEvent({
+      eventType: blocked ? 'ffadmin_login_blocked' : 'ffadmin_login_failed',
+      path: '/api/v1/ffadmin/login',
+      ipHash: ipKey,
+      actorHash: userKey,
+      country: request.headers.get('cf-ipcountry'),
+      details: { blocked, remainingAttempts: remaining },
+    });
     return NextResponse.json(
       {
         error: blocked

@@ -3,12 +3,30 @@
  * Never imports into browser bundles — uses server secrets (`CLOUDFLARE_EDGE_API_SECRET`).
  */
 
+export type CloudflareCacheCategory =
+  | 'tournaments'
+  | 'leaderboard'
+  | 'settings'
+  | 'api'
+  | 'general';
+
 export interface CloudflareEdgeConfig {
   workerUrl: string;
   apiSecret: string;
   r2PublicUrl: string;
   configured: boolean;
   r2Configured: boolean;
+}
+
+export interface CloudflareSecurityEventItem {
+  id: number;
+  event_type: string;
+  path: string | null;
+  country: string | null;
+  ip_hash: string | null;
+  actor_hash: string | null;
+  details_json: string | null;
+  created_at: number;
 }
 
 export function getCloudflareEdgeConfig(): CloudflareEdgeConfig {
@@ -112,29 +130,128 @@ export async function uploadPublicImageToCloudflareR2({
   }
 }
 
-export async function readCloudflareEdgeCache<T>(key: string): Promise<T | null> {
+const L1_DEFAULT_FRESH_MS = 15_000;
+const L1_STALE_FALLBACK_MS = 10 * 60_000;
+const L1_MAX_ENTRIES = 128;
+
+interface L1CacheEntry {
+  value: unknown;
+  category: CloudflareCacheCategory;
+  freshUntil: number;
+  staleUntil: number;
+}
+
+const cloudflareL1Cache = new Map<string, L1CacheEntry>();
+
+function setL1CacheEntry(
+  key: string,
+  value: unknown,
+  category: CloudflareCacheCategory,
+  ttlSeconds: number
+) {
+  const now = Date.now();
+  const safeTtlMs = Math.max(1, ttlSeconds) * 1000;
+  if (cloudflareL1Cache.size >= L1_MAX_ENTRIES && !cloudflareL1Cache.has(key)) {
+    const oldestKey = cloudflareL1Cache.keys().next().value;
+    if (oldestKey) {
+      cloudflareL1Cache.delete(oldestKey);
+    }
+  }
+  cloudflareL1Cache.set(key, {
+    value,
+    category,
+    freshUntil: now + Math.min(L1_DEFAULT_FRESH_MS, safeTtlMs),
+    staleUntil: now + Math.min(L1_STALE_FALLBACK_MS, Math.max(L1_DEFAULT_FRESH_MS, safeTtlMs * 2)),
+  });
+}
+
+function evictL1CacheEntries(params: {
+  keys?: string[];
+  prefixes?: string[];
+  categories?: CloudflareCacheCategory[];
+}) {
+  for (const k of params.keys ?? []) {
+    cloudflareL1Cache.delete(k);
+  }
+  const prefixes = params.prefixes ?? [];
+  const categories = params.categories ?? [];
+  if (prefixes.length === 0 && categories.length === 0) return;
+
+  for (const [k, entry] of cloudflareL1Cache.entries()) {
+    if (
+      prefixes.some((prefix) => k.startsWith(prefix)) ||
+      categories.includes(entry.category)
+    ) {
+      cloudflareL1Cache.delete(k);
+    }
+  }
+}
+
+export function resetCloudflareL1CacheForTests(): void {
+  cloudflareL1Cache.clear();
+}
+
+const PUBLIC_CACHE_SUMMARY_KEYS = new Set([
+  'public_tournaments_v1',
+  'public_tournament_snapshot_v1',
+  'public_platform_telemetry_v1',
+  'daily_leaderboard_v1',
+  'global_leaderboards_v1',
+  'public_site_settings_v1',
+]);
+const TOURNAMENT_DETAIL_CACHE_RE = /^tournament_detail_[a-z0-9-]{1,120}$/;
+
+function isAllowedPublicCacheKey(key: string): boolean {
+  return PUBLIC_CACHE_SUMMARY_KEYS.has(key) || TOURNAMENT_DETAIL_CACHE_RE.test(key);
+}
+
+export async function readCloudflareEdgeCache<T>(
+  key: string,
+  category: CloudflareCacheCategory = 'general'
+): Promise<T | null> {
+  if (!isAllowedPublicCacheKey(key)) return null;
   const cfg = getCloudflareEdgeConfig();
   if (!cfg.configured) return null;
 
+  const now = Date.now();
+  const l1 = cloudflareL1Cache.get(key);
+  if (l1 && l1.freshUntil > now) {
+    return l1.value as T;
+  }
+
   try {
     const res = await fetch(`${cfg.workerUrl}/api/edge/cache?key=${encodeURIComponent(key)}`, {
-      signal: AbortSignal.timeout(900),
+      headers: {
+        'x-edge-secret': cfg.apiSecret,
+      },
+      signal: AbortSignal.timeout(450),
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return l1 && l1.staleUntil > now ? (l1.value as T) : null;
+    }
     const data = (await res.json()) as { hit?: boolean; value?: T };
-    return data.hit ? (data.value ?? null) : null;
-  } catch {
+    if (data.hit && data.value !== undefined) {
+      setL1CacheEntry(key, data.value, category, 360);
+      return data.value;
+    }
+    cloudflareL1Cache.delete(key);
     return null;
+  } catch {
+    return l1 && l1.staleUntil > now ? (l1.value as T) : null;
   }
 }
 
 export async function writeCloudflareEdgeCache(
   key: string,
   value: unknown,
-  ttlSeconds = 60
+  ttlSeconds = 60,
+  category: CloudflareCacheCategory = 'general'
 ): Promise<boolean> {
+  if (!isAllowedPublicCacheKey(key)) return false;
   const cfg = getCloudflareEdgeConfig();
   if (!cfg.configured) return false;
+
+  setL1CacheEntry(key, value, category, ttlSeconds);
 
   try {
     const res = await fetch(`${cfg.workerUrl}/api/edge/cache?key=${encodeURIComponent(key)}`, {
@@ -143,7 +260,7 @@ export async function writeCloudflareEdgeCache(
         'Content-Type': 'application/json',
         'x-edge-secret': cfg.apiSecret,
       },
-      body: JSON.stringify({ value, ttlSeconds }),
+      body: JSON.stringify({ value, ttlSeconds, category }),
       signal: AbortSignal.timeout(1200),
     });
     return res.ok;
@@ -152,18 +269,147 @@ export async function writeCloudflareEdgeCache(
   }
 }
 
-export async function invalidateCloudflareEdgeCache(key: string): Promise<boolean> {
+export async function purgeCloudflareEdgeCache(params: {
+  keys?: string[];
+  prefixes?: string[];
+  categories?: CloudflareCacheCategory[];
+}): Promise<boolean> {
+  evictL1CacheEntries(params);
+
   const cfg = getCloudflareEdgeConfig();
   if (!cfg.configured) return false;
 
   try {
-    const res = await fetch(`${cfg.workerUrl}/api/edge/cache?key=${encodeURIComponent(key)}`, {
-      method: 'DELETE',
+    const res = await fetch(`${cfg.workerUrl}/api/edge/cache/purge`, {
+      method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
         'x-edge-secret': cfg.apiSecret,
       },
+      body: JSON.stringify(params),
+      signal: AbortSignal.timeout(1500),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function recordCloudflareSecurityEvent(event: {
+  eventType: string;
+  path?: string | null;
+  country?: string | null;
+  ipHash?: string | null;
+  actorHash?: string | null;
+  details?: Record<string, unknown>;
+}): Promise<boolean> {
+  const cfg = getCloudflareEdgeConfig();
+  if (!cfg.configured) return false;
+
+  try {
+    const res = await fetch(`${cfg.workerUrl}/api/edge/security-events`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-edge-secret': cfg.apiSecret,
+      },
+      body: JSON.stringify(event),
       signal: AbortSignal.timeout(1200),
     });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function listCloudflareSecurityEvents(
+  limit = 30
+): Promise<CloudflareSecurityEventItem[]> {
+  const cfg = getCloudflareEdgeConfig();
+  if (!cfg.configured) return [];
+
+  try {
+    const res = await fetch(
+      `${cfg.workerUrl}/api/edge/security-events?limit=${encodeURIComponent(String(limit))}`,
+      {
+        headers: {
+          'x-edge-secret': cfg.apiSecret,
+        },
+        signal: AbortSignal.timeout(1500),
+      }
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { events?: CloudflareSecurityEventItem[] };
+    return Array.isArray(data.events) ? data.events : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function readCloudflareTempSession<T>(sessionKey: string): Promise<T | null> {
+  const cfg = getCloudflareEdgeConfig();
+  if (!cfg.configured) return null;
+
+  try {
+    const res = await fetch(
+      `${cfg.workerUrl}/api/edge/session?key=${encodeURIComponent(sessionKey)}`,
+      {
+        headers: {
+          'x-edge-secret': cfg.apiSecret,
+        },
+        signal: AbortSignal.timeout(900),
+      }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as { hit?: boolean; value?: T };
+    return data.hit ? (data.value ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function writeCloudflareTempSession(
+  sessionKey: string,
+  value: unknown,
+  ttlSeconds = 3600
+): Promise<boolean> {
+  const cfg = getCloudflareEdgeConfig();
+  if (!cfg.configured) return false;
+
+  try {
+    const res = await fetch(
+      `${cfg.workerUrl}/api/edge/session?key=${encodeURIComponent(sessionKey)}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-edge-secret': cfg.apiSecret,
+        },
+        body: JSON.stringify({ value, ttlSeconds }),
+        signal: AbortSignal.timeout(1200),
+      }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteCloudflareTempSession(sessionKey: string): Promise<boolean> {
+  const cfg = getCloudflareEdgeConfig();
+  if (!cfg.configured) return false;
+
+  try {
+    const res = await fetch(
+      `${cfg.workerUrl}/api/edge/session?key=${encodeURIComponent(sessionKey)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'x-edge-secret': cfg.apiSecret,
+        },
+        signal: AbortSignal.timeout(1200),
+      }
+    );
     return res.ok;
   } catch {
     return false;

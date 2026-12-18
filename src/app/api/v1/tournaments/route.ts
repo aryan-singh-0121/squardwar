@@ -23,7 +23,6 @@ import {
   readCloudflareEdgeCache,
   writeCloudflareEdgeCache,
 } from '@/lib/cloudflare/edge-client';
-import { maybeRunScheduledMatchReminders } from '@/lib/notifications/match-reminders';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
 const VALID_STATUSES: TournamentStatus[] = [
@@ -37,7 +36,6 @@ const VALID_STATUSES: TournamentStatus[] = [
 ];
 
 export async function GET(request: NextRequest) {
-  maybeRunScheduledMatchReminders();
   const sp = request.nextUrl.searchParams;
   const search = sp.get('search') ?? undefined;
   const mode = (sp.get('mode') as TournamentMode | 'all') ?? 'all';
@@ -60,12 +58,13 @@ export async function GET(request: NextRequest) {
 
   if (isDefaultPublicQuery) {
     const cached = await readCloudflareEdgeCache<Awaited<ReturnType<typeof listPublicTournaments>>>(
-      'public_tournaments_v1'
+      'public_tournaments_v1',
+      'tournaments'
     );
     if (cached) {
       return NextResponse.json(cached, {
         headers: {
-          'Cache-Control': 'public, s-maxage=360, stale-while-revalidate=60',
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
           'X-Edge-Cache': 'HIT',
         },
       });
@@ -84,12 +83,12 @@ export async function GET(request: NextRequest) {
   });
 
   if (isDefaultPublicQuery) {
-    void writeCloudflareEdgeCache('public_tournaments_v1', data, 360);
+    void writeCloudflareEdgeCache('public_tournaments_v1', data, 360, 'tournaments');
   }
 
   return NextResponse.json(data, {
     headers: {
-      'Cache-Control': 'public, s-maxage=360, stale-while-revalidate=60',
+      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
     },
   });
 }

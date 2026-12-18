@@ -859,12 +859,26 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(registration.seat_number).toBe(2);
     expect(state.wallet.balance).toBe(200);
 
-    const reminderRes = await postMatchReminders(
+    const playerReminderRes = await postMatchReminders(
       jsonReq('http://localhost/api/v1/cron/match-reminders', 'POST', {})
     );
-    expect(reminderRes.status).toBe(200);
-    const reminderPayload = await reminderRes.json();
-    expect(reminderPayload.roomsReleased).toBe(1);
+    expect(playerReminderRes.status).toBe(403);
+
+    const prevCronSecret = process.env.CRON_SECRET;
+    process.env.CRON_SECRET = 'test-cron-secret-2026';
+    try {
+      const cronReminderRes = await postMatchReminders(
+        jsonReq('http://localhost/api/v1/cron/match-reminders', 'POST', {}, {
+          Authorization: 'Bearer test-cron-secret-2026',
+        })
+      );
+      expect(cronReminderRes.status).toBe(200);
+      const reminderPayload = await cronReminderRes.json();
+      expect(reminderPayload.roomsReleased).toBe(1);
+    } finally {
+      if (prevCronSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = prevCronSecret;
+    }
   });
 
   it('26-28. Enforces Google OAuth admin MFA, password recovery callback safety, and webhook replay idempotency', async () => {

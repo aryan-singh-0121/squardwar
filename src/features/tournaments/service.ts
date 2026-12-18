@@ -24,7 +24,6 @@ import type {
 } from '@/types/database';
 
 import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
-import { maybeRunScheduledMatchReminders } from '@/lib/notifications/match-reminders';
 
 export function filterAndPaginateTournaments(
   source: TournamentWithSlots[],
@@ -86,7 +85,11 @@ function emptyTournamentResult(): {
 }
 
 const PUBLIC_TOURNAMENT_LIST_COLUMNS =
-  'id, slug, title_en, title_hi, description_en, description_hi, mode, game_mode, map, status, maximum_slots, registration_start, registration_end, roster_lock_at, start_at, timezone, banner_url, icon_url, custom_team_size, is_team_vs_team, entry_fee, winning_prize_tokens, highlights_en, highlights_hi, is_featured, created_by, created_at, updated_at';
+  'id, slug, title_en, title_hi, description_en, description_hi, mode, game_mode, map, status, maximum_slots, registration_start, registration_end, roster_lock_at, start_at, timezone, banner_url, icon_url, custom_team_size, is_team_vs_team, entry_fee, winning_prize_tokens, per_kill_tokens, highlights_en, highlights_hi, is_featured, created_by, created_at, updated_at';
+
+type PublicTournamentRpcRow = Omit<TournamentWithSlots, 'rules_en' | 'rules_hi' | 'reward_description_en' | 'reward_description_hi'> & {
+  total_count?: number | string | null;
+};
 
 async function fetchPublicTournamentSnapshotRaw(): Promise<{
   items: TournamentWithSlots[];
@@ -98,7 +101,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
       items: TournamentWithSlots[];
       total: number;
       fallbackCurated: boolean;
-    }>('public_tournament_snapshot_v1');
+    }>('public_tournament_snapshot_v1', 'tournaments');
     if (edgeCached) {
       return {
         ...edgeCached,
@@ -124,6 +127,45 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     };
   }
 
+  const { data: rpcRows, error: rpcError } = await supabase.rpc('get_public_tournaments_with_slots', {
+    p_limit: 60,
+  });
+
+  if (!rpcError && Array.isArray(rpcRows)) {
+    const typedRows = rpcRows as PublicTournamentRpcRow[];
+    const items: TournamentWithSlots[] = typedRows.map((row) => {
+      const { total_count: _ignoredTotalCount, ...rest } = row;
+      void _ignoredTotalCount;
+      const reservedSlots = Number(rest.reserved_slots ?? 0);
+      const remainingSlots = Number(rest.remaining_slots ?? rest.maximum_slots ?? 0);
+      return {
+        rules_en: '',
+        rules_hi: '',
+        reward_description_en: '',
+        reward_description_hi: '',
+        ...rest,
+        reserved_slots: reservedSlots,
+        remaining_slots: remainingSlots,
+        status: resolveEffectiveTournamentStatus({
+          status: rest.status,
+          registration_end: rest.registration_end,
+          start_at: rest.start_at,
+          remaining_slots: remainingSlots,
+        }),
+      };
+    });
+    const total = typedRows[0]?.total_count != null ? Number(typedRows[0].total_count) : items.length;
+    const snapshot = {
+      items,
+      total,
+      fallbackCurated: false,
+    };
+    if (!process.env.VITEST) {
+      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments');
+    }
+    return snapshot;
+  }
+
   const { data: rows, count, error } = await supabase
     .from('tournaments')
     .select(PUBLIC_TOURNAMENT_LIST_COLUMNS, { count: 'exact' })
@@ -147,7 +189,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
       fallbackCurated: false,
     };
     if (!process.env.VITEST) {
-      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', emptySnapshot, 360);
+      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', emptySnapshot, 360, 'tournaments');
     }
     return emptySnapshot;
   }
@@ -160,7 +202,7 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     fallbackCurated: false,
   };
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360);
+    void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments');
   }
   return snapshot;
 }
@@ -235,7 +277,6 @@ export async function listPublicTournaments(params: TournamentFilterParams = {})
   items: TournamentWithSlots[];
   total: number;
 }> {
-  maybeRunScheduledMatchReminders();
   if (!process.env.VITEST) {
     const snapshot = await getCachedPublicTournamentSnapshot();
     if (snapshot.fallbackCurated || snapshot.total <= snapshot.items.length) {
@@ -326,6 +367,54 @@ export interface RoomSeatEntry {
 }
 
 async function fetchTournamentDetailBySlugRaw(slug: string) {
+  const detailCacheKey = `tournament_detail_${slug}`;
+  type TournamentDetailLeaderboardRow = {
+    tournament_id?: string;
+    team_id: string;
+    team_name: string;
+    team_tag?: string | null;
+    total_kills: number;
+    total_points: number;
+    booyahs?: number;
+  };
+
+  type TournamentDetailPayload = {
+    tournament: TournamentWithSlots;
+    matches: Match[];
+    scoringRules: ScoringRules | null;
+    participants: Array<{
+      id: string;
+      status: string;
+      submitted_at: string;
+      seat_number: number | null;
+      teams: unknown;
+    }>;
+    roomSeats: RoomSeatEntry[];
+    leaderboard: TournamentDetailLeaderboardRow[];
+    pauseState: PauseStateEntry | null;
+  };
+
+  if (!process.env.VITEST) {
+    const edgeCached = await readCloudflareEdgeCache<TournamentDetailPayload>(
+      detailCacheKey,
+      'tournaments'
+    );
+    if (edgeCached?.tournament) {
+      return {
+        ...edgeCached,
+        tournament: {
+          ...edgeCached.tournament,
+          status: resolveEffectiveTournamentStatus({
+            status: edgeCached.tournament.status,
+            registration_end: edgeCached.tournament.registration_end,
+            start_at: edgeCached.tournament.start_at,
+            remaining_slots: edgeCached.tournament.remaining_slots,
+          }),
+        },
+      };
+    }
+  }
+
   const supabase = createPublicSupabaseClient() ?? createServiceRoleSupabaseClient();
   if (!supabase) {
     return null;
@@ -371,23 +460,25 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
     getPauseState('tournament', tournament.id),
   ]);
 
-  const primaryMatchPauseState =
-    matches && matches[0]?.id ? await getPauseState('match', String(matches[0].id)) : null;
-  const activePauseState = tournamentPauseState ?? primaryMatchPauseState ?? null;
-
   const normalizedBaseSeats: RoomSeatEntry[] = ((seatRows ?? []) as RoomSeatEntry[]).map((row) => ({
     ...row,
     roster_players: Array.isArray(row.roster_players) ? row.roster_players : [],
   }));
   const mergedSeats = mergeRoomSeats(normalizedBaseSeats, adminSeats);
   const captainIds = Array.from(new Set(mergedSeats.map((s) => s.captain_id).filter(Boolean)));
-  if (captainIds.length > 0) {
-    const { data: avatarRows } = await supabase
-      .from('profiles')
-      .select('id, avatar_url')
-      .in('id', captainIds);
+
+  const [primaryMatchPauseState, avatarRes] = await Promise.all([
+    matches && matches[0]?.id ? getPauseState('match', String(matches[0].id)) : Promise.resolve(null),
+    captainIds.length > 0
+      ? supabase.from('profiles').select('id, avatar_url').in('id', captainIds)
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const activePauseState = tournamentPauseState ?? primaryMatchPauseState ?? null;
+
+  if (avatarRes?.data) {
     const avatarMap = new Map<string, string | null>();
-    for (const row of avatarRows ?? []) {
+    for (const row of avatarRes.data) {
       avatarMap.set(String(row.id), row.avatar_url ? String(row.avatar_url) : null);
     }
     for (const seat of mergedSeats) {
@@ -399,7 +490,7 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
   const reservedSlots = Math.max(slotRow?.reserved_slots ?? 0, mergedSeats.length);
   const remainingSlots = Math.max(0, tournament.maximum_slots - reservedSlots);
 
-  return {
+  const detailPayload: TournamentDetailPayload = {
     tournament: {
       ...tournament,
       reserved_slots: reservedSlots,
@@ -415,9 +506,15 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
     scoringRules: (scoringRules as ScoringRules | null) ?? null,
     participants: approvedRegs ?? [],
     roomSeats: mergedSeats,
-    leaderboard: leaderboard ?? [],
+    leaderboard: (leaderboard ?? []) as TournamentDetailLeaderboardRow[],
     pauseState: activePauseState,
   };
+
+  if (!process.env.VITEST) {
+    void writeCloudflareEdgeCache(detailCacheKey, detailPayload, 180, 'tournaments');
+  }
+
+  return detailPayload;
 }
 
 const getCachedTournamentDetailBySlug = unstable_cache(
@@ -634,7 +731,7 @@ async function fetchPlatformPublicTelemetryRaw() {
         total_points: number;
         booyahs: number;
       }>;
-    }>('public_platform_telemetry_v1');
+    }>('public_platform_telemetry_v1', 'tournaments');
     if (edgeCached) return edgeCached;
   }
 
@@ -659,19 +756,7 @@ async function fetchPlatformPublicTelemetryRaw() {
     };
   }
 
-  const [
-    { count: totalPlayers },
-    { count: totalTournaments },
-    { count: liveMatches },
-    { count: verifiedTeams },
-    { data: announcements },
-    topPlayers,
-    { data: champions },
-  ] = await Promise.all([
-    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('account_status', 'active'),
-    supabase.from('tournaments').select('id', { count: 'exact', head: true }).neq('status', 'draft'),
-    supabase.from('matches').select('id', { count: 'exact', head: true }).eq('status', 'live'),
-    supabase.from('registrations').select('id', { count: 'exact', head: true }).eq('status', 'approved'),
+  const [{ data: announcements }, topPlayers, { data: champions }] = await Promise.all([
     supabase
       .from('announcements')
       .select('*')
@@ -690,16 +775,16 @@ async function fetchPlatformPublicTelemetryRaw() {
   ]);
 
   const telemetry = {
-    totalPlayers: totalPlayers ?? 0,
-    totalTournaments: totalTournaments ?? 0,
-    liveMatches: liveMatches ?? 0,
-    verifiedTeams: verifiedTeams ?? 0,
+    totalPlayers: 0,
+    totalTournaments: 0,
+    liveMatches: 0,
+    verifiedTeams: 0,
     announcements: (announcements ?? []) as Announcement[],
     topPlayers,
     champions: champions ?? [],
   };
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache('public_platform_telemetry_v1', telemetry, 360);
+    void writeCloudflareEdgeCache('public_platform_telemetry_v1', telemetry, 360, 'tournaments');
   }
   return telemetry;
 }

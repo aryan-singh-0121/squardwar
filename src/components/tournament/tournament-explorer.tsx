@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   ArrowUpDown,
@@ -19,11 +20,11 @@ import {
   Users,
 } from 'lucide-react';
 import { EsportsSelect } from '@/components/ui/esports-select';
-import { useRouter, usePathname } from '@/i18n/navigation';
 import type { TournamentWithSlots } from '@/types/database';
 import { TournamentCard } from './tournament-card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { resolveEffectiveTournamentStatus, sortTournamentsBySoonest } from '@/lib/utilities/cn';
 import {
   deleteClientCookie,
   readJsonCookie,
@@ -34,14 +35,7 @@ const EXPLORER_FILTER_COOKIE = 'ax_explorer_filters';
 
 interface ExplorerProps {
   items: TournamentWithSlots[];
-  total: number;
-  currentPage: number;
-  pageSize: number;
-  initialSearch: string;
-  initialMode: string;
-  initialGameMode: string;
-  initialStatus: string;
-  initialSort: string;
+  pageSize?: number;
 }
 
 const MODE_QUICK_CHIPS = [
@@ -52,49 +46,67 @@ const MODE_QUICK_CHIPS = [
   { id: 'custom', label: 'Custom Room' },
 ] as const;
 
-export function TournamentExplorer({
-  items,
-  total,
-  currentPage,
-  pageSize,
-  initialSearch,
-  initialMode,
-  initialGameMode,
-  initialStatus,
-  initialSort,
-}: ExplorerProps) {
+function normalizeStatusParam(raw: string | null): string {
+  if (raw === 'registration_open' || raw === 'live' || raw === 'published') return raw;
+  return 'all';
+}
+
+export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
   const t = useTranslations('tournaments');
   const tCommon = useTranslations('common');
-  const router = useRouter();
-  const pathname = usePathname();
+  const urlSearchParams = useSearchParams();
+  const urlQueryKey = urlSearchParams.toString();
 
-  const [search, setSearch] = useState(initialSearch);
-  const [mode, setMode] = useState(initialMode);
-  const [gameMode, setGameMode] = useState(initialGameMode);
-  const [status, setStatus] = useState(initialStatus);
-  const [sort, setSort] = useState(initialSort);
+  const initialFromUrl = useMemo(() => {
+    const sp = new URLSearchParams(urlQueryKey);
+    return {
+      search: sp.get('search') ?? '',
+      mode: sp.get('mode') ?? 'all',
+      gameMode: sp.get('gameMode') ?? 'all',
+      status: normalizeStatusParam(sp.get('status')),
+      sort: sp.get('sort') ?? 'soonest',
+      page: Math.max(1, Number(sp.get('page') ?? '1') || 1),
+    };
+  }, [urlQueryKey]);
+
+  const [search, setSearch] = useState(initialFromUrl.search);
+  const [mode, setMode] = useState(initialFromUrl.mode);
+  const [gameMode, setGameMode] = useState(initialFromUrl.gameMode);
+  const [status, setStatus] = useState(initialFromUrl.status);
+  const [sort, setSort] = useState(initialFromUrl.sort);
+  const [currentPage, setCurrentPage] = useState(initialFromUrl.page);
 
   useEffect(() => {
     const hasInitialUrlFilters =
-      Boolean(initialSearch) ||
-      initialMode !== 'all' ||
-      initialGameMode !== 'all' ||
-      initialStatus !== 'all' ||
-      initialSort !== 'soonest';
+      Boolean(initialFromUrl.search) ||
+      initialFromUrl.mode !== 'all' ||
+      initialFromUrl.gameMode !== 'all' ||
+      initialFromUrl.status !== 'all' ||
+      initialFromUrl.sort !== 'soonest';
+
     if (hasInitialUrlFilters) {
       writeJsonCookie(
         EXPLORER_FILTER_COOKIE,
         {
-          search: initialSearch,
-          mode: initialMode,
-          gameMode: initialGameMode,
-          status: initialStatus,
-          sort: initialSort,
+          search: initialFromUrl.search,
+          mode: initialFromUrl.mode,
+          gameMode: initialFromUrl.gameMode,
+          status: initialFromUrl.status,
+          sort: initialFromUrl.sort,
         },
         14
       );
-      return;
+      const syncTimer = window.setTimeout(() => {
+        setSearch(initialFromUrl.search);
+        setMode(initialFromUrl.mode);
+        setGameMode(initialFromUrl.gameMode);
+        setStatus(initialFromUrl.status);
+        setSort(initialFromUrl.sort);
+        setCurrentPage(initialFromUrl.page);
+      }, 0);
+      return () => window.clearTimeout(syncTimer);
     }
+
     const saved = readJsonCookie<{
       search?: string;
       mode?: string;
@@ -103,17 +115,33 @@ export function TournamentExplorer({
       sort?: string;
     }>(EXPLORER_FILTER_COOKIE);
     if (!saved) return;
+
+    const restoredSearch = saved.search ?? '';
+    const restoredMode = saved.mode ?? 'all';
+    const restoredGameMode = saved.gameMode ?? 'all';
+    const restoredStatus = normalizeStatusParam(saved.status ?? null);
+    const restoredSort = saved.sort ?? 'soonest';
+
     const params = new URLSearchParams();
-    if (saved.search) params.set('search', saved.search);
-    if (saved.mode && saved.mode !== 'all') params.set('mode', saved.mode);
-    if (saved.gameMode && saved.gameMode !== 'all') params.set('gameMode', saved.gameMode);
-    if (saved.status && saved.status !== 'all') params.set('status', saved.status);
-    if (saved.sort && saved.sort !== 'soonest') params.set('sort', saved.sort);
+    if (restoredSearch) params.set('search', restoredSearch);
+    if (restoredMode !== 'all') params.set('mode', restoredMode);
+    if (restoredGameMode !== 'all') params.set('gameMode', restoredGameMode);
+    if (restoredStatus !== 'all') params.set('status', restoredStatus);
+    if (restoredSort !== 'soonest') params.set('sort', restoredSort);
     const qs = params.toString();
-    if (qs) {
-      router.replace(`${pathname}?${qs}#tournaments-results`);
-    }
-  }, [initialSearch, initialMode, initialGameMode, initialStatus, initialSort, pathname, router]);
+    if (!qs) return;
+
+    const restoreTimer = window.setTimeout(() => {
+      setSearch(restoredSearch);
+      setMode(restoredMode);
+      setGameMode(restoredGameMode);
+      setStatus(restoredStatus);
+      setSort(restoredSort);
+      setCurrentPage(1);
+      window.history.replaceState(null, '', `${window.location.pathname}?${qs}#tournaments-results`);
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
+  }, [initialFromUrl]);
 
   const applyFilters = (overrides?: Partial<{
     search: string;
@@ -131,6 +159,13 @@ export function TournamentExplorer({
       sort: overrides?.sort ?? sort,
       page: overrides?.page ?? 1,
     };
+
+    setSearch(next.search);
+    setMode(next.mode);
+    setGameMode(next.gameMode);
+    setStatus(next.status);
+    setSort(next.sort);
+    setCurrentPage(next.page);
 
     const params = new URLSearchParams();
     if (next.search) params.set('search', next.search);
@@ -153,13 +188,58 @@ export function TournamentExplorer({
         },
         14
       );
+      window.history.replaceState(null, '', `${window.location.pathname}?${qs}#tournaments-results`);
     } else {
       deleteClientCookie(EXPLORER_FILTER_COOKIE);
+      window.history.replaceState(null, '', `${window.location.pathname}#tournaments-results`);
     }
-    router.push(qs ? `${pathname}?${qs}#tournaments-results` : `${pathname}#tournaments-results`);
   };
 
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const { filteredTotal, pagedItems, totalPages, safePage } = useMemo(() => {
+    let filtered = items.map((item) => ({
+      ...item,
+      status: resolveEffectiveTournamentStatus(item),
+    }));
+
+    if (mode !== 'all') {
+      filtered = filtered.filter((item) => item.mode === mode);
+    }
+    if (gameMode !== 'all') {
+      filtered = filtered.filter((item) => item.game_mode === gameMode);
+    }
+    if (status !== 'all') {
+      filtered = filtered.filter((item) => item.status === status);
+    }
+    if (search.trim().length > 0) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter(
+        (item) =>
+          item.title_en.toLowerCase().includes(q) ||
+          item.title_hi.toLowerCase().includes(q) ||
+          item.map.toLowerCase().includes(q)
+      );
+    }
+
+    if (sort === 'newest') {
+      filtered.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    } else if (sort === 'slots') {
+      filtered.sort((a, b) => b.remaining_slots - a.remaining_slots);
+    } else {
+      filtered = sortTournamentsBySoonest(filtered);
+    }
+
+    const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const boundedPage = Math.min(Math.max(1, currentPage), pages);
+    const from = (boundedPage - 1) * pageSize;
+
+    return {
+      filteredTotal: filtered.length,
+      pagedItems: filtered.slice(from, from + pageSize),
+      totalPages: pages,
+      safePage: boundedPage,
+    };
+  }, [items, mode, gameMode, status, search, sort, currentPage, pageSize]);
+
   const hasFilters = Boolean(search || mode !== 'all' || gameMode !== 'all' || status !== 'all' || sort !== 'soonest');
 
   return (
@@ -174,7 +254,7 @@ export function TournamentExplorer({
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
             <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
-            <span>Active Lobbies Only ({total} Open / Upcoming)</span>
+            <span>Active Lobbies Only ({filteredTotal} Open / Upcoming)</span>
           </div>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {MODE_QUICK_CHIPS.map((chip) => {
@@ -206,7 +286,10 @@ export function TournamentExplorer({
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-amber-400" />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder={t('searchPlaceholder')}
                 className="h-10 rounded-xl border-white/15 bg-[#070B14] pl-9 text-xs text-white placeholder:text-slate-400"
               />
@@ -226,13 +309,14 @@ export function TournamentExplorer({
                 className="h-10 shrink-0 rounded-xl border-rose-500/40 px-2.5 text-rose-300 hover:bg-rose-500/15"
                 aria-label="Reset filters"
                 onClick={() => {
-                  setSearch('');
-                  setMode('all');
-                  setGameMode('all');
-                  setStatus('all');
-                  setSort('soonest');
-                  deleteClientCookie(EXPLORER_FILTER_COOKIE);
-                  router.push(`${pathname}#tournaments-results`);
+                  applyFilters({
+                    search: '',
+                    mode: 'all',
+                    gameMode: 'all',
+                    status: 'all',
+                    sort: 'soonest',
+                    page: 1,
+                  });
                 }}
               >
                 <RotateCcw className="h-4 w-4" />
@@ -314,7 +398,7 @@ export function TournamentExplorer({
         </div>
       </form>
 
-      {items.length === 0 ? (
+      {pagedItems.length === 0 ? (
         <div className="ax-glass-card space-y-2 rounded-xl p-10 text-center text-slate-300">
           <p className="font-display text-lg font-bold text-white">No Active Tournaments Open Right Now</p>
           <p className="text-sm text-slate-400">
@@ -323,7 +407,7 @@ export function TournamentExplorer({
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((tournament, idx) => (
+          {pagedItems.map((tournament, idx) => (
             <TournamentCard key={tournament.id} tournament={tournament} index={idx} />
           ))}
         </div>
@@ -334,19 +418,19 @@ export function TournamentExplorer({
           <Button
             variant="outline"
             size="sm"
-            disabled={currentPage <= 1}
-            onClick={() => applyFilters({ page: currentPage - 1 })}
+            disabled={safePage <= 1}
+            onClick={() => applyFilters({ page: safePage - 1 })}
           >
             {tCommon('back')}
           </Button>
           <span className="text-sm text-slate-400">
-            {currentPage} / {totalPages}
+            {safePage} / {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
-            disabled={currentPage >= totalPages}
-            onClick={() => applyFilters({ page: currentPage + 1 })}
+            disabled={safePage >= totalPages}
+            onClick={() => applyFilters({ page: safePage + 1 })}
           >
             Next
           </Button>

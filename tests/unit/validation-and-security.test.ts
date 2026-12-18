@@ -357,7 +357,7 @@ describe('ArenaX Validation & Security Primitives', () => {
     expect(seal1).not.toBe(seal2);
   });
 
-  it('verifies ffadmin credentials, signed session tokens, and 5-attempt 1-hour lockout', () => {
+  it('verifies ffadmin credentials, signed session tokens, and 5-attempt 1-hour lockout', async () => {
     vi.stubEnv('FFADMIN_USERNAME', 'TestMasterAdmin');
     vi.stubEnv('FFADMIN_PASSWORD', 'TestMasterPass#99');
     vi.stubEnv('FFADMIN_PASSCODE', '774411');
@@ -388,7 +388,17 @@ describe('ArenaX Validation & Security Primitives', () => {
 
     const cap = createCaptchaChallenge();
     expect(cap.svgDataUrl.startsWith('data:image/svg+xml;base64,')).toBe(true);
-    expect(verifyCaptchaChallenge(cap.token, 'WRONG')).toBe(false);
+    expect(await verifyCaptchaChallenge(cap.token, 'WRONG')).toBe(false);
+
+    const capReplay = createCaptchaChallenge();
+    const rawSvg = Buffer.from(capReplay.svgDataUrl.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
+    const nums = Array.from(rawSvg.matchAll(/>(\d+)</g)).map((m) => Number(m[1]));
+    const opMatch = rawSvg.match(/>([+-])</);
+    if (nums.length >= 2 && opMatch) {
+      const expectedAns = String(opMatch[1] === '+' ? nums[0] + nums[1] : nums[0] - nums[1]);
+      expect(await verifyCaptchaChallenge(capReplay.token, expectedAns)).toBe(true);
+      expect(await verifyCaptchaChallenge(capReplay.token, expectedAns)).toBe(false);
+    }
   });
 
   it('validates dynamic amarmgr229-2@okhdfcbank UPI QR URIs, Add Cash amounts, and UTR enforcement', () => {

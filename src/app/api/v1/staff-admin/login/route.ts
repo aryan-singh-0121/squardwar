@@ -10,6 +10,7 @@ import {
   verifyCaptchaChallenge,
 } from '@/lib/auth/ffadmin';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { recordCloudflareSecurityEvent } from '@/lib/cloudflare/edge-client';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -65,6 +66,13 @@ export async function POST(request: NextRequest) {
   const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
   const turnstileOk = trustedDevice ? true : await verifyTurnstileToken(turnstileToken, clientIp);
   if (!turnstileOk) {
+    void recordCloudflareSecurityEvent({
+      eventType: 'staff_turnstile_failed',
+      path: '/api/v1/staff-admin/login',
+      ipHash: ipKey,
+      actorHash: userKey,
+      country: request.headers.get('cf-ipcountry'),
+    });
     return NextResponse.json(
       {
         error: 'Cloudflare Turnstile anti-bot check failed. Refresh and retry.',
@@ -74,8 +82,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 3. Verify SVG math CAPTCHA
-  const captchaValid = verifyCaptchaChallenge(captchaToken, captchaAnswer);
+  // 3. Verify SVG math CAPTCHA (atomic single-use nonce)
+  const captchaValid = await verifyCaptchaChallenge(captchaToken, captchaAnswer);
   if (!captchaValid) {
     const [uFail, iFail] = await Promise.all([
       recordSharedLoginFailure(userKey),
@@ -146,6 +154,14 @@ export async function POST(request: NextRequest) {
       recordSharedLoginFailure(userKey),
       recordSharedLoginFailure(ipKey),
     ]);
+    void recordCloudflareSecurityEvent({
+      eventType: 'staff_login_failed',
+      path: '/api/v1/staff-admin/login',
+      ipHash: ipKey,
+      actorHash: userKey,
+      country: request.headers.get('cf-ipcountry'),
+      details: { remainingAttempts: result.remaining_attempts ?? 0 },
+    });
     return NextResponse.json(
       {
         error: `Invalid Staff username, fixed Gmail, or password. ${result.remaining_attempts ?? 0} attempt(s) remaining before 1-hour lock.`,

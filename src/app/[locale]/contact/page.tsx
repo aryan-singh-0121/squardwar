@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Mail, ShieldAlert, Clock, ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 600;
 
 export async function generateMetadata({
   params,
@@ -34,6 +34,7 @@ export default async function ContactPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const tNav = await getTranslations('nav');
   const settings = await getPublishedSiteSettings(false);
   const siteUrl = getSiteUrl();

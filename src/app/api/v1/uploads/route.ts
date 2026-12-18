@@ -19,6 +19,37 @@ function getRequiredAdminCapability(bucket: string): AdminCapability {
   return 'manage_media';
 }
 
+const MAX_UPLOAD_REQUEST_BYTES = 9 * 1024 * 1024; // 8 MB bucket max + multipart framing overhead
+
+async function readBoundedUploadBody(
+  body: ReadableStream<Uint8Array>,
+  maxBytes: number
+): Promise<Uint8Array | null> {
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value || value.byteLength === 0) continue;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+
+  const combined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return combined;
+}
+
 export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
   const ipRateKey = await hashRateLimitKey('upload_ip', ip);
@@ -30,9 +61,45 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const contentTypeHeader = request.headers.get('content-type') ?? '';
+  if (!contentTypeHeader.toLowerCase().includes('multipart/form-data')) {
+    return NextResponse.json({ error: 'Content-Type must be multipart/form-data' }, { status: 400 });
+  }
+
+  const rawLength = request.headers.get('content-length');
+  if (rawLength !== null) {
+    const parsedLength = Number(rawLength);
+    if (!Number.isFinite(parsedLength) || parsedLength <= 0 || parsedLength > MAX_UPLOAD_REQUEST_BYTES) {
+      return NextResponse.json(
+        { error: 'Upload request exceeds maximum 9 MB payload limit' },
+        { status: parsedLength > MAX_UPLOAD_REQUEST_BYTES ? 413 : 400 }
+      );
+    }
+  }
+
+  if (!request.body) {
+    return NextResponse.json({ error: 'Empty multipart form payload' }, { status: 400 });
+  }
+
+  const boundedBytes = await readBoundedUploadBody(request.body, MAX_UPLOAD_REQUEST_BYTES);
+  if (!boundedBytes) {
+    return NextResponse.json(
+      { error: 'Upload request exceeds maximum 9 MB payload limit' },
+      { status: 413 }
+    );
+  }
+
   let formData: FormData;
   try {
-    formData = await request.formData();
+    const boundedBuffer = boundedBytes.buffer.slice(
+      boundedBytes.byteOffset,
+      boundedBytes.byteOffset + boundedBytes.byteLength
+    ) as ArrayBuffer;
+    formData = await new Request(request.url, {
+      method: 'POST',
+      headers: { 'content-type': contentTypeHeader },
+      body: boundedBuffer,
+    }).formData();
   } catch {
     return NextResponse.json({ error: 'Invalid multipart form payload' }, { status: 400 });
   }

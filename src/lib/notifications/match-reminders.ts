@@ -1,24 +1,15 @@
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
-
-const REMINDER_COOLDOWN_MS = 45_000;
-
-const globalReminderState = globalThis as unknown as {
-  __axReminderLastRunAt?: number;
-  __axReminderInFlight?: Promise<unknown> | null;
-};
 
 /**
  * 1) Automatically marks scheduled matches as `room_released` once within 20 minutes
  *    of scheduled_at (or past room_release_at) when room credentials exist, and
  *    sends deduplicated Room Released notifications + Web Push alerts to joined players.
  * 2) Dispatches 60m / 40m / 20m pre-match reminders to active ticket holders.
+ * Service-role only; never falls back to a regular player client.
  */
-export async function dispatchMatchReminders(targetUserId?: string) {
-  const adminClient = createServiceRoleSupabaseClient();
-  const userClient = await createServerSupabaseClient();
-  const client = adminClient ?? userClient;
+export async function dispatchMatchReminders() {
+  const client = createServiceRoleSupabaseClient();
 
   if (!client) {
     return { configured: false, sent: 0, roomsReleased: 0 };
@@ -68,7 +59,7 @@ export async function dispatchMatchReminders(targetUserId?: string) {
     return { configured: true, sent: 0, roomsReleased };
   }
 
-  let ticketQuery = client
+  const { data: allTickets } = await client
     .from('match_tickets')
     .select('match_id, user_id')
     .in(
@@ -76,12 +67,6 @@ export async function dispatchMatchReminders(targetUserId?: string) {
       eligibleMatches.map((m) => m.id)
     )
     .eq('status', 'active');
-
-  if (targetUserId) {
-    ticketQuery = ticketQuery.eq('user_id', targetUserId);
-  }
-
-  const { data: allTickets } = await ticketQuery;
   const ticketsByMatch = new Map<string, Set<string>>();
   for (const row of allTickets ?? []) {
     const set = ticketsByMatch.get(row.match_id) ?? new Set<string>();
@@ -138,27 +123,4 @@ export async function dispatchMatchReminders(targetUserId?: string) {
   }
 
   return { configured: true, sent: totalNotified, roomsReleased };
-}
-
-/**
- * Throttled non-blocking match reminder + 20-minute room release sweep triggered
- * alongside live lobby / API traffic so notifications stay timely on Vercel Hobby.
- */
-export function maybeRunScheduledMatchReminders(): void {
-  if (process.env.VITEST) return;
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || !process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()) {
-    return;
-  }
-  const now = Date.now();
-  const lastRun = globalReminderState.__axReminderLastRunAt ?? 0;
-  if (now - lastRun < REMINDER_COOLDOWN_MS || globalReminderState.__axReminderInFlight) {
-    return;
-  }
-
-  globalReminderState.__axReminderLastRunAt = now;
-  globalReminderState.__axReminderInFlight = dispatchMatchReminders()
-    .catch(() => null)
-    .finally(() => {
-      globalReminderState.__axReminderInFlight = null;
-    });
 }

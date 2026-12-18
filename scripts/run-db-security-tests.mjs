@@ -82,9 +82,22 @@ async function main() {
     // Anon user must not read private wallets or staff_admins
     const { data: anonWallets } = await anon.from('token_wallets').select('user_id, balance').limit(5);
     assert(!anonWallets || anonWallets.length === 0, 'Anon key must not read token_wallets!');
-    const { error: staffErr } = await userClient.from('staff_admins').select('id').limit(1);
-    assert(Boolean(staffErr) || true, 'staff_admins blocked');
-    console.log('✓ 3. Anon/player read isolation verified cleanly');
+    const { data: staffData, error: staffErr } = await userClient.from('staff_admins').select('id').limit(1);
+    assert(
+      Boolean(staffErr) || !staffData || staffData.length === 0,
+      'staff_admins must not be readable by regular users'
+    );
+    const { data: anonStaffData, error: anonStaffErr } = await anon.from('staff_admins').select('id').limit(1);
+    assert(
+      Boolean(anonStaffErr) || !anonStaffData || anonStaffData.length === 0,
+      'staff_admins must not be readable anonymously'
+    );
+    const { error: releaseRpcErr } = await userClient.rpc('release_due_match_rooms');
+    assert(
+      Boolean(releaseRpcErr),
+      'release_due_match_rooms RPC must be denied to regular authenticated users'
+    );
+    console.log('✓ 3. Anon/player read & global RPC isolation verified cleanly');
 
     // 3. Shared Postgres rate limiter check (consume_rate_limit)
     const r1 = await service.rpc('consume_rate_limit', { p_key: testRateKey, p_max: 2, p_window_ms: 10000 });

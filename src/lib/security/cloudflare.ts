@@ -19,9 +19,14 @@ export function isValidIpAddress(candidate: string | null | undefined): candidat
 
 /**
  * Checks whether Cloudflare origin secret header is verified against env.
+ * Requires CLOUDFLARE_ORIGIN_GUARD=true (or CLOUDFLARE_REQUIRE_ORIGIN_GUARD=true),
+ * a valid cf-ray header, and a non-empty matching CLOUDFLARE_ORIGIN_SECRET.
  */
 export function isVerifiedCloudflareProxyRequest(headers: Headers): boolean {
-  if (process.env.CLOUDFLARE_ORIGIN_GUARD !== 'true') return false;
+  const guardEnabled =
+    process.env.CLOUDFLARE_ORIGIN_GUARD === 'true' ||
+    process.env.CLOUDFLARE_REQUIRE_ORIGIN_GUARD === 'true';
+  if (!guardEnabled) return false;
   const originSecret = process.env.CLOUDFLARE_ORIGIN_SECRET?.trim();
   const cfRay = headers.get('cf-ray')?.trim();
   if (!cfRay) return false;
@@ -31,15 +36,26 @@ export function isVerifiedCloudflareProxyRequest(headers: Headers): boolean {
 }
 
 /**
- * Resolves client IP without trusting spoofable client headers:
+ * Resolves client IP strictly from trusted proxies:
  * - Only honors `cf-connecting-ip` / `true-client-ip` when Cloudflare origin secret is verified.
- * - Otherwise prefers platform-injected headers (`x-vercel-forwarded-for`, `x-real-ip`)
- *   and takes the rightmost proxy-appended entry of `x-forwarded-for`.
+ * - Only honors `x-vercel-forwarded-for`, `x-real-ip`, and rightmost `x-forwarded-for`
+ *   when running behind a trusted reverse proxy (Vercel, verified Cloudflare, or TRUST_PROXY_HEADERS=true).
  */
 export function resolveEdgeClientIp(headers: Headers): string {
+  const verifiedCf = isVerifiedCloudflareProxyRequest(headers);
+  const trustedReverseProxy =
+    verifiedCf ||
+    process.env.VERCEL === '1' ||
+    process.env.TRUST_PROXY_HEADERS === 'true' ||
+    Boolean(process.env.VITEST);
+
+  if (!trustedReverseProxy && process.env.NODE_ENV === 'production') {
+    return 'untrusted-proxy';
+  }
+
   const candidates: Array<string | null | undefined> = [];
 
-  if (isVerifiedCloudflareProxyRequest(headers)) {
+  if (verifiedCf) {
     candidates.push(headers.get('cf-connecting-ip'), headers.get('true-client-ip'));
   }
 
@@ -82,9 +98,10 @@ export async function hashRateLimitKey(bucket: string, ip: string): Promise<stri
 }
 
 export function resolveCloudflareContext(headers: Headers): CloudflareRequestContext {
-  const cfRay = headers.get('cf-ray')?.trim() || null;
-  const country = headers.get('cf-ipcountry')?.trim() || null;
-  const rawScore = headers.get('cf-threat-score')?.trim();
+  const verifiedCf = isVerifiedCloudflareProxyRequest(headers);
+  const cfRay = verifiedCf ? headers.get('cf-ray')?.trim() || null : null;
+  const country = verifiedCf ? headers.get('cf-ipcountry')?.trim() || null : null;
+  const rawScore = verifiedCf ? headers.get('cf-threat-score')?.trim() : null;
   const parsedScore = rawScore && /^\d{1,3}$/.test(rawScore) ? Number(rawScore) : null;
   const ip = resolveEdgeClientIp(headers);
 
@@ -93,7 +110,7 @@ export function resolveCloudflareContext(headers: Headers): CloudflareRequestCon
     cfRay,
     country,
     threatScore: parsedScore,
-    isProxiedByCloudflare: Boolean(cfRay),
+    isProxiedByCloudflare: verifiedCf,
   };
 }
 
@@ -108,7 +125,8 @@ function timingSafeStringMatch(a: string, b: string): boolean {
 
 /**
  * Guards origin endpoints when deployed behind Cloudflare proxy.
- * Controlled by `CLOUDFLARE_ORIGIN_GUARD=true` and optional `CLOUDFLARE_ORIGIN_SECRET`.
+ * Fails closed whenever CLOUDFLARE_ORIGIN_GUARD=true (or CLOUDFLARE_REQUIRE_ORIGIN_GUARD=true);
+ * CLOUDFLARE_ORIGIN_SECRET is mandatory and never falls back to spoofable cf-ray checks alone.
  */
 export function verifyCloudflareOriginRequest(
   headers: Headers,
@@ -116,29 +134,41 @@ export function verifyCloudflareOriginRequest(
 ): { allowed: boolean; reason?: string } {
   const ctx = resolveCloudflareContext(headers);
 
-  if (ctx.threatScore !== null && ctx.threatScore >= 50) {
+  if (ctx.isProxiedByCloudflare && ctx.threatScore !== null && ctx.threatScore >= 50) {
     return { allowed: false, reason: 'Blocked by Cloudflare threat score policy' };
   }
 
-  if (process.env.CLOUDFLARE_ORIGIN_GUARD !== 'true') {
+  const guardEnabled =
+    process.env.CLOUDFLARE_ORIGIN_GUARD === 'true' ||
+    process.env.CLOUDFLARE_REQUIRE_ORIGIN_GUARD === 'true';
+
+  if (!guardEnabled) {
     return { allowed: true };
   }
 
   const normalizedHost = (host ?? headers.get('host') ?? '').toLowerCase();
-  if (normalizedHost.startsWith('localhost') || normalizedHost.startsWith('127.0.0.1')) {
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    (normalizedHost.startsWith('localhost') || normalizedHost.startsWith('127.0.0.1'))
+  ) {
     return { allowed: true };
   }
 
-  if (!ctx.isProxiedByCloudflare) {
+  const originSecret = process.env.CLOUDFLARE_ORIGIN_SECRET?.trim();
+  if (!originSecret) {
+    return {
+      allowed: false,
+      reason: 'Cloudflare origin guard misconfigured: mandatory origin secret missing',
+    };
+  }
+
+  if (!headers.get('cf-ray')?.trim()) {
     return { allowed: false, reason: 'Direct origin bypass blocked; Cloudflare proxy required' };
   }
 
-  const originSecret = process.env.CLOUDFLARE_ORIGIN_SECRET?.trim();
-  if (originSecret) {
-    const provided = headers.get('x-cf-origin-secret')?.trim() ?? '';
-    if (!provided || !timingSafeStringMatch(provided, originSecret)) {
-      return { allowed: false, reason: 'Invalid Cloudflare origin authentication token' };
-    }
+  const provided = headers.get('x-cf-origin-secret')?.trim() ?? '';
+  if (!provided || !timingSafeStringMatch(provided, originSecret)) {
+    return { allowed: false, reason: 'Invalid Cloudflare origin authentication token' };
   }
 
   return { allowed: true };

@@ -50,10 +50,6 @@ export function MatchTicketsClient({
   );
 
   useEffect(() => {
-    fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
-  }, []);
-
-  useEffect(() => {
     const now = Date.now();
     for (const tkt of tickets) {
       if (tkt.roomVisible && tkt.roomId && tkt.roomPassword) continue;

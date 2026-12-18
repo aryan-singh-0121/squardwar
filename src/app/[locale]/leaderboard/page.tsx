@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Trophy, Radio, CalendarDays } from 'lucide-react';
 import { getDailyAllPlayersLeaderboard, getGlobalLeaderboards } from '@/features/results/service';
 import { pickLocalized } from '@/lib/utilities/cn';
@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { RealtimeLeaderboardListener } from '@/components/tournament/realtime-leaderboard';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -37,6 +37,7 @@ export default async function LeaderboardPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const tNav = await getTranslations('nav');
   const tCommon = await getTranslations('common');
   const [{ players: dailyPlayers, dateLabelIst }, { teams }] = await Promise.all([

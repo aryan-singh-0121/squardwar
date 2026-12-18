@@ -6,8 +6,8 @@ import { readJsonCookie, writeJsonCookie } from '@/lib/utilities/client-cookies'
 
 const DEVICE_CACHE_KEY = 'sqw_device_cache_v1';
 const PUBLIC_TOURNAMENTS_CACHE_KEY = 'sqw_public_tournaments_v1';
-const CACHE_REFRESH_TTL_MS = 150_000; // 2.5 minutes
-const RECONNECT_REFRESH_COOLDOWN_MS = 150_000;
+const CACHE_REFRESH_TTL_MS = 300_000; // 5 minutes
+const RECONNECT_REFRESH_COOLDOWN_MS = 300_000;
 
 export function DeviceCookieSync({
   locale,
@@ -172,26 +172,32 @@ export function DeviceCookieSync({
         });
       }
 
-      // Warm public tournaments JSON snapshot at most once every 2.5 minutes
-      const epochCookie = readJsonCookie<{ ts?: number }>('ax_cache_epoch');
-      const ageMs = epochCookie?.ts ? Date.now() - epochCookie.ts : Number.POSITIVE_INFINITY;
-      if (ageMs >= CACHE_REFRESH_TTL_MS && (typeof navigator === 'undefined' || navigator.onLine)) {
-        writeJsonCookie('ax_cache_epoch', { ts: Date.now() }, 1);
-        fetch('/api/v1/tournaments?pageSize=48', { priority: 'low' } as RequestInit)
-          .then((res) => (res.ok ? res.json() : null))
-          .then((payload) => {
-            if (!cancelled && payload) {
-              try {
-                localStorage.setItem(
-                  PUBLIC_TOURNAMENTS_CACHE_KEY,
-                  JSON.stringify({ ts: Date.now(), payload })
-                );
-              } catch {
-                // Ignore storage quota errors
+      const normalizedPath = (pathname || '/').replace(/^\/(en|hi)(?=\/|$)/, '') || '/';
+      const isCatalogPage =
+        normalizedPath === '/' || normalizedPath.startsWith('/tournaments');
+
+      // Warm public tournaments JSON snapshot at most once every 5 minutes (skip on / or /tournaments where ISR renders them)
+      if (!isCatalogPage) {
+        const epochCookie = readJsonCookie<{ ts?: number }>('ax_cache_epoch');
+        const ageMs = epochCookie?.ts ? Date.now() - epochCookie.ts : Number.POSITIVE_INFINITY;
+        if (ageMs >= CACHE_REFRESH_TTL_MS && (typeof navigator === 'undefined' || navigator.onLine)) {
+          writeJsonCookie('ax_cache_epoch', { ts: Date.now() }, 1);
+          fetch('/api/v1/tournaments?pageSize=48', { priority: 'low' } as RequestInit)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((payload) => {
+              if (!cancelled && payload) {
+                try {
+                  localStorage.setItem(
+                    PUBLIC_TOURNAMENTS_CACHE_KEY,
+                    JSON.stringify({ ts: Date.now(), payload })
+                  );
+                } catch {
+                  // Ignore storage quota errors
+                }
               }
-            }
-          })
-          .catch(() => {});
+            })
+            .catch(() => {});
+        }
       }
     };
 
@@ -201,7 +207,7 @@ export function DeviceCookieSync({
       } else {
         runWarmup();
       }
-    }, 550);
+    }, 1500);
     timers.push(startTimer);
 
     // Refresh background cache every 2.5 minutes while active

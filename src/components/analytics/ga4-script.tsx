@@ -18,9 +18,10 @@ export function Ga4AnalyticsScript() {
         src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
         strategy="afterInteractive"
       />
-      <Script id="squad-war-ga4-init" strategy="afterInteractive">
-        {`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${measurementId}',{anonymize_ip:true});`}
-      </Script>
+      <Script
+        src={`/api/v1/analytics/ga4-init?id=${encodeURIComponent(measurementId)}`}
+        strategy="afterInteractive"
+      />
     </>
   );
 }

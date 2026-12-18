@@ -8,6 +8,7 @@ import {
   verifyCloudflareOriginRequest,
 } from './lib/security/cloudflare';
 import { checkSharedRateLimit } from './lib/utilities/rate-limit';
+import { buildContentSecurityPolicy } from './lib/security/csp';
 import { isStaffAllowedAdminPath } from '@/lib/permissions/roles';
 
 const intlMiddleware = createMiddleware(routing);
@@ -35,17 +36,14 @@ async function verifyFfadminCookieEdge(token: string | undefined | null): Promis
   const [payloadB64, sigB64] = parts;
   if (!payloadB64 || !sigB64) return { valid: false };
 
-  const rawSecret =
-    process.env.FFADMIN_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    '';
+  const rawSecret = process.env.FFADMIN_SESSION_SECRET?.trim() ?? '';
 
   const isPlaceholder =
     !rawSecret ||
     rawSecret === 'change-me-ffadmin-secret' ||
     rawSecret === 'arenax-ffadmin-local-signing-secret-change-in-prod';
 
-  if (process.env.NODE_ENV === 'production' && isPlaceholder) {
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST && isPlaceholder) {
     return { valid: false };
   }
 
@@ -157,9 +155,44 @@ function appendVaryHeader(response: NextResponse, token: string) {
   }
 }
 
-function applySecurityMetadataHeaders(response: NextResponse, pathname: string, cfRay: string | null) {
+function generateCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function isDynamicNonceCspRoute(pathname: string): boolean {
+  return (
+    pathname.startsWith('/api/') ||
+    pathname.startsWith('/auth/') ||
+    pathname.includes('/admin') ||
+    pathname.includes('/ffadmin') ||
+    pathname.includes('/staff-admin') ||
+    pathname.includes('/dashboard') ||
+    pathname.includes('/settings') ||
+    pathname.includes('/login') ||
+    pathname.includes('/register') ||
+    pathname.includes('/mfa') ||
+    pathname.includes('/maintenance') ||
+    /^\/(?:en|hi)\/tournaments\/[^/]+/.test(pathname)
+  );
+}
+
+function applySecurityMetadataHeaders(
+  response: NextResponse,
+  pathname: string,
+  cfRay: string | null,
+  cspValue?: string
+) {
   if (cfRay) {
     response.headers.set('X-CF-Ray-Ref', cfRay);
+  }
+  if (cspValue) {
+    response.headers.set('Content-Security-Policy', cspValue);
   }
   const isPrivateOrAuthRoute =
     pathname.includes('/admin') ||
@@ -177,12 +210,36 @@ function applySecurityMetadataHeaders(response: NextResponse, pathname: string, 
 
   if (isPrivateOrAuthRoute) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-    if (!pathname.startsWith('/api/v1/tournaments')) {
+    if (pathname !== '/api/v1/tournaments') {
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
   } else {
-    // Allow BFCache restoration on public pages while ensuring fresh server revalidation
-    response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
+    const normalizedPublicPath = pathname.replace(/^\/(en|hi)(?=\/|$)/, '') || '/';
+    const isRedirectResponse = response.status >= 300 && response.status < 400;
+    const isSemiStaticPublicRoute =
+      /^\/(rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses)$/.test(
+        normalizedPublicPath
+      );
+    const isLivePublicCatalogRoute =
+      /^\/(tournaments|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)?$/.test(
+        normalizedPublicPath
+      );
+    const isLocalizedEntry = /^\/(en|hi)(\/|$)/.test(pathname);
+
+    if (!isRedirectResponse && isLocalizedEntry && isSemiStaticPublicRoute) {
+      response.headers.set(
+        'Cache-Control',
+        'public, max-age=60, s-maxage=300, stale-while-revalidate=600'
+      );
+    } else if (!isRedirectResponse && isLocalizedEntry && isLivePublicCatalogRoute) {
+      response.headers.set(
+        'Cache-Control',
+        'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
+      );
+    } else {
+      // Keep tournament detail routes (joined room credentials), maintenance, and redirects private
+      response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
+    }
     response.headers.set(
       'X-Robots-Tag',
       'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
@@ -204,6 +261,13 @@ export async function proxy(request: NextRequest) {
       { error: originCheck.reason ?? 'Request blocked by Cloudflare security policy' },
       { status: 403 }
     );
+  }
+
+  const cspNonce = isDynamicNonceCspRoute(pathname) ? generateCspNonce() : undefined;
+  const cspValue = buildContentSecurityPolicy(cspNonce);
+  if (cspNonce) {
+    request.headers.set('content-security-policy', cspValue);
+    request.headers.set('x-nonce', cspNonce);
   }
 
   if (pathname.startsWith('/api/')) {
@@ -229,7 +293,7 @@ export async function proxy(request: NextRequest) {
 
   if (pathname === '/auth/callback') {
     const response = NextResponse.next();
-    applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+    applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue);
     return response;
   }
 
@@ -249,7 +313,7 @@ export async function proxy(request: NextRequest) {
   ) {
     const response = NextResponse.next();
     await updateSupabaseSession(request, response);
-    applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+    applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue);
     return response;
   }
 
@@ -275,7 +339,7 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/en';
     const response = NextResponse.redirect(url, { status: 308 });
-    applySecurityMetadataHeaders(response, '/en', cf.cfRay);
+    applySecurityMetadataHeaders(response, '/en', cf.cfRay, buildContentSecurityPolicy());
     return response;
   }
 
@@ -301,13 +365,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  request.headers.set('x-ax-pathname', pathname);
-  const response = intlMiddleware(request);
-  const { user } = await updateSupabaseSession(request, response);
-
   const { locale, rest } = stripLocale(pathname);
   const isPlayerProtected = PROTECTED_PLAYER_PREFIXES.some((p) => rest.startsWith(p));
   const isAdminProtected = PROTECTED_ADMIN_PREFIXES.some((p) => rest.startsWith(p));
+  if (isAdminProtected) {
+    request.headers.set('x-ax-pathname', pathname);
+  }
+  const response = intlMiddleware(request);
+  const { user } = await updateSupabaseSession(request, response);
   const ffadminCookie = request.cookies.get('arenax_ffadmin_session')?.value;
   const ffadminState = isAdminProtected ? await verifyFfadminCookieEdge(ffadminCookie) : { valid: false };
 
@@ -346,7 +411,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  applySecurityMetadataHeaders(response, pathname, cf.cfRay);
+  applySecurityMetadataHeaders(response, pathname, cf.cfRay, cspValue);
   const queryRef = request.nextUrl.searchParams.get('ref')?.trim().toUpperCase();
   if (queryRef && /^[A-Z0-9_-]{4,32}$/.test(queryRef)) {
     response.cookies.set('ax_pending_ref', queryRef, {

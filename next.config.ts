@@ -1,36 +1,12 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { buildContentSecurityPolicy } from './src/lib/security/csp';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
-const umamiOrigin = (() => {
-  const raw = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL?.trim();
-  if (!raw) return 'https://cloud.umami.is';
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return 'https://cloud.umami.is';
-  }
-})();
-
 const isHttpsDeployment = process.env.VERCEL === '1' || process.env.ENFORCE_HTTPS === 'true';
 
-const devScriptDirectives = process.env.NODE_ENV === 'development' ? " 'unsafe-eval' https://unpkg.com" : '';
-
-const cspHeader = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${devScriptDirectives} https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com ${umamiOrigin}`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "img-src 'self' data: blob: https:",
-  "font-src 'self' data: https://fonts.gstatic.com",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com https://cloudflareinsights.com https://www.google-analytics.com https://region1.google-analytics.com ${umamiOrigin}`,
-  "frame-src 'self' https://challenges.cloudflare.com",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'self'",
-  ...(isHttpsDeployment ? ['upgrade-insecure-requests'] : []),
-].join('; ');
+const fallbackStaticCsp = buildContentSecurityPolicy();
 
 const securityHeaders = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -43,7 +19,6 @@ const securityHeaders = [
   ...(isHttpsDeployment
     ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
     : []),
-  { key: 'Content-Security-Policy', value: cspHeader },
 ];
 
 const nextConfig: NextConfig = {
@@ -87,19 +62,29 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        source: '/(offline|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|google.*\\.html)',
+        headers: [{ key: 'Content-Security-Policy', value: fallbackStaticCsp }],
+      },
+      {
         source: '/(en|hi)',
         headers: [
-          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
+          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
         ],
       },
       {
-        source: '/(en|hi)/(tournaments|winners|leaderboard|rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses|solo-tournaments|duo-tournaments|squad-tournaments)/:path*',
+        source: '/(en|hi)/(tournaments|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)',
         headers: [
-          { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
+          { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' },
         ],
       },
       {
-        source: '/(en|hi)/(tournaments|winners|leaderboard|rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses|solo-tournaments|duo-tournaments|squad-tournaments)',
+        source: '/(en|hi)/(rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=60, s-maxage=300, stale-while-revalidate=600' },
+        ],
+      },
+      {
+        source: '/(en|hi)/tournaments/:path*',
         headers: [
           { key: 'Cache-Control', value: 'private, no-cache, max-age=0, must-revalidate' },
         ],

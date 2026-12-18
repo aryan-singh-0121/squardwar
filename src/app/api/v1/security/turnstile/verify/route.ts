@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { recordCloudflareSecurityEvent, writeCloudflareTempSession } from '@/lib/cloudflare/edge-client';
 import {
   TURNSTILE_DEVICE_COOKIE,
   createTurnstileDeviceCookieValue,
@@ -67,6 +68,13 @@ export async function POST(request: NextRequest) {
   );
 
   if (!result.success) {
+    void recordCloudflareSecurityEvent({
+      eventType: 'turnstile_failed',
+      path: '/api/v1/security/turnstile/verify',
+      ipHash: rlKey,
+      country: request.headers.get('cf-ipcountry'),
+      details: { action: parsed.data.action, codes: result.errorCodes ?? [] },
+    });
     return NextResponse.json(
       {
         ok: false,
@@ -85,9 +93,10 @@ export async function POST(request: NextRequest) {
   });
 
   if (result.configured) {
+    const cookieVal = createTurnstileDeviceCookieValue(request.headers.get('user-agent'));
     res.cookies.set(
       TURNSTILE_DEVICE_COOKIE,
-      createTurnstileDeviceCookieValue(request.headers.get('user-agent')),
+      cookieVal,
       {
         httpOnly: true,
         sameSite: 'lax',
@@ -95,6 +104,11 @@ export async function POST(request: NextRequest) {
         path: '/',
         maxAge: 60 * 60 * 24,
       }
+    );
+    void writeCloudflareTempSession(
+      `turnstile:${rlKey.slice(0, 64)}`,
+      { action: parsed.data.action, trustedAt: Date.now() },
+      60 * 60 * 24
     );
   }
   return res;

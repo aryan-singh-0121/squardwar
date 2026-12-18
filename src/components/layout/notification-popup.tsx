@@ -57,26 +57,9 @@ export function NotificationPopupManager({ userId }: { userId?: string }) {
   useEffect(() => {
     if (!userId) return;
 
-    const triggerReminders = () => {
-      try {
-        const last = Number(sessionStorage.getItem('ax_reminder_checked_at') ?? '0');
-        if (Date.now() - last < 300_000) return;
-        sessionStorage.setItem('ax_reminder_checked_at', String(Date.now()));
-      } catch {
-        // Ignore sessionStorage unavailable
-      }
-      fetch('/api/v1/cron/match-reminders', { method: 'POST' }).catch(() => {});
-    };
-
-    const initialTimer = setTimeout(triggerReminders, 15_000);
-    const interval = setInterval(triggerReminders, 300_000);
-
     const { configured } = getSupabasePublicConfig();
     if (!configured) {
-      return () => {
-        clearTimeout(initialTimer);
-        clearInterval(interval);
-      };
+      return;
     }
 
     const supabase = createBrowserSupabaseClient();
@@ -113,8 +96,6 @@ export function NotificationPopupManager({ userId }: { userId?: string }) {
     }
 
     return () => {
-      clearTimeout(initialTimer);
-      clearInterval(interval);
       if (channel) {
         void supabase.removeChannel(channel).catch(() => {});
       }

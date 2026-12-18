@@ -3,6 +3,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
+import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 import { getIstTodayUtcRange, resolveTopWinnerTxScope } from '@/features/tournaments/service';
 
 export interface DailyLeaderboardPlayerRow {
@@ -27,6 +28,14 @@ async function fetchDailyAllPlayersLeaderboardRaw(
     month: 'short',
     year: 'numeric',
   }).format(new Date());
+
+  if (!process.env.VITEST && limit === 200) {
+    const edgeCached = await readCloudflareEdgeCache<{
+      players: DailyLeaderboardPlayerRow[];
+      dateLabelIst: string;
+    }>('daily_leaderboard_v1', 'leaderboard');
+    if (edgeCached) return edgeCached;
+  }
 
   const serviceDb = createServiceRoleSupabaseClient();
   const pubDb = createPublicSupabaseClient();
@@ -166,13 +175,17 @@ async function fetchDailyAllPlayersLeaderboardRaw(
       a.username.localeCompare(b.username)
   );
 
-  return { players, dateLabelIst: istDateLabel };
+  const result = { players, dateLabelIst: istDateLabel };
+  if (!process.env.VITEST && limit === 200) {
+    void writeCloudflareEdgeCache('daily_leaderboard_v1', result, 300, 'leaderboard');
+  }
+  return result;
 }
 
 const getCachedDailyPlayersLeaderboard = unstable_cache(
   async (limit: number) => fetchDailyAllPlayersLeaderboardRaw(limit),
   ['arenax-daily-players-leaderboard-v1'],
-  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments, CACHE_TAGS.leaderboards] }
 );
 
 export const getDailyAllPlayersLeaderboard = cache(async (limit = 200) => {
@@ -182,6 +195,15 @@ export const getDailyAllPlayersLeaderboard = cache(async (limit = 200) => {
 });
 
 async function fetchGlobalLeaderboardsRaw() {
+  if (!process.env.VITEST) {
+    const edgeCached = await readCloudflareEdgeCache<{
+      players: unknown[];
+      teams: unknown[];
+      tournaments: unknown[];
+    }>('global_leaderboards_v1', 'leaderboard');
+    if (edgeCached) return edgeCached;
+  }
+
   const supabase = createPublicSupabaseClient() ?? createServiceRoleSupabaseClient();
   if (!supabase) {
     return { players: [], teams: [], tournaments: [] };
@@ -208,17 +230,21 @@ async function fetchGlobalLeaderboardsRaw() {
       .limit(20),
   ]);
 
-  return {
+  const payload = {
     players: players ?? [],
     teams: teams ?? [],
     tournaments: tournaments ?? [],
   };
+  if (!process.env.VITEST) {
+    void writeCloudflareEdgeCache('global_leaderboards_v1', payload, 360, 'leaderboard');
+  }
+  return payload;
 }
 
 const getCachedGlobalLeaderboards = unstable_cache(
   fetchGlobalLeaderboardsRaw,
   ['arenax-global-leaderboards-v1'],
-  { revalidate: 360, tags: [CACHE_TAGS.tournaments] }
+  { revalidate: 360, tags: [CACHE_TAGS.tournaments, CACHE_TAGS.leaderboards] }
 );
 
 export const getGlobalLeaderboards = cache(async () => {

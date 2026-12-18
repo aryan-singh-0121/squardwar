@@ -92,6 +92,17 @@ describe('Cloudflare security & rate limiting', () => {
       'squadwar.in'
     );
     expect(validCf.allowed).toBe(true);
+
+    // Fail closed if origin guard is enabled without mandatory CLOUDFLARE_ORIGIN_SECRET even with cf-ray
+    vi.stubEnv('CLOUDFLARE_ORIGIN_SECRET', '');
+    const missingSecret = verifyCloudflareOriginRequest(
+      new Headers({ host: 'squadwar.in', 'cf-ray': '8abc-DEL' }),
+      'squadwar.in'
+    );
+    expect(missingSecret.allowed).toBe(false);
+    expect(
+      resolveCloudflareContext(new Headers({ 'cf-ray': 'spoofed-ray' })).isProxiedByCloudflare
+    ).toBe(false);
   });
 
   it('enforces Turnstile fail-closed mode and rejects replayed tokens', async () => {

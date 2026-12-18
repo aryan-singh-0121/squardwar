@@ -24,18 +24,15 @@ const usedNoncesMap = globalForAuth.__ffadminUsedCaptchaNonces ?? new Map<string
 globalForAuth.__ffadminUsedCaptchaNonces = usedNoncesMap;
 
 function getSigningSecret(): string {
-  const configured =
-    process.env.FFADMIN_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    '';
+  const configured = process.env.FFADMIN_SESSION_SECRET?.trim() ?? '';
 
   const isPlaceholder =
     !configured ||
     configured === 'change-me-ffadmin-secret' ||
     configured === 'arenax-ffadmin-local-signing-secret-change-in-prod';
 
-  if (process.env.NODE_ENV === 'production' && isPlaceholder) {
-    throw new Error('FFADMIN_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY must be configured in production.');
+  if (process.env.NODE_ENV === 'production' && !process.env.VITEST && isPlaceholder) {
+    throw new Error('Dedicated FFADMIN_SESSION_SECRET must be configured in production.');
   }
 
   return configured || 'arenax-ffadmin-local-signing-secret-change-in-prod';
@@ -197,7 +194,7 @@ export function createCaptchaChallenge(): { token: string; svgDataUrl: string } 
   };
 }
 
-export function verifyCaptchaChallenge(token: string, userAnswer: string): boolean {
+export async function verifyCaptchaChallenge(token: string, userAnswer: string): Promise<boolean> {
   const parts = token.split('.');
   if (parts.length !== 2) return false;
   const [payload, sig] = parts;
@@ -212,24 +209,41 @@ export function verifyCaptchaChallenge(token: string, userAnswer: string): boole
     return false;
   }
 
-  if (!parsed.nonce || !parsed.exp || Date.now() > parsed.exp) return false;
+  const now = Date.now();
+  if (!parsed.nonce || !parsed.exp || now > parsed.exp) return false;
 
-  // Replay guard: purge expired nonces and reject reused ones
+  // Same-isolate fast replay guard + expired eviction
   for (const [k, exp] of usedNoncesMap.entries()) {
-    if (exp < Date.now()) usedNoncesMap.delete(k);
+    if (exp < now) usedNoncesMap.delete(k);
   }
   if (usedNoncesMap.has(parsed.nonce)) return false;
+  usedNoncesMap.set(parsed.nonce, parsed.exp);
+
+  // Distributed atomic one-time nonce consumption across all serverless isolates via Postgres
+  const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
+  if (serviceClient) {
+    try {
+      const nonceHash = crypto.createHash('sha256').update(parsed.nonce).digest('hex');
+      const { data: firstUse, error } = await serviceClient.rpc('consume_captcha_nonce_once', {
+        p_nonce_hash: nonceHash,
+        p_expires_at: new Date(parsed.exp).toISOString(),
+      });
+      if (error || firstUse !== true) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+  } else if (process.env.NODE_ENV === 'production' && !process.env.VITEST) {
+    return false;
+  }
 
   const candidateHash = crypto
     .createHmac('sha256', getSigningSecret())
     .update(`${parsed.nonce}:${userAnswer.trim().toUpperCase()}`)
     .digest('hex');
 
-  const ok = safeEqual(candidateHash, parsed.answerHash);
-  if (ok) {
-    usedNoncesMap.set(parsed.nonce, parsed.exp);
-  }
-  return ok;
+  return safeEqual(candidateHash, parsed.answerHash);
 }
 
 export type FfadminSessionRole = 'super_admin' | 'staff_admin';

@@ -1,8 +1,9 @@
 import { revalidateTag } from 'next/cache';
-import { invalidateCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
+import { purgeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 
 export const CACHE_TAGS = {
   tournaments: 'public-tournaments',
+  leaderboards: 'public-leaderboards',
   siteSettings: 'site-settings',
 } as const;
 
@@ -23,11 +24,27 @@ export function revalidatePublicTag(tag: string) {
   }
 
   if (tag === CACHE_TAGS.tournaments) {
-    void invalidateCloudflareEdgeCache('public_tournaments_v1');
-    void invalidateCloudflareEdgeCache('public_tournament_snapshot_v1');
-    void invalidateCloudflareEdgeCache('public_platform_telemetry_v1');
+    void purgeCloudflareEdgeCache({
+      keys: [
+        'public_tournaments_v1',
+        'public_tournament_snapshot_v1',
+        'public_platform_telemetry_v1',
+        'daily_leaderboard_v1',
+        'global_leaderboards_v1',
+      ],
+      prefixes: ['tournament_detail_'],
+      categories: ['tournaments', 'leaderboard'],
+    });
+  } else if (tag === CACHE_TAGS.leaderboards) {
+    void purgeCloudflareEdgeCache({
+      keys: ['daily_leaderboard_v1', 'global_leaderboards_v1'],
+      categories: ['leaderboard'],
+    });
   } else if (tag === CACHE_TAGS.siteSettings) {
-    void invalidateCloudflareEdgeCache('public_site_settings_v1');
+    void purgeCloudflareEdgeCache({
+      keys: ['public_site_settings_v1'],
+      categories: ['settings'],
+    });
   }
 }
 
@@ -35,12 +52,19 @@ export async function revalidateAndPurgeTournaments(): Promise<void> {
   if (process.env.VITEST) return;
   try {
     revalidateTag(CACHE_TAGS.tournaments, 'default');
+    revalidateTag(CACHE_TAGS.leaderboards, 'default');
   } catch {
     // Ignore when executed outside a Next.js request context
   }
-  await Promise.allSettled([
-    invalidateCloudflareEdgeCache('public_tournaments_v1'),
-    invalidateCloudflareEdgeCache('public_tournament_snapshot_v1'),
-    invalidateCloudflareEdgeCache('public_platform_telemetry_v1'),
-  ]);
+  await purgeCloudflareEdgeCache({
+    keys: [
+      'public_tournaments_v1',
+      'public_tournament_snapshot_v1',
+      'public_platform_telemetry_v1',
+      'daily_leaderboard_v1',
+      'global_leaderboards_v1',
+    ],
+    prefixes: ['tournament_detail_'],
+    categories: ['tournaments', 'leaderboard'],
+  });
 }

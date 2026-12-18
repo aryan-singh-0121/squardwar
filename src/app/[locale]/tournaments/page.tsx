@@ -1,5 +1,6 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Trophy, ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { listPublicTournaments } from '@/features/tournaments/service';
@@ -7,9 +8,8 @@ import { TournamentExplorer } from '@/components/tournament/tournament-explorer'
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
-import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -33,42 +33,16 @@ export async function generateMetadata({
 
 export default async function TournamentsPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{
-    search?: string;
-    mode?: string;
-    gameMode?: string;
-    status?: string;
-    sort?: string;
-    page?: string;
-  }>;
 }) {
   const { locale } = await params;
-  const sp = await searchParams;
+  setRequestLocale(locale);
   const t = await getTranslations('tournaments');
 
-  const page = Math.max(1, Number(sp.page ?? '1') || 1);
   const pageSize = 9;
-  const search = sp.search ?? '';
-  const mode = (sp.mode as TournamentMode | 'all') ?? 'all';
-  const gameMode = (sp.gameMode as GameMode | 'all') ?? 'all';
-  const rawStatus = sp.status ?? 'all';
-  const status: TournamentStatus | 'all' =
-    rawStatus === 'registration_open' || rawStatus === 'live' || rawStatus === 'published'
-      ? rawStatus
-      : 'all';
-  const sort = (sp.sort as 'soonest' | 'newest' | 'slots') ?? 'soonest';
-
   const { items, total } = await listPublicTournaments({
-    search,
-    mode,
-    gameMode,
-    status,
-    sort,
-    page,
-    pageSize,
+    pageSize: 60,
     activeOnly: true,
   });
 
@@ -136,18 +110,17 @@ export default async function TournamentsPage({
         </span>
       </div>
 
-      <TournamentExplorer
-        key={`${search}|${mode}|${gameMode}|${status}|${sort}`}
-        items={items}
-        total={total}
-        currentPage={page}
-        pageSize={pageSize}
-        initialSearch={search}
-        initialMode={mode}
-        initialGameMode={gameMode}
-        initialStatus={status}
-        initialSort={sort}
-      />
+      <Suspense
+        fallback={
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {items.slice(0, pageSize).map((tournament, idx) => (
+              <div key={tournament.id} className="h-72 rounded-xl border border-white/10 bg-[#0B101C]/70 p-4" />
+            ))}
+          </div>
+        }
+      >
+        <TournamentExplorer items={items} pageSize={pageSize} />
+      </Suspense>
 
       <nav
         aria-label="Tournament Categories & Guides"

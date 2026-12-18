@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { CalendarDays, Crown, Flame, Radio, Trophy } from 'lucide-react';
 import { getPlatformPublicTelemetry } from '@/features/tournaments/service';
 import { getDailyAllPlayersLeaderboard, getGlobalLeaderboards } from '@/features/results/service';
@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -39,6 +39,7 @@ export default async function WinnersPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const tNav = await getTranslations('nav');
   const tCommon = await getTranslations('common');
   const [{ champions }, { players: dailyPlayers, dateLabelIst }, { teams }] = await Promise.all([
