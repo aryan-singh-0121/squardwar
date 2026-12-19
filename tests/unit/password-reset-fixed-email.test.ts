@@ -70,8 +70,11 @@ vi.mock('@/lib/auth/otp-limits', () => ({
   })),
 }));
 
+const getOtpSenderEmailMock = vi.fn(() => 'aryanrajppm@gmail.com');
+
 vi.mock('@/lib/auth/mail-otp', () => ({
-  OTP_SENDER_EMAIL: 'squardsupport@gmail.com',
+  OTP_SENDER_EMAIL: 'aryanrajppm@gmail.com',
+  getOtpSenderEmail: getOtpSenderEmailMock,
   attachTrustedTurnstileCookie: vi.fn(),
   sendSquadWarOtpEmail: sendSquadWarOtpEmailMock,
 }));
@@ -119,7 +122,7 @@ describe('POST /api/v1/auth/password-reset/otp fixed email enforcement', () => {
 
     expect(res.status).toBe(200);
     expect(json.sent).toBe(true);
-    expect(json.sender).toBe('squardsupport@gmail.com');
+    expect(json.sender).toBe('aryanrajppm@gmail.com');
     expect(generateLinkMock).toHaveBeenCalledWith({
       type: 'recovery',
       email: 'fixedplayer@gmail.com',

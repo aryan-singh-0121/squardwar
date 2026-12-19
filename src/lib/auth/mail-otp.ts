@@ -5,12 +5,20 @@ import {
   createTurnstileDeviceCookieValue,
 } from '@/lib/utilities/turnstile';
 
-export const OTP_SENDER_EMAIL =
-  process.env.SMTP_FROM?.trim() ||
-  process.env.RESEND_FROM?.trim() ||
-  process.env.GMAIL_SMTP_USER?.trim() ||
-  'squardsupport@gmail.com';
-const OTP_REPLY_TO_EMAIL = process.env.GMAIL_REPLY_TO?.trim() || 'squardsupport@gmail.com';
+export function getOtpSenderEmail(): string {
+  return (
+    process.env.SMTP_FROM?.trim() ||
+    process.env.RESEND_FROM?.trim() ||
+    process.env.GMAIL_SMTP_USER?.trim() ||
+    'aryanrajppm@gmail.com'
+  );
+}
+
+export const OTP_SENDER_EMAIL = getOtpSenderEmail();
+
+function getOtpReplyToEmail(): string {
+  return process.env.GMAIL_REPLY_TO?.trim() || getOtpSenderEmail() || 'aryanrajppm@gmail.com';
+}
 
 export function hasCustomMailTransportConfigured(): boolean {
   const resendKey = process.env.RESEND_API_KEY?.trim();
@@ -24,24 +32,28 @@ export function hasCustomMailTransportConfigured(): boolean {
 function buildOtpHtml({
   otpCode,
   senderLabel,
+  requestLocation,
 }: {
   otpCode: string;
   senderLabel: string;
+  requestLocation?: string;
 }) {
+  const safeLocation = requestLocation ? requestLocation.replace(/[<>&"']/g, '').trim() : '';
+  const locationClause = safeLocation ? ` from <strong>${safeLocation}</strong>` : '';
   return `
-    <div style="background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px 20px;color:#111827;">
-      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#1f2937;">
-        We received a request to confirm the following action on your <strong>Squad War</strong> account:
+    <div style="background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px 20px;color:#111827;">
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#1f2937;">
+        We received a request${locationClause} to confirm the following action on your <strong>Squad War</strong> account:
         <strong>reset your password</strong>. Use this code:
       </p>
-      <div style="margin:20px 0 22px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.18em;color:#111827;">
+      <div style="margin:20px 0 22px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.06em;color:#111827;">
         ${otpCode}
       </div>
       <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#374151;">
         This code expires in 5 minutes. If you did not request it, you can safely ignore this email.
       </p>
       <p style="margin:0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
-        Squad War Support &bull; ${senderLabel}
+        Squad War &bull; ${senderLabel}
       </p>
     </div>
   `;
@@ -50,26 +62,32 @@ function buildOtpHtml({
 export async function sendSquadWarOtpEmail({
   toEmail,
   otpCode,
+  requestLocation,
 }: {
   toEmail: string;
   otpCode: string;
   purpose?: 'recovery';
+  requestLocation?: string;
 }): Promise<{ ok: true; provider: 'resend' | 'smtp' | 'gmail' } | { ok: false; error: string; authError?: boolean }> {
+  const senderEmail = getOtpSenderEmail();
+  const replyToEmail = getOtpReplyToEmail();
+  const safeLocation = requestLocation ? requestLocation.replace(/[\r\n]/g, '').trim() : '';
+  const locationText = safeLocation ? ` from ${safeLocation}` : '';
   const subject = `Your Squad War security code: ${otpCode}`;
   const textBody = [
-    'We received a request to confirm the following action on your Squad War account: reset your password. Use this code:',
+    `We received a request${locationText} to confirm the following action on your Squad War account: reset your password. Use this code:`,
     '',
     otpCode,
     '',
     'This code expires in 5 minutes. If you did not request it, you can safely ignore this email.',
     '',
-    `Squad War Support (${OTP_SENDER_EMAIL})`,
+    `Squad War (${senderEmail})`,
   ].join('\n');
 
   // 1) Prefer Resend HTTP API when configured
   const resendKey = process.env.RESEND_API_KEY?.trim();
   if (resendKey) {
-    const resendFrom = process.env.RESEND_FROM?.trim() || `Squad War <${OTP_SENDER_EMAIL}>`;
+    const resendFrom = process.env.RESEND_FROM?.trim() || `Squad War <${senderEmail}>`;
     try {
       const res = await fetch('https://api.resend.com/emails', {
         method: 'POST',
@@ -80,10 +98,10 @@ export async function sendSquadWarOtpEmail({
         body: JSON.stringify({
           from: resendFrom,
           to: [toEmail],
-          reply_to: OTP_REPLY_TO_EMAIL,
+          reply_to: replyToEmail,
           subject,
           text: textBody,
-          html: buildOtpHtml({ otpCode, senderLabel: OTP_SENDER_EMAIL }),
+          html: buildOtpHtml({ otpCode, senderLabel: senderEmail, requestLocation: safeLocation }),
         }),
         signal: AbortSignal.timeout(8000),
       });
@@ -100,7 +118,7 @@ export async function sendSquadWarOtpEmail({
   const customPort = Number(process.env.SMTP_PORT?.trim() || '465') || 465;
   const customUser = process.env.SMTP_USER?.trim();
   const customPass = process.env.SMTP_PASS?.trim();
-  const customFrom = process.env.SMTP_FROM?.trim() || customUser || OTP_SENDER_EMAIL;
+  const customFrom = process.env.SMTP_FROM?.trim() || customUser || senderEmail;
 
   if (customHost && customUser && customPass) {
     try {
@@ -113,11 +131,11 @@ export async function sendSquadWarOtpEmail({
       });
       await transporter.sendMail({
         from: `Squad War <${customFrom}>`,
-        replyTo: OTP_REPLY_TO_EMAIL,
+        replyTo: replyToEmail,
         to: toEmail,
         subject,
         text: textBody,
-        html: buildOtpHtml({ otpCode, senderLabel: customFrom }),
+        html: buildOtpHtml({ otpCode, senderLabel: customFrom, requestLocation: safeLocation }),
       });
       return { ok: true, provider: 'smtp' };
     } catch {
@@ -126,7 +144,7 @@ export async function sendSquadWarOtpEmail({
   }
 
   // 3) Gmail SMTP with 16-character Google App Password (try SMTPS 465 then STARTTLS 587)
-  const gmailUser = process.env.GMAIL_SMTP_USER?.trim() || 'squardsupport@gmail.com';
+  const gmailUser = process.env.GMAIL_SMTP_USER?.trim() || 'aryanrajppm@gmail.com';
   const appPassword = process.env.GMAIL_APP_PASSWORD?.replace(/\s+/g, '');
   if (!appPassword) {
     return {
@@ -138,11 +156,11 @@ export async function sendSquadWarOtpEmail({
 
   const mailOptions = {
     from: `Squad War <${gmailUser}>`,
-    replyTo: OTP_REPLY_TO_EMAIL,
+    replyTo: replyToEmail,
     to: toEmail,
     subject,
     text: textBody,
-    html: buildOtpHtml({ otpCode, senderLabel: gmailUser }),
+    html: buildOtpHtml({ otpCode, senderLabel: gmailUser, requestLocation: safeLocation }),
   };
 
   let lastSmtpErr: unknown = null;

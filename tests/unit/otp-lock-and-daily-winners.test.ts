@@ -4,8 +4,8 @@ import { OTP_SENDER_EMAIL } from '@/lib/auth/mail-otp';
 import { computeDailyTopWinners, getIstTodayUtcRange } from '@/features/tournaments/service';
 
 describe('OTP Lock Guards & Daily Top 3 Winners', () => {
-  it('restricts OTP purposes strictly to Forgot Password recovery emails from squardsupport@gmail.com', () => {
-    expect(OTP_SENDER_EMAIL).toBe('squardsupport@gmail.com');
+  it('restricts OTP purposes strictly to Forgot Password recovery emails from aryanrajppm@gmail.com', () => {
+    expect(OTP_SENDER_EMAIL).toBe('aryanrajppm@gmail.com');
     expect(isAllowedOtpPurpose('forgot_password')).toBe(true);
 
     expect(isAllowedOtpPurpose('withdraw')).toBe(false);

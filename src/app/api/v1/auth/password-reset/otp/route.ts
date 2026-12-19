@@ -10,8 +10,8 @@ import {
   verifyTurnstileToken,
 } from '@/lib/utilities/turnstile';
 import {
-  OTP_SENDER_EMAIL,
   attachTrustedTurnstileCookie,
+  getOtpSenderEmail,
   sendSquadWarOtpEmail,
 } from '@/lib/auth/mail-otp';
 import { enforceEmailOtpTargetLimits } from '@/lib/auth/otp-limits';
@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase Service Role is not configured.' }, { status: 503 });
   }
 
-  // Generate Supabase Auth 6-digit recovery OTP and send directly via squardsupport@gmail.com
+  // Generate Supabase Auth 6-digit recovery OTP and send directly via configured Gmail SMTP sender
   const { data: linkData, error: linkError } = await serviceDb.auth.admin.generateLink({
     type: 'recovery',
     email,
@@ -91,12 +91,26 @@ export async function POST(request: NextRequest) {
 
   const otpCode = linkData?.properties?.email_otp?.trim();
   let via: string = 'gmail';
+  const senderEmail = getOtpSenderEmail();
 
   if (!linkError && otpCode) {
+    const rawCity = request.headers.get('x-vercel-ip-city') ?? '';
+    const rawCountry = request.headers.get('x-vercel-ip-country') ?? '';
+    const city = (() => {
+      try {
+        return decodeURIComponent(rawCity).trim();
+      } catch {
+        return rawCity.trim();
+      }
+    })();
+    const country = rawCountry.trim() === 'IN' ? 'India' : rawCountry.trim();
+    const requestLocation = [city, country].filter(Boolean).join(', ');
+
     const mailResult = await sendSquadWarOtpEmail({
       toEmail: email,
       otpCode,
       purpose: 'recovery',
+      requestLocation: requestLocation || undefined,
     });
 
     if (!mailResult.ok) {
@@ -114,7 +128,7 @@ export async function POST(request: NextRequest) {
   // Never disclose whether the email exists when generateLink returns user-not-found
   const res = NextResponse.json({
     sent: true,
-    sender: OTP_SENDER_EMAIL,
+    sender: senderEmail,
     via,
     codeLength: otpCode?.length || 6,
   });

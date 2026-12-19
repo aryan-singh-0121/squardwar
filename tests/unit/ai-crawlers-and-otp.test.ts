@@ -208,7 +208,7 @@ describe('OTP & Mail Transport Validation Guards', () => {
 
     vi.stubEnv('RESEND_API_KEY', 're_test_123');
     expect(hasCustomMailTransportConfigured()).toBe(true);
-    expect(OTP_SENDER_EMAIL).toBe('squardsupport@gmail.com');
+    expect(OTP_SENDER_EMAIL).toBe('aryanrajppm@gmail.com');
   });
 
   it('enforces per-email OTP rate limits for Forgot Password requests', async () => {

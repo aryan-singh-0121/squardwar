@@ -40,7 +40,7 @@ export default function ForgotPasswordPage() {
 
   const [email, setEmail] = useState('');
   const [fixedAccountEmail, setFixedAccountEmail] = useState('');
-  const [sentSenderLabel, setSentSenderLabel] = useState<string>('squardsupport@gmail.com');
+  const [sentSenderLabel, setSentSenderLabel] = useState<string>('aryanrajppm@gmail.com');
   const [step, setStep] = useState<'request' | 'verify_otp' | 'set_password' | 'done'>('request');
   const [otpCode, setOtpCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -138,11 +138,12 @@ export default function ForgotPasswordPage() {
         return;
       }
 
-      setSentSenderLabel(data.sender || 'squardsupport@gmail.com');
+      const resolvedSender = data.sender || 'aryanrajppm@gmail.com';
+      setSentSenderLabel(resolvedSender);
       setCfDeviceTrusted(true);
       setStep('verify_otp');
       setCooldown(60);
-      toast.success(`If registered, a 6-digit security code has been sent from squardsupport@gmail.com to ${targetEmail}.`);
+      toast.success(`If registered, a 6-digit security code has been sent from ${resolvedSender} to ${targetEmail}.`);
     } catch {
       const msg = 'Network error while requesting 6-digit OTP. Please try again.';
       setErrorMessage(msg);
