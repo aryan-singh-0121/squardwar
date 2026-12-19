@@ -47,43 +47,43 @@ export default async function AboutPage({
       badge={isHi ? 'SQUAD WAR PLATFORM' : 'ABOUT SQUAD WAR'}
       title={
         isHi
-          ? 'Squad War के बारे में — स्वतंत्र फ्री फायर कस्टम एरिना'
-          : 'About Squad War — Independent Free Fire Custom Arena'
+          ? 'Squad War — स्वतंत्र फ्री फायर कस्टम एरिना'
+          : 'About Squad War'
       }
       intro={
         isHi
-          ? 'Squad War भारतीय गेमर्स के लिए एक स्वतंत्र कम्युनिटी टूर्नामेंट प्लेटफॉर्म है, जो व्यवस्थित सोलो, डुओ और स्क्वाड कस्टम रूम प्रतियोगिताएं आयोजित करता है।'
-          : 'Squad War is an independent community esports management platform built to organize transparent Solo, Duo, and Squad Free Fire custom room tournaments in India.'
+          ? 'सोलो, डुओ और स्क्वाड फ्री फायर कस्टम टूर्नामेंट के लिए स्वतंत्र कम्युनिटी प्लेटफॉर्म।'
+          : 'Independent Indian community platform for Solo, Duo & Squad Free Fire custom tournaments.'
       }
       breadcrumbs={[
         { label: isHi ? 'होम' : 'Home', href: '/' },
-        { label: isHi ? 'हमारे बारे में' : 'About Squad War' },
+        { label: isHi ? 'हमारे बारे में' : 'About' },
       ]}
       extraSchemas={[orgSchema]}
       sections={[
         {
-          heading: isHi ? 'हमारा मिशन और निष्पक्ष खेल' : 'Our Mission & Fair-Play Standards',
+          heading: isHi ? 'मिशन और फेयर प्ले' : 'Fair Play & Verified Lobbies',
           paragraphs: [
             isHi
-              ? 'कस्टम रूम मैचों में अक्सर फेक अकाउंट्स, स्क्रीनशॉट विवाद और अव्यवस्थित स्लॉट आवंटन की समस्या होती है। Squad War हर पंजीकृत खिलाड़ी की Free Fire UID और इम-गेम नाम को लॉबी सीट मैप से जोड़ता है।'
-              : 'Custom room lobbies often suffer from unverified players, last-minute slot disputes, and unclear scoring. Squad War enforces structured UID verification, visible seat assignments, and transparent placement-plus-kill scoring rules.',
+              ? 'हर खिलाड़ी की UID, लॉबी सीट और अंक पूरी पारदर्शिता से सत्यापित किए जाते हैं।'
+              : 'Verified UIDs, clear seat locks, and transparent kill + placement scoring.',
           ],
           bullets: [
-            isHi ? 'स्वतंत्र प्लेटफॉर्म (Garena या Free Fire से संबद्ध नहीं)' : 'Independent platform (not affiliated with or endorsed by Garena or Free Fire)',
-            isHi ? 'सत्यापित खिलाड़ी UID और सीट लॉक सिस्टम' : 'Verified player UID and 1-time locked lobby seat assignments',
-            isHi ? 'एंटी-बॉट सुरक्षा और ऑडिट लॉग्ड विवाद समाधान' : 'Anti-bot protection and audit-logged result dispute resolution',
+            isHi ? 'स्वतंत्र प्लेटफॉर्म (Garena या Free Fire से संबद्ध नहीं)' : 'Independent platform (not affiliated with, endorsed, or sponsored by Garena or Free Fire)',
+            isHi ? 'सत्यापित UID और लॉक्ड सीटें' : 'Verified player UID & locked lobby seats',
+            isHi ? 'एंटी-बॉट सुरक्षा और विवाद समीक्षा' : 'Anti-cheat & dispute review support',
           ],
         },
         {
-          heading: isHi ? 'कस्टम लॉबी सुरक्षा और गोपनीयता' : 'Lobby Security & Player Privacy',
+          heading: isHi ? 'रूम सुरक्षा और गोपनीयता' : 'Privacy & Room Security',
           paragraphs: [
             isHi
-              ? 'निजी मैच रूम ID, पासवर्ड और उपयोगकर्ता वॉलेट डेटा को सार्वजनिक खोज परिणामों से पूरी तरह सुरक्षित और अलग रखा जाता है।'
-              : 'Private room IDs, passwords, player dashboards, and wallet records are strictly access-controlled and never exposed to public search pages.',
+              ? 'निजी रूम ID व पासवर्ड केवल पंजीकृत खिलाड़ियों को दिखते हैं।'
+              : 'Private Room IDs, passwords, and wallets are strictly access-controlled.',
           ],
           bullets: [
-            isHi ? 'रूम क्रेडेंशियल केवल पंजीकृत खिलाड़ियों के लिए' : 'Room credentials shared exclusively with confirmed match participants',
-            isHi ? 'नियमानुसार विवाद समीक्षा और सहायता डेस्क' : 'Dedicated player support ticket & grievance desk',
+            isHi ? 'रूम क्रेडेंशियल केवल जॉइन खिलाड़ियों के लिए' : 'Room details shown only to joined players',
+            isHi ? 'डैशबोर्ड सहायता व शिकायत डेस्क' : 'In-app support & grievance desk',
           ],
         },
       ]}

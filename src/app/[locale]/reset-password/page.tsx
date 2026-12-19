@@ -160,7 +160,7 @@ export default function ResetPasswordPage() {
           </Badge>
           <CardTitle className="ax-booyah-text mt-2 text-2xl">{t('resetPasswordTitle')}</CardTitle>
           <CardDescription className="text-slate-300">
-            Choose a strong password (8+ characters including letters and numbers) to protect your Wallet &amp; account.
+            Minimum 8 characters with letters and numbers.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

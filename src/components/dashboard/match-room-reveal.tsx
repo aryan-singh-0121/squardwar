@@ -50,7 +50,7 @@ export function MatchRoomRevealList({ matches }: { matches: MatchAssignment[] })
       {matches.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-sm text-slate-400">
-            No upcoming custom matches assigned to your approved teams yet.
+            No assigned matches yet.
           </CardContent>
         </Card>
       ) : (
@@ -111,7 +111,7 @@ export function MatchRoomRevealList({ matches }: { matches: MatchAssignment[] })
                     <span className="flex items-center gap-2 text-xs text-slate-400">
                       <Lock className="h-4 w-4 text-amber-400" />
                       {releaseReady
-                        ? 'Credentials release window is open for approved participants.'
+                        ? 'Room credentials unlocked.'
                         : t('locked', { time: formatDateTime(m.roomReleaseAt, locale) })}
                     </span>
                     <Button

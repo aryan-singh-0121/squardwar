@@ -119,7 +119,7 @@ export function InteractiveRoomSeatMap({
       {canRegister && !myJoinedSeat && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-3 text-xs">
           <div className="text-amber-100">
-            <strong className="text-white">Ready to play?</strong> Click Join Match to confirm with your Profile FF UID &amp; pick your side.
+            <strong className="text-white">Ready?</strong> Pick an open seat to join.
           </div>
           <Button
             type="button"
@@ -150,8 +150,8 @@ export function InteractiveRoomSeatMap({
           <div className="flex items-center gap-2 text-cyan-100">
             <ArrowLeftRight className="h-4 w-4 text-cyan-300" />
             <span>
-              Switch from <strong className="text-white">Seat #{myJoinedSeat.seat_number ?? 1}</strong> to open{' '}
-              <strong className="text-emerald-300">Seat #{pendingSwitchSeat}</strong>? (No extra fee)
+              Move from <strong className="text-white">#{myJoinedSeat.seat_number ?? 1}</strong> to{' '}
+              <strong className="text-emerald-300">#{pendingSwitchSeat}</strong>? (Free)
             </span>
           </div>
           <div className="flex items-center gap-2">

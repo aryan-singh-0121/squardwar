@@ -144,12 +144,12 @@ export function TournamentRoomAccessCard({
             <Lock className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
               {access.matchStatus === 'cancelled'
-                ? 'This match has been cancelled. Paid entry tokens are refunded.'
+                ? 'Match cancelled. Entry refunded.'
                 : access.matchStatus === 'completed'
-                  ? 'This match is completed. Room credentials are now closed.'
+                  ? 'Match ended.'
                   : access.roomConfigured
-                    ? `Room ID & Password scheduled for release at ${formatIst(access.releaseAt, locale, timezone)}`
-                    : 'Your seat is locked. Admin will release Room ID & Password here before match start.'}
+                    ? `Unlocks at ${formatIst(access.releaseAt, locale, timezone)}`
+                    : 'Seat locked. Room ID appears before start.'}
             </span>
           </div>
           {remainingSec !== null && remainingSec > 0 && access.roomConfigured && (

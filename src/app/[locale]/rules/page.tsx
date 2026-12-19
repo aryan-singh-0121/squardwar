@@ -42,29 +42,29 @@ export async function generateMetadata({
 const FAIR_PLAY_RULES = [
   {
     num: '01',
-    title: 'Verified Free Fire UID Required',
-    body: 'Register using your authentic Free Fire UID and in-game nickname. Squad War never asks for your Free Fire account password.',
+    title: 'Verified FF UID Required',
+    body: 'Join with your real Free Fire UID & IGN — never share passwords.',
     icon: ShieldCheck,
     tone: 'text-cyan-300 border-cyan-400/25 bg-cyan-500/10',
   },
   {
     num: '02',
-    title: 'One Roster Per Tournament',
-    body: 'A player may join only one slot or team per tournament. Multi-team entry or account sharing leads to immediate disqualification.',
+    title: 'One Slot Per Match',
+    body: 'One entry per tournament; multi-accounting causes disqualification.',
     icon: Users,
     tone: 'text-amber-300 border-amber-400/25 bg-amber-500/10',
   },
   {
     num: '03',
-    title: 'Room Credentials Stay Private',
-    body: 'Custom Room ID and Password are strictly for approved players. Sharing room details publicly triggers an instant suspension.',
+    title: 'Keep Room ID Private',
+    body: 'Do not share custom Room IDs or passwords publicly.',
     icon: KeyRound,
     tone: 'text-emerald-300 border-emerald-400/25 bg-emerald-500/10',
   },
   {
     num: '04',
-    title: 'Zero Cheats, Scripts or Teaming',
-    body: 'Hacks, third-party scripts, unauthorized emulators, or cross-team collusion result in a permanent account ban and forfeited rewards.',
+    title: 'Zero Hacks or Teaming',
+    body: 'Cheats, scripts, emulators, or teaming lead to an immediate ban.',
     icon: Ban,
     tone: 'text-rose-300 border-rose-400/25 bg-rose-500/10',
   },
@@ -105,7 +105,7 @@ export default async function RulesAndLegalPage({
               {tNav('rules')} &amp; Token Guidelines
             </h1>
             <p className="text-sm leading-relaxed text-slate-300">
-              Clear rules for Free Fire custom rooms, A &amp; AR Token usage, instant match refunds, and player account protection.
+              Room rules, A &amp; AR tokens, and refund policy.
             </p>
             <div className="flex flex-wrap gap-2 pt-1 text-xs">
               <a href="#fair-play" className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 font-semibold text-slate-200 transition hover:border-amber-400/50 hover:text-white">
@@ -182,15 +182,15 @@ export default async function RulesAndLegalPage({
           </CardHeader>
           <CardContent className="space-y-3 text-xs leading-relaxed text-slate-300">
             <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5">
-              <p className="font-bold text-emerald-300">A Tokens — Withdrawable Match Rewards</p>
+              <p className="font-bold text-emerald-300">A Tokens — Rewards</p>
               <p className="mt-1 text-slate-200">
-                Earned by winning tournaments and kill rewards. A Tokens can be used to enter matches or withdrawn via verified 6-digit OTP payout requests.
+                Won in matches. Enter games or withdraw to UPI.
               </p>
             </div>
             <div className="rounded-xl border border-cyan-500/25 bg-cyan-500/10 p-3.5">
-              <p className="font-bold text-cyan-300">AR Tokens — Play &amp; Add Money Balance</p>
+              <p className="font-bold text-cyan-300">AR Tokens — Play Balance</p>
               <p className="mt-1 text-slate-200">
-                Added via Wallet Add Money (UPI QR + UTR) or invite-link referral rewards (5% AR, up to 100 AR, for the referrer when a referred signup completes their 1st Add Money deposit). Direct signups start at 0 AR. Win matches to earn withdrawable A Tokens.
+                Via Add Money or referral links (5% AR up to 100 AR on invitees&apos; 1st deposit; direct signups start at 0 AR).
               </p>
             </div>
           </CardContent>
@@ -205,15 +205,15 @@ export default async function RulesAndLegalPage({
           </CardHeader>
           <CardContent className="space-y-3 text-xs leading-relaxed text-slate-300">
             <div className="rounded-xl border border-white/10 bg-slate-950/70 p-3.5">
-              <p className="font-bold text-white">Pre-Lock Seat Cancellation</p>
+              <p className="font-bold text-white">Pre-Lock Cancel</p>
               <p className="mt-1 text-slate-300">
-                Captains can cancel a registration before the roster lock or match start to receive an automatic refund of the exact A or AR Tokens spent.
+                Cancel before lock/start for an automatic token refund.
               </p>
             </div>
             <div className="rounded-xl border border-white/10 bg-slate-950/70 p-3.5">
-              <p className="font-bold text-white">Admin Match Cancellation</p>
+              <p className="font-bold text-white">Match Cancelled</p>
               <p className="mt-1 text-slate-300">
-                If an admin cancels a match before winner payout, every entered player receives an automatic token refund back to their original A or AR wallet balance.
+                Cancelled unplayed matches auto-refund back to your A/AR wallet.
               </p>
             </div>
           </CardContent>
@@ -232,11 +232,11 @@ export default async function RulesAndLegalPage({
           <CardContent className="space-y-2.5 text-xs leading-relaxed text-slate-300">
             <p className="flex items-start gap-2">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              <span>Account authentication and OTP verification run through Supabase Auth with server-enforced row-level security (RLS) on wallets and ledgers.</span>
+              <span>Protected accounts &amp; server-enforced wallet security.</span>
             </p>
             <p className="flex items-start gap-2">
               <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              <span>Room credentials are stored in isolated server tables and revealed only to verified match participants right before start time.</span>
+              <span>Room details unlock only for joined players before start.</span>
             </p>
           </CardContent>
         </Card>

@@ -541,8 +541,8 @@ export function WalletLedgerClient({
               <span className="ax-booyah-text font-display uppercase">Withdraw A Tokens</span>
             </CardTitle>
             <CardDescription className="text-slate-300">
-              Min <strong className="text-amber-300">50 A</strong> (multiples of 50). Held in{' '}
-              <strong className="text-cyan-300">Reserved</strong> until paid.
+              Min <strong className="text-amber-300">50 A</strong> (multiples of 50) &bull; Held in{' '}
+              <strong className="text-cyan-300">Reserved</strong>.
             </CardDescription>
           </div>
           <img
@@ -592,7 +592,7 @@ export function WalletLedgerClient({
                   placeholder="50, 100, 150, 200..."
                 />
                 {!amountRuleOk && amount.length > 0 && (
-                  <p className="text-[11px] text-rose-400">Minimum 50 and divisible by 50 (50, 100, 150...)</p>
+                  <p className="text-[11px] text-rose-400">Min 50, multiples of 50</p>
                 )}
               </div>
 
@@ -639,7 +639,7 @@ export function WalletLedgerClient({
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <p className="flex items-center gap-1.5 text-xs text-slate-400">
                 <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                <span>Admin verified UPI payout.</span>
+                <span>Admin verified payout.</span>
               </p>
               <Button
                 type="submit"
@@ -664,7 +664,7 @@ export function WalletLedgerClient({
           <CardHeader>
             <CardTitle>Withdrawals ({withdrawals.length})</CardTitle>
             <CardDescription>
-              Payout status &amp; admin notes.
+              Status &amp; notes.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">

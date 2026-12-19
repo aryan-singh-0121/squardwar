@@ -93,7 +93,7 @@ export function ReferralRewardsPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2 text-xl text-white">
             <Gift className="h-5 w-5 text-amber-400" />
-            <span className="font-display">Refer &amp; Earn (5% First-Deposit AR Bonus)</span>
+            <span className="font-display">Refer &amp; Earn &bull; 5% AR</span>
           </CardTitle>
           <Badge variant="success" className="gap-1.5 rounded-full border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-emerald-300">
             <Users className="h-3.5 w-3.5" />
@@ -101,9 +101,9 @@ export function ReferralRewardsPanel({
           </Badge>
         </div>
         <CardDescription className="text-slate-300">
-          Share your invite link below. When a friend creates a new account from your link and completes their{' '}
-          <strong className="text-amber-300">first Add Money deposit</strong>, you receive{' '}
-          <strong className="text-cyan-300">5% in AR Tokens</strong> (up to <strong className="text-cyan-300">100 AR</strong> per invite).
+          Share your link &mdash; earn <strong className="text-cyan-300">5% AR</strong> (up to{' '}
+          <strong className="text-cyan-300">100 AR</strong>) on your friend&apos;s{' '}
+          <strong className="text-amber-300">1st deposit</strong>.
         </CardDescription>
       </CardHeader>
 

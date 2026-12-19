@@ -336,10 +336,10 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
               leadingIcon={<Users className="h-4 w-4 text-sky-400" />}
               options={[
                 { value: 'all', label: `${t('filters.mode')}: ${tCommon('all')}`, icon: <Users className="h-4 w-4 text-sky-400" /> },
-                { value: 'solo', label: t('modes.solo'), hint: '1v1 (2P) or Solo BR (48P)' },
-                { value: 'duo', label: t('modes.duo'), hint: '2v2 (4P) or Duo BR (24 Teams)' },
-                { value: 'squad', label: t('modes.squad'), hint: '4v4 (8P) or Squad BR (12 Teams)' },
-                { value: 'custom', label: t('modes.custom'), hint: 'Custom room specs' },
+                { value: 'solo', label: t('modes.solo'), hint: '1v1 • Solo BR' },
+                { value: 'duo', label: t('modes.duo'), hint: '2v2 • Duo BR' },
+                { value: 'squad', label: t('modes.squad'), hint: '4v4 • Squad BR' },
+                { value: 'custom', label: t('modes.custom'), hint: 'Custom specs' },
               ]}
             />
 
@@ -354,11 +354,11 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
               leadingIcon={<Swords className="h-4 w-4 text-cyan-400" />}
               options={[
                 { value: 'all', label: `${t('filters.gameMode')}: ${tCommon('all')}`, icon: <Swords className="h-4 w-4 text-cyan-400" /> },
-                { value: 'custom', label: t('gameModes.custom'), hint: '1v1 Lone Wolf (2P) & Custom', icon: <Sparkles className="h-4 w-4 text-violet-300" /> },
-                { value: 'cs_rank', label: t('gameModes.cs_rank'), hint: '8 Players • 4 vs 4 Clash', icon: <Crosshair className="h-4 w-4 text-orange-400" /> },
-                { value: 'br_rank', label: t('gameModes.br_rank'), hint: '48 Players • Survival BR', icon: <Shield className="h-4 w-4 text-amber-300" /> },
-                { value: 'battle_royale', label: t('gameModes.battle_royale'), hint: '48 Players • Full Map', icon: <Trophy className="h-4 w-4 text-yellow-300" /> },
-                { value: 'clash_squad', label: t('gameModes.clash_squad'), hint: '8 Players • Team vs Team 4v4', icon: <Flame className="h-4 w-4 text-rose-400" /> },
+                { value: 'custom', label: t('gameModes.custom'), hint: '1v1 & Custom', icon: <Sparkles className="h-4 w-4 text-violet-300" /> },
+                { value: 'cs_rank', label: t('gameModes.cs_rank'), hint: '4v4 Clash', icon: <Crosshair className="h-4 w-4 text-orange-400" /> },
+                { value: 'br_rank', label: t('gameModes.br_rank'), hint: '48P Survival', icon: <Shield className="h-4 w-4 text-amber-300" /> },
+                { value: 'battle_royale', label: t('gameModes.battle_royale'), hint: '48P Full Map', icon: <Trophy className="h-4 w-4 text-yellow-300" /> },
+                { value: 'clash_squad', label: t('gameModes.clash_squad'), hint: '4v4 Team', icon: <Flame className="h-4 w-4 text-rose-400" /> },
               ]}
             />
 
@@ -389,9 +389,9 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
               accentClass="border-sky-400/35 bg-[#090E1A] hover:border-sky-400/75 hover:bg-sky-500/10"
               leadingIcon={<ArrowUpDown className="h-4 w-4 text-emerald-400" />}
               options={[
-                { value: 'soonest', label: t('filters.sortSoonest'), hint: 'Earliest kickoff first', icon: <Clock3 className="h-4 w-4 text-emerald-400" /> },
-                { value: 'newest', label: t('filters.sortNewest'), hint: 'Recently created lobbies', icon: <CalendarPlus className="h-4 w-4 text-cyan-300" /> },
-                { value: 'slots', label: t('filters.sortSlots'), hint: 'Most open slots left', icon: <Flame className="h-4 w-4 text-amber-300" /> },
+                { value: 'soonest', label: t('filters.sortSoonest'), icon: <Clock3 className="h-4 w-4 text-emerald-400" /> },
+                { value: 'newest', label: t('filters.sortNewest'), icon: <CalendarPlus className="h-4 w-4 text-cyan-300" /> },
+                { value: 'slots', label: t('filters.sortSlots'), icon: <Flame className="h-4 w-4 text-amber-300" /> },
               ]}
             />
           </div>
@@ -400,9 +400,9 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
 
       {pagedItems.length === 0 ? (
         <div className="ax-glass-card space-y-2 rounded-xl p-10 text-center text-slate-300">
-          <p className="font-display text-lg font-bold text-white">No Active Tournaments Open Right Now</p>
+          <p className="font-display text-lg font-bold text-white">No Active Matches</p>
           <p className="text-sm text-slate-400">
-            Only live, upcoming, and joinable lobbies are shown here to keep things simple. New matches are scheduled daily!
+            New matches are added daily.
           </p>
         </div>
       ) : (

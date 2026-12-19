@@ -354,8 +354,8 @@ export function AccountLinkingPanel({
           </div>
           <CardDescription className="text-xs text-slate-300">
             {identityVerified
-              ? 'Your profile passed Gmail OTP verification and is permanently locked against unauthorized edits.'
-              : 'Gmail stays fixed to your account. Phone number is optional and stored only so support can contact you if needed (no SMS OTP). Resetting your password via Forgot Password verifies your profile via Gmail OTP.'}
+              ? 'Gmail-verified and locked.'
+              : 'Gmail is fixed. Phone is optional (no SMS OTP). Reset password via Gmail OTP.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -394,7 +394,7 @@ export function AccountLinkingPanel({
           {!identityVerified && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/60 px-3.5 py-2.5 text-xs sm:col-span-2">
               <span className="text-slate-300">
-                Need to reset your password or verify via 6-digit Gmail OTP?
+                Verify or reset password via Gmail OTP?
               </span>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>
@@ -583,7 +583,7 @@ export function AccountLinkingPanel({
             <KeyRound className="h-5 w-5 text-emerald-400" />
             <div>
               <p className="font-display text-base font-bold text-white">Password &amp; 2FA Authenticator</p>
-              <p className="text-xs text-slate-400">Change password or manage Google Authenticator protection</p>
+              <p className="text-xs text-slate-400">Password &amp; Google Authenticator 2FA</p>
             </div>
           </div>
           {openSection === 'security' ? (
@@ -623,7 +623,7 @@ export function AccountLinkingPanel({
                   }
                   className="text-xs font-medium text-cyan-300 hover:underline"
                 >
-                  Forgot Password? Verify via Gmail OTP
+                  Forgot Password OTP
                 </Link>
               </div>
             </form>
@@ -644,7 +644,7 @@ export function AccountLinkingPanel({
             <div>
               <p className="font-display text-base font-bold text-white">Refer &amp; Earn</p>
               <p className="text-xs text-slate-400">
-                Invite via link &bull; Earn 5% AR on friend 1st deposit (max 100 AR)
+                5% AR (max 100 AR) on friend 1st deposit
               </p>
             </div>
           </div>
@@ -672,7 +672,7 @@ export function AccountLinkingPanel({
             <Headphones className="h-5 w-5 text-violet-400" />
             <div>
               <p className="font-display text-base font-bold text-white">Customer Support &amp; Help</p>
-              <p className="text-xs text-slate-400">Live support chat, match disputes, and grievance portal</p>
+              <p className="text-xs text-slate-400">Live chat, disputes &amp; contact</p>
             </div>
           </div>
           {openSection === 'support' ? (
@@ -726,7 +726,7 @@ export function AccountLinkingPanel({
             <div>
               <p className="font-display text-base font-bold text-white">Policy &amp; Guides</p>
               <p className="text-xs text-slate-400">
-                Rules, How to Join, FAQs, Privacy, Terms, Licenses &amp; Official Channels
+                Rules, FAQs, Terms &amp; Privacy
               </p>
             </div>
           </div>
@@ -810,7 +810,7 @@ export function AccountLinkingPanel({
 
             <div className="border-t border-white/[0.08] pt-3 text-[11px] text-slate-500">
               <p>
-                &copy; {new Date().getFullYear()} Squad War. Independent Community Esports Platform — not affiliated with, endorsed, or sponsored by Garena or Free Fire.
+                &copy; {new Date().getFullYear()} Squad War &bull; Not affiliated with, endorsed, or sponsored by Garena or Free Fire.
               </p>
             </div>
           </CardContent>
@@ -825,7 +825,7 @@ export function AccountLinkingPanel({
               Account Session {username ? `(@${username})` : ''}
             </p>
             <p className="text-xs text-slate-400">
-              Sign out safely from this device or switch your player account.
+              Sign out or switch accounts.
             </p>
           </div>
           <div className="flex items-center gap-2">

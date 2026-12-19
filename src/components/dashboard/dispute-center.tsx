@@ -93,13 +93,13 @@ export function DisputeCenter({
             <span>Submit Result Dispute</span>
           </CardTitle>
           <CardDescription>
-            Evidence screenshots are stored in private encrypted storage accessible only to you and ArenaX moderators.
+            Screenshots are stored privately for moderator review.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {matchOptions.length === 0 ? (
             <p className="text-sm text-slate-400">
-              No assigned matches found. Disputes can be filed for matches your team participated in.
+              No played matches found to dispute.
             </p>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">

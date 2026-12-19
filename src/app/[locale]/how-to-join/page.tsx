@@ -64,8 +64,8 @@ export default async function HowToJoinPage({
       }
       intro={
         isHi
-          ? 'सोलो, डुओ या स्क्वाड कस्टम मैच जॉइन करने के लिए बस चार आसान चरण पूरे करें — फ्री एंट्री या टोकन टूर्नामेंट चुनें, सीट लॉक करें और समय पर रूम में उतरें।'
-          : 'Follow four clear steps to enter any upcoming Solo, Duo, or Squad Free Fire lobby on Squad War—from verifying your account to receiving custom room details.'
+          ? '4 आसान चरणों में सोलो, डुओ या स्क्वाड कस्टम मैच जॉइन करें।'
+          : '4 quick steps to enter any Solo, Duo, or Squad match.'
       }
       breadcrumbs={[
         { label: isHi ? 'होम' : 'Home', href: '/' },
@@ -74,27 +74,27 @@ export default async function HowToJoinPage({
       extraSchemas={[articleSchema]}
       sections={[
         {
-          heading: isHi ? 'चरण 1 और 2: अकाउंट बनाना और UID सेटअप' : 'Step 1 & 2: Account Setup & Free Fire UID',
+          heading: isHi ? '1–2. अकाउंट और Free Fire UID' : 'Steps 1 & 2: Account & FF UID',
           paragraphs: [
             isHi
-              ? 'अपने ईमेल और पासवर्ड या 6-अंकीय ईमेल OTP से साइन इन करें, फिर प्रोफाइल में अपना सही Free Fire IGN और संख्यात्मक UID दर्ज करें।'
-              : 'Create your Squad War account using Password or 6-digit Email OTP verification, then enter your exact in-game nickname (IGN) and numeric Free Fire UID.',
+              ? 'साइन इन करें और अपनी सही Free Fire UID सेव करें।'
+              : 'Sign in and verify your numeric Free Fire UID once.',
           ],
           bullets: [
-            isHi ? 'नए अकाउंट पर वेलकम बोनस टोकन उपलब्ध नियमों के अनुसार मिलते हैं' : 'Always verify your exact Free Fire UID before submitting any entry',
-            isHi ? 'टीम इवेंट्स के लिए डैशबोर्ड में अपना डुओ या स्क्वाड रोस्टर सेव करें' : 'Save your Duo or Squad teammates once in Dashboard -> Teams for faster entry',
+            isHi ? 'नए अकाउंट नियम अनुसार बोनस/टोकन लागू' : 'Double-check your UID before joining',
+            isHi ? 'डुओ/स्क्वाड रोस्टर डैशबोर्ड में सेव करें' : 'Save teammates in Dashboard -> Teams',
           ],
         },
         {
-          heading: isHi ? 'चरण 3 और 4: सीट चुनना और रूम ID पाना' : 'Step 3 & 4: Seat Selection & Custom Room Access',
+          heading: isHi ? '3–4. सीट चुनें और रूम ID पाएं' : 'Steps 3 & 4: Pick Seat & Room ID',
           paragraphs: [
             isHi
-              ? 'किसी टूर्नामेंट पेज पर जाकर खाली सीट चुनें। आपका कस्टम रूम ID और पासवर्ड केवल आपकी पुष्टि की गई प्रविष्टि के बाद मैच के निर्धारित समय से पहले जारी किया जाता है।'
-              : 'Open any open tournament page, pick an available slot in the interactive lobby seat map, and confirm entry. Private Room ID and Password appear only to confirmed players before match start.',
+              ? 'लॉबी से खाली सीट चुनें और जॉइन करें। मैच से पहले रूम ID व पासवर्ड मिल जाएगा।'
+              : 'Pick an open seat and confirm. Room ID & Password unlock before match start.',
           ],
           bullets: [
-            isHi ? 'मैच से 15–20 मिनट पहले लॉबी सीट मैप पर अपनी साइड चेक करें' : 'Check Your Side vs Enemy Side seat positions 15 minutes before start time',
-            isHi ? 'गलत सीट पर बैठने या बिना पंजीकृत UID से आने पर रूम एडमिन किक कर सकता है' : 'Enter only the exact seat slot confirmed on your tournament ticket',
+            isHi ? 'मैच से पहले अपनी सीट चेक करें' : 'Join your exact booked seat slot',
+            isHi ? 'गलत सीट या बिना पंजीकृत UID पर किक हो सकते हैं' : 'Room details appear in Match Tickets & room page',
           ],
         },
       ]}

@@ -45,32 +45,32 @@ export default async function DuoTournamentsPage({
       }
       intro={
         isHi
-          ? 'अपने भरोसेमंद पार्टनर के साथ 2v2 या 24-टीम बैटल रॉयल कस्टम लॉबी में उतरें। दोनों खिलाड़ियों के UID रिकॉर्ड सीट मैप में सुरक्षित रूप से जुड़े रहते हैं।'
-          : 'Team up with your duo partner in competitive 2-player Free Fire custom rooms with coordinated seat pairing, clear rules, and official standings.'
+          ? 'पार्टनर के साथ 2v2 और डुओ बैटल रॉयल कस्टम लॉबी खेलें।'
+          : '2-player Free Fire custom rooms with coordinated seats and fair scoring.'
       }
       sections={[
         {
-          heading: isHi ? 'डुओ लॉबी और पार्टनर समन्वय' : 'Duo Slot & Partner Verification',
+          heading: isHi ? 'सीट व पार्टनर सत्यापन' : 'Duo Seats & UIDs',
           paragraphs: [
             isHi
-              ? 'डुओ टूर्नामेंट में दोनों खिलाड़ियों की Free Fire UID पंजीकृत होना आवश्यक है ताकि कस्टम रूम में केवल सही पार्टनर प्रवेश कर सकें।'
-              : 'Both duo teammates must have accurate Free Fire IGN and UID records assigned so room hosts can verify your exact pair in custom lobby slots.',
+              ? 'दोनों खिलाड़ियों की सही Free Fire UID लॉबी सीट से जुड़ी होनी चाहिए।'
+              : 'Both players need accurate Free Fire UIDs linked to the team seat.',
           ],
           bullets: [
-            isHi ? 'दोनों खिलाड़ियों का मैच से पहले एक ही लॉबी स्लॉट में बैठना जरूरी है' : 'Both duo members must occupy their assigned lobby pair before room start',
-            isHi ? 'वॉइस कम्युनिकेशन और सपोर्टर रोल के साथ क्लैश स्क्वाड व BR फॉर्मेट' : 'Supports both Battle Royale and Clash Squad Duo room formats',
+            isHi ? 'शुरू होने से पहले अपनी निर्धारित सीट पर बैठें।' : 'Take your assigned duo seat before launch.',
+            isHi ? 'क्लैश स्क्वाड व BR डुओ दोनों प्रारूप उपलब्ध हैं।' : 'Supports 2v2 Clash Squad & Duo BR.',
           ],
         },
         {
-          heading: isHi ? 'डुओ रूम के लिए नियम और चेतावनी' : 'Duo Match Rules & Fair Play',
+          heading: isHi ? 'डुओ नियम' : 'Duo Rules',
           paragraphs: [
             isHi
-              ? 'यदि मैच के दौरान किसी गैर-पंजीकृत सब्सटीट्यूट को लाया जाता है तो टीम अयोग्य मानी जाएगी।'
-              : 'Unregistered substitute players or account sharing during active matches will result in point deduction or disqualification.',
+              ? 'बिना पंजीकृत सब्सटीट्यूट या अकाउंट शेयरिंग पर टीम अयोग्य होगी।'
+              : 'Unregistered subs or account sharing cause disqualification.',
           ],
           bullets: [
-            isHi ? 'रूम ID और पासवर्ड केवल कन्फर्म पार्टनर्स को दिखाई देता है' : 'Room credentials unlock only for verified participants before match time',
-            isHi ? 'किसी भी स्क्रीनशॉट विवाद के लिए डिस्प्यूट सिस्टम उपलब्ध है' : 'Post-match result disputes can be submitted with match evidence',
+            isHi ? 'रूम ID केवल कन्फर्म पार्टनर्स को दिखेगी।' : 'Room IDs unlock only for joined players.',
+            isHi ? 'स्कोर विवाद डैशबोर्ड से दर्ज करें।' : 'File match disputes in Dashboard.',
           ],
         },
       ]}

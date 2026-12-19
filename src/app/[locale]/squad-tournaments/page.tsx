@@ -45,32 +45,32 @@ export default async function SquadTournamentsPage({
       }
       intro={
         isHi
-          ? 'अपनी पूरी 4-खिलाड़ी टीम (IGL, Rusher, Sniper, Support) के साथ Team vs Team क्लैश स्क्वाड या 12-स्क्वाड बरमूडा लॉबी में प्रतिस्पर्धा करें।'
-          : 'Enter organized 4v4 Clash Squad matchups or full-map 48-player Squad tournaments featuring Your Side vs Enemy Side seat visibility.'
+          ? '4v4 क्लैश स्क्वाड और 48-प्लेयर स्क्वाड कस्टम रूम प्रतियोगिताएं।'
+          : '4v4 Clash Squad & 48P Squad custom Free Fire tournaments.'
       }
       sections={[
         {
-          heading: isHi ? 'Team vs Team (Your Side / Enemy Side) सिस्टम' : 'Ally Side vs Enemy Side Lobby Preview',
+          heading: isHi ? 'Team vs Team स्लॉट' : 'Side A vs Side B Slots',
           paragraphs: [
             isHi
-              ? 'Squad War की कस्टम रूम सीट मैप प्रणाली खिलाड़ियों को मैच शुरू होने से पहले ही अपनी टीम और विपक्षी टीम की लाइनअप देखने की सुविधा देती है।'
-              : 'Squad War custom room rosters clearly show verified squad lineups on Team A and Team B before the match launches, avoiding confusion in the Free Fire lobby.',
+              ? 'मैच से पहले ही अपनी टीम और विपक्षी साइड की सीट लाइनअप देखें।'
+              : 'See Side A and Side B lineups before kickoff.',
           ],
           bullets: [
-            isHi ? '1-Pay फुल टीम टिकट से पूरा 4-खिलाड़ी रोस्टर एक साथ कन्फर्म होता है' : 'Full-team registration supports all 4 squad members in one coordinated slot',
-            isHi ? 'स्क्वाड कप्तान अपने रोस्टर डैशबोर्ड से टीम के UID संभाल सकते हैं' : 'Captains can manage saved team rosters inside the Team Builder',
+            isHi ? '1-पेमेंट टिकट से पूरी 4-खिलाड़ी टीम जुड़ती है।' : 'Full 4-player squad confirmed in one entry.',
+            isHi ? 'टीम बिल्डर में अपना रोस्टर सेव करें।' : 'Save rosters in Team Builder.',
           ],
         },
         {
-          heading: isHi ? 'स्क्वाड टूर्नामेंट अंक प्रणाली और अनुशासन' : 'Competitive Squad Scoring & Rules',
+          heading: isHi ? 'स्क्वाड अंक व नियम' : 'Squad Scoring & Rules',
           paragraphs: [
             isHi
-              ? 'फुल-मैप मैचों में प्लेसमेंट + किल पॉइंट्स और क्लैश स्क्वाड में राउंड जीत के आधार पर रैंकिंग तय होती है।'
-              : 'Full-map Squad lobbies use placement + kill matrices, while 4v4 Clash Squad brackets use verified round and elimination rules.',
+              ? 'फुल मैप में प्लेसमेंट + किल और 4v4 में राउंड जीत से स्कोर तय होता है।'
+              : 'Rank + kills for BR; round wins for 4v4 Clash Squad.',
           ],
           bullets: [
-            isHi ? 'सभी 4 खिलाड़ियों की UID पहले से दर्ज और सत्यापित होनी चाहिए' : 'All 4 player UIDs must be locked before registration closes',
-            isHi ? 'किसी भी तकनीकी रोक के लिए एडमिन पॉज़ व रिज़न लॉग उपलब्ध रहता है' : 'Transparent admin match controls and verified winners archive',
+            isHi ? 'सभी 4 खिलाड़ियों की UID लॉक होनी चाहिए।' : 'All 4 UIDs locked before registration ends.',
+            isHi ? 'सत्यापित विजेता व एडमिन लॉग पारदर्शी रहते हैं।' : 'Verified winners & dispute support.',
           ],
         },
       ]}

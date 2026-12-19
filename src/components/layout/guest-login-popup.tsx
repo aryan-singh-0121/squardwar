@@ -67,9 +67,9 @@ export function GuestLoginPopup() {
             <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0 space-y-1">
-            <p className="font-display text-sm font-bold text-white">Join Custom Matches</p>
+            <p className="font-display text-sm font-bold text-white">Join Matches</p>
             <p className="text-xs leading-snug text-slate-300">
-              Sign in with Google or Email to pick seats and get Room ID &amp; Password alerts.
+              Sign in to pick seats &amp; get Room ID.
             </p>
           </div>
         </div>

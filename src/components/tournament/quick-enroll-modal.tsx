@@ -516,7 +516,7 @@ export function QuickEnrollModal({
                       </div>
                     </div>
                     <Badge variant="success" className="gap-1">
-                      <ArrowLeftRight className="h-3 w-3" /> Tap Any Open Seat Below to Switch Side A / B
+                      <ArrowLeftRight className="h-3 w-3" /> Tap open seat to switch
                     </Badge>
                   </div>
 
@@ -580,7 +580,7 @@ export function QuickEnrollModal({
                       </div>
                     </div>
                     <Badge variant="success" className="gap-1">
-                      <ArrowLeftRight className="h-3 w-3" /> Tap Empty Seat to Switch
+                      <ArrowLeftRight className="h-3 w-3" /> Tap seat to switch
                     </Badge>
                   </div>
 
@@ -606,7 +606,7 @@ export function QuickEnrollModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-300">
                         <Lock className="h-3.5 w-3.5" />
-                        Step 1: Choose Seat (Switchable When Open)
+                        1. Choose Seat
                       </span>
                       <Badge variant="warning" className="font-mono text-[10px]">
                         SELECTED: SEAT #{selectedSeat}
@@ -662,7 +662,7 @@ export function QuickEnrollModal({
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
                             <Gamepad2 className="h-4 w-4" />
-                            <span>Free Fire UID (Saved Once to Account)</span>
+                            <span>Free Fire UID</span>
                           </span>
                           {verifiedLevel !== null && (
                             <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-bold text-amber-300">
@@ -720,7 +720,7 @@ export function QuickEnrollModal({
                             value={freefireIgn}
                             readOnly={!apiLookupFallback}
                             onChange={(e) => setFreefireIgn(e.target.value)}
-                            placeholder="Auto-fills & locks from UID Verify"
+                            placeholder="Auto-fills on verify"
                           />
                         </div>
                       </div>
@@ -745,7 +745,7 @@ export function QuickEnrollModal({
                     {requiresTeamRoster && resolvedTeammates.length > 0 && (
                       <div className="space-y-2 rounded-xl border border-amber-400/30 bg-slate-950/75 p-3">
                         <p className="text-xs font-bold text-amber-300">
-                          Team Roster ({resolvedTeammates.length + 1} Players • 1 Player Pays Entry • 6–15 Digit UIDs)
+                          Roster ({resolvedTeammates.length + 1} Players • 1 Pays)
                         </p>
                         <div className="space-y-2">
                           {resolvedTeammates.map((player, idx) => {
@@ -828,7 +828,7 @@ export function QuickEnrollModal({
                         ) : (
                           <div className="space-y-2 rounded-lg border border-amber-400/40 bg-amber-500/10 p-3 text-xs text-amber-100">
                             <p>
-                              Need <strong>{entryFee} A/AR Tokens</strong> (Available: {aBalance} A, {arBalance} AR). Add money via UPI QR inside Wallet first.
+                              Need <strong>{entryFee} Tokens</strong> ({aBalance} A, {arBalance} AR). Top up in Wallet.
                             </p>
                             <Button type="button" size="sm" className="w-full gap-1.5" asChild>
                               <Link href="/dashboard/wallet?tab=buy" onClick={() => setOpen(false)}>

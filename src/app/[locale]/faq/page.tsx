@@ -33,37 +33,37 @@ export default async function FaqPage({
     ? [
         {
           q: 'क्या Squad War Garena Free Fire से आधिकारिक रूप से जुड़ा है?',
-          a: 'नहीं। Squad War एक स्वतंत्र कम्युनिटी टूर्नामेंट मैनेजमेंट प्लेटफॉर्म है और यह Garena या Free Fire से संबद्ध या प्रायोजित नहीं है।',
+          a: 'नहीं। Squad War एक स्वतंत्र कम्युनिटी टूर्नामेंट प्लेटफॉर्म है।',
         },
         {
           q: 'मुझे कस्टम रूम ID और पासवर्ड कब मिलेगा?',
-          a: 'पुष्टि किए गए खिलाड़ियों को मैच शुरू होने से लगभग 15–20 मिनट पहले केवल उनके डैशबोर्ड और टिकट सेक्शन में रूम विवरण दिखाया जाता है।',
+          a: 'मैच से लगभग 15–20 मिनट पहले डैशबोर्ड टिकट सेक्शन में रूम विवरण दिखता है।',
         },
         {
-          q: 'अगर मैं कस्टम रूम में अपनी चुनी हुई सीट के अलावा किसी और स्लॉट में बैठ जाऊं तो क्या होगा?',
-          a: 'मैच शुरू होने से पहले रूम एडमिन सीट मैप मिलाते हैं। गलत स्लॉट या बिना पंजीकृत UID होने पर खिलाड़ी को लॉबी से हटाया जा सकता है।',
+          q: 'अगर मैं गलत सीट पर बैठ जाऊं तो क्या होगा?',
+          a: 'एडमिन केवल पंजीकृत सीट व UID मिलाते हैं; गलत स्लॉट पर किक किया जा सकता है।',
         },
         {
           q: 'टूर्नामेंट के अंक कैसे गिने जाते हैं?',
-          a: 'हर टूर्नामेंट पेज पर रैंक प्लेसमेंट पॉइंट्स और प्रति किल अंक साफ लिखे होते हैं। मैच के बाद आधिकारिक स्कोर और विवाद समीक्षा प्रकाशित की जाती है।',
+          a: 'हर टूर्नामेंट पेज पर प्लेसमेंट और प्रति किल अंक साफ लिखे होते हैं।',
         },
       ]
     : [
         {
           q: 'Is Squad War affiliated with Garena or Free Fire?',
-          a: 'No. Squad War is an independent community tournament platform and is not affiliated with, endorsed by, or sponsored by Garena or Free Fire.',
+          a: 'No. Squad War is an independent platform, not affiliated with or sponsored by Garena.',
         },
         {
-          q: 'When are Custom Room ID and Password shared with players?',
-          a: 'Verified Room ID and Password credentials are released strictly to confirmed match participants approximately 15 to 20 minutes before start time inside your dashboard.',
+          q: 'When are Room ID and Password shared?',
+          a: 'They unlock inside Match Tickets & the room page ~15–20 minutes before kickoff.',
         },
         {
-          q: 'Why must I sit in the exact seat selected on Squad War?',
-          a: 'Room hosts verify each seat number against registered Free Fire UIDs. Sitting in an unassigned seat or joining with an unregistered UID can lead to removal from the custom lobby.',
+          q: 'Must I join my booked lobby seat?',
+          a: 'Yes. Hosts check seats against registered UIDs and may remove mismatched players.',
         },
         {
-          q: 'How are tournament points and tie-breakers calculated?',
-          a: 'Each tournament lists its exact placement matrix and kill point value on the event page. Official results and disputes are reviewed through the platform console.',
+          q: 'How are tournament points calculated?',
+          a: 'Each tournament lists its rank placement and kill points.',
         },
       ];
 
@@ -88,8 +88,8 @@ export default async function FaqPage({
       title={isHi ? 'Squad War टूर्नामेंट FAQs' : 'Squad War Free Fire Tournament FAQs'}
       intro={
         isHi
-          ? 'कस्टम रूम एंट्री, UID नियम, लॉबी सीटें, स्कोरिंग और विवाद समाधान से जुड़े सबसे अधिक पूछे जाने वाले प्रश्न।'
-          : 'Clear answers on custom room lobbies, UID checks, seat selection, fair-play rules, and tournament scoring on Squad War.'
+          ? 'कस्टम रूम एंट्री, UID, सीट व स्कोरिंग से जुड़े आम सवाल।'
+          : 'Quick answers on rooms, UIDs, seats, and scoring.'
       }
       breadcrumbs={[
         { label: isHi ? 'होम' : 'Home', href: '/' },

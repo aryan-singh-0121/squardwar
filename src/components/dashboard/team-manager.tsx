@@ -200,15 +200,15 @@ export function TeamManager({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-cyan-400" />
-            <span>Create Solo / Duo / Squad / Custom Team</span>
+            <span>Create Team</span>
           </CardTitle>
           <CardDescription>
-            All roster players must have a verified Free Fire UID and in-game nickname in their profile.
+            All teammates need a verified Free Fire UID.
           </CardDescription>
         </CardHeader>
         <CardContent>
           {openTournaments.length === 0 ? (
-            <p className="text-sm text-slate-400">No tournaments currently open for registration.</p>
+            <p className="text-sm text-slate-400">No open tournaments right now.</p>
           ) : (
             <form onSubmit={handleCreateTeam} className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5 sm:col-span-2">

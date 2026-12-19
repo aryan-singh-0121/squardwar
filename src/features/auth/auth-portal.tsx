@@ -440,12 +440,10 @@ export function AuthPortal({
               Squad War India
             </span>
             <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-white xl:text-[42px]">
-              {mode === 'login'
-                ? 'Sign in and jump into your next custom match.'
-                : 'Create your player profile in under a minute.'}
+              {mode === 'login' ? 'Sign in & play.' : 'Create account.'}
             </h1>
             <p className="max-w-md text-sm leading-relaxed text-slate-400">
-              Solo 1v1, Duo, and Squad 4v4 custom Free Fire rooms with atomic seat locking, Room ID delivery before kickoff, and instant results.
+              Solo 1v1, Duo &amp; Squad Free Fire custom lobbies.
             </p>
           </div>
 
@@ -453,17 +451,17 @@ export function AuthPortal({
             {[
               {
                 icon: Trophy,
-                title: 'Pick your exact room slot',
-                desc: 'Choose Seat 1 or Enemy Side before match kickoff.',
+                title: 'Pick your exact seat',
+                desc: 'Choose Side A or B before start.',
               },
               {
                 icon: Users,
-                title: 'Unique profile & name-linked ID',
-                desc: 'Save your Free Fire UID once and get a unique Squad War ID.',
+                title: 'One-time FF UID setup',
+                desc: 'Save your Free Fire UID once.',
               },
               {
                 icon: ShieldCheck,
-                title: 'Zero Free Fire password required',
+                title: 'FF UID only — safe',
                 desc: t('errors.uidNotice'),
               },
             ].map((item) => (
@@ -495,7 +493,7 @@ export function AuthPortal({
               ))}
             </div>
             <p className="text-xs text-slate-400">
-              Trusted by daily custom lobby players across India
+              Daily Free Fire custom lobbies
             </p>
           </div>
         </div>
@@ -533,8 +531,8 @@ export function AuthPortal({
               </h2>
               <p className="text-xs text-slate-400">
                 {mode === 'login'
-                  ? 'One-tap Google sign in or enter your email below.'
-                  : 'Use Google for instant signup or create with email.'}
+                  ? 'Continue with Google or email.'
+                  : 'Use Google or create with email.'}
               </p>
             </div>
 

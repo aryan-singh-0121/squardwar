@@ -67,8 +67,8 @@ export async function ModeTournamentsLandingView({
         ) : (
           <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-6 text-sm text-slate-300">
             {locale === 'hi'
-              ? 'इस मोड में अभी नई कस्टम लॉबी शेड्यूल की जा रही हैं। सभी सक्रिय मैच देखने के लिए टूर्नामेंट पेज खोलें।'
-              : 'New custom lobbies for this mode are scheduled regularly. Visit the main Tournaments directory to view upcoming rooms.'}
+              ? 'इस मोड में अभी कोई सक्रिय लॉबी नहीं है। सभी टूर्नामेंट देखें।'
+              : 'No active lobbies in this mode right now.'}
           </div>
         )}
       </section>

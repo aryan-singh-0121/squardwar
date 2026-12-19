@@ -123,7 +123,7 @@ export function MatchTicketsClient({
 
                   {!tkt.matchId ? (
                     <div className="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-xs text-slate-400">
-                      Room ID &amp; Password will appear here once assigned.
+                      Room ID appears once assigned.
                     </div>
                   ) : revealed ? (
                     <div className="grid gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 sm:grid-cols-2">

@@ -74,7 +74,7 @@ export default async function ContactPage({
       <div>
         <h1 className="font-display text-3xl font-bold text-white sm:text-4xl">{tNav('contact')}</h1>
         <p className="mt-2 text-sm text-slate-400">
-          Official support, fair-play compliance, and grievance redressal channels for Squad War players.
+          Support &amp; grievance channels.
         </p>
       </div>
 
@@ -106,7 +106,7 @@ export default async function ContactPage({
             <p>Desk: <strong className="text-white">{settings.contact_config.grievanceOfficer}</strong></p>
             <p>Email: <strong className="text-white">{settings.contact_config.grievanceEmail}</strong></p>
             <p className="text-xs text-slate-400">
-              For match score disputes, please submit evidence directly through your Player Dashboard Dispute Center.
+              File match disputes inside Dashboard Support.
             </p>
           </CardContent>
         </Card>

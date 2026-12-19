@@ -115,11 +115,11 @@ export function SupportChatClient({
               <Plus className="h-3.5 w-3.5" /> New
             </Button>
           </div>
-          <CardDescription>Direct live chat with Squad War admins.</CardDescription>
+          <CardDescription>Chat with admins.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           {conversations.length === 0 ? (
-            <p className="text-xs text-slate-400">No support chats yet. Start one on the right!</p>
+            <p className="text-xs text-slate-400">No support chats yet.</p>
           ) : (
             conversations.map((c) => (
               <button
@@ -167,7 +167,7 @@ export function SupportChatClient({
           {!creatingNew && (
             <div className="max-h-80 space-y-2.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/75 p-4">
               {messages.length === 0 ? (
-                <p className="text-center text-xs text-slate-400">No messages in this conversation yet.</p>
+                <p className="text-center text-xs text-slate-400">No messages yet.</p>
               ) : (
                 messages.map((m) => (
                   <div

@@ -30,9 +30,9 @@ export function MaintenanceScreen({
 
   const message = isHi
     ? maintenance?.messageHi ||
-      'हम कस्टम रूम सर्वर, एंटी-चीट सुरक्षा और वेबसाइट स्पीड को अपग्रेड कर रहे हैं। आपके सभी टोकन, वॉलेट और रजिस्ट्रेशन 100% सुरक्षित हैं।'
+      'सर्वर अपग्रेड हो रहे हैं। आपके टोकन और मैच 100% सुरक्षित हैं।'
     : maintenance?.messageEn ||
-      'We are upgrading custom room servers, anti-cheat checks, and leaderboard speed. Your tokens, wallet, and match registrations are 100% safe.';
+      'Upgrading arena servers. Your tokens and match registrations are 100% safe.';
 
   const eta = maintenance?.etaText || (isHi ? 'जल्द ही वापस लाइव होगा' : 'Back online shortly');
 

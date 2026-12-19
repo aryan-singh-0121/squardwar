@@ -98,8 +98,8 @@ export default async function TournamentDetailPage({
     .map((line) => line.replace(/^\s*\d+[.)]\s*/, '').trim())
     .filter(Boolean);
   const shortRuleTeaser = parsedRules[0]
-    ? `${parsedRules[0]} (${parsedRules.length} rule${parsedRules.length === 1 ? '' : 's'} — click "Read Rules" to expand)`
-    : 'Valid 6–15 digit Free Fire UID mandatory — click "Read Rules" to view all match rules.';
+    ? `${parsedRules[0]} (${parsedRules.length} rule${parsedRules.length === 1 ? '' : 's'})`
+    : 'Valid Free Fire UID required.';
 
   const banner = optimizeStaticAssetPath(
     resolveTournamentPoster(tournament.banner_url, tournament.game_mode, tournament.map)

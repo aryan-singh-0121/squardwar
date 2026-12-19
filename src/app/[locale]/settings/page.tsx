@@ -62,7 +62,7 @@ export default async function SettingsPage() {
             <span>Account &amp; Sign In</span>
           </CardTitle>
           <CardDescription>
-            Sign in to access your Free Fire profile, custom room tickets, A/AR token wallet, and Sign Out controls.
+            Sign in for profile, tickets &amp; wallet.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">

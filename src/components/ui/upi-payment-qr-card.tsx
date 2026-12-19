@@ -152,7 +152,7 @@ export function UpiPaymentQrCard({
           </a>
 
           <p className="text-center text-[11px] leading-relaxed text-slate-400">
-            Scan QR in GPay, PhonePe, Paytm or BHIM &bull; Enter 12-digit UTR &amp; confirm.
+            Scan in any UPI app &bull; Enter 12-digit UTR.
           </p>
         </div>
       </div>

@@ -339,15 +339,15 @@ export function MfaPanel({
             <ShieldCheck className="mr-1 h-3.5 w-3.5" /> OPTIONAL SECURITY BOOST (FREE)
           </Badge>
           <CardTitle className="ax-booyah-text mt-2 text-2xl">
-            Protect Your Tokens with Google Authenticator
+            Google Authenticator (2FA)
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Enable 2-Step Verification using the free Google Authenticator app to lock withdrawals, match token entries, and password changes behind AAL2 security.
+            Add 2-step security for withdrawals and account actions.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-xs text-slate-300">
-            Works 100% offline with Google Authenticator or any TOTP app — no SMS delays or paid OTP charges. You can also turn it on anytime in Account Settings.
+            Offline 6-digit codes — no SMS needed. Enable anytime in Settings.
           </div>
           <div className="flex flex-wrap gap-3">
             <Button
@@ -390,7 +390,7 @@ export function MfaPanel({
             Set Up Google Authenticator
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Scan this QR code in Google Authenticator (or enter the manual key below), then type the 6-digit code to activate AAL2 protection.
+            Scan the QR or enter the key, then type the 6-digit code.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -431,7 +431,7 @@ export function MfaPanel({
                   </div>
                 </div>
                 <p className="text-xs text-slate-400">
-                  In Google Authenticator tap <strong>+ &rarr; Scan QR code</strong> (or <strong>Enter setup key</strong>). Codes refresh every 30 seconds offline.
+                  In Google Authenticator: <strong>+ &rarr; Scan QR</strong> or <strong>Enter key</strong>.
                 </p>
               </div>
             </div>
@@ -506,7 +506,7 @@ export function MfaPanel({
           </Badge>
           <CardTitle className="ax-booyah-text mt-2 text-2xl">Verify Your Identity</CardTitle>
           <CardDescription className="text-slate-300">
-            Open Google Authenticator and enter your 6-digit code.
+            Enter your 6-digit Google Authenticator code.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -592,7 +592,7 @@ export function MfaPanel({
             <span>Google Authenticator (TOTP 2FA)</span>
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Free app-based two-factor security for withdrawals, match token spend, and password changes.
+            2FA security for payouts &amp; password changes.
           </CardDescription>
         </div>
         <div className="flex flex-wrap items-center gap-2">

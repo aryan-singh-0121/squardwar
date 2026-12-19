@@ -45,32 +45,32 @@ export default async function SoloTournamentsPage({
       }
       intro={
         isHi
-          ? 'बिना टीममेट के अपनी व्यक्तिगत गनस्किल, रोटेशन और एंड-ज़ोन रणनीति आज़माएं। हर खिलाड़ी अपनी Free Fire UID से एक एकल लॉबी सीट चुनता है।'
-          : 'Test your individual aim, drop strategy, and late-zone decision making in single-player custom Free Fire lobbies with locked seats and transparent scoring.'
+          ? 'सोलो कस्टम लॉबी में उतरें — लॉक्ड सीटें और पारदर्शी स्कोरिंग।'
+          : 'Solo custom Free Fire rooms with locked seats and clear scoring.'
       }
       sections={[
         {
-          heading: isHi ? 'सोलो टूर्नामेंट स्कोरिंग और नियम' : 'How Solo Scoring Works',
+          heading: isHi ? 'स्कोरिंग व नियम' : 'Scoring & Rules',
           paragraphs: [
             isHi
-              ? 'प्रत्येक सोलो कस्टम रूम में कुल अंक आपके मैच प्लेसमेंट (Booyah! रैंक) और एलिमिनेशन (Kills) के योग से तय होते हैं।'
-              : 'Solo standings combine placement points earned by surviving into top positions with elimination points scored per verified kill.',
+              ? 'अंक रैंक प्लेसमेंट और प्रति किल से गिने जाते हैं।'
+              : 'Points count both placement rank and verified kills.',
           ],
           bullets: [
-            isHi ? 'कोई टीमिंग नहीं: सोलो मैच में अन्य खिलाड़ियों के साथ टीमिंग करने पर अयोग्य घोषित किया जाएगा।' : 'Zero Teaming Policy: Cross-teaming in solo matches results in immediate disqualification.',
-            isHi ? 'सही Free Fire UID अनिवार्य: रूम सीट पर दर्ज UID से मेल न खाने पर किक किया जा सकता है।' : 'Exact UID Match Required: In-lobby UID must match your registered seat entry.',
+            isHi ? 'सोलो में टीमिंग करने पर अयोग्य घोषित किया जाएगा।' : 'No cross-teaming in solo matches.',
+            isHi ? 'पंजीकृत Free Fire UID से ही रूम में जुड़ें।' : 'Join with your registered Free Fire UID only.',
           ],
         },
         {
-          heading: isHi ? 'बेहतर सोलो प्रदर्शन के टिप्स' : 'Solo Match Preparation Checklist',
+          heading: isHi ? 'मैच चेकलिस्ट' : 'Match Checklist',
           paragraphs: [
             isHi
-              ? 'कस्टम रूम शुरू होने से 15 मिनट पहले लॉबी में आएं और अपनी लोडआउट व नेटवर्क स्थिरता जांच लें।'
-              : 'Join the lobby 10–15 minutes before match lock, double-check weapon loadout settings, and verify your selected seat number.',
+              ? 'शुरू होने से 10–15 मिनट पहले अपनी सीट व लोडआउट जांच लें।'
+              : 'Join the room 10–15 minutes early in your booked seat.',
           ],
           bullets: [
-            isHi ? 'एमुलेटर / हैक सख्त वर्जित हैं (केवल मोबाइल फेयर प्ले)' : 'Strictly fair mobile play; hacks, scripts, or banned third-party overlays are prohibited',
-            isHi ? 'मैच समाप्त होने के बाद आधिकारिक परिणाम तालिका डैशबोर्ड पर देखें' : 'Official scores and disputes are logged transparently in tournament standings',
+            isHi ? 'एमुलेटर और हैक सख्त वर्जित हैं।' : 'Mobile fair play only — zero hacks or scripts.',
+            isHi ? 'परिणाम और विवाद डैशबोर्ड में देखें।' : 'Official scores post to standings.',
           ],
         },
       ]}

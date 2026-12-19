@@ -82,68 +82,96 @@ export function TournamentCountdown({
     { val: pad(minutes), unit: 'MIN' },
   ];
 
+  if (diff === 0) {
+    return (
+      <div
+        className="flex w-full items-center justify-between gap-2 rounded-xl border border-emerald-400/25 bg-gradient-to-r from-emerald-500/12 via-sky-500/8 to-transparent px-3 py-2 text-xs"
+        suppressHydrationWarning
+      >
+        <div className="flex items-center gap-2">
+          <LivePulseBeacon color="bg-emerald-400" />
+          <span className="font-semibold tracking-wide text-slate-200">
+            {label || 'Match'}
+          </span>
+        </div>
+        <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+          STARTED / LIVE
+        </span>
+      </div>
+    );
+  }
+
   return (
     <div
-      className="flex w-full flex-col gap-2 rounded-xl border border-rose-500/35 bg-gradient-to-br from-[#23101B]/95 via-[#170C17]/95 to-[#100A16] p-3 text-xs transition-colors"
+      className={`flex w-full flex-col gap-2 rounded-xl border p-2.5 text-xs transition-colors ${
+        isUrgent
+          ? 'border-rose-400/35 bg-gradient-to-br from-rose-950/30 via-[#0C1220] to-[#070B14]'
+          : 'border-sky-400/20 bg-[#070B14]/85'
+      }`}
       suppressHydrationWarning
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-rose-400/40 bg-rose-500/15 text-rose-300">
-            <Timer className={`h-3 w-3 ${diff > 0 ? (isUrgent ? 'motion-safe:animate-pulse' : '') : ''}`} />
+          <span
+            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+              isUrgent
+                ? 'border-rose-400/40 bg-rose-500/15 text-rose-300'
+                : 'border-sky-400/35 bg-sky-500/12 text-sky-300'
+            }`}
+          >
+            <Timer className={`h-3 w-3 ${isUrgent ? 'motion-safe:animate-pulse' : ''}`} />
           </span>
-          <span className="text-[11px] font-bold uppercase tracking-wider text-rose-300">
+          <span
+            className={`text-[10px] font-bold uppercase tracking-wider ${
+              isUrgent ? 'text-rose-300' : 'text-sky-300'
+            }`}
+          >
             {label || 'Starts In'}
           </span>
         </div>
-        {diff === 0 ? (
-          <span className="rounded-md border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] font-extrabold tracking-wider text-emerald-300">
-            STARTED / LIVE
-          </span>
-        ) : (
-          <span className="font-mono text-[11px] font-semibold text-amber-200" suppressHydrationWarning>
-            {humanRemaining}
-          </span>
-        )}
+        <span
+          className={`font-mono text-[11px] font-semibold ${
+            isUrgent ? 'text-amber-200' : 'text-sky-200'
+          }`}
+          suppressHydrationWarning
+        >
+          {humanRemaining}
+        </span>
       </div>
 
-      {diff > 0 && (
-        <>
-          <div className="flex items-center justify-between gap-1.5" suppressHydrationWarning>
-            {segments.map((seg, idx) => (
-              <div key={seg.unit} className="flex min-w-0 flex-1 items-center gap-1.5">
-                <span
-                  className={`flex w-full items-baseline justify-center gap-1 rounded-lg border px-2 py-1.5 font-mono tabular-nums transition-colors ${
-                    idx === 1 && isCritical
-                      ? 'border-rose-400/60 bg-rose-500/25 text-white'
-                      : 'border-white/10 bg-[#0D101D]/90 text-slate-100'
-                  }`}
-                  suppressHydrationWarning
-                >
-                  <span className="text-sm font-extrabold leading-none" suppressHydrationWarning>
-                    {seg.val}
-                  </span>
-                  <span className="text-[10px] font-bold uppercase text-slate-400">{seg.unit}</span>
-                </span>
-                {idx === 0 && (
-                  <span className="shrink-0 font-mono text-xs font-bold text-amber-400">:</span>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10" title={humanRemaining}>
-            <div
-              className={`h-full rounded-full transition-all duration-1000 ${
-                isUrgent
-                  ? 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-300 motion-safe:animate-pulse'
-                  : 'bg-gradient-to-r from-rose-500 via-orange-400 to-amber-400'
+      <div className="flex items-center justify-between gap-1.5" suppressHydrationWarning>
+        {segments.map((seg, idx) => (
+          <div key={seg.unit} className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span
+              className={`flex w-full items-baseline justify-center gap-1 rounded-lg border px-2 py-1.5 font-mono tabular-nums transition-colors ${
+                idx === 1 && isCritical
+                  ? 'border-rose-400/45 bg-rose-500/15 text-white'
+                  : 'border-white/10 bg-[#0E1526] text-slate-100'
               }`}
-              style={{ width: `${remainingPct}%` }}
-            />
+              suppressHydrationWarning
+            >
+              <span className="text-sm font-extrabold leading-none" suppressHydrationWarning>
+                {seg.val}
+              </span>
+              <span className="text-[10px] font-bold uppercase text-slate-400">{seg.unit}</span>
+            </span>
+            {idx === 0 && (
+              <span className="shrink-0 font-mono text-xs font-bold text-sky-400">:</span>
+            )}
           </div>
-        </>
-      )}
+        ))}
+      </div>
+
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]" title={humanRemaining}>
+        <div
+          className={`h-full rounded-full transition-all duration-1000 ${
+            isUrgent
+              ? 'bg-gradient-to-r from-rose-500 via-amber-400 to-orange-300 motion-safe:animate-pulse'
+              : 'bg-gradient-to-r from-sky-400 via-cyan-400 to-emerald-400'
+          }`}
+          style={{ width: `${remainingPct}%` }}
+        />
+      </div>
     </div>
   );
 }
