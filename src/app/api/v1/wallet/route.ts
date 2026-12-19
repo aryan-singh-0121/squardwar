@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { withdrawalRequestSchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
@@ -17,37 +18,37 @@ export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const days = Math.min(365, Math.max(1, Number(request.nextUrl.searchParams.get('days') ?? '30') || 30));
   const sinceIso = new Date(Date.now() - days * 86_400_000).toISOString();
 
   const [{ data: wallet }, { data: transactions }, { data: withdrawals }, { data: topups }] = await Promise.all([
-    supabase.from('token_wallets').select('*').eq('user_id', auth.user.id).maybeSingle(),
+    supabase.from('token_wallets').select('*').eq('user_id', user.id).maybeSingle(),
     supabase
       .from('token_transactions')
       .select('*')
-      .eq('user_id', auth.user.id)
+      .eq('user_id', user.id)
       .gte('created_at', sinceIso)
       .order('created_at', { ascending: false })
       .limit(200),
     supabase
       .from('withdrawal_requests')
       .select('*')
-      .eq('user_id', auth.user.id)
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(50),
     supabase
       .from('wallet_topup_requests')
       .select('*')
-      .eq('user_id', auth.user.id)
+      .eq('user_id', user.id)
       .order('created_at', { ascending: false })
       .limit(50),
   ]);
 
   const resolvedWallet = wallet ?? {
-    user_id: auth.user.id,
+    user_id: user.id,
     balance: 0,
     reserved_balance: 0,
     total_earned: 0,
@@ -72,7 +73,7 @@ export async function GET(request: NextRequest) {
     availableToWithdraw,
     pendingHold,
     integritySeal: signWalletLedgerReceipt({
-      userId: auth.user.id,
+      userId: user.id,
       balance: resolvedWallet.balance ?? 0,
       totalEarned: resolvedWallet.total_earned ?? 0,
       totalWithdrawn: resolvedWallet.total_withdrawn ?? 0,
@@ -87,12 +88,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const [authRes, body] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
     request.json().catch(() => null),
   ]);
-  const { data: auth } = authRes;
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   if (!isWithdrawalRequestEnabled()) {
     return NextResponse.json(
@@ -102,13 +102,13 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('wallet_withdraw', `${auth.user.id}:${ip}`);
+  const rlKey = await hashRateLimitKey('wallet_withdraw', `${user.id}:${ip}`);
 
   const [{ data: profileRow }, userCtrl, rl, aalCheck] = await Promise.all([
-    supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
-    getUserAdminControl(auth.user.id),
+    supabase.from('profiles').select('account_status').eq('id', user.id).maybeSingle(),
+    getUserAdminControl(user.id),
     checkSharedRateLimit(rlKey, 5, 60_000),
-    checkSensitiveOperationAal2(supabase, auth.user.id),
+    checkSensitiveOperationAal2(supabase, user.id),
   ]);
   if (profileRow && profileRow.account_status !== 'active') {
     return NextResponse.json(
@@ -154,6 +154,15 @@ export async function POST(request: NextRequest) {
     p_idempotency_key: parsed.data.idempotency_key ?? null,
   });
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (error) {
+    const msg = error.message || 'Could not submit withdrawal request';
+    if (msg.includes('withdrawal_requests_amount_multiple_check')) {
+      return NextResponse.json(
+        { error: 'Withdrawal amount must be at least 50 A Tokens and a multiple of 50 (e.g. 50, 100, 150, 200).' },
+        { status: 400 }
+      );
+    }
+    return NextResponse.json({ error: msg }, { status: 400 });
+  }
   return NextResponse.json({ withdrawal: data }, { status: 201 });
 }

@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   Lock,
   Gamepad2,
+  SearchCheck,
   ChevronDown,
   ChevronUp,
   Gift,
@@ -45,6 +46,7 @@ export function AccountLinkingPanel({
   currentFullName = '',
   currentGameNickname = '',
   currentFreefireUid = '',
+  currentFfLevel = null,
   identityVerified = false,
   identityLocked = false,
   referralCode,
@@ -59,6 +61,7 @@ export function AccountLinkingPanel({
   currentFullName?: string;
   currentGameNickname?: string;
   currentFreefireUid?: string;
+  currentFfLevel?: number | null;
   identityVerified?: boolean;
   identityLocked?: boolean;
   referralCode?: string;
@@ -80,11 +83,25 @@ export function AccountLinkingPanel({
   const [fullName, setFullName] = useState(currentFullName);
   const [gameNickname, setGameNickname] = useState(currentGameNickname);
   const [freefireUid, setFreefireUid] = useState(currentFreefireUid);
+  const [savedFfUid, setSavedFfUid] = useState(currentFreefireUid.trim());
+  const [savedFfNick, setSavedFfNick] = useState(currentGameNickname.trim());
+  const [savedFfLevel, setSavedFfLevel] = useState<number | null>(
+    typeof currentFfLevel === 'number' ? currentFfLevel : null
+  );
+  const [savedFullName, setSavedFullName] = useState(currentFullName.trim());
+  const [ffRegion, setFfRegion] = useState('IND');
+  const [checkingUid, setCheckingUid] = useState(false);
+  const [apiLookupFallback, setApiLookupFallback] = useState(false);
+  const [uidVerificationToken, setUidVerificationToken] = useState<{
+    uid: string;
+    region: string;
+    token: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const lockFullName = identityLocked && Boolean(currentFullName.trim());
-  const lockGameNick = Boolean(currentFreefireUid.trim()) && Boolean(currentGameNickname.trim());
-  const lockFfUid = Boolean(currentFreefireUid.trim());
+  const lockFullName = identityLocked && Boolean(savedFullName);
+  const lockGameNick = Boolean(savedFfUid) && Boolean(savedFfNick);
+  const lockFfUid = Boolean(savedFfUid);
   const allGameFieldsLocked = lockFullName && lockGameNick && lockFfUid;
 
   const toggleSection = (key: Exclude<SettingsAccordionKey, null>) => {
@@ -103,6 +120,76 @@ export function AccountLinkingPanel({
     return () => clearTimeout(timer);
   }, [avatarStorageKey]);
 
+  const handleVerifyUidInSettings = async () => {
+    if (lockFfUid) return;
+    const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 15);
+    if (cleanUid.length < 6) {
+      toast.error('Enter a valid 6 to 15 digit Free Fire UID first.');
+      return;
+    }
+    setCheckingUid(true);
+    try {
+      const res = await fetch(
+        `/api/v1/freefire/player?uid=${encodeURIComponent(cleanUid)}&region=${encodeURIComponent(ffRegion)}`,
+        { cache: 'no-store' }
+      );
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        if (data?.code === 'UID_ALREADY_LOCKED' && data.lockedUid) {
+          const boundUid = String(data.lockedUid).replace(/\D/g, '').slice(0, 15);
+          const boundNick = typeof data.lockedNickname === 'string' ? data.lockedNickname.trim() : '';
+          setSavedFfUid(boundUid);
+          setFreefireUid(boundUid);
+          if (boundNick) {
+            setSavedFfNick(boundNick);
+            setGameNickname(boundNick);
+          }
+          if (typeof data.lockedLevel === 'number') setSavedFfLevel(data.lockedLevel);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          router.refresh();
+        }
+        toast.error(data?.error || 'Could not verify Free Fire UID');
+        return;
+      }
+      if (typeof data.level === 'number' && data.level >= 1) {
+        setSavedFfLevel(data.level);
+      }
+      if (typeof data.verificationToken === 'string') {
+        setUidVerificationToken({
+          uid: String(data.uid || cleanUid),
+          region: ffRegion,
+          token: data.verificationToken,
+        });
+      }
+      if (data.found && data.nickname) {
+        const nextUid = String(data.uid || cleanUid).replace(/\D/g, '').slice(0, 15);
+        const nextNick = String(data.nickname).trim();
+        setFreefireUid(nextUid);
+        setGameNickname(nextNick);
+        if (data.uidLocked) {
+          setSavedFfUid(nextUid);
+          setSavedFfNick(nextNick);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          toast.success(
+            `Verified & Locked UID ${nextUid}: ${nextNick}${data.level ? ` (Lv.${data.level})` : ''}`
+          );
+          router.refresh();
+        }
+      } else {
+        if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
+          setApiLookupFallback(true);
+        }
+        toast.info(data.message || 'Check UID again or enter IGN.');
+      }
+    } finally {
+      setCheckingUid(false);
+    }
+  };
+
   const handleSaveGameProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (allGameFieldsLocked) {
@@ -119,6 +206,14 @@ export function AccountLinkingPanel({
           full_name: fullName.trim(),
           game_nickname: gameNickname.trim(),
           freefire_uid: freefireUid.trim(),
+          ff_level: savedFfLevel,
+          freefire_region: ffRegion,
+          freefire_verification_token:
+            uidVerificationToken &&
+            uidVerificationToken.uid === freefireUid.replace(/\D/g, '') &&
+            uidVerificationToken.region === ffRegion
+              ? uidVerificationToken.token
+              : undefined,
           preferred_language: locale === 'hi' ? 'hi' : 'en',
         }),
       });
@@ -127,7 +222,22 @@ export function AccountLinkingPanel({
         toast.error(data.error || 'Could not update game profile');
         return;
       }
-      toast.success('Free Fire profile settings saved!');
+      if (data?.profile) {
+        const nextUid = String(data.profile.freefire_uid ?? freefireUid).trim();
+        const nextNick = String(data.profile.game_nickname ?? gameNickname).trim();
+        const nextFullName = String(data.profile.full_name ?? fullName).trim();
+        setFreefireUid(nextUid);
+        setGameNickname(nextNick);
+        setFullName(nextFullName);
+        if (nextUid) setSavedFfUid(nextUid);
+        if (nextNick) setSavedFfNick(nextNick);
+        if (typeof data.profile.ff_level === 'number') setSavedFfLevel(data.profile.ff_level);
+        if (nextFullName) setSavedFullName(nextFullName);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('arenax:session-changed'));
+        }
+      }
+      toast.success('Free Fire profile settings locked & saved!');
       router.refresh();
     } finally {
       setBusy(false);
@@ -316,7 +426,8 @@ export function AccountLinkingPanel({
             <div>
               <p className="font-display text-base font-bold text-white">Free Fire ID &amp; Profile Photo</p>
               <p className="text-xs text-slate-400">
-                IGN: {currentGameNickname || 'Unset'} &bull; UID: {currentFreefireUid || 'Unset'}
+                IGN: {savedFfNick || currentGameNickname || 'Unset'}
+                {savedFfLevel ? ` • Lv.${savedFfLevel}` : ''} &bull; UID: {savedFfUid || currentFreefireUid || 'Unset'}
                 {identities[0]?.provider ? ` • Login: ${identities[0].provider}` : ''}
               </p>
             </div>
@@ -346,14 +457,22 @@ export function AccountLinkingPanel({
               <div className="space-y-1">
                 <Label htmlFor="settingsIgn" className="flex items-center justify-between text-xs text-slate-300">
                   <span>Free Fire IGN</span>
-                  {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
+                  <span className="inline-flex items-center gap-1.5">
+                    {savedFfLevel !== null && (
+                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                        Lv.{savedFfLevel}
+                      </span>
+                    )}
+                    {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
+                  </span>
                 </Label>
                 <Input
                   id="settingsIgn"
                   value={gameNickname}
                   onChange={(e) => setGameNickname(e.target.value)}
                   disabled={lockGameNick}
-                  placeholder="e.g. ARYAN_PRO"
+                  readOnly={!lockGameNick && !apiLookupFallback}
+                  placeholder="Auto-fills & locks from UID"
                 />
               </div>
               <div className="space-y-1">
@@ -361,15 +480,41 @@ export function AccountLinkingPanel({
                   <span>Free Fire UID</span>
                   {lockFfUid && <Lock className="h-3 w-3 text-emerald-400" />}
                 </Label>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <Input
                     id="settingsUid"
                     value={freefireUid}
-                    onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, ''))}
+                    onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
                     disabled={lockFfUid}
                     placeholder="123456789"
                     className="font-mono"
                   />
+                  {!lockFfUid && (
+                    <>
+                      <select
+                        aria-label="Free Fire Region"
+                        value={ffRegion}
+                        onChange={(e) => setFfRegion(e.target.value)}
+                        className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-1.5 font-mono text-[11px] text-slate-200"
+                      >
+                        <option value="IND">IND</option>
+                        <option value="BD">BD</option>
+                        <option value="SG">SG</option>
+                        <option value="BR">BR</option>
+                        <option value="ID">ID</option>
+                      </select>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={checkingUid}
+                        onClick={() => void handleVerifyUidInSettings()}
+                        className="shrink-0 px-2.5 text-xs"
+                      >
+                        <SearchCheck className="h-3.5 w-3.5" />
+                        {checkingUid ? '...' : 'Verify'}
+                      </Button>
+                    </>
+                  )}
                   <Button type="submit" disabled={busy || allGameFieldsLocked} className="ax-ff-btn-gold shrink-0 border-0">
                     {allGameFieldsLocked ? 'Locked' : 'Save'}
                   </Button>

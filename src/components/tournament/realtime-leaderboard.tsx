@@ -22,7 +22,7 @@ export function RealtimeLeaderboardListener() {
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
         if (!cancelled) router.refresh();
-      }, 450);
+      }, 1000);
     };
 
     startTimer = setTimeout(() => {
@@ -43,7 +43,7 @@ export function RealtimeLeaderboardListener() {
           };
         })
         .catch(() => {});
-    }, 1500);
+    }, 2500);
 
     return () => {
       cancelled = true;

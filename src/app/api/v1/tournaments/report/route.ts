@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
@@ -48,8 +49,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
   }
 
-  const [{ data: auth }, { data: tournament }] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, { data: tournament }] = await Promise.all([
+    getFastAuthUser(supabase),
     db.from('tournaments').select('id, start_at').eq('id', tournamentId).maybeSingle(),
   ]);
 
@@ -62,8 +63,8 @@ export async function GET(request: NextRequest) {
     ? new Date(startMs + REPORT_DELAY_AFTER_START_MS).toISOString()
     : null;
   const windowOpen = isReportWindowOpen(tournament.start_at);
-  const reportedUserIds = auth.user
-    ? await listReporterTargetsForTournament(tournamentId, auth.user.id)
+  const reportedUserIds = user
+    ? await listReporterTargetsForTournament(tournamentId, user.id)
     : [];
 
   return NextResponse.json({
@@ -80,13 +81,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
   }
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) {
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
+    request.json().catch(() => null),
+  ]);
+  if (!user) {
     return NextResponse.json({ error: 'Login required to report a player.' }, { status: 401 });
   }
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('player_report', `${auth.user.id}:${ip}`);
+  const rlKey = await hashRateLimitKey('player_report', `${user.id}:${ip}`);
   const rl = await checkSharedRateLimit(rlKey, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
@@ -95,7 +99,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json().catch(() => null);
   const parsed = reportPlayerSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
@@ -104,7 +107,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (parsed.data.reportedUserId === auth.user.id) {
+  if (parsed.data.reportedUserId === user.id) {
     return NextResponse.json({ error: 'You cannot report your own profile.' }, { status: 400 });
   }
 
@@ -145,19 +148,19 @@ export async function POST(request: NextRequest) {
     if (tm?.captain_id) participantCaptainIds.add(String(tm.captain_id));
   }
 
-  if (teamIds.length > 0 && !participantCaptainIds.has(auth.user.id)) {
+  if (teamIds.length > 0 && !participantCaptainIds.has(user.id)) {
     const { data: memberMatch } = await admin
       .from('team_members')
       .select('user_id')
       .in('team_id', teamIds)
-      .eq('user_id', auth.user.id)
+      .eq('user_id', user.id)
       .maybeSingle();
     if (memberMatch?.user_id) {
       participantCaptainIds.add(String(memberMatch.user_id));
     }
   }
 
-  if (!participantCaptainIds.has(auth.user.id)) {
+  if (!participantCaptainIds.has(user.id)) {
     return NextResponse.json(
       { error: 'Only joined participants in this tournament can submit player reports.' },
       { status: 403 }
@@ -165,7 +168,7 @@ export async function POST(request: NextRequest) {
   }
 
   const [{ data: reporterProf }, { data: reportedProf }] = await Promise.all([
-    admin.from('profiles').select('username').eq('id', auth.user.id).maybeSingle(),
+    admin.from('profiles').select('username').eq('id', user.id).maybeSingle(),
     admin.from('profiles').select('username, freefire_uid, game_nickname').eq('id', parsed.data.reportedUserId).maybeSingle(),
   ]);
 
@@ -173,7 +176,7 @@ export async function POST(request: NextRequest) {
     tournamentId: tournament.id,
     tournamentTitle: tournament.title_en,
     matchId: matches?.[0]?.id ?? null,
-    reporterUserId: auth.user.id,
+    reporterUserId: user.id,
     reporterUsername: reporterProf?.username ?? 'player',
     reportedUserId: parsed.data.reportedUserId,
     reportedUsername: reportedProf?.username ?? 'player',
@@ -189,7 +192,7 @@ export async function POST(request: NextRequest) {
   }
 
   await admin.from('admin_activity_logs').insert({
-    admin_id: auth.user.id,
+    admin_id: user.id,
     action: 'player_report_submitted',
     target_type: 'profile',
     target_id: parsed.data.reportedUserId,

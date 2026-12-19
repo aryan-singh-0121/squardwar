@@ -4,16 +4,31 @@ import { useEffect, useState } from 'react';
 import { Radio, Timer } from 'lucide-react';
 import { LivePulseBeacon } from './motion-primitives';
 
+const clockListeners = new Set<(nowMs: number) => void>();
+let sharedClockTimer: ReturnType<typeof setInterval> | null = null;
+
+function subscribeSharedClock(cb: (nowMs: number) => void): () => void {
+  clockListeners.add(cb);
+  if (typeof window !== 'undefined' && !sharedClockTimer) {
+    sharedClockTimer = setInterval(() => {
+      const now = Date.now();
+      clockListeners.forEach((fn) => fn(now));
+    }, 15_000);
+  }
+  return () => {
+    clockListeners.delete(cb);
+    if (clockListeners.size === 0 && sharedClockTimer) {
+      clearInterval(sharedClockTimer);
+      sharedClockTimer = null;
+    }
+  };
+}
+
 function useLiveNowMs(initialNowMs?: number): number {
   const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
-    const init = setTimeout(() => setNowMs(Date.now()), 0);
-    const interval = setInterval(() => setNowMs(Date.now()), 5000);
-    return () => {
-      clearTimeout(init);
-      clearInterval(interval);
-    };
+    return subscribeSharedClock(setNowMs);
   }, []);
 
   return nowMs;

@@ -76,12 +76,18 @@ body {
 }
 
 .ax-glass-card {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--ax-surface) 90%, rgba(255, 255, 255, 0.04)), rgba(7, 10, 16, 0.94));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ax-surface) 92%, rgba(255, 255, 255, 0.04)), rgba(7, 10, 16, 0.95));
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow:
     0 16px 36px -20px rgba(0, 0, 0, 0.85),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(8px);
+}
+
+@media (max-width: 767px) {
+  .ax-glass-card {
+    backdrop-filter: none;
+  }
 }
 
 .ax-ff-frame {

@@ -112,4 +112,14 @@ describe('Fixed 10,000 A & 10,000 AR Token Treasury Cap', () => {
     expect(fastUpdateIdx).toBeGreaterThan(-1);
     expect(globalLockIdx).toBeGreaterThan(fastUpdateIdx);
   });
+
+  it('aligns withdrawal_requests_amount_multiple_check constraint with >= 50 multiples of 50', () => {
+    const wdMigrationSql = fs.readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/20261220_fix_withdrawal_amount_multiple_50_check.sql'),
+      'utf8'
+    );
+
+    expect(wdMigrationSql).toContain('DROP CONSTRAINT IF EXISTS withdrawal_requests_amount_multiple_check');
+    expect(wdMigrationSql).toContain('CHECK (amount >= 50 AND (amount % 50) = 0)');
+  });
 });

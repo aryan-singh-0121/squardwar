@@ -77,7 +77,7 @@ function readCachedUserSummary(): ClientSessionSummary | null {
   }
 }
 
-const SESSION_SUMMARY_REFRESH_MIN_MS = 45_000;
+const SESSION_SUMMARY_REFRESH_MIN_MS = 180_000;
 
 function readAuthCookieMarker(): string {
   if (typeof document === 'undefined') return '';

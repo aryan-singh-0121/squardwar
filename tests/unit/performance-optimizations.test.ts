@@ -118,6 +118,61 @@ describe('Squad War Performance Optimizations', () => {
     ).toBeNull();
   });
 
+  it('uses local getClaims() fast-path in getFastAuthUser before falling back to getUser()', async () => {
+    const { getFastAuthUser } = await import('@/lib/supabase/auth-fast');
+    const getUser = vi.fn(async () => ({ data: { user: { id: 'fallback-user' } } }));
+    const getClaims = vi.fn(async () => ({
+      data: {
+        claims: {
+          sub: 'jwt-fast-user',
+          email: 'fast@squadwar.in',
+          exp: Math.floor(Date.now() / 1000) + 600,
+        },
+      },
+    }));
+
+    const fastRes = await getFastAuthUser({ auth: { getClaims, getUser } } as never);
+    expect(fastRes).toEqual({ id: 'jwt-fast-user', email: 'fast@squadwar.in', phone: undefined });
+    expect(getClaims).toHaveBeenCalledTimes(1);
+    expect(getUser).not.toHaveBeenCalled();
+
+    const expiredClaims = vi.fn(async () => ({
+      data: {
+        claims: {
+          sub: 'expired-user',
+          exp: Math.floor(Date.now() / 1000) + 10,
+        },
+      },
+    }));
+    const fallbackRes = await getFastAuthUser({ auth: { getClaims: expiredClaims, getUser } } as never);
+    expect(fallbackRes).toEqual({ id: 'fallback-user', email: undefined, phone: undefined });
+    expect(getUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('serves /en/tournaments/[slug] as ISR (revalidate = 60) with client-hydrated room access', () => {
+    const slugPageSrc = fs.readFileSync(
+      path.resolve(process.cwd(), 'src/app/[locale]/tournaments/[slug]/page.tsx'),
+      'utf8'
+    );
+    expect(slugPageSrc).toContain('export const revalidate = 60');
+    expect(slugPageSrc).not.toContain("dynamic = 'force-dynamic'");
+    expect(slugPageSrc).toContain('setRequestLocale(locale)');
+    expect(slugPageSrc).not.toContain('getAuthSessionContext');
+  });
+
+  it('caches /en/tournaments/[slug] publicly for anonymous requests while keeping dashboard private', async () => {
+    const { proxy } = await import('@/proxy');
+
+    const slugRes = await proxy(
+      new NextRequest('https://squad-war-wheat.vercel.app/en/tournaments/bermuda-cup', {
+        method: 'GET',
+      })
+    );
+    expect(slugRes.status).toBe(200);
+    expect(slugRes.headers.get('cache-control')).toContain('public');
+    expect(slugRes.headers.get('cache-control')).toContain('s-maxage=60');
+  });
+
   it('allows weekly_winners_v1, daily_leaderboard_v1_*, and public_tournaments_v1_48 in D1 edge cache & Worker', async () => {
     const workerModule = await import('../../workers/squadwar-edge/src/index');
     const worker = workerModule.default;

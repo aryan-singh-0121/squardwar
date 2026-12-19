@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { walletTopupProcessSchema, walletTopupRequestSchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
@@ -19,13 +20,13 @@ export async function GET() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data: topups } = await supabase
     .from('wallet_topup_requests')
     .select('*')
-    .eq('user_id', auth.user.id)
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(50);
 
@@ -36,12 +37,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const [authRes, body] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
     request.json().catch(() => null),
   ]);
-  const { data: auth } = authRes;
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   if (!isManualArTopupRequestEnabled()) {
     return NextResponse.json(
@@ -51,11 +51,11 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('wallet_topup', `${auth.user.id}:${ip}`);
+  const rlKey = await hashRateLimitKey('wallet_topup', `${user.id}:${ip}`);
 
   const [{ data: profileRow }, userCtrl, rl] = await Promise.all([
-    supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
-    getUserAdminControl(auth.user.id),
+    supabase.from('profiles').select('account_status').eq('id', user.id).maybeSingle(),
+    getUserAdminControl(user.id),
     checkSharedRateLimit(rlKey, 8, 60_000),
   ]);
   if ((profileRow && profileRow.account_status !== 'active') || userCtrl.is_frozen) {

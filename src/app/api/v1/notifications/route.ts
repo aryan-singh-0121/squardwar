@@ -1,18 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data, error } = await supabase
     .from('notifications')
     .select('*')
-    .eq('user_id', auth.user.id)
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(50);
 
@@ -24,15 +25,17 @@ export async function PATCH(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
+    request.json().catch(() => null) as Promise<{ notificationId?: string; markAll?: boolean } | null>,
+  ]);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = (await request.json().catch(() => null)) as { notificationId?: string; markAll?: boolean } | null;
   const now = new Date().toISOString();
 
   if (body?.markAll) {
-    await supabase.from('notifications').update({ read_at: now }).eq('user_id', auth.user.id).is('read_at', null);
-    revalidatePublicTag(userSessionTag(auth.user.id));
+    await supabase.from('notifications').update({ read_at: now }).eq('user_id', user.id).is('read_at', null);
+    revalidatePublicTag(userSessionTag(user.id));
     return NextResponse.json({ updated: true });
   }
 
@@ -41,8 +44,8 @@ export async function PATCH(request: NextRequest) {
       .from('notifications')
       .update({ read_at: now })
       .eq('id', body.notificationId)
-      .eq('user_id', auth.user.id);
-    revalidatePublicTag(userSessionTag(auth.user.id));
+      .eq('user_id', user.id);
+    revalidatePublicTag(userSessionTag(user.id));
     return NextResponse.json({ updated: true });
   }
 

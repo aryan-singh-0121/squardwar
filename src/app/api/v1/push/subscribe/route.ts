@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { isValidHttpsPushEndpoint } from '@/lib/utilities/upload-security';
@@ -8,19 +9,20 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
+    request.json().catch(() => null) as Promise<{
+      endpoint?: string;
+      keys?: Record<string, string>;
+    } | null>,
+  ]);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const rlKey = await hashRateLimitKey('push_subscribe', auth.user.id);
+  const rlKey = await hashRateLimitKey('push_subscribe', user.id);
   const rl = await checkSharedRateLimit(rlKey, 10, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many subscription requests' }, { status: 429 });
   }
-
-  const body = (await request.json().catch(() => null)) as {
-    endpoint?: string;
-    keys?: Record<string, string>;
-  } | null;
 
   if (
     !body?.endpoint ||
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
 
   const { error } = await supabase.from('push_subscriptions').upsert(
     {
-      user_id: auth.user.id,
+      user_id: user.id,
       endpoint: body.endpoint,
       subscription_keys: body.keys,
     },

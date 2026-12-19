@@ -1,18 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { createTeamSchema } from '@/lib/validation/schemas';
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data: memberRows } = await supabase
     .from('team_members')
     .select('team_id')
-    .eq('user_id', auth.user.id);
+    .eq('user_id', user.id);
 
   const teamIds = (memberRows ?? []).map((r) => r.team_id);
   if (teamIds.length === 0) return NextResponse.json({ teams: [] });
@@ -31,10 +32,12 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
+    request.json().catch(() => null),
+  ]);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const body = await request.json().catch(() => null);
   const parsed = createTeamSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid team input' }, { status: 400 });
@@ -43,7 +46,7 @@ export async function POST(request: NextRequest) {
   const { data: profile } = await supabase
     .from('profiles')
     .select('freefire_uid, game_nickname, account_status')
-    .eq('id', auth.user.id)
+    .eq('id', user.id)
     .single();
 
   if (!profile || profile.account_status !== 'active') {
@@ -62,7 +65,7 @@ export async function POST(request: NextRequest) {
       tournament_id: parsed.data.tournamentId,
       team_name: parsed.data.teamName,
       team_tag: parsed.data.teamTag,
-      captain_id: auth.user.id,
+      captain_id: user.id,
       logo_url: parsed.data.logoUrl ?? null,
     })
     .select()
@@ -75,7 +78,7 @@ export async function POST(request: NextRequest) {
   const { error: memberError } = await supabase.from('team_members').insert({
     tournament_id: parsed.data.tournamentId,
     team_id: team.id,
-    user_id: auth.user.id,
+    user_id: user.id,
     role: 'captain',
     freefire_uid_snapshot: profile.freefire_uid,
     game_nickname_snapshot: profile.game_nickname,

@@ -10,7 +10,7 @@ export interface LiveSyncTarget {
   filter?: string;
 }
 
-const FOCUS_REFRESH_COOLDOWN_MS = 15_000;
+const FOCUS_REFRESH_COOLDOWN_MS = 60_000;
 
 /**
  * Lightweight Supabase Realtime + foreground refresh listener.
@@ -19,7 +19,7 @@ const FOCUS_REFRESH_COOLDOWN_MS = 15_000;
  */
 export function LiveSyncListener({
   targets,
-  pollIntervalMs = 30_000,
+  pollIntervalMs = 120_000,
   refreshOnFocus = true,
 }: {
   targets: LiveSyncTarget[];
@@ -38,6 +38,7 @@ export function LiveSyncListener({
 
     let cancelled = false;
     let activeChannel: { unsubscribe: () => Promise<unknown> } | null = null;
+    let realtimeSubscribed = false;
     let idleTimer: ReturnType<typeof setTimeout> | null = null;
     let idleCallbackId: number | null = null;
 
@@ -75,7 +76,11 @@ export function LiveSyncListener({
               () => triggerRefresh(true)
             );
           }
-          const subscribed = ch.subscribe();
+          const subscribed = ch.subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              realtimeSubscribed = true;
+            }
+          });
           activeChannel = {
             unsubscribe: () => supabase.removeChannel(subscribed),
           };
@@ -112,11 +117,19 @@ export function LiveSyncListener({
       document.addEventListener('visibilitychange', onVisibility);
     }
 
+    // When Realtime WebSocket is live, back off polling so tabs don't spam router.refresh()
+    const effectivePollMs =
+      pollIntervalMs > 0 ? Math.max(pollIntervalMs, 45_000) : 0;
+
     const pollTimer =
-      pollIntervalMs > 0
+      effectivePollMs > 0
         ? setInterval(() => {
+            if (realtimeSubscribed) {
+              // Skip backup poll while Realtime push channel is healthy and recent refresh ran within 2m
+              if (Date.now() - lastRefreshRef.current < 120_000) return;
+            }
             triggerRefresh(false);
-          }, pollIntervalMs)
+          }, effectivePollMs)
         : null;
 
     return () => {

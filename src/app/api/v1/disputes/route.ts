@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { disputeCreateSchema, disputeReviewSchema } from '@/lib/validation/schemas';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
@@ -11,10 +12,10 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const rlKey = await hashRateLimitKey('dispute_create', auth.user.id);
+  const rlKey = await hashRateLimitKey('dispute_create', user.id);
   const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many dispute submissions. Please wait a minute.' }, { status: 429 });
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     .from('result_disputes')
     .insert({
       ...parsed.data,
-      submitted_by: auth.user.id,
+      submitted_by: user.id,
     })
     .select()
     .single();

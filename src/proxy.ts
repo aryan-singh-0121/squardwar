@@ -281,7 +281,7 @@ function applySecurityMetadataHeaders(
         normalizedPublicPath
       );
     const isLivePublicCatalogRoute =
-      /^\/(tournaments|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)?$/.test(
+      /^\/(tournaments(\/[^/]+)?|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)?$/.test(
         normalizedPublicPath
       );
     const isLocalizedEntry = /^\/(en|hi)(\/|$)/.test(pathname);
@@ -454,11 +454,19 @@ export async function proxy(request: NextRequest) {
   const { locale, rest } = stripLocale(pathname);
   const isPlayerProtected = PROTECTED_PLAYER_PREFIXES.some((p) => rest.startsWith(p));
   const isAdminProtected = PROTECTED_ADMIN_PREFIXES.some((p) => rest.startsWith(p));
+  const isStatelessPublicPage =
+    rest === '/' ||
+    /^\/(rules|how-to-join|about|faq|contact|privacy-policy|terms|licenses|winners|leaderboard|solo-tournaments|duo-tournaments|squad-tournaments)$/.test(
+      rest
+    ) ||
+    /^\/tournaments(\/[^/]+)?$/.test(rest);
   if (isAdminProtected) {
     request.headers.set('x-ax-pathname', pathname);
   }
   const response = intlMiddleware(request);
-  const { user } = await updateSupabaseSession(request, response);
+  const { user } = isStatelessPublicPage
+    ? { user: null }
+    : await updateSupabaseSession(request, response);
   const ffadminCookie = request.cookies.get('arenax_ffadmin_session')?.value;
   const ffadminState = isAdminProtected ? await verifyFfadminCookieEdge(ffadminCookie) : { valid: false };
 

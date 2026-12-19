@@ -106,6 +106,9 @@ export function InteractiveRoomSeatMap({
       toast.success(data.message || `Switched cleanly to Seat #${pendingSwitchSeat}!`);
       setPendingSwitchSeat(null);
       router.refresh();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('arenax:tournament-joined', { detail: { tournamentId } }));
+      }
     } finally {
       setSwitchingToSeat(null);
     }

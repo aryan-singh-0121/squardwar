@@ -120,6 +120,7 @@ export function QuickEnrollModal({
   const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 15));
   const [ffRegion, setFfRegion] = useState('IND');
   const [checkingUid, setCheckingUid] = useState(false);
+  const [apiLookupFallback, setApiLookupFallback] = useState(false);
   const [uidVerification, setUidVerification] = useState<{
     uid: string;
     region: string;
@@ -206,6 +207,23 @@ export function QuickEnrollModal({
       );
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
+        if (data?.code === 'UID_ALREADY_LOCKED' && data.lockedUid) {
+          const boundUid = String(data.lockedUid).replace(/\D/g, '').slice(0, 15);
+          const boundNick = typeof data.lockedNickname === 'string' ? data.lockedNickname.trim() : '';
+          const boundLvl = typeof data.lockedLevel === 'number' ? data.lockedLevel : null;
+          setJoinedIdentity({
+            uid: boundUid,
+            ign: boundNick || freefireIgn.trim() || 'Player',
+            level: boundLvl,
+          });
+          setFreefireUid(boundUid);
+          if (boundNick) setFreefireIgn(boundNick);
+          if (boundLvl !== null) setVerifiedLevel(boundLvl);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          router.refresh();
+        }
         toast.error(data?.error || 'Could not verify Free Fire UID');
         return null;
       }
@@ -217,15 +235,37 @@ export function QuickEnrollModal({
         setUidVerification({ uid: targetUid, region: ffRegion, token: nextToken });
       }
       if (data.found && data.nickname) {
-        setFreefireIgn(data.nickname);
-        toast.success(`Verified ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
+        const verifiedUid = String(data.uid || targetUid).replace(/\D/g, '').slice(0, 15);
+        const verifiedIgn = String(data.nickname).trim();
+        const verifiedLvl = typeof data.level === 'number' ? data.level : null;
+        setFreefireUid(verifiedUid);
+        setFreefireIgn(verifiedIgn);
+        if (data.uidLocked) {
+          setJoinedIdentity({
+            uid: verifiedUid,
+            ign: verifiedIgn,
+            level: verifiedLvl,
+          });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          toast.success(
+            `Verified & Locked ${verifiedIgn}${verifiedLvl ? ` (Lv.${verifiedLvl})` : ''}`
+          );
+          router.refresh();
+        } else {
+          toast.success(`Verified ${verifiedIgn}${verifiedLvl ? ` (Lv.${verifiedLvl})` : ''}`);
+        }
         return {
-          ign: String(data.nickname),
-          level: typeof data.level === 'number' ? data.level : null,
+          ign: verifiedIgn,
+          level: verifiedLvl,
           verificationToken: nextToken,
         };
       }
-      toast.info(data.message || 'Enter your Free Fire Name (IGN).');
+      if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
+        setApiLookupFallback(true);
+      }
+      toast.info(data.message || 'Check UID again or enter your Free Fire Name.');
       return null;
     } finally {
       setCheckingUid(false);
@@ -333,6 +373,10 @@ export function QuickEnrollModal({
             : `Confirmed! Joined Seat #${seatBooked}`
       );
       router.refresh();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('arenax:session-changed'));
+        window.dispatchEvent(new CustomEvent('arenax:tournament-joined', { detail: { tournamentId } }));
+      }
       return true;
     } finally {
       setBusy(false);
@@ -355,6 +399,10 @@ export function QuickEnrollModal({
       setLockedSeatResult(targetSeat);
       toast.success(`Switched to Seat #${targetSeat}!`);
       router.refresh();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('arenax:session-changed'));
+        window.dispatchEvent(new CustomEvent('arenax:tournament-joined', { detail: { tournamentId } }));
+      }
     } finally {
       setSwitchingToSeat(null);
     }
@@ -591,13 +639,16 @@ export function QuickEnrollModal({
                         <div className="flex min-w-0 items-center gap-2.5">
                           <Gamepad2 className="h-4 w-4 shrink-0 text-amber-400" />
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-white">
-                              {boundIgn}
+                            <p className="flex flex-wrap items-center gap-1.5 text-sm font-bold text-white">
+                              <span className="truncate">{boundIgn}</span>
                               {boundLevel ? (
-                                <span className="ml-1.5 font-mono text-[11px] font-semibold text-amber-300">
+                                <span className="inline-flex items-center gap-1 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
                                   Lv.{boundLevel}
                                 </span>
                               ) : null}
+                              <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                <Lock className="h-2.5 w-2.5" /> Fixed
+                              </span>
                             </p>
                             <p className="font-mono text-xs text-cyan-300">UID: {boundUid}</p>
                           </div>
@@ -667,8 +718,9 @@ export function QuickEnrollModal({
                           <Input
                             id="quick-ff-ign"
                             value={freefireIgn}
+                            readOnly={!apiLookupFallback}
                             onChange={(e) => setFreefireIgn(e.target.value)}
-                            placeholder="Auto-fills on Verify"
+                            placeholder="Auto-fills & locks from UID Verify"
                           />
                         </div>
                       </div>

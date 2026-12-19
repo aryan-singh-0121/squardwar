@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getPlayerTournamentRoomAccess } from '@/features/tournaments/room-access';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
@@ -18,11 +19,11 @@ export async function POST(
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('room_reveal', `${auth.user.id}:${ip}:${matchId}`);
+  const rlKey = await hashRateLimitKey('room_reveal', `${user.id}:${ip}:${matchId}`);
   const rl = await checkSharedRateLimit(rlKey, 20, 60_000);
   if (!rl.allowed) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
@@ -62,7 +63,7 @@ export async function POST(
     if (matchRow) {
       const access = await getPlayerTournamentRoomAccess({
         tournamentId: matchRow.tournament_id,
-        userId: auth.user.id,
+        userId: user.id,
         matches: [matchRow],
       });
 

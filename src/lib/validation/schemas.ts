@@ -37,6 +37,7 @@ export const profileUpdateSchema = z.object({
   game_nickname: z.string().trim().max(40).optional().default(''),
   ff_level: z.coerce.number().int().min(1).max(200).nullable().optional(),
   freefire_region: z.string().trim().max(8).optional().default('IND'),
+  freefire_verification_token: z.string().trim().max(1024).optional(),
   preferred_language: z.enum(['en', 'hi']),
 });
 

@@ -2,11 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from '@/i18n/navigation';
-import { readJsonCookie, writeJsonCookie } from '@/lib/utilities/client-cookies';
+import { writeJsonCookie } from '@/lib/utilities/client-cookies';
 
 const DEVICE_CACHE_KEY = 'sqw_device_cache_v1';
-const PUBLIC_TOURNAMENTS_CACHE_KEY = 'sqw_public_tournaments_v1';
-const CACHE_REFRESH_TTL_MS = 300_000; // 5 minutes
 const RECONNECT_REFRESH_COOLDOWN_MS = 300_000;
 
 export function DeviceCookieSync({
@@ -126,7 +124,7 @@ export function DeviceCookieSync({
     writeJsonCookie('ax_nav_state', { locale, path: pathname, ts: Date.now() }, 14);
   }, [locale, pathname]);
 
-  // After initial load settles, preload secondary routes & warm public tournaments cache every 2.5 minutes
+  // After initial load settles, prefetch 1 high-intent destination cleanly without flooding mobile networks
   useEffect(() => {
     if (
       pathname &&
@@ -136,58 +134,21 @@ export function DeviceCookieSync({
     }
 
     const modeKey = `${locale}:${summaryId ? 'auth' : 'guest'}`;
+    if (preloadedModeRef.current === modeKey) {
+      return;
+    }
+
     let cancelled = false;
     const timers: Array<ReturnType<typeof setTimeout>> = [];
 
     const runWarmup = () => {
-      if (cancelled) return;
-
-      if (preloadedModeRef.current !== modeKey) {
-        preloadedModeRef.current = modeKey;
-        const routesToWarm = summaryId
-          ? ['/', '/tournaments', '/dashboard/tickets', '/dashboard/wallet']
-          : ['/', '/tournaments', '/winners'];
-
-        routesToWarm.forEach((route, idx) => {
-          const t = setTimeout(() => {
-            if (!cancelled) {
-              try {
-                router.prefetch(route);
-              } catch {
-                // Ignore prefetch errors on offline connections
-              }
-            }
-          }, idx * 250);
-          timers.push(t);
-        });
-      }
-
-      const normalizedPath = (pathname || '/').replace(/^\/(en|hi)(?=\/|$)/, '') || '/';
-      const isCatalogPage =
-        normalizedPath === '/' || normalizedPath.startsWith('/tournaments');
-
-      // Warm public tournaments JSON snapshot at most once every 5 minutes (skip on / or /tournaments where ISR renders them)
-      if (!isCatalogPage) {
-        const epochCookie = readJsonCookie<{ ts?: number }>('ax_cache_epoch');
-        const ageMs = epochCookie?.ts ? Date.now() - epochCookie.ts : Number.POSITIVE_INFINITY;
-        if (ageMs >= CACHE_REFRESH_TTL_MS && (typeof navigator === 'undefined' || navigator.onLine)) {
-          writeJsonCookie('ax_cache_epoch', { ts: Date.now() }, 1);
-          fetch('/api/v1/tournaments?pageSize=48', { priority: 'low' } as RequestInit)
-            .then((res) => (res.ok ? res.json() : null))
-            .then((payload) => {
-              if (!cancelled && payload) {
-                try {
-                  localStorage.setItem(
-                    PUBLIC_TOURNAMENTS_CACHE_KEY,
-                    JSON.stringify({ ts: Date.now(), payload })
-                  );
-                } catch {
-                  // Ignore storage quota errors
-                }
-              }
-            })
-            .catch(() => {});
-        }
+      if (cancelled || preloadedModeRef.current === modeKey) return;
+      preloadedModeRef.current = modeKey;
+      const primaryRoute = summaryId ? '/dashboard/tickets' : '/tournaments';
+      try {
+        router.prefetch(primaryRoute);
+      } catch {
+        // Ignore prefetch errors on offline connections
       }
     };
 
@@ -197,16 +158,12 @@ export function DeviceCookieSync({
       } else {
         runWarmup();
       }
-    }, 1500);
+    }, 2500);
     timers.push(startTimer);
-
-    // Refresh background cache every 2.5 minutes while active
-    const interval = setInterval(runWarmup, CACHE_REFRESH_TTL_MS);
 
     return () => {
       cancelled = true;
       timers.forEach((t) => clearTimeout(t));
-      clearInterval(interval);
     };
   }, [locale, pathname, router, summaryId]);
 

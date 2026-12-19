@@ -132,6 +132,7 @@ export function ProfileSettingsHub({
           currentFullName={profile.full_name ?? ''}
           currentGameNickname={profile.game_nickname ?? ''}
           currentFreefireUid={profile.freefire_uid ?? ''}
+          currentFfLevel={typeof profile.ff_level === 'number' ? profile.ff_level : null}
           identityVerified={Boolean(profile.identity_verified)}
           identityLocked={Boolean(profile.identity_locked)}
           referralCode={profile.referral_code ?? undefined}

@@ -50,6 +50,13 @@ export function ProfileForm({
   const [username, setUsername] = useState(profile.username ?? '');
   const [freefireUid, setFreefireUid] = useState(profile.freefire_uid ?? '');
   const [gameNickname, setGameNickname] = useState(profile.game_nickname ?? '');
+  const [lockedFfUid, setLockedFfUid] = useState(profile.freefire_uid?.trim() ?? '');
+  const [lockedFfNick, setLockedFfNick] = useState(profile.game_nickname?.trim() ?? '');
+  const [uidVerificationToken, setUidVerificationToken] = useState<{
+    uid: string;
+    region: string;
+    token: string;
+  } | null>(null);
   const [ffLevel, setFfLevel] = useState<number | null>(
     typeof profile.ff_level === 'number' ? profile.ff_level : null
   );
@@ -62,6 +69,7 @@ export function ProfileForm({
   const [copiedId, setCopiedId] = useState(false);
   const [ffRegion, setFfRegion] = useState('IND');
   const [lookingUpUid, setLookingUpUid] = useState(false);
+  const [apiLookupFallback, setApiLookupFallback] = useState(false);
   const [uidPreview, setUidPreview] = useState<{
     nickname: string | null;
     level: number | null;
@@ -75,9 +83,9 @@ export function ProfileForm({
   const isLocked = Boolean(profile.identity_locked);
   const lockFullName = isLocked && Boolean(profile.full_name?.trim());
   const lockUsername = isLocked;
-  const hasPermanentFfUid = Boolean(profile.freefire_uid?.trim());
+  const hasPermanentFfUid = Boolean(lockedFfUid);
   const lockFfUid = hasPermanentFfUid;
-  const lockFfNick = hasPermanentFfUid && Boolean(profile.game_nickname?.trim());
+  const lockFfNick = hasPermanentFfUid && Boolean(lockedFfNick);
   const allCoreLocked = lockFullName && lockUsername && lockFfUid && lockFfNick;
 
   const lockContactAll = isVerified || isLocked;
@@ -130,7 +138,24 @@ export function ProfileForm({
       );
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || 'UID lookup failed');
+        if (data?.code === 'UID_ALREADY_LOCKED' && data.lockedUid) {
+          const boundUid = String(data.lockedUid).replace(/\D/g, '').slice(0, 15);
+          const boundNick = typeof data.lockedNickname === 'string' ? data.lockedNickname.trim() : '';
+          setLockedFfUid(boundUid);
+          setFreefireUid(boundUid);
+          if (boundNick) {
+            setLockedFfNick(boundNick);
+            setGameNickname(boundNick);
+          }
+          if (typeof data.lockedLevel === 'number' && data.lockedLevel >= 1) {
+            setFfLevel(data.lockedLevel);
+          }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          router.refresh();
+        }
+        toast.error(data?.error || 'UID lookup failed');
         return;
       }
       setUidPreview({
@@ -144,10 +169,37 @@ export function ProfileForm({
       if (typeof data.level === 'number' && data.level >= 1) {
         setFfLevel(data.level);
       }
+      if (typeof data.verificationToken === 'string') {
+        setUidVerificationToken({
+          uid: String(data.uid || cleanUid),
+          region: ffRegion,
+          token: data.verificationToken,
+        });
+      }
       if (data.found && data.nickname) {
-        setGameNickname(data.nickname);
-        toast.success(`Verified FF Player: ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
+        const resolvedUid = String(data.uid || cleanUid).replace(/\D/g, '').slice(0, 15);
+        const resolvedNick = String(data.nickname).trim();
+        setFreefireUid(resolvedUid);
+        setGameNickname(resolvedNick);
+        if (data.uidLocked) {
+          setLockedFfUid(resolvedUid);
+          if (resolvedNick) {
+            setLockedFfNick(resolvedNick);
+          }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
+          }
+          toast.success(
+            `Verified & Locked UID ${resolvedUid}: ${resolvedNick}${data.level ? ` (Lv.${data.level})` : ''}`
+          );
+          router.refresh();
+        } else {
+          toast.success(`Verified FF Player: ${resolvedNick}${data.level ? ` (Lv.${data.level})` : ''}`);
+        }
       } else {
+        if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
+          setApiLookupFallback(true);
+        }
         toast.info(data.message || 'UID syntax valid.');
       }
     } finally {
@@ -182,9 +234,9 @@ export function ProfileForm({
   const handleCancelEdit = () => {
     setFullName(profile.full_name ?? '');
     setUsername(profile.username ?? '');
-    setFreefireUid(profile.freefire_uid ?? '');
-    setGameNickname(profile.game_nickname ?? '');
-    setFfLevel(typeof profile.ff_level === 'number' ? profile.ff_level : null);
+    setFreefireUid(lockedFfUid || profile.freefire_uid || '');
+    setGameNickname(lockedFfNick || profile.game_nickname || '');
+    setFfLevel(lockedFfUid ? ffLevel : (typeof profile.ff_level === 'number' ? profile.ff_level : null));
     setContactEmail(verifiedEmail ?? '');
     setContactPhone(verifiedPhone ?? '');
     setUidPreview(null);
@@ -208,6 +260,12 @@ export function ProfileForm({
             game_nickname: gameNickname,
             ff_level: ffLevel,
             freefire_region: ffRegion,
+            freefire_verification_token:
+              uidVerificationToken &&
+              uidVerificationToken.uid === freefireUid.replace(/\D/g, '') &&
+              uidVerificationToken.region === ffRegion
+                ? uidVerificationToken.token
+                : undefined,
             preferred_language: profile.preferred_language ?? 'en',
           }),
         });
@@ -217,10 +275,17 @@ export function ProfileForm({
           return;
         }
         if (data?.profile) {
-          setFreefireUid(data.profile.freefire_uid ?? freefireUid);
-          setGameNickname(data.profile.game_nickname ?? gameNickname);
+          const savedNextUid = String(data.profile.freefire_uid ?? freefireUid).trim();
+          const savedNextNick = String(data.profile.game_nickname ?? gameNickname).trim();
+          setFreefireUid(savedNextUid);
+          setGameNickname(savedNextNick);
+          if (savedNextUid) setLockedFfUid(savedNextUid);
+          if (savedNextNick) setLockedFfNick(savedNextNick);
           if (typeof data.profile.ff_level === 'number') {
             setFfLevel(data.profile.ff_level);
+          }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('arenax:session-changed'));
           }
         }
       }
@@ -487,7 +552,8 @@ export function ProfileForm({
                 value={gameNickname}
                 onChange={(e) => setGameNickname(e.target.value)}
                 disabled={!isEditing || lockFfNick}
-                placeholder={lockFfUid ? 'Not set' : 'Auto-fills from UID verify'}
+                readOnly={!lockFfNick && !apiLookupFallback}
+                placeholder={lockFfUid ? 'Not set' : 'Auto-fills & locks from Check UID'}
                 className={
                   !isEditing || lockFfNick
                     ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
@@ -496,7 +562,8 @@ export function ProfileForm({
               />
             </div>
             {ffLevel !== null && (
-              <span className="inline-flex shrink-0 items-center rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-400/35 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-bold text-amber-300">
+                {hasPermanentFfUid && <Lock className="h-3 w-3 text-emerald-300" />}
                 Lv.{ffLevel}
               </span>
             )}

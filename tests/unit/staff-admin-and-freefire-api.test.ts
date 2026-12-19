@@ -291,4 +291,36 @@ describe('siambhau/FreeFireApi Plugin Integration', () => {
     expect(capped.found).toBe(false);
     expect(capped.message).toMatch(/5 req\/min/i);
   });
+
+  it('deduplicates concurrent identical UID lookups and caches 402 not-found responses', async () => {
+    resetFreeFireKeyPoolForTests();
+    vi.stubEnv('FREEFIRE_API_BASE_URL', 'https://api.gameskinbo.com');
+    vi.stubEnv('FREEFIRE_API_KEYS', 'dedup_k1');
+    vi.stubEnv('FREEFIRE_API_KEY', '');
+
+    let fetchCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        fetchCount += 1;
+        await new Promise((r) => setTimeout(r, 15));
+        return new Response(JSON.stringify({ error: 'Account not found' }), {
+          status: 402,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      })
+    );
+
+    const [a, b] = await Promise.all([
+      lookupFreeFirePlayer('7766554433', 'IND'),
+      lookupFreeFirePlayer('7766554433', 'IND'),
+    ]);
+    expect(a.found).toBe(false);
+    expect(b.found).toBe(false);
+    expect(fetchCount).toBe(1);
+
+    const c = await lookupFreeFirePlayer('7766554433', 'IND');
+    expect(c.found).toBe(false);
+    expect(fetchCount).toBe(1);
+  });
 });

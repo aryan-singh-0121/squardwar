@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import {
   Coins,
   Sparkles,
@@ -9,8 +9,6 @@ import {
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { getTournamentDetailBySlug } from '@/features/tournaments/service';
-import { getPlayerTournamentRoomAccess } from '@/features/tournaments/room-access';
-import { getAuthSessionContext } from '@/features/auth/session';
 import {
   formatDateTime,
   pickLocalized,
@@ -21,17 +19,20 @@ import { optimizeStaticAssetPath, resolveTournamentPoster } from '@/lib/utilitie
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SegmentedHudCountdown } from '@/components/animations/tournament-hud';
-import { QuickEnrollModal } from '@/components/tournament/quick-enroll-modal';
-import { InteractiveRoomSeatMap } from '@/components/tournament/interactive-room-seat-map';
-import { TournamentRoomAccessCard } from '@/components/tournament/tournament-room-access-card';
+import {
+  TournamentDetailAccessProvider,
+  TournamentDetailActionSlot,
+  TournamentRoomAccessSlot,
+  TournamentSeatMapSlot,
+  TournamentSeatsHint,
+} from '@/components/tournament/tournament-detail-interactive';
 import { TournamentRulesToggle } from '@/components/tournament/tournament-rules-toggle';
 import { TournamentScoringToggle } from '@/components/tournament/tournament-scoring-toggle';
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({
   params,
@@ -77,10 +78,8 @@ export default async function TournamentDetailPage({
   params: Promise<{ locale: string; slug: string }>;
 }) {
   const { locale, slug } = await params;
-  const [detail, session] = await Promise.all([
-    getTournamentDetailBySlug(slug),
-    getAuthSessionContext(),
-  ]);
+  setRequestLocale(locale);
+  const detail = await getTournamentDetailBySlug(slug);
 
   if (!detail) {
     notFound();
@@ -89,12 +88,7 @@ export default async function TournamentDetailPage({
   const t = await getTranslations('tournaments');
   const tCommon = await getTranslations('common');
 
-  const { tournament, matches, scoringRules, roomSeats = [], leaderboard, pauseState } = detail;
-  const roomAccess = await getPlayerTournamentRoomAccess({
-    tournamentId: tournament.id,
-    userId: session.user?.id,
-    matches,
-  });
+  const { tournament, scoringRules, roomSeats = [], leaderboard, pauseState } = detail;
   const title = pickLocalized(locale, tournament.title_en, tournament.title_hi);
   const description = pickLocalized(locale, tournament.description_en, tournament.description_hi);
   const highlights = pickLocalized(locale, tournament.highlights_en ?? '', tournament.highlights_hi ?? '');
@@ -148,15 +142,16 @@ export default async function TournamentDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <LiveSyncListener
-        targets={[
-          { table: 'tournaments', filter: `id=eq.${tournament.id}` },
-          { table: 'matches', filter: `tournament_id=eq.${tournament.id}` },
-          { table: 'registrations', filter: `tournament_id=eq.${tournament.id}` },
-        ]}
-        pollIntervalMs={20_000}
-      />
+    <TournamentDetailAccessProvider tournamentId={tournament.id}>
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <LiveSyncListener
+          targets={[
+            { table: 'tournaments', filter: `id=eq.${tournament.id}` },
+            { table: 'matches', filter: `tournament_id=eq.${tournament.id}` },
+            { table: 'registrations', filter: `tournament_id=eq.${tournament.id}` },
+          ]}
+          pollIntervalMs={60_000}
+        />
       <JsonLd
         data={[
           {
@@ -241,44 +236,34 @@ export default async function TournamentDetailPage({
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-4">
-            {canRegister ? (
-              <QuickEnrollModal
-                tournamentId={tournament.id}
-                tournamentSlug={tournament.slug}
-                tournamentTitle={title}
-                mode={tournament.mode}
-                gameMode={tournament.game_mode}
-                mapName={tournament.map}
-                bannerUrl={banner}
-                killPoints={scoringRules?.kill_point_value ?? 1}
-                isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
-                teamSize={teamSizeForMode(tournament.mode, tournament.custom_team_size ?? 4)}
-                maximumSlots={tournament.maximum_slots}
-                perKillTokens={tournament.per_kill_tokens ?? 0}
-                roomSeats={roomSeats}
-                entryFee={tournament.entry_fee ?? 0}
-                winningPrizeTokens={tournament.winning_prize_tokens ?? 0}
-                isSignedIn={Boolean(session.user)}
-                locale={locale}
-                defaultIgn={session.profile?.game_nickname ?? ''}
-                defaultUid={session.profile?.freefire_uid ?? ''}
-                defaultFfLevel={session.profile?.ff_level ?? null}
-                userId={session.user?.id}
-              />
-            ) : (
-              <div className="space-y-1.5">
-                <Button size="lg" variant="secondary" disabled>
-                  {isPaused
-                    ? 'PAUSED BY ADMIN'
-                    : effectiveStatus === 'registration_closed' && tournament.remaining_slots <= 0
-                      ? 'Slots Full — Registration Closed'
-                      : t(`statuses.${effectiveStatus}`)}
-                </Button>
-                {isPaused && pauseState?.reason && (
-                  <p className="text-xs text-amber-200">{pauseState.reason}</p>
-                )}
-              </div>
-            )}
+            <TournamentDetailActionSlot
+              canRegister={canRegister}
+              isPaused={isPaused}
+              pauseReason={pauseState?.reason}
+              disabledLabel={
+                isPaused
+                  ? 'PAUSED BY ADMIN'
+                  : effectiveStatus === 'registration_closed' && tournament.remaining_slots <= 0
+                    ? 'Slots Full — Registration Closed'
+                    : t(`statuses.${effectiveStatus}`)
+              }
+              tournamentId={tournament.id}
+              tournamentSlug={tournament.slug}
+              tournamentTitle={title}
+              mode={tournament.mode}
+              gameMode={tournament.game_mode}
+              mapName={tournament.map}
+              bannerUrl={banner}
+              killPoints={scoringRules?.kill_point_value ?? 1}
+              isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
+              teamSize={teamSizeForMode(tournament.mode, tournament.custom_team_size ?? 4)}
+              maximumSlots={tournament.maximum_slots}
+              perKillTokens={tournament.per_kill_tokens ?? 0}
+              roomSeats={roomSeats}
+              entryFee={tournament.entry_fee ?? 0}
+              winningPrizeTokens={tournament.winning_prize_tokens ?? 0}
+              locale={locale}
+            />
             <SegmentedHudCountdown
               targetIso={tournament.start_at}
               createdAtIso={tournament.created_at}
@@ -327,11 +312,7 @@ export default async function TournamentDetailPage({
       </div>
 
       {/* Joined Player Room ID, Password & Start Time Access (Private to Joined Users) */}
-      <TournamentRoomAccessCard
-        access={roomAccess}
-        timezone={tournament.timezone}
-        locale={locale}
-      />
+      <TournamentRoomAccessSlot timezone={tournament.timezone} locale={locale} />
 
       {/* Match Highlights Strip */}
       {highlights && (
@@ -349,23 +330,17 @@ export default async function TournamentDetailPage({
           <CardTitle className="font-display text-lg uppercase text-white sm:text-xl">
             Players &amp; Room Seats ({roomSeats.length} / {tournament.maximum_slots})
           </CardTitle>
-          <span className="font-mono text-xs text-cyan-300">
-            {session.user && roomSeats.some((s) => s.captain_id === session.user?.id)
-              ? 'Tap any OPEN seat to switch'
-              : 'Tap any OPEN seat to join'}
-          </span>
+          <TournamentSeatsHint roomSeats={roomSeats} />
         </CardHeader>
         <CardContent>
-          <InteractiveRoomSeatMap
+          <TournamentSeatMapSlot
             tournamentId={tournament.id}
             tournamentSlug={tournament.slug}
             locale={locale}
             canRegister={canRegister}
-            isSignedIn={Boolean(session.user)}
             maximumSlots={tournament.maximum_slots}
             roomSeats={roomSeats}
             isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
-            currentUserId={session.user?.id}
             startAtIso={tournament.start_at}
             roomInfo={{
               title,
@@ -433,6 +408,7 @@ export default async function TournamentDetailPage({
           </CardContent>
         </Card>
       )}
-    </div>
+      </div>
+    </TournamentDetailAccessProvider>
   );
 }

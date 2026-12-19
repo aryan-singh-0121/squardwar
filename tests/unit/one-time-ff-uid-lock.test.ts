@@ -119,6 +119,8 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 vi.mock('@/lib/freefire/freefire-api', () => ({
+  sanitizeFreeFireUid: (raw?: string | null) => String(raw ?? '').replace(/\D/g, '').slice(0, 15),
+  isValidFreeFireUid: (uid: string) => /^\d{6,15}$/.test(uid),
   normalizeFreeFireRegion: (r?: string | null) => (r ? r.toUpperCase() : 'IND'),
   lookupFreeFirePlayer: vi.fn(async (uid: string) => ({
     ...state.lookupResult,
@@ -158,11 +160,14 @@ vi.mock('@/features/admin/user-controls', () => ({
   })),
 }));
 
+import { GET as getFreeFirePlayer } from '@/app/api/v1/freefire/player/route';
 import { PATCH as patchProfile } from '@/app/api/v1/profile/route';
 import { POST as postQuickEntry } from '@/app/api/v1/registrations/quick-entry/route';
+import { lookupFreeFirePlayer } from '@/lib/freefire/freefire-api';
 
 describe('One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enforcement', () => {
   beforeEach(() => {
+    vi.mocked(lookupFreeFirePlayer).mockClear();
     state.profile = {
       id: state.authUserId,
       username: 'aryan_singh',
@@ -181,6 +186,7 @@ describe('One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enf
     state.lookupResult.found = true;
     state.lookupResult.nickname = 'PRO_ARYAN_FF';
     state.lookupResult.level = 68;
+    state.lookupResult.isBanned = false;
   });
 
   it('sets verified nickname and level on first Profile UID save and permanently blocks UID/IGN edits afterward', async () => {
@@ -236,6 +242,23 @@ describe('One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enf
     );
     expect(nickAttempt.status).toBe(403);
     expect((await nickAttempt.json()).code).toBe('UID_ALREADY_LOCKED');
+
+    const levelAttempt = await patchProfile(
+      new NextRequest('http://localhost/api/v1/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: 'aryan_singh',
+          full_name: 'Aryan Singh',
+          freefire_uid: '2579249340',
+          game_nickname: 'PRO_ARYAN_FF',
+          ff_level: 99,
+          preferred_language: 'en',
+        }),
+      })
+    );
+    expect(levelAttempt.status).toBe(403);
+    expect((await levelAttempt.json()).code).toBe('UID_ALREADY_LOCKED');
   });
 
   it('rejects duplicate UID owned by another account with 409', async () => {
@@ -315,5 +338,102 @@ describe('One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enf
       { ign: 'PRO_ARYAN_FF', uid: '2579249340' },
       { ign: 'TEAMMATE_2', uid: '3344556677' },
     ]);
+  });
+
+  it('locks UID immediately on /api/v1/freefire/player verification and skips external API calls afterward', async () => {
+    // 1. First verify hits external Free Fire API once and immediately locks UID to caller profile
+    const firstLookup = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=2579249340&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(firstLookup.status).toBe(200);
+    const firstBody = await firstLookup.json();
+    expect(firstBody.found).toBe(true);
+    expect(firstBody.uidLocked).toBe(true);
+    expect(firstBody.verificationToken).toBeTruthy();
+    expect(state.profile.freefire_uid).toBe('2579249340');
+    expect(state.profile.game_nickname).toBe('PRO_ARYAN_FF');
+    expect(state.profile.ff_level).toBe(68);
+    expect(lookupFreeFirePlayer).toHaveBeenCalledTimes(1);
+
+    // 2. Re-verifying the same UID reads from DB directly without hitting external Free Fire API
+    const repeatSameLookup = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=2579249340&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(repeatSameLookup.status).toBe(200);
+    const repeatBody = await repeatSameLookup.json();
+    expect(repeatBody.source).toBe('squad_war_registry');
+    expect(repeatBody.alreadyLocked).toBe(true);
+    expect(repeatBody.uidLocked).toBe(true);
+    expect(lookupFreeFirePlayer).toHaveBeenCalledTimes(1);
+
+    // 3. Attempting to look up a different UID on the same account is rejected 403 without hitting external API
+    const differentUidAttempt = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=9988776655&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(differentUidAttempt.status).toBe(403);
+    const diffBody = await differentUidAttempt.json();
+    expect(diffBody.code).toBe('UID_ALREADY_LOCKED');
+    expect(diffBody.lockedUid).toBe('2579249340');
+    expect(lookupFreeFirePlayer).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects duplicate UIDs owned by another account before calling external Free Fire API', async () => {
+    state.otherOwnerUid = '2579249340';
+
+    const verifyDup = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=2579249340&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(verifyDup.status).toBe(409);
+    expect((await verifyDup.json()).code).toBe('UID_ALREADY_IN_USE');
+
+    const joinDup = await postQuickEntry(
+      new NextRequest('http://localhost/api/v1/registrations/quick-entry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId: '550e8400-e29b-41d4-a716-446655440099',
+          freefireIgn: 'SomeIgn',
+          freefireUid: '2579249340',
+          tokenCurrency: 'A',
+          seatNumber: 1,
+        }),
+      })
+    );
+    expect(joinDup.status).toBe(409);
+    expect((await joinDup.json()).code).toBe('UID_ALREADY_IN_USE');
+    expect(lookupFreeFirePlayer).not.toHaveBeenCalled();
+  });
+
+  it('does not lock UID when Free Fire API returns not-found or banned player', async () => {
+    state.lookupResult.found = false;
+    state.lookupResult.nickname = '' as unknown as string;
+    const notFoundRes = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=7777777777&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(notFoundRes.status).toBe(200);
+    expect((await notFoundRes.json()).uidLocked).toBe(false);
+    expect(state.profile.freefire_uid).toBeNull();
+
+    state.lookupResult.found = true;
+    state.lookupResult.nickname = 'BANNED_ACC';
+    state.lookupResult.isBanned = true;
+    const bannedRes = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=8888888888&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(bannedRes.status).toBe(200);
+    expect((await bannedRes.json()).uidLocked).toBe(false);
+    expect(state.profile.freefire_uid).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { profileUpdateSchema } from '@/lib/validation/schemas';
 import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
@@ -8,22 +9,28 @@ import {
   lookupFreeFirePlayer,
   normalizeFreeFireRegion,
 } from '@/lib/freefire/freefire-api';
+import {
+  clampFreeFireLevel,
+  findExistingFreeFireUidOwner,
+  normalizeFreeFireNickname,
+} from '@/lib/freefire/profile-lock';
+import { verifyFreeFireVerificationToken } from '@/lib/utilities/token-security';
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const user = await getFastAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data, error } = await supabase
     .from('profiles')
     .select('*')
-    .eq('id', auth.user.id)
+    .eq('id', user.id)
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  revalidatePublicTag(userSessionTag(auth.user.id));
+  revalidatePublicTag(userSessionTag(user.id));
   return NextResponse.json({ profile: data });
 }
 
@@ -31,15 +38,17 @@ export async function PATCH(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
+    request.json().catch(() => null),
+  ]);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const aalCheck = await checkSensitiveOperationAal2(supabase, auth.user.id);
+  const aalCheck = await checkSensitiveOperationAal2(supabase, user.id);
   if (!aalCheck.allowed) {
     return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: aalCheck.code ? 403 : 403 });
   }
 
-  const body = await request.json().catch(() => null);
   if (body && ('email' in body || 'phone' in body)) {
     return NextResponse.json(
       { error: 'Gmail and phone number cannot be changed from player profile settings.', code: 'CONTACT_LOCKED' },
@@ -55,7 +64,7 @@ export async function PATCH(request: NextRequest) {
   const { data: existingProfile, error: existingErr } = await supabase
     .from('profiles')
     .select('username, full_name, freefire_uid, game_nickname, ff_level, identity_verified, identity_locked')
-    .eq('id', auth.user.id)
+    .eq('id', user.id)
     .single();
 
   if (existingErr || !existingProfile) {
@@ -64,18 +73,22 @@ export async function PATCH(request: NextRequest) {
 
   const savedUid = existingProfile.freefire_uid?.trim() ?? '';
   const savedNick = existingProfile.game_nickname?.trim() ?? '';
+  const savedLevel = clampFreeFireLevel(existingProfile.ff_level);
 
-  // One-time permanent Free Fire UID binding per account: once linked, never modifiable
+  // One-time permanent Free Fire UID, FF Username & Level binding per account
   if (savedUid) {
     const uidMutation =
       parsed.data.freefire_uid !== savedUid ||
       (Boolean(savedNick) &&
         Boolean(parsed.data.game_nickname?.trim()) &&
-        parsed.data.game_nickname.trim() !== savedNick);
+        parsed.data.game_nickname.trim() !== savedNick) ||
+      (savedLevel !== null &&
+        typeof parsed.data.ff_level === 'number' &&
+        parsed.data.ff_level !== savedLevel);
     if (uidMutation) {
       return NextResponse.json(
         {
-          error: 'Your Free Fire UID & in-game name are permanently fixed to this account and cannot be changed.',
+          error: 'Your Free Fire UID, in-game name & level are permanently fixed to this account and cannot be changed.',
           code: 'UID_ALREADY_LOCKED',
         },
         { status: 403 }
@@ -104,22 +117,23 @@ export async function PATCH(request: NextRequest) {
   }
 
   let resolvedNickname = savedNick || parsed.data.game_nickname.trim();
-  let resolvedLevel: number | null =
+  let resolvedLevel: number | null = clampFreeFireLevel(
     typeof existingProfile.ff_level === 'number'
       ? existingProfile.ff_level
-      : parsed.data.ff_level ?? null;
+      : parsed.data.ff_level ?? null
+  );
   let verifiedFromApi = false;
 
   if (!savedUid) {
     const serviceDb = process.env.VITEST ? null : createServiceRoleSupabaseClient();
     const uniquenessClient = serviceDb ?? supabase;
-    const { data: duplicateOwner } = await uniquenessClient
-      .from('profiles')
-      .select('id')
-      .eq('freefire_uid', parsed.data.freefire_uid)
-      .maybeSingle();
+    const duplicateOwner = await findExistingFreeFireUidOwner(
+      uniquenessClient,
+      parsed.data.freefire_uid,
+      user.id
+    );
 
-    if (duplicateOwner && duplicateOwner.id !== auth.user.id) {
+    if (duplicateOwner) {
       return NextResponse.json(
         {
           error: 'This Free Fire UID is already linked to another Squad War account.',
@@ -130,28 +144,58 @@ export async function PATCH(request: NextRequest) {
     }
 
     const region = normalizeFreeFireRegion(parsed.data.freefire_region);
-    const lookupRes = await lookupFreeFirePlayer(parsed.data.freefire_uid, region);
+    const verifiedToken = parsed.data.freefire_verification_token
+      ? verifyFreeFireVerificationToken(parsed.data.freefire_verification_token, {
+          userId: user.id,
+          uid: parsed.data.freefire_uid,
+          region,
+        })
+      : null;
 
-    if (lookupRes.found) {
+    if (verifiedToken) {
       verifiedFromApi = true;
-      if (lookupRes.nickname?.trim()) {
-        resolvedNickname = lookupRes.nickname.trim().slice(0, 40);
+      if (verifiedToken.nickname.trim()) {
+        resolvedNickname = normalizeFreeFireNickname(verifiedToken.nickname);
       }
-      if (typeof lookupRes.level === 'number' && lookupRes.level >= 1) {
-        resolvedLevel = Math.min(200, Math.round(lookupRes.level));
+      const tokenLevel = clampFreeFireLevel(verifiedToken.level);
+      if (tokenLevel !== null) {
+        resolvedLevel = tokenLevel;
       }
-    } else if (
-      lookupRes.apiConfigured &&
-      lookupRes.source !== 'unconfigured' &&
-      /not found|does not exist/i.test(lookupRes.message ?? '')
-    ) {
-      return NextResponse.json(
-        {
-          error: lookupRes.message || 'Free Fire UID was not found. Enter a valid Free Fire UID.',
-          code: 'UID_NOT_FOUND',
-        },
-        { status: 400 }
-      );
+    } else {
+      const lookupRes = await lookupFreeFirePlayer(parsed.data.freefire_uid, region);
+
+      if (lookupRes.found && lookupRes.isBanned) {
+        return NextResponse.json(
+          {
+            error: 'This Free Fire UID is flagged as banned and cannot be linked.',
+            code: 'UID_BANNED_IN_FREEFIRE',
+          },
+          { status: 403 }
+        );
+      }
+
+      if (lookupRes.found) {
+        verifiedFromApi = true;
+        if (lookupRes.nickname?.trim()) {
+          resolvedNickname = normalizeFreeFireNickname(lookupRes.nickname);
+        }
+        const apiLevel = clampFreeFireLevel(lookupRes.level);
+        if (apiLevel !== null) {
+          resolvedLevel = apiLevel;
+        }
+      } else if (
+        lookupRes.apiConfigured &&
+        lookupRes.source !== 'unconfigured' &&
+        /not found|does not exist/i.test(lookupRes.message ?? '')
+      ) {
+        return NextResponse.json(
+          {
+            error: lookupRes.message || 'Free Fire UID was not found. Enter a valid Free Fire UID.',
+            code: 'UID_NOT_FOUND',
+          },
+          { status: 400 }
+        );
+      }
     }
   }
 
@@ -180,12 +224,14 @@ export async function PATCH(request: NextRequest) {
     if (resolvedLevel !== null) {
       updatePayload.ff_level = resolvedLevel;
     }
+  } else if (existingProfile.ff_level === null && resolvedLevel !== null) {
+    updatePayload.ff_level = resolvedLevel;
   }
 
   const { data, error } = await supabase
     .from('profiles')
     .update(updatePayload)
-    .eq('id', auth.user.id)
+    .eq('id', user.id)
     .select()
     .single();
 
@@ -202,6 +248,6 @@ export async function PATCH(request: NextRequest) {
     }
     return NextResponse.json({ error: msg }, { status: 400 });
   }
-  revalidatePublicTag(userSessionTag(auth.user.id));
+  revalidatePublicTag(userSessionTag(user.id));
   return NextResponse.json({ profile: data, verifiedFromApi });
 }

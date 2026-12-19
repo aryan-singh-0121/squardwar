@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { switchRoomSeatSchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
@@ -12,12 +13,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const [authRes, body] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
     request.json().catch(() => null),
   ]);
-  const { data: auth } = authRes;
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
 
   const parsed = switchRoomSeatSchema.safeParse(body);
   if (!parsed.success) {
@@ -28,11 +28,11 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('switch_seat', `${auth.user.id}:${ip}`);
+  const rlKey = await hashRateLimitKey('switch_seat', `${user.id}:${ip}`);
 
   const [{ data: profileRow }, userCtrl, rl, adminAssigned] = await Promise.all([
-    supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
-    getUserAdminControl(auth.user.id),
+    supabase.from('profiles').select('account_status').eq('id', user.id).maybeSingle(),
+    getUserAdminControl(user.id),
     checkSharedRateLimit(rlKey, 15, 60_000),
     getAdminAssignedRoomSeats(parsed.data.tournamentId),
   ]);

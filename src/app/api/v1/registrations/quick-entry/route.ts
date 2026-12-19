@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { getFastAuthUser } from '@/lib/supabase/auth-fast';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { quickTournamentEntrySchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
@@ -11,6 +12,12 @@ import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
 import { syncRegistrationTicketAndImmediateRoom } from '@/features/tournaments/room-access';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import { lookupFreeFirePlayer, normalizeFreeFireRegion } from '@/lib/freefire/freefire-api';
+import {
+  clampFreeFireLevel,
+  findExistingFreeFireUidOwner,
+  lockVerifiedFreeFireUidOnProfile,
+  normalizeFreeFireNickname,
+} from '@/lib/freefire/profile-lock';
 import { verifyFreeFireVerificationToken } from '@/lib/utilities/token-security';
 import {
   DIRECT_QR_MATCH_DISABLED_MESSAGE,
@@ -22,12 +29,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const [authRes, body] = await Promise.all([
-    supabase.auth.getUser(),
+  const [user, body] = await Promise.all([
+    getFastAuthUser(supabase),
     request.json().catch(() => null),
   ]);
-  const { data: auth } = authRes;
-  if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
 
   const parsed = quickTournamentEntrySchema.safeParse(body);
   if (!parsed.success) {
@@ -54,7 +60,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('quick_entry', `${auth.user.id}:${ip}`);
+  const rlKey = await hashRateLimitKey('quick_entry', `${user.id}:${ip}`);
 
   const [
     { data: profileRow },
@@ -67,9 +73,9 @@ export async function POST(request: NextRequest) {
     supabase
       .from('profiles')
       .select('account_status, freefire_uid, game_nickname, ff_level')
-      .eq('id', auth.user.id)
+      .eq('id', user.id)
       .maybeSingle(),
-    getUserAdminControl(auth.user.id),
+    getUserAdminControl(user.id),
     checkSharedRateLimit(rlKey, 8, 60_000),
     supabase
       .from('tournaments')
@@ -77,7 +83,7 @@ export async function POST(request: NextRequest) {
       .eq('id', parsed.data.tournamentId)
       .maybeSingle(),
     parsed.data.tokenCurrency
-      ? checkSensitiveOperationAal2(supabase, auth.user.id)
+      ? checkSensitiveOperationAal2(supabase, user.id)
       : Promise.resolve({ allowed: true } as const),
     parsed.data.seatNumber
       ? getAdminAssignedRoomSeats(parsed.data.tournamentId)
@@ -127,7 +133,7 @@ export async function POST(request: NextRequest) {
     const region = normalizeFreeFireRegion(parsed.data.freefireRegion);
     const verifiedToken = parsed.data.freefireVerificationToken
       ? verifyFreeFireVerificationToken(parsed.data.freefireVerificationToken, {
-          userId: auth.user.id,
+          userId: user.id,
           uid: resolvedUid,
           region,
         })
@@ -136,20 +142,13 @@ export async function POST(request: NextRequest) {
     const serviceDb = !process.env.VITEST ? createServiceRoleSupabaseClient() : null;
     const uniquenessClient = serviceDb ?? supabase;
 
-    const [duplicateCheck, lookupRes] = await Promise.all([
-      !process.env.VITEST
-        ? uniquenessClient
-            .from('profiles')
-            .select('id')
-            .eq('freefire_uid', resolvedUid)
-            .maybeSingle()
-        : Promise.resolve({ data: null }),
-      verifiedToken
-        ? Promise.resolve(null)
-        : lookupFreeFirePlayer(resolvedUid, region),
-    ]);
-
-    if (duplicateCheck.data && duplicateCheck.data.id !== auth.user.id) {
+    // Check duplicate ownership BEFORE calling external Free Fire API to save API quota
+    const duplicateOwner = await findExistingFreeFireUidOwner(
+      uniquenessClient,
+      resolvedUid,
+      user.id
+    );
+    if (duplicateOwner) {
       return NextResponse.json(
         {
           error: 'This Free Fire UID is already linked to another Squad War account.',
@@ -159,19 +158,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const lookupRes = verifiedToken
+      ? null
+      : await lookupFreeFirePlayer(resolvedUid, region);
+
     if (verifiedToken) {
       if (verifiedToken.nickname.trim()) {
-        resolvedIgn = verifiedToken.nickname.trim().slice(0, 40);
+        resolvedIgn = normalizeFreeFireNickname(verifiedToken.nickname);
       }
-      if (typeof verifiedToken.level === 'number' && verifiedToken.level >= 1) {
-        resolvedLevel = Math.min(200, Math.round(verifiedToken.level));
+      const tokenLevel = clampFreeFireLevel(verifiedToken.level);
+      if (tokenLevel !== null) {
+        resolvedLevel = tokenLevel;
       }
-    } else if (lookupRes?.found) {
-      if (lookupRes.nickname?.trim()) {
-        resolvedIgn = lookupRes.nickname.trim().slice(0, 40);
+    } else if (lookupRes?.found && lookupRes.isBanned) {
+      return NextResponse.json(
+        {
+          error: 'This Free Fire UID is flagged as banned and cannot be linked.',
+          code: 'UID_BANNED_IN_FREEFIRE',
+        },
+        { status: 403 }
+      );
+    } else if (lookupRes?.found && lookupRes.nickname) {
+      resolvedIgn = normalizeFreeFireNickname(lookupRes.nickname);
+      const apiLevel = clampFreeFireLevel(lookupRes.level);
+      if (apiLevel !== null) {
+        resolvedLevel = apiLevel;
       }
-      if (typeof lookupRes.level === 'number' && lookupRes.level >= 1) {
-        resolvedLevel = Math.min(200, Math.round(lookupRes.level));
+
+      // Immediately lock verified UID to this account even if match entry later fails on balance/seat race
+      const lockRes = await lockVerifiedFreeFireUidOnProfile({
+        supabase,
+        userId: user.id,
+        uid: resolvedUid,
+        nickname: resolvedIgn,
+        level: resolvedLevel,
+      });
+      if (!lockRes.locked && lockRes.status === 409) {
+        return NextResponse.json(
+          { error: lockRes.error, code: lockRes.code },
+          { status: 409 }
+        );
       }
     } else if (
       lookupRes?.apiConfigured &&
@@ -236,14 +262,14 @@ export async function POST(request: NextRequest) {
   const regRow = data as { id?: string; team_id?: string; status?: string } | null;
   const syncRes = await syncRegistrationTicketAndImmediateRoom({
     tournamentId: parsed.data.tournamentId,
-    userId: auth.user.id,
+    userId: user.id,
     registrationId: regRow?.id ?? null,
     teamId: regRow?.team_id ?? null,
     registrationStatus: regRow?.status ?? null,
   });
 
   revalidatePublicTag(CACHE_TAGS.tournaments);
-  revalidatePublicTag(userSessionTag(auth.user.id));
+  revalidatePublicTag(userSessionTag(user.id));
 
   return NextResponse.json(
     {

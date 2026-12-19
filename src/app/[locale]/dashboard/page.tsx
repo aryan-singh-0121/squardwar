@@ -75,6 +75,11 @@ export default async function DashboardOverviewPage({
         <div>
           <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">{t('title')}</h1>
           <p className="text-xs text-slate-400 sm:text-sm">
+            {session.profile?.game_nickname ? (
+              <>
+                <strong className="text-white">{session.profile.game_nickname}</strong> &bull;{' '}
+              </>
+            ) : null}
             FF UID:{' '}
             <strong className="font-mono text-cyan-300">
               {session.profile?.freefire_uid || 'Not configured'}
