@@ -16,14 +16,15 @@ import {
   UserCheck,
   Copy,
   Eye,
-  X,
+  ArrowLeft,
   RotateCcw,
   Coins,
   Trophy,
   MessageSquare,
   Flag,
 } from 'lucide-react';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import type { FullUserInspectPayload } from '@/features/admin/player-inspect';
 import type { AccountStatus, AdminRole, Profile } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -48,150 +49,34 @@ interface PlayerDirectoryEntry extends Profile {
   dispute_count?: number;
 }
 
-interface FullUserInspectPayload {
-  profile: Profile;
-  userCode: string;
-  authUser: {
-    email: string | null;
-    phone: string | null;
-    last_sign_in_at: string | null;
-  } | null;
-  roles: Array<{ role: AdminRole; created_at: string }>;
-  control: {
-    user_code: string;
-    is_paused: boolean;
-    withdraw_paused: boolean;
-    is_frozen: boolean;
-    freeze_reason: string | null;
-    admin_notes: Array<{
-      id: string;
-      note: string;
-      rating?: number;
-      author: string;
-      created_at: string;
-    }>;
-  };
-  wallet: {
-    balance: number;
-    ar_balance?: number;
-    reserved_balance?: number;
-    total_earned: number;
-    total_withdrawn: number;
-    total_paid_inr: number;
-  } | null;
-  transactions: Array<{
-    id: string;
-    type: string;
-    amount: number;
-    token_currency?: string;
-    description: string;
-    created_at: string;
-  }>;
-  withdrawals: Array<{
-    id: string;
-    amount: number;
-    upi_id: string;
-    status: string;
-    created_at: string;
-  }>;
-  disputes: Array<{
-    id: string;
-    reason: string;
-    status: string;
-    resolution: string | null;
-    created_at: string;
-  }>;
-  tickets: Array<{
-    id: string;
-    ticket_code: string;
-    status: string;
-    issued_at: string;
-  }>;
-  stats?: {
-    matchesJoined: number;
-    matchesWon: number;
-    matchesLost: number;
-    totalWonTokens: number;
-    totalEntrySpent: number;
-    feedbackCount: number;
-    reportsSubmittedCount: number;
-    reportsAgainstCount: number;
-  };
-  joinedMatches?: Array<{
-    registrationId: string;
-    tournamentId: string;
-    tournamentTitle: string;
-    mode: string;
-    map: string;
-    tournamentStatus: string;
-    startAt: string;
-    seatNumber: number | null;
-    submittedIgn: string;
-    submittedUid: string;
-    entryPaid: number;
-    currency: 'A' | 'AR' | null;
-    outcome: 'won' | 'lost' | 'active' | 'cancelled';
-    wonTokens: number;
-    placement: number | null;
-    kills: number | null;
-  }>;
-  feedbackThreads?: Array<{
-    id: string;
-    subject: string;
-    category: string;
-    status: string;
-    lastMessageAt: string;
-    messages: Array<{ id: string; sender_role: string; body: string; created_at: string }>;
-  }>;
-  playerReports?: {
-    submittedByUser: Array<{
-      id: string;
-      tournamentTitle: string;
-      reportedUsername: string;
-      reportedFfIgn: string;
-      reportedFfUid: string;
-      reasonCategory: string;
-      reasonDetail: string;
-      status: string;
-      createdAt: string;
-    }>;
-    againstUser: Array<{
-      id: string;
-      tournamentTitle: string;
-      reporterUsername: string;
-      reasonCategory: string;
-      reasonDetail: string;
-      status: string;
-      createdAt: string;
-    }>;
-  };
-  auditLogs: Array<{
-    id: string;
-    action: string;
-    reason: string | null;
-    created_at: string;
-  }>;
-}
-
 type FilterTab = 'all' | 'active' | 'suspended' | 'paused' | 'withdraw_paused' | 'frozen';
 
 export function AdminPlayerManager({
-  players,
+  players = [],
   isSuperAdmin,
+  initialInspectedUser = null,
 }: {
-  players: PlayerDirectoryEntry[];
+  players?: PlayerDirectoryEntry[];
   isSuperAdmin: boolean;
+  initialInspectedUser?: FullUserInspectPayload | null;
 }) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [inspectedUser, setInspectedUser] = useState<FullUserInspectPayload | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(
+    initialInspectedUser?.profile.id ?? null
+  );
+  const [inspectedUser, setInspectedUser] = useState<FullUserInspectPayload | null>(
+    initialInspectedUser
+  );
   const [loadingInspect, setLoadingInspect] = useState(false);
+  const [loadingUserId, setLoadingUserId] = useState<string | null>(null);
 
-  const [freezeReason, setFreezeReason] = useState('');
+  const [freezeReason, setFreezeReason] = useState(
+    initialInspectedUser?.control?.freeze_reason ?? ''
+  );
   const [reviewNote, setReviewNote] = useState('');
   const [riskRating, setRiskRating] = useState('5');
   const [notifTitle, setNotifTitle] = useState('');
@@ -233,8 +118,37 @@ export function AdminPlayerManager({
     );
   });
 
+  const navigateToPlayerProfile = async (query: { userId?: string; code?: string }) => {
+    if (query.userId) {
+      setLoadingUserId(query.userId);
+      router.push(`/admin/players/${query.userId}`);
+      return;
+    }
+    if (query.code) {
+      const localMatch = players.find((p) => p.user_code === query.code);
+      if (localMatch) {
+        setLoadingUserId(localMatch.id);
+        router.push(`/admin/players/${localMatch.id}`);
+        return;
+      }
+      setLoadingInspect(true);
+      try {
+        const res = await fetch(`/api/v1/admin/players?code=${encodeURIComponent(query.code)}`);
+        const data = await res.json();
+        if (!res.ok || !data?.profile?.id) {
+          toast.error(data?.error || 'Could not find user profile');
+          return;
+        }
+        router.push(`/admin/players/${data.profile.id}`);
+      } finally {
+        setLoadingInspect(false);
+      }
+    }
+  };
+
   const openFullProfile = async (query: { userId?: string; code?: string }) => {
     setLoadingInspect(true);
+    setLoadingUserId(query.userId ?? null);
     try {
       const qs = query.code
         ? `code=${encodeURIComponent(query.code)}`
@@ -249,8 +163,12 @@ export function AdminPlayerManager({
       setInspectedUser(data as FullUserInspectPayload);
       setFreezeReason(data.control?.freeze_reason ?? '');
       setDeleteConfirmText('');
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     } finally {
       setLoadingInspect(false);
+      setLoadingUserId(null);
     }
   };
 
@@ -290,26 +208,6 @@ export function AdminPlayerManager({
     );
   };
 
-  const grantRole = async (userId: string, role: AdminRole) => {
-    setBusyId(userId);
-    try {
-      const res = await fetch('/api/v1/admin/players', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, role }),
-      });
-      const data = await res.json();
-      if (!res.ok) toast.error(data.error || 'Role assignment failed');
-      else {
-        toast.success(`Granted ${role}`);
-        router.refresh();
-        if (selectedUserId === userId) await openFullProfile({ userId });
-      }
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const revokeRole = async (userId: string, role: AdminRole) => {
     setBusyId(userId);
     try {
@@ -347,6 +245,7 @@ export function AdminPlayerManager({
       toast.success('User account deleted permanently');
       setSelectedUserId(null);
       setInspectedUser(null);
+      router.push('/admin/players');
       router.refresh();
     } finally {
       setBusyId(null);
@@ -357,7 +256,8 @@ export function AdminPlayerManager({
 
   return (
     <div className="space-y-6">
-      <Card>
+      {!inspectedUser && (
+        <Card>
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
           <div>
             <CardTitle>User Profiles, 6-Digit Unique IDs &amp; Moderation ({filtered.length})</CardTitle>
@@ -380,7 +280,7 @@ export function AdminPlayerManager({
                 size="sm"
                 variant="secondary"
                 disabled={loadingInspect}
-                onClick={() => openFullProfile({ code: cleanNumericSearch })}
+                onClick={() => void navigateToPlayerProfile({ code: cleanNumericSearch })}
               >
                 <Eye className="h-4 w-4 text-cyan-300" /> Lookup #{cleanNumericSearch}
               </Button>
@@ -420,11 +320,10 @@ export function AdminPlayerManager({
             {filtered.map((p) => (
               <div
                 key={p.id}
-                className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition ${
-                  selectedUserId === p.id
-                    ? 'border-cyan-400/70 bg-cyan-950/20'
-                    : 'border-slate-800 bg-slate-950/60'
-                }`}
+                onClick={() => {
+                  if (!loadingInspect) void navigateToPlayerProfile({ userId: p.id });
+                }}
+                className="flex cursor-pointer flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-cyan-400/60 hover:bg-slate-900/70"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -437,7 +336,8 @@ export function AdminPlayerManager({
                     </p>
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         navigator.clipboard?.writeText(p.user_code);
                         toast.success(`Copied ID #${p.user_code}`);
                       }}
@@ -450,6 +350,7 @@ export function AdminPlayerManager({
 
                   <p className="text-xs text-cyan-300">
                     FF UID: {p.freefire_uid || 'N/A'} • IGN: {p.game_nickname || 'N/A'}
+                    {typeof p.ff_level === 'number' ? ` • Lv.${p.ff_level}` : ''}
                     {p.email ? ` • ${p.email}` : ''}
                     {p.phone ? ` • ${p.phone}` : ''}
                   </p>
@@ -474,7 +375,10 @@ export function AdminPlayerManager({
                         {isSuperAdmin && (
                           <button
                             type="button"
-                            onClick={() => revokeRole(p.id, r.role)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void revokeRole(p.id, r.role);
+                            }}
                             className="ml-1 text-rose-300 hover:text-white cursor-pointer"
                             title="Revoke role"
                           >
@@ -490,10 +394,13 @@ export function AdminPlayerManager({
                   <Button
                     size="sm"
                     variant="secondary"
-                    disabled={loadingInspect}
-                    onClick={() => openFullProfile({ userId: p.id })}
+                    asChild
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <Eye className="h-3.5 w-3.5 text-cyan-300" /> Full Profile
+                    <Link href={`/admin/players/${p.id}`}>
+                      <Eye className="h-3.5 w-3.5 text-cyan-300" />{' '}
+                      {loadingUserId === p.id ? 'Opening...' : 'Full Profile'}
+                    </Link>
                   </Button>
 
                   {p.account_status === 'active' ? (
@@ -501,7 +408,10 @@ export function AdminPlayerManager({
                       size="sm"
                       variant="outline"
                       disabled={busyId === p.id}
-                      onClick={() => setStatus(p.id, 'suspended')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void setStatus(p.id, 'suspended');
+                      }}
                     >
                       Suspend
                     </Button>
@@ -510,28 +420,13 @@ export function AdminPlayerManager({
                       size="sm"
                       variant="secondary"
                       disabled={busyId === p.id}
-                      onClick={() => setStatus(p.id, 'active')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void setStatus(p.id, 'active');
+                      }}
                     >
                       <CheckCircle className="h-3.5 w-3.5" /> Restore
                     </Button>
-                  )}
-
-                  {isSuperAdmin && (
-                    <select
-                      defaultValue=""
-                      onChange={(e) => {
-                        if (e.target.value) {
-                          grantRole(p.id, e.target.value as AdminRole);
-                          e.target.value = '';
-                        }
-                      }}
-                      className="h-9 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-200"
-                    >
-                      <option value="">+ Grant Role</option>
-                      <option value="moderator">moderator</option>
-                      <option value="tournament_manager">tournament_manager</option>
-                      <option value="super_admin">super_admin</option>
-                    </select>
                   )}
                 </div>
               </div>
@@ -539,6 +434,7 @@ export function AdminPlayerManager({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Full 360° User Profile & Control Inspector */}
       {inspectedUser && (
@@ -567,13 +463,12 @@ export function AdminPlayerManager({
             </div>
             <Button
               size="sm"
-              variant="ghost"
-              onClick={() => {
-                setSelectedUserId(null);
-                setInspectedUser(null);
-              }}
+              variant="outline"
+              asChild
             >
-              <X className="h-4 w-4" /> Close
+              <Link href="/admin/players">
+                <ArrowLeft className="h-4 w-4" /> Back to Players
+              </Link>
             </Button>
           </CardHeader>
 
@@ -591,6 +486,9 @@ export function AdminPlayerManager({
                 <p className="text-slate-400">Free Fire Identity</p>
                 <p className="mt-1 font-semibold text-white">
                   IGN: {inspectedUser.profile.game_nickname || 'Not set'}
+                  {typeof inspectedUser.profile.ff_level === 'number'
+                    ? ` • Lv.${inspectedUser.profile.ff_level}`
+                    : ''}
                 </p>
                 <p className="font-mono text-amber-300">
                   UID: {inspectedUser.profile.freefire_uid || 'Not set'}
