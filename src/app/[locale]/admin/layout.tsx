@@ -66,17 +66,17 @@ export default async function AdminLayout({
   const t = await getTranslations('admin');
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8">
       <AdminSplashIntro />
-      <aside className="w-full shrink-0 lg:w-72">
-        <div className="ax-glass-card rounded-2xl p-4 space-y-4 lg:sticky lg:top-20">
-          <div className="border-b border-slate-800 pb-4">
+      <aside className="w-full shrink-0 lg:w-64">
+        <div className="ax-glass-card rounded-2xl border border-slate-800/90 p-3.5 space-y-4 lg:sticky lg:top-20">
+          <div className="border-b border-slate-800/80 pb-3.5 px-1">
             <div className="flex items-center gap-2 text-amber-300">
-              <ShieldCheck className="h-5 w-5" />
-              <span className="font-display text-lg font-bold text-white">{t('title')}</span>
+              <ShieldCheck className="h-5 w-5 shrink-0" />
+              <span className="font-display text-base font-bold text-white">{t('title')}</span>
             </div>
             {session.ffadminUsername && (
-              <div className="mt-1 space-y-0.5">
+              <div className="mt-1.5 space-y-0.5">
                 <p className="text-xs font-semibold text-cyan-300">
                   Operator: {session.ffadminUsername}
                 </p>
@@ -90,7 +90,7 @@ export default async function AdminLayout({
             <div className="mt-2 flex flex-wrap gap-1">
               {session.roles.map((role) => (
                 <Badge key={role} variant={role === 'staff_admin' ? 'default' : 'purple'}>
-                  {role === 'staff_admin' ? 'staff_admin (Match Ops)' : role}
+                  {role === 'staff_admin' ? 'Staff Match Ops' : role}
                 </Badge>
               ))}
             </div>
@@ -99,7 +99,7 @@ export default async function AdminLayout({
           <AdminSidebarNav isSuperAdmin={isSuperAdmin} />
 
           {session.ffadminUsername && (
-            <div className="border-t border-slate-800 pt-3">
+            <div className="border-t border-slate-800/80 pt-3">
               <FfadminLogoutButton />
             </div>
           )}

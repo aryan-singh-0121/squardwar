@@ -209,13 +209,15 @@ const PUBLIC_CACHE_SUMMARY_KEYS = new Set([
 const TOURNAMENT_DETAIL_CACHE_RE = /^tournament_detail_[a-z0-9-]{1,120}$/;
 const DAILY_LEADERBOARD_DYNAMIC_KEY_RE = /^daily_leaderboard_v1_(?:50|100|200)$/;
 const WEEKLY_WINNERS_KEY_RE = /^weekly_winners_v1_\d{4}-\d{2}-\d{2}_(?:50|100|200)$/;
+const FF_UID_LOOKUP_CACHE_KEY_RE = /^ff_uid_lookup_v1_[a-zA-Z0-9_-]{3,40}$/;
 
 function isAllowedPublicCacheKey(key: string): boolean {
   return (
     PUBLIC_CACHE_SUMMARY_KEYS.has(key) ||
     TOURNAMENT_DETAIL_CACHE_RE.test(key) ||
     DAILY_LEADERBOARD_DYNAMIC_KEY_RE.test(key) ||
-    WEEKLY_WINNERS_KEY_RE.test(key)
+    WEEKLY_WINNERS_KEY_RE.test(key) ||
+    FF_UID_LOOKUP_CACHE_KEY_RE.test(key)
   );
 }
 

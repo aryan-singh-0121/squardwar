@@ -24,7 +24,16 @@ import type {
   TournamentWithSlots,
 } from '@/types/database';
 
-import { sanitizePostgrestFilterTerm } from '@/lib/utilities/upload-security';
+import { sanitizePostgrestFilterTerm, isUuid } from '@/lib/utilities/upload-security';
+import {
+  isValidFreeFireUid,
+  lookupFreeFirePlayer,
+  sanitizeFreeFireUid,
+} from '@/lib/freefire/freefire-api';
+import {
+  clampFreeFireLevel,
+  normalizeFreeFireNickname,
+} from '@/lib/freefire/profile-lock';
 
 export function filterAndPaginateTournaments(
   source: TournamentWithSlots[],
@@ -488,21 +497,117 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
   const [primaryMatchPauseState, avatarRes] = await Promise.all([
     matches && matches[0]?.id ? getPauseState('match', String(matches[0].id)) : Promise.resolve(null),
     captainIds.length > 0
-      ? supabase.from('profiles').select('id, avatar_url').in('id', captainIds)
+      ? supabase
+          .from('profiles')
+          .select('id, avatar_url, ff_level, game_nickname, freefire_uid')
+          .in('id', captainIds)
       : Promise.resolve({ data: null }),
   ]);
 
   const activePauseState = tournamentPauseState ?? primaryMatchPauseState ?? null;
 
-  if (avatarRes?.data) {
-    const avatarMap = new Map<string, string | null>();
-    for (const row of avatarRes.data) {
-      avatarMap.set(String(row.id), row.avatar_url ? String(row.avatar_url) : null);
+  const missingLevelUids = new Set<string>();
+  const profileByCaptain = new Map<
+    string,
+    {
+      avatar_url: string | null;
+      ff_level: number | null;
+      game_nickname: string | null;
+      freefire_uid: string | null;
     }
-    for (const seat of mergedSeats) {
-      if (!seat.avatar_url && seat.captain_id) {
-        seat.avatar_url = avatarMap.get(seat.captain_id) ?? null;
+  >();
+
+  if (avatarRes?.data) {
+    for (const row of avatarRes.data) {
+      profileByCaptain.set(String(row.id), {
+        avatar_url: row.avatar_url ? String(row.avatar_url) : null,
+        ff_level: clampFreeFireLevel(row.ff_level as number | null | undefined),
+        game_nickname: row.game_nickname ? normalizeFreeFireNickname(String(row.game_nickname)) : null,
+        freefire_uid: row.freefire_uid ? sanitizeFreeFireUid(String(row.freefire_uid)) : null,
+      });
+    }
+  }
+
+  for (const seat of mergedSeats) {
+    const prof = seat.captain_id ? profileByCaptain.get(seat.captain_id) : undefined;
+    if (prof) {
+      if (!seat.avatar_url && prof.avatar_url) {
+        seat.avatar_url = prof.avatar_url;
       }
+      if ((seat.player_level === null || seat.player_level === undefined) && prof.ff_level !== null) {
+        seat.player_level = prof.ff_level;
+      }
+      if ((!seat.player_ign || seat.player_ign === 'Player') && prof.game_nickname) {
+        seat.player_ign = prof.game_nickname;
+      }
+      if (!seat.player_uid && prof.freefire_uid) {
+        seat.player_uid = prof.freefire_uid;
+      }
+    }
+    const cleanSeatUid = sanitizeFreeFireUid(seat.player_uid);
+    if (
+      (seat.player_level === null || seat.player_level === undefined) &&
+      isValidFreeFireUid(cleanSeatUid) &&
+      missingLevelUids.size < 6
+    ) {
+      missingLevelUids.add(cleanSeatUid);
+    }
+  }
+
+  if (!process.env.VITEST && missingLevelUids.size > 0) {
+    const uidList = Array.from(missingLevelUids);
+    const enrichedMap = new Map<string, { level: number | null; nickname: string | null }>();
+    await Promise.race([
+      Promise.allSettled(
+        uidList.map(async (uid) => {
+          const info = await lookupFreeFirePlayer(uid, 'IND');
+          if (info.found && !info.isBanned) {
+            enrichedMap.set(uid, {
+              level: clampFreeFireLevel(info.level),
+              nickname: normalizeFreeFireNickname(info.nickname) || null,
+            });
+          }
+        })
+      ),
+      new Promise<void>((resolve) => setTimeout(resolve, 1400)),
+    ]);
+
+    const backfillUpdates: Array<{ userId: string; level: number | null; nickname: string | null }> = [];
+    for (const seat of mergedSeats) {
+      const cleanSeatUid = sanitizeFreeFireUid(seat.player_uid);
+      const hit = enrichedMap.get(cleanSeatUid);
+      if (!hit) continue;
+      if ((seat.player_level === null || seat.player_level === undefined) && hit.level !== null) {
+        seat.player_level = hit.level;
+      }
+      if ((!seat.player_ign || seat.player_ign === 'Player') && hit.nickname) {
+        seat.player_ign = hit.nickname;
+      }
+      if (seat.captain_id && isUuid(seat.captain_id) && hit.level !== null) {
+        const existingProf = profileByCaptain.get(seat.captain_id);
+        if (existingProf && existingProf.ff_level === null) {
+          backfillUpdates.push({
+            userId: seat.captain_id,
+            level: hit.level,
+            nickname: !existingProf.game_nickname && hit.nickname ? hit.nickname : null,
+          });
+        }
+      }
+    }
+
+    if (backfillUpdates.length > 0) {
+      scheduleBackgroundTask(async () => {
+        const serviceDb = createServiceRoleSupabaseClient();
+        if (!serviceDb) return;
+        for (const item of backfillUpdates) {
+          const patch: Record<string, unknown> = {};
+          if (item.level !== null) patch.ff_level = item.level;
+          if (item.nickname) patch.game_nickname = item.nickname;
+          if (Object.keys(patch).length > 0) {
+            await serviceDb.from('profiles').update(patch).eq('id', item.userId);
+          }
+        }
+      });
     }
   }
   const reservedSlots = Math.max(slotRow?.reserved_slots ?? 0, mergedSeats.length);

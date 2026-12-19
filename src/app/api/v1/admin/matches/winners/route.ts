@@ -7,6 +7,10 @@ import { isUuid } from '@/lib/utilities/upload-security';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import { consumeStaffQuotaUsage, getStaffQuota } from '@/features/admin/staff-quotas';
+import {
+  computeDeclaredNetDelta,
+  isValidResultEditPasscode,
+} from '@/lib/tournaments/result-declaration';
 
 interface WinnerEntryInput {
   rank: number;
@@ -90,6 +94,60 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  const [matchRowRes, matchResultsRes, winTxRes] = await Promise.all([
+    db
+      .from('matches')
+      .select('id, status')
+      .eq('tournament_id', tournamentId)
+      .order('match_number', { ascending: true }),
+    db
+      .from('match_results')
+      .select('match_id, team_id, placement, kills, total_points, verification_status')
+      .limit(200),
+    participantUserIds.length > 0
+      ? db
+          .from('token_transactions')
+          .select('id, user_id, tx_type, direction, amount, tournament_id, idempotency_key')
+          .in('user_id', participantUserIds)
+          .order('created_at', { ascending: false })
+          .limit(200)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const tournamentMatchIds = new Set((matchRowRes.data ?? []).map((m) => String(m.id)));
+  const primaryMatchId = (matchRowRes.data ?? [])[0]?.id ? String((matchRowRes.data ?? [])[0].id) : tournamentId;
+
+  const resultByTeamId = new Map<
+    string,
+    { placement: number; kills: number; totalPoints: number; verified: boolean }
+  >();
+  for (const mr of matchResultsRes.data ?? []) {
+    if (tournamentMatchIds.size > 0 && !tournamentMatchIds.has(String(mr.match_id))) continue;
+    resultByTeamId.set(String(mr.team_id), {
+      placement: Number(mr.placement ?? 1),
+      kills: Number(mr.kills ?? 0),
+      totalPoints: Number(mr.total_points ?? 0),
+      verified: mr.verification_status === 'verified' || mr.verification_status === 'corrected',
+    });
+  }
+
+  const netPaidByUser = new Map<string, number>();
+  for (const tx of winTxRes.data ?? []) {
+    const idem = String(tx.idempotency_key ?? '');
+    const belongsHere =
+      (tx.tournament_id && String(tx.tournament_id) === tournamentId && tx.tx_type === 'win_reward_credited') ||
+      (idem.startsWith('win_decl_') && (idem.includes(primaryMatchId) || idem.includes(tournamentId)));
+    if (!belongsHere) continue;
+    const uid = String(tx.user_id ?? '');
+    if (!uid) continue;
+    const amt = Math.max(0, Number(tx.amount ?? 0));
+    const signed = tx.direction === 'debit' ? -amt : amt;
+    netPaidByUser.set(uid, Math.max(0, (netPaidByUser.get(uid) ?? 0) + signed));
+  }
+
+  const hasDeclaredResults =
+    resultByTeamId.size > 0 || netPaidByUser.size > 0 || tournament.status === 'completed';
+
   const participants: Array<{
     key: string;
     teamId?: string;
@@ -102,12 +160,27 @@ export async function GET(request: NextRequest) {
     rosterPlayers?: Array<{ ign: string; uid: string }>;
     paymentAmount?: number;
     source: string;
+    declaredOutcome: 'win' | 'loss' | null;
+    declaredTokens: number | null;
+    declaredKills: number | null;
+    declaredLocked: boolean;
   }> = [];
 
   for (const r of registrations ?? []) {
     const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
     const captainId = tm?.captain_id ? String(tm.captain_id) : null;
     const prof = captainId ? profileMap.get(captainId) : undefined;
+    const resRow = r.team_id ? resultByTeamId.get(String(r.team_id)) : undefined;
+    const paidForUser = captainId ? netPaidByUser.get(captainId) : undefined;
+    const locked = Boolean(resRow?.verified || typeof paidForUser === 'number' || tournament.status === 'completed');
+    const decTokens =
+      typeof paidForUser === 'number'
+        ? paidForUser
+        : resRow
+          ? Math.max(0, Math.round(resRow.totalPoints))
+          : tournament.status === 'completed'
+            ? 0
+            : null;
     participants.push({
       key: `reg_${r.id}`,
       teamId: r.team_id ? String(r.team_id) : undefined,
@@ -122,12 +195,19 @@ export async function GET(request: NextRequest) {
         : [],
       paymentAmount: Number(r.payment_amount ?? 0),
       source: `Registration (${r.status})`,
+      declaredOutcome: locked ? ((decTokens ?? 0) > 0 ? 'win' : 'loss') : null,
+      declaredTokens: decTokens,
+      declaredKills: resRow ? resRow.kills : null,
+      declaredLocked: locked,
     });
   }
 
   for (const s of adminSeats) {
     if (!participants.some((p) => p.seatNumber === s.seat_number)) {
       const prof = s.user_id ? profileMap.get(s.user_id) : undefined;
+      const paidForUser = s.user_id ? netPaidByUser.get(s.user_id) : undefined;
+      const locked = Boolean(typeof paidForUser === 'number' || tournament.status === 'completed');
+      const decTokens = typeof paidForUser === 'number' ? paidForUser : tournament.status === 'completed' ? 0 : null;
       participants.push({
         key: `seat_${s.seat_number}`,
         seatNumber: s.seat_number,
@@ -138,6 +218,10 @@ export async function GET(request: NextRequest) {
         teamName: s.team_name ?? '',
         rosterPlayers: [],
         source: `Room Seat #${s.seat_number}`,
+        declaredOutcome: locked ? ((decTokens ?? 0) > 0 ? 'win' : 'loss') : null,
+        declaredTokens: decTokens,
+        declaredKills: null,
+        declaredLocked: locked,
       });
     }
   }
@@ -146,6 +230,9 @@ export async function GET(request: NextRequest) {
     const uid = String(ticket.user_id);
     if (!participants.some((p) => p.userId === uid)) {
       const prof = profileMap.get(uid);
+      const paidForUser = netPaidByUser.get(uid);
+      const locked = Boolean(typeof paidForUser === 'number' || tournament.status === 'completed');
+      const decTokens = typeof paidForUser === 'number' ? paidForUser : tournament.status === 'completed' ? 0 : null;
       participants.push({
         key: `ticket_${uid}`,
         seatNumber: null,
@@ -155,12 +242,17 @@ export async function GET(request: NextRequest) {
         username: prof?.username,
         teamName: prof?.username || 'Match Ticket',
         source: 'Match Ticket',
+        declaredOutcome: locked ? ((decTokens ?? 0) > 0 ? 'win' : 'loss') : null,
+        declaredTokens: decTokens,
+        declaredKills: null,
+        declaredLocked: locked,
       });
     }
   }
 
   return NextResponse.json({
     tournament,
+    hasDeclaredResults,
     participants,
   });
 }
@@ -186,6 +278,7 @@ export async function POST(request: NextRequest) {
     tournamentId?: string;
     matchId?: string | null;
     markCompleted?: boolean;
+    editPasscode?: string;
     winners?: WinnerEntryInput[];
     note?: string;
   } | null;
@@ -197,16 +290,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Select at least 1 declared winner.' }, { status: 400 });
   }
 
-  const [{ data: tournament }, { data: joinedRegs }, { data: joinedTickets }, adminSeats] = await Promise.all([
-    db.from('tournaments').select('id, title_en, status, per_kill_tokens').eq('id', body.tournamentId).maybeSingle(),
-    db
-      .from('registrations')
-      .select('team_id, teams(captain_id)')
-      .eq('tournament_id', body.tournamentId)
-      .in('status', ['approved', 'pending']),
-    db.from('match_tickets').select('user_id').eq('tournament_id', body.tournamentId),
-    getAdminAssignedRoomSeats(body.tournamentId),
-  ]);
+  const matchScope = body.matchId && isUuid(body.matchId) ? body.matchId : body.tournamentId;
+
+  const [{ data: tournament }, { data: joinedRegs }, { data: joinedTickets }, adminSeats, { data: existingResults }, { data: existingWinLogs }] =
+    await Promise.all([
+      db.from('tournaments').select('id, title_en, status, per_kill_tokens').eq('id', body.tournamentId).maybeSingle(),
+      db
+        .from('registrations')
+        .select('team_id, teams(captain_id)')
+        .eq('tournament_id', body.tournamentId)
+        .in('status', ['approved', 'pending']),
+      db.from('match_tickets').select('user_id').eq('tournament_id', body.tournamentId),
+      getAdminAssignedRoomSeats(body.tournamentId),
+      body.matchId && isUuid(body.matchId)
+        ? db.from('match_results').select('team_id, verification_status, total_points').eq('match_id', body.matchId)
+        : Promise.resolve({ data: [] }),
+      db
+        .from('admin_activity_logs')
+        .select('id')
+        .eq('action', 'declare_winners_and_release_tokens')
+        .eq('target_id', matchScope)
+        .limit(1),
+    ]);
 
   if (!tournament) {
     return NextResponse.json({ error: 'Tournament not found' }, { status: 404 });
@@ -242,13 +347,60 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  const allowedIdList = Array.from(allowedUserIds);
+  const { data: priorTxRows } =
+    allowedIdList.length > 0
+      ? await db
+          .from('token_transactions')
+          .select('id, user_id, tx_type, direction, amount, tournament_id, idempotency_key')
+          .in('user_id', allowedIdList)
+          .order('created_at', { ascending: false })
+          .limit(200)
+      : { data: [] };
+
+  const prevCreditedByUser = new Map<string, number>();
+  for (const tx of priorTxRows ?? []) {
+    const idem = String(tx.idempotency_key ?? '');
+    const belongsHere =
+      (tx.tournament_id && String(tx.tournament_id) === body.tournamentId && tx.tx_type === 'win_reward_credited') ||
+      (idem.startsWith('win_decl_') && (idem.includes(matchScope) || idem.includes(body.tournamentId)));
+    if (!belongsHere) continue;
+    const uid = String(tx.user_id ?? '');
+    if (!uid) continue;
+    const amt = Math.max(0, Number(tx.amount ?? 0));
+    const signed = tx.direction === 'debit' ? -amt : amt;
+    prevCreditedByUser.set(uid, Math.max(0, (prevCreditedByUser.get(uid) ?? 0) + signed));
+  }
+
+  const alreadyDeclared =
+    tournament.status === 'completed' ||
+    (existingResults ?? []).some(
+      (r) => r.verification_status === 'verified' || r.verification_status === 'corrected'
+    ) ||
+    prevCreditedByUser.size > 0 ||
+    (existingWinLogs ?? []).length > 0;
+
+  if (alreadyDeclared && !isValidResultEditPasscode(body.editPasscode)) {
+    return NextResponse.json(
+      {
+        error: 'Win/Loss & rewards are already declared. Enter passcode 922915 to edit.',
+        code: 'RESULT_EDIT_PASSCODE_REQUIRED',
+      },
+      { status: 403 }
+    );
+  }
+
   let plannedTotalA = 0;
   let plannedTotalAR = 0;
   for (const w of body.winners) {
     const t = Math.max(0, Math.round(Number(w.tokens) || 0));
-    if (w.userId && isUuid(w.userId) && t > 0) {
-      if (w.tokenCurrency === 'AR') plannedTotalAR += t;
-      else plannedTotalA += t;
+    if (w.userId && isUuid(w.userId)) {
+      const prevPaid = prevCreditedByUser.get(w.userId) ?? 0;
+      const netDelta = Math.max(0, computeDeclaredNetDelta(t, prevPaid));
+      if (netDelta > 0) {
+        if (w.tokenCurrency === 'AR') plannedTotalAR += netDelta;
+        else plannedTotalA += netDelta;
+      }
     }
   }
 
@@ -282,13 +434,14 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  const matchScope = body.matchId && isUuid(body.matchId) ? body.matchId : body.tournamentId;
+  const editEpoch = Date.now();
   const releasedAccounts: Array<{
     rank: number;
     kills: number;
     userId: string;
     playerIgn: string;
     tokens: number;
+    netDelta: number;
     currency: string;
   }> = [];
   const errors: string[] = [];
@@ -297,7 +450,7 @@ export async function POST(request: NextRequest) {
     const tokens = Math.max(0, Math.round(Number(w.tokens) || 0));
     const kills = Math.max(0, Math.min(200, Math.round(Number(w.kills) || 0)));
     const currency = w.tokenCurrency === 'AR' ? 'AR' : 'A';
-    const rank = Math.max(1, Math.round(Number(w.rank) || 1));
+    const rank = Math.min(100, Math.max(1, Math.round(Number(w.rank) || 1)));
 
     if (!w.userId || !isUuid(w.userId)) {
       continue;
@@ -306,7 +459,8 @@ export async function POST(request: NextRequest) {
     if (body.matchId && isUuid(body.matchId)) {
       const teamId = teamByUserId.get(w.userId);
       if (teamId) {
-        await db.from('match_results').upsert(
+        const nowIso = new Date().toISOString();
+        const { error: richErr } = await db.from('match_results').upsert(
           {
             match_id: body.matchId,
             team_id: teamId,
@@ -314,52 +468,91 @@ export async function POST(request: NextRequest) {
             kills,
             booyah_count: rank === 1 && tokens > 0 ? 1 : 0,
             prize_tokens_awarded: tokens,
+            total_points: tokens,
+            verification_status: alreadyDeclared ? 'corrected' : 'verified',
+            verified_by: ctx.adminId,
+            verified_at: nowIso,
             notes: `${kills} kills • +${tokens} ${currency}`,
           },
           { onConflict: 'match_id,team_id' }
         );
+        if (richErr) {
+          await db.from('match_results').upsert(
+            {
+              match_id: body.matchId,
+              team_id: teamId,
+              placement: rank,
+              kills,
+              placement_points: tokens,
+              kill_points: 0,
+              total_points: tokens,
+              verification_status: alreadyDeclared ? 'corrected' : 'verified',
+              verified_by: ctx.adminId,
+              verified_at: nowIso,
+            },
+            { onConflict: 'match_id,team_id' }
+          );
+        }
       }
     }
 
-    if (tokens <= 0) {
+    const prevPaid = prevCreditedByUser.get(w.userId) ?? 0;
+    const netDelta = alreadyDeclared ? computeDeclaredNetDelta(tokens, prevPaid) : tokens;
+    if (netDelta === 0) {
       continue;
     }
 
-    const idempotencyKey = `win_decl_${matchScope}_r${rank}_${w.userId}`;
+    const idempotencyKey = alreadyDeclared
+      ? `win_decl_edit_${matchScope}_${w.userId}_${editEpoch}`
+      : `win_decl_${matchScope}_r${rank}_${w.userId}`;
     const killTag = kills > 0 ? ` (${kills} Kills)` : '';
-    const rewardNote =
-      body.note?.trim() || `Rank #${rank}${killTag} Winner Reward — ${tournament.title_en}`;
+    const rewardNote = alreadyDeclared
+      ? `Match result edit (Passcode verified): ${tokens} ${currency} — ${tournament.title_en}`
+      : body.note?.trim() || `Rank #${rank}${killTag} Winner Reward — ${tournament.title_en}`;
+
+    if (netDelta < 0) {
+      const { error } = await db.rpc('admin_adjust_wallet', {
+        p_user_id: w.userId,
+        p_direction: 'debit',
+        p_amount: Math.abs(netDelta),
+        p_reason: rewardNote,
+        p_token_currency: currency,
+        p_idempotency_key: idempotencyKey,
+      });
+      if (error) errors.push(`Rank #${rank} (${w.playerIgn}): ${error.message}`);
+      continue;
+    }
 
     if (currency === 'AR') {
       const { error } = await db.rpc('admin_adjust_wallet', {
         p_user_id: w.userId,
         p_direction: 'credit',
-        p_amount: tokens,
+        p_amount: netDelta,
         p_reason: rewardNote,
         p_token_currency: 'AR',
         p_idempotency_key: idempotencyKey,
       });
       if (error) errors.push(`Rank #${rank} (${w.playerIgn}): ${error.message}`);
       else {
-        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
+        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens: netDelta, netDelta, currency });
       }
     } else {
       const { error } = await db.rpc('approve_win_reward_tokens', {
         p_user_id: w.userId,
         p_tournament_id: body.tournamentId,
         p_match_id: body.matchId && isUuid(body.matchId) ? body.matchId : null,
-        p_tokens: tokens,
+        p_tokens: netDelta,
         p_note: rewardNote,
         p_idempotency_key: idempotencyKey,
       });
       if (error) errors.push(`Rank #${rank} (${w.playerIgn}): ${error.message}`);
       else {
-        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens, currency });
+        releasedAccounts.push({ rank, kills, userId: w.userId, playerIgn: w.playerIgn, tokens: netDelta, netDelta, currency });
       }
     }
   }
 
-  if (errors.length > 0 && releasedAccounts.length === 0) {
+  if (errors.length > 0 && releasedAccounts.length === 0 && !alreadyDeclared) {
     return NextResponse.json({ error: errors.join('; ') }, { status: 400 });
   }
 

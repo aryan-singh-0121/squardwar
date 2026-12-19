@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  Check,
   CheckCircle2,
   Clock,
   Coins,
@@ -19,6 +20,7 @@ import {
   ShieldAlert,
   Sparkles,
   Trophy,
+  Unlock,
   Users,
   Wallet,
   X,
@@ -30,6 +32,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
+import { isValidResultEditPasscode } from '@/lib/tournaments/result-declaration';
 import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { parseBrPayoutJson } from '@/lib/tournaments/br-json-payout';
 import {
@@ -57,6 +60,10 @@ interface InspectParticipantRow {
   paymentStatus: string;
   status: string;
   submittedAt: string;
+  declaredOutcome?: 'win' | 'loss' | null;
+  declaredTokens?: number | null;
+  declaredKills?: number | null;
+  declaredLocked?: boolean;
 }
 
 interface InspectResponsePayload {
@@ -73,6 +80,7 @@ interface InspectResponsePayload {
     room_password: string;
     release_at: string;
   } | null;
+  hasDeclaredResults?: boolean;
   participants: InspectParticipantRow[];
   collection: {
     joinedCount: number;
@@ -123,6 +131,12 @@ export function TournamentInspectConsole({
   const [walletEditAmount, setWalletEditAmount] = useState('10');
   const [walletEditReason, setWalletEditReason] = useState('Match admin adjustment');
   const [walletEditBusy, setWalletEditBusy] = useState(false);
+  const [editPasscodeUnlocked, setEditPasscodeUnlocked] = useState('');
+  const [passcodePromptOpen, setPasscodePromptOpen] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [passcodeError, setPasscodeError] = useState('');
+  const [releaseMarkCompleted, setReleaseMarkCompleted] = useState(true);
+  const [releasePasscodeInput, setReleasePasscodeInput] = useState('');
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 15_000);
@@ -280,28 +294,45 @@ export function TournamentInspectConsole({
 
       const perKillRate = Math.max(0, Number(payload.tournament.per_kill_tokens ?? 0));
       setKillRate(perKillRate);
-      setEditedKills({});
+      const anyDeclared =
+        Boolean(payload.hasDeclaredResults) ||
+        payload.participants.some((p) => p.declaredLocked);
 
-      const isBrMode =
-        payload.tournament.game_mode === 'br_rank' || payload.tournament.game_mode === 'battle_royale';
-      const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
-
-      if (perKillRate > 0 || isBrMode) {
-        const zeroMap: Record<string, string> = {};
-        for (const p of payload.participants) zeroMap[p.registrationId] = '0';
-        setEditedRewards(zeroMap);
-        setSplitPreset(defaultPreset);
+      if (anyDeclared) {
+        const declaredMap: Record<string, string> = {};
+        const killsMap: Record<string, string> = {};
+        for (const p of payload.participants) {
+          declaredMap[p.registrationId] = String(Math.max(0, p.declaredTokens ?? 0));
+          killsMap[p.registrationId] = String(Math.max(0, p.declaredKills ?? 0));
+        }
+        setEditedRewards(declaredMap);
+        setEditedKills(killsMap);
       } else {
-        applySplitPreset(
-          defaultPreset,
-          payload.participants,
-          payload.tournament.entry_fee ?? 0,
-          4,
-          payload.collection.totalCollected > 0
-            ? payload.collection.totalCollected
-            : payload.participants.length * (payload.tournament.entry_fee ?? 0)
-        );
+        setEditedKills({});
+        const isBrMode =
+          payload.tournament.game_mode === 'br_rank' || payload.tournament.game_mode === 'battle_royale';
+        const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
+
+        if (perKillRate > 0 || isBrMode) {
+          const zeroMap: Record<string, string> = {};
+          for (const p of payload.participants) zeroMap[p.registrationId] = '0';
+          setEditedRewards(zeroMap);
+          setSplitPreset(defaultPreset);
+        } else {
+          applySplitPreset(
+            defaultPreset,
+            payload.participants,
+            payload.tournament.entry_fee ?? 0,
+            4,
+            payload.collection.totalCollected > 0
+              ? payload.collection.totalCollected
+              : payload.participants.length * (payload.tournament.entry_fee ?? 0)
+          );
+        }
       }
+      setEditPasscodeUnlocked('');
+      setPasscodeInput('');
+      setReleasePasscodeInput('');
     } catch {
       setErrorMsg('Network error loading tournament details.');
     } finally {
@@ -391,7 +422,7 @@ export function TournamentInspectConsole({
         const kills = Math.max(0, Math.min(200, Math.round(Number(editedKills[p.registrationId] ?? 0))));
         return { ...p, tokens, kills };
       })
-      .filter((p) => (p.tokens > 0 || p.kills > 0) && Boolean(p.userId))
+      .filter((p) => Boolean(p.userId))
       .sort((a, b) => b.tokens - a.tokens || b.kills - a.kills || a.seatNumber - b.seatNumber)
       .map((p, idx) => ({
         rank: idx + 1,
@@ -411,9 +442,50 @@ export function TournamentInspectConsole({
     [winnerCandidates]
   );
 
+  const losingCandidates = useMemo(
+    () => winnerCandidates.filter((w) => w.tokens === 0),
+    [winnerCandidates]
+  );
+
+  const hasDeclaredMatchLock = useMemo(() => {
+    if (!data) return false;
+    return (
+      Boolean(data.hasDeclaredResults) ||
+      data.participants.some((p) => p.declaredLocked)
+    );
+  }, [data]);
+
+  const isEditingLocked = hasDeclaredMatchLock && !isValidResultEditPasscode(editPasscodeUnlocked);
+
+  const requestPasscodeUnlock = () => {
+    setPasscodeInput('');
+    setPasscodeError('');
+    setPasscodePromptOpen(true);
+  };
+
+  const handleConfirmPasscodeUnlock = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isValidResultEditPasscode(passcodeInput)) {
+      setPasscodeError('Incorrect passcode. Enter valid 6-digit admin passcode.');
+      return;
+    }
+    const cleanCode = passcodeInput.trim();
+    setEditPasscodeUnlocked(cleanCode);
+    setReleasePasscodeInput(cleanCode);
+    setPasscodePromptOpen(false);
+    setPasscodeError('');
+    toast.success('Passcode verified — Win/Loss & Awards unlocked for editing.');
+  };
+
   const handleReleaseWinners = async () => {
     if (!data || creditingCandidates.length === 0) {
       toast.error('Assign positive winning tokens (or Kills) to at least 1 entered player.');
+      return;
+    }
+
+    const activePasscode = editPasscodeUnlocked || releasePasscodeInput.trim();
+    if (hasDeclaredMatchLock && !isValidResultEditPasscode(activePasscode)) {
+      toast.error('Enter valid admin passcode to update already-declared results.');
       return;
     }
 
@@ -425,7 +497,8 @@ export function TournamentInspectConsole({
         body: JSON.stringify({
           tournamentId: data.tournament.id,
           matchId: data.primaryMatch?.id ?? null,
-          markCompleted: true,
+          markCompleted: releaseMarkCompleted,
+          editPasscode: hasDeclaredMatchLock ? activePasscode : undefined,
           note: `Match Payout (${marginSummary.margin}% Owner Margin • Total ${marginSummary.assignedTotal} ${rewardCurrency})`,
           winners: winnerCandidates.map((w) => ({
             rank: w.rank,
@@ -446,7 +519,9 @@ export function TournamentInspectConsole({
       }
 
       toast.success(
-        `Released ${json.totalCredited ?? marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${creditingCandidates.length} player(s)!`
+        hasDeclaredMatchLock
+          ? `Updated declared Win/Loss & payout (${marginSummary.assignedTotal} ${rewardCurrency})!`
+          : `Released ${marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${creditingCandidates.length} player(s)!`
       );
       setConfirmReleaseOpen(false);
       await loadDetails();
@@ -596,7 +671,7 @@ export function TournamentInspectConsole({
               <select
                 value={statusDraft}
                 onChange={(e) => setStatusDraft(e.target.value as TournamentStatus)}
-                className="h-8 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+                className="h-8 shrink-0 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
               >
                 <option value="registration_open">registration_open (Accepting Players)</option>
                 <option value="published">published (Upcoming)</option>
@@ -699,61 +774,112 @@ export function TournamentInspectConsole({
           ) : null}
 
           {/* Collection, Margin Auto-Fill & Editable Player Winning Tokens */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <Coins className="h-4 w-4 text-emerald-400" />
+          <div className="rounded-xl border border-slate-800 bg-slate-900/65 p-4 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800/80 pb-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-400/35 bg-emerald-500/15 text-emerald-300">
+                  <Coins className="h-4 w-4" />
+                </span>
                 <div>
-                  <p className="text-sm font-semibold text-white">
-                    Entered Players ({data.participants.length}) & Winning Token Assignment
-                  </p>
-                  <p className="text-xs text-slate-400">
-                    Collected: <strong className="text-white">{effectiveCollected}</strong> • Owner Margin{' '}
-                    <strong className="text-emerald-300">{marginSummary.margin}% (+{marginSummary.ownerTokens})</strong> • Player Pool{' '}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-bold text-white">
+                      Entered Players ({data.participants.length}) &amp; Win/Loss Assignment
+                    </p>
+                    {hasDeclaredMatchLock && (
+                      <Badge variant={isEditingLocked ? 'success' : 'warning'} className="gap-1">
+                        {isEditingLocked ? (
+                          <>
+                            <Check className="h-3 w-3" /> Declared &amp; Locked
+                          </>
+                        ) : (
+                          <>
+                            <Unlock className="h-3 w-3" /> Passcode Unlocked
+                          </>
+                        )}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Collected: <strong className="text-white">{effectiveCollected}</strong> &bull; Margin{' '}
+                    <strong className="text-emerald-300">{marginSummary.margin}% (+{marginSummary.ownerTokens})</strong> &bull; Pool{' '}
                     <strong className="text-amber-300">{marginSummary.distributable} Tokens</strong>
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <Label className="text-xs text-cyan-300">A/Kill</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={1000}
-                  value={killRate}
-                  onChange={(e) => setKillRate(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-                  className="h-8 w-16 text-center text-xs font-mono text-cyan-200"
-                />
-                <Label className="text-xs text-slate-300">Admin Margin %</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={30}
-                  value={ownerMarginPercent}
-                  onChange={(e) => {
-                    const nextM = Math.min(30, Math.max(0, Number(e.target.value || 0)));
-                    setOwnerMarginPercent(nextM);
-                    applySplitPreset(splitPreset, data.participants, data.tournament.entry_fee ?? 0, nextM, effectiveCollected);
-                  }}
-                  className="h-8 w-20 text-center text-xs"
-                />
+                {hasDeclaredMatchLock && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isEditingLocked ? 'outline' : 'secondary'}
+                    onClick={() => {
+                      if (isEditingLocked) {
+                        requestPasscodeUnlock();
+                      } else {
+                        setEditPasscodeUnlocked('');
+                        toast.info('Win/Loss & Awards locked again.');
+                      }
+                    }}
+                    className="h-8 shrink-0 whitespace-nowrap border-amber-400/45 bg-amber-500/10 px-2.5 text-xs text-amber-200 hover:bg-amber-500/20"
+                  >
+                    {isEditingLocked ? (
+                      <>
+                        <KeyRound className="h-3.5 w-3.5" /> Unlock Edit (Passcode)
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="h-3.5 w-3.5" /> Lock Results
+                      </>
+                    )}
+                  </Button>
+                )}
+                <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1">
+                  <Label className="whitespace-nowrap text-[11px] font-semibold text-cyan-300">A/Kill</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    disabled={isEditingLocked}
+                    value={killRate}
+                    onChange={(e) => setKillRate(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                    className="h-7 w-14 border-slate-700 bg-slate-900 px-1 text-center font-mono text-xs text-cyan-200"
+                  />
+                </div>
+                <div className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/75 px-2.5 py-1">
+                  <Label className="whitespace-nowrap text-[11px] font-semibold text-slate-300">Margin %</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={30}
+                    disabled={isEditingLocked}
+                    value={ownerMarginPercent}
+                    onChange={(e) => {
+                      const nextM = Math.min(30, Math.max(0, Number(e.target.value || 0)));
+                      setOwnerMarginPercent(nextM);
+                      applySplitPreset(splitPreset, data.participants, data.tournament.entry_fee ?? 0, nextM, effectiveCollected);
+                    }}
+                    className="h-7 w-14 border-slate-700 bg-slate-900 px-1 text-center font-mono text-xs"
+                  />
+                </div>
                 <select
+                  aria-label="Reward Token Currency"
+                  disabled={isEditingLocked}
                   value={rewardCurrency}
                   onChange={(e) => setRewardCurrency(e.target.value as 'A' | 'AR')}
-                  className="h-8 rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white"
+                  className="h-9 min-w-[136px] shrink-0 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs font-semibold text-white"
                 >
-                  <option value="A">A Tokens (Withdrawable)</option>
+                  <option value="A">A Tokens (Cashout)</option>
                   <option value="AR">AR Tokens (Bonus)</option>
                 </select>
               </div>
             </div>
 
             {/* Quick Side / Rank Auto-Fill Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-400">
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                Auto-Fill Rewards:
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 p-2.5">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
+                <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                Auto-Fill:
               </span>
               {!isBr46Or48 && (
                 <>
@@ -761,17 +887,31 @@ export function TournamentInspectConsole({
                     type="button"
                     size="sm"
                     variant={splitPreset === 'side_a' ? 'default' : 'outline'}
-                    onClick={() => applySplitPreset('side_a', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                    className="h-8 whitespace-nowrap px-3 text-xs"
+                    onClick={() => {
+                      if (isEditingLocked) {
+                        requestPasscodeUnlock();
+                        return;
+                      }
+                      applySplitPreset('side_a', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected);
+                    }}
                   >
-                    Team A (Side 1) Won ({data.collection.sideACount})
+                    Team A Won ({data.collection.sideACount})
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant={splitPreset === 'side_b' ? 'default' : 'outline'}
-                    onClick={() => applySplitPreset('side_b', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                    className="h-8 whitespace-nowrap px-3 text-xs"
+                    onClick={() => {
+                      if (isEditingLocked) {
+                        requestPasscodeUnlock();
+                        return;
+                      }
+                      applySplitPreset('side_b', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected);
+                    }}
                   >
-                    Team B (Side 2) Won ({data.collection.sideBCount})
+                    Team B Won ({data.collection.sideBCount})
                   </Button>
                 </>
               )}
@@ -779,7 +919,14 @@ export function TournamentInspectConsole({
                 type="button"
                 size="sm"
                 variant={splitPreset === 'top_3_br' ? 'default' : 'outline'}
-                onClick={() => applySplitPreset('top_3_br', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected)}
+                className="h-8 whitespace-nowrap px-3 text-xs"
+                onClick={() => {
+                  if (isEditingLocked) {
+                    requestPasscodeUnlock();
+                    return;
+                  }
+                  applySplitPreset('top_3_br', data.participants, data.tournament.entry_fee ?? 0, ownerMarginPercent, effectiveCollected);
+                }}
               >
                 Top 3 Split (50/30/20)
               </Button>
@@ -787,7 +934,12 @@ export function TournamentInspectConsole({
                 type="button"
                 size="sm"
                 variant="outline"
+                className="h-8 whitespace-nowrap px-3 text-xs"
                 onClick={() => {
+                  if (isEditingLocked) {
+                    requestPasscodeUnlock();
+                    return;
+                  }
                   const nextMap: Record<string, string> = {};
                   for (const p of data.participants) {
                     const k = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
@@ -796,7 +948,7 @@ export function TournamentInspectConsole({
                   setEditedRewards(nextMap);
                 }}
               >
-                Kills &times; Rate Only
+                Kills &times; Rate
               </Button>
             </div>
 
@@ -913,9 +1065,15 @@ export function TournamentInspectConsole({
                   const currKills = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
                   const currTokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
                   const isWinMarked = currTokens > 0;
+                  const isRowDeclared = Boolean(p.declaredLocked || hasDeclaredMatchLock);
+                  const isRowLocked = isRowDeclared && isEditingLocked;
                   const isEditingThisWallet = walletEditTarget?.registrationId === p.registrationId;
 
                   const setKillsCount = (nextK: number) => {
+                    if (isRowLocked) {
+                      requestPasscodeUnlock();
+                      return;
+                    }
                     const bounded = Math.max(0, Math.min(200, nextK));
                     const prevK = currKills;
                     setEditedKills((prev) => ({ ...prev, [p.registrationId]: String(bounded) }));
@@ -928,7 +1086,7 @@ export function TournamentInspectConsole({
                   return (
                     <div
                       key={p.registrationId}
-                      className={`space-y-2.5 rounded-xl border px-3 py-2.5 ${
+                      className={`space-y-2.5 rounded-xl border p-3 transition ${
                         p.isUserPaused
                           ? 'border-amber-500/50 bg-amber-950/15'
                           : isWinMarked
@@ -937,15 +1095,30 @@ export function TournamentInspectConsole({
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex h-7 w-7 items-center justify-center rounded border border-amber-400/40 bg-amber-500/15 font-mono text-xs font-black text-amber-300">
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-amber-400/40 bg-amber-500/15 font-mono text-xs font-black text-amber-300">
                               {seatNo}
                             </span>
                             <Badge variant={p.side === 'A' ? 'default' : 'purple'}>
                               Side {p.side}
                             </Badge>
                             <span className="truncate font-semibold text-white text-sm">{p.playerIgn}</span>
+                            {isRowDeclared && (
+                              <span
+                                title="Result already declared & assigned"
+                                className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                  (p.declaredOutcome ?? (isWinMarked ? 'win' : 'loss')) === 'win'
+                                    ? 'border-emerald-400/50 bg-emerald-500/20 text-emerald-200'
+                                    : 'border-slate-600 bg-slate-800/90 text-slate-200'
+                                }`}
+                              >
+                                <Check className="h-3 w-3 text-emerald-300" />
+                                {(p.declaredOutcome ?? (isWinMarked ? 'win' : 'loss')) === 'win'
+                                  ? `Win +${p.declaredTokens ?? currTokens}`
+                                  : 'Loss'}
+                              </span>
+                            )}
                             {p.rosterPlayers && p.rosterPlayers.length > 1 && (
                               <Badge variant="warning" className="text-[10px]">
                                 {p.rosterPlayers.length}P Team
@@ -961,7 +1134,7 @@ export function TournamentInspectConsole({
                             <button
                               type="button"
                               onClick={() => copyText(p.playerUid, 'FF UID')}
-                              className="inline-flex items-center gap-1 font-mono text-cyan-300 hover:underline"
+                              className="inline-flex cursor-pointer items-center gap-1 font-mono text-cyan-300 hover:underline"
                             >
                               UID: {p.playerUid}
                               <Copy className="h-3 w-3" />
@@ -973,36 +1146,58 @@ export function TournamentInspectConsole({
                           </div>
                         </div>
 
-                        {/* Quick Win / Loss Award Toggle */}
-                        <div className="flex shrink-0 items-center gap-1 rounded-lg border border-white/10 bg-slate-900 p-0.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const killBase = killRate > 0 ? currKills * killRate : 0;
-                              const nextWinAmt = currTokens > 0 ? currTokens : Math.max(killBase, defaultSingleWin);
-                              setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextWinAmt) }));
-                            }}
-                            className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-bold transition ${
-                              isWinMarked
-                                ? 'bg-emerald-500 text-slate-950'
-                                : 'text-slate-300 hover:text-emerald-300'
-                            }`}
-                          >
-                            Win
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setEditedRewards((prev) => ({ ...prev, [p.registrationId]: '0' }))
-                            }
-                            className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-bold transition ${
-                              !isWinMarked
-                                ? 'bg-rose-500/25 text-rose-200'
-                                : 'text-slate-400 hover:text-rose-300'
-                            }`}
-                          >
-                            Loss
-                          </button>
+                        {/* Quick Win / Loss Award Toggle (Locked behind passcode 922915 once assigned) */}
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-slate-900 p-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isRowLocked) {
+                                  requestPasscodeUnlock();
+                                  return;
+                                }
+                                const killBase = killRate > 0 ? currKills * killRate : 0;
+                                const nextWinAmt = currTokens > 0 ? currTokens : Math.max(killBase, defaultSingleWin);
+                                setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextWinAmt) }));
+                              }}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition ${
+                                isWinMarked
+                                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
+                                  : 'text-slate-300 hover:text-emerald-300'
+                              }`}
+                            >
+                              {isWinMarked && isRowDeclared && <Check className="h-3 w-3" />}
+                              Win
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isRowLocked) {
+                                  requestPasscodeUnlock();
+                                  return;
+                                }
+                                setEditedRewards((prev) => ({ ...prev, [p.registrationId]: '0' }));
+                              }}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition ${
+                                !isWinMarked
+                                  ? 'bg-rose-500/25 text-rose-200'
+                                  : 'text-slate-400 hover:text-rose-300'
+                              }`}
+                            >
+                              {!isWinMarked && isRowDeclared && <Check className="h-3 w-3" />}
+                              Loss
+                            </button>
+                          </div>
+                          {isRowLocked && (
+                            <button
+                              type="button"
+                              onClick={requestPasscodeUnlock}
+                              title="Already assigned — enter passcode 922915 to edit"
+                              className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
+                            >
+                              <Lock className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                         </div>
                       </div>
 
@@ -1014,29 +1209,33 @@ export function TournamentInspectConsole({
                             variant="outline"
                             disabled={!p.userId || pausingUserId === p.userId}
                             onClick={() => void toggleJoinedPlayerPause(p)}
-                            className="h-7 px-2 text-[11px]"
+                            className="h-8 whitespace-nowrap px-2.5 text-xs"
                           >
                             {p.isUserPaused ? (
                               <>
-                                <PlayCircle className="h-3 w-3 text-emerald-300" /> Resume
+                                <PlayCircle className="h-3.5 w-3.5 text-emerald-300" /> Resume
                               </>
                             ) : (
                               <>
-                                <PauseCircle className="h-3 w-3 text-amber-300" /> Pause
+                                <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause
                               </>
                             )}
                           </Button>
                           <Button
                             type="button"
                             size="sm"
-                            variant="outline"
+                            variant={isEditingThisWallet ? 'secondary' : 'outline'}
                             disabled={!p.userId}
-                            onClick={() =>
-                              setWalletEditTarget(isEditingThisWallet ? null : p)
-                            }
-                            className="h-7 px-2 text-[11px]"
+                            onClick={() => {
+                              if (isRowLocked) {
+                                requestPasscodeUnlock();
+                                return;
+                              }
+                              setWalletEditTarget(isEditingThisWallet ? null : p);
+                            }}
+                            className="h-8 whitespace-nowrap px-2.5 text-xs"
                           >
-                            <Wallet className="h-3 w-3 text-cyan-300" /> Edit Token
+                            <Wallet className="h-3.5 w-3.5 text-cyan-300" /> Edit Token
                           </Button>
                         </div>
 
@@ -1047,7 +1246,7 @@ export function TournamentInspectConsole({
                               <button
                                 type="button"
                                 onClick={() => setKillsCount(currKills - 1)}
-                                className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+                                className="inline-flex h-8 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
                                 aria-label="Decrease kills"
                               >
                                 <Minus className="h-3 w-3" />
@@ -1056,14 +1255,18 @@ export function TournamentInspectConsole({
                                 type="number"
                                 min={0}
                                 max={200}
+                                readOnly={isRowLocked}
                                 value={editedKills[p.registrationId] ?? '0'}
+                                onClick={() => {
+                                  if (isRowLocked) requestPasscodeUnlock();
+                                }}
                                 onChange={(e) => setKillsCount(Math.round(Number(e.target.value) || 0))}
-                                className="h-7 w-12 px-1 text-center font-mono text-xs font-bold text-cyan-200"
+                                className="h-8 w-12 px-1 text-center font-mono text-xs font-bold text-cyan-200"
                               />
                               <button
                                 type="button"
                                 onClick={() => setKillsCount(currKills + 1)}
-                                className="inline-flex h-7 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
+                                className="inline-flex h-8 w-6 cursor-pointer items-center justify-center rounded border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
                                 aria-label="Increase kills"
                               >
                                 <Plus className="h-3 w-3" />
@@ -1077,26 +1280,35 @@ export function TournamentInspectConsole({
                               type="number"
                               min={0}
                               max={10000}
+                              readOnly={isRowLocked}
                               value={editedRewards[p.registrationId] ?? '0'}
-                              onChange={(e) =>
+                              onClick={() => {
+                                if (isRowLocked) requestPasscodeUnlock();
+                              }}
+                              onChange={(e) => {
+                                if (isRowLocked) {
+                                  requestPasscodeUnlock();
+                                  return;
+                                }
                                 setEditedRewards((prev) => ({
                                   ...prev,
                                   [p.registrationId]: e.target.value,
-                                }))
-                              }
-                              className="h-7 w-20 text-right font-mono text-xs font-bold text-emerald-300"
+                                }));
+                              }}
+                              className="h-8 w-20 text-right font-mono text-xs font-bold text-emerald-300"
                             />
-                            <span className="text-[11px] font-semibold text-slate-400">{rewardCurrency}</span>
+                            <span className="text-xs font-semibold text-slate-400">{rewardCurrency}</span>
                           </div>
                         </div>
                       </div>
 
                       {isEditingThisWallet && (
-                        <div className="grid grid-cols-12 items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-slate-900/95 p-2">
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-cyan-500/40 bg-slate-900/95 p-2.5">
                           <select
+                            aria-label="Adjustment Direction"
                             value={walletEditDir}
                             onChange={(e) => setWalletEditDir(e.target.value === 'debit' ? 'debit' : 'credit')}
-                            className="col-span-3 h-7 rounded border border-slate-700 bg-slate-950 px-1.5 text-[11px] font-bold text-white"
+                            className="h-8 min-w-[96px] shrink-0 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs font-bold text-white"
                           >
                             <option value="credit">+ Add</option>
                             <option value="debit">- Deduct</option>
@@ -1107,13 +1319,14 @@ export function TournamentInspectConsole({
                             max={10000}
                             value={walletEditAmount}
                             onChange={(e) => setWalletEditAmount(e.target.value)}
-                            className="col-span-3 h-7 px-2 text-center font-mono text-xs"
+                            className="h-8 w-20 shrink-0 px-2 text-center font-mono text-xs"
                             placeholder="Amt"
                           />
                           <select
+                            aria-label="Wallet Currency"
                             value={walletEditCurrency}
                             onChange={(e) => setWalletEditCurrency(e.target.value === 'AR' ? 'AR' : 'A')}
-                            className="col-span-2 h-7 rounded border border-slate-700 bg-slate-950 px-1 text-[11px] font-bold text-amber-300"
+                            className="h-8 min-w-[68px] shrink-0 whitespace-nowrap rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs font-bold text-amber-300"
                           >
                             <option value="A">A</option>
                             <option value="AR">AR</option>
@@ -1121,16 +1334,16 @@ export function TournamentInspectConsole({
                           <Input
                             value={walletEditReason}
                             onChange={(e) => setWalletEditReason(e.target.value)}
-                            className="col-span-4 h-7 px-2 text-[11px]"
-                            placeholder="Reason"
+                            className="h-8 min-w-[140px] flex-1 px-2.5 text-xs"
+                            placeholder="Adjustment reason"
                           />
-                          <div className="col-span-12 flex justify-end gap-1.5 pt-1">
+                          <div className="flex shrink-0 items-center gap-1.5">
                             <Button
                               type="button"
                               size="sm"
-                              variant="ghost"
+                              variant="outline"
                               onClick={() => setWalletEditTarget(null)}
-                              className="h-7 px-2 text-[11px]"
+                              className="h-8 whitespace-nowrap px-2.5 text-xs"
                             >
                               Cancel
                             </Button>
@@ -1139,7 +1352,7 @@ export function TournamentInspectConsole({
                               size="sm"
                               disabled={walletEditBusy}
                               onClick={() => void submitInlineTokenAdjust()}
-                              className="h-7 px-2.5 text-[11px]"
+                              className="h-8 whitespace-nowrap px-3 text-xs"
                             >
                               {walletEditBusy ? 'Saving...' : 'Apply Wallet'}
                             </Button>
@@ -1154,19 +1367,27 @@ export function TournamentInspectConsole({
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-800 pt-3">
               <div className="text-xs text-slate-300">
-                Releasing <strong className="text-emerald-300">{marginSummary.assignedTotal} {rewardCurrency}</strong> across{' '}
-                <strong>{creditingCandidates.length}</strong> player(s) • Owner Benefit:{' '}
+                Releasing <strong className="text-emerald-300">{marginSummary.assignedTotal} {rewardCurrency}</strong> to{' '}
+                <strong>{creditingCandidates.length}</strong> winner(s) &bull; Loss:{' '}
+                <strong>{losingCandidates.length}</strong> &bull; Owner Benefit:{' '}
                 <strong className={marginSummary.adminDelta >= 0 ? 'text-amber-300' : 'text-red-300'}>
                   {marginSummary.adminDelta >= 0 ? `+${marginSummary.adminDelta}` : marginSummary.adminDelta} Tokens
                 </strong>
               </div>
               <Button
                 type="button"
-                onClick={() => setConfirmReleaseOpen(true)}
+                onClick={() => {
+                  if (isEditingLocked) {
+                    requestPasscodeUnlock();
+                    return;
+                  }
+                  setConfirmReleaseOpen(true);
+                }}
                 disabled={creditingCandidates.length === 0 || data.tournament.status === 'cancelled'}
+                className="whitespace-nowrap bg-gradient-to-r from-emerald-500 to-cyan-500 font-bold text-slate-950 hover:brightness-110"
               >
                 <Trophy className="h-4 w-4" />
-                Release Winning Tokens
+                {hasDeclaredMatchLock ? 'Update Declared Results' : 'Release Winning Tokens'}
               </Button>
             </div>
           </div>
@@ -1209,15 +1430,239 @@ export function TournamentInspectConsole({
         })()
       ) : null}
 
-      <ConfirmActionDialog
-        open={confirmReleaseOpen}
-        title="Release Winning Tokens & Complete Match?"
-        description={`This will credit ${marginSummary.assignedTotal} ${rewardCurrency} Tokens to ${creditingCandidates.length} selected player(s) (with 10,000 cap protection & duplicate-payout lock) and mark "${data?.tournament.title_en}" completed.`}
-        confirmLabel="Confirm & Release Tokens"
-        busy={releasingTokens}
-        onCancel={() => setConfirmReleaseOpen(false)}
-        onConfirm={() => void handleReleaseWinners()}
-      />
+      {/* Passcode Unlock Modal (Required ONLY when editing already-declared Win/Loss or Amount) */}
+      {passcodePromptOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={handleConfirmPasscodeUnlock}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-amber-400/50 bg-[#0b1122] p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                  <KeyRound className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-display text-base font-bold text-white">
+                    Unlock Declared Win/Loss Edit
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Results have already been assigned once. Enter admin passcode to unlock Win/Loss or Award editing.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasscodePromptOpen(false)}
+                className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="result-edit-passcode" className="text-xs text-amber-200">
+                Admin Edit Passcode *
+              </Label>
+              <Input
+                id="result-edit-passcode"
+                type="password"
+                inputMode="numeric"
+                value={passcodeInput}
+                onChange={(e) => {
+                  setPasscodeInput(e.target.value);
+                  if (passcodeError) setPasscodeError('');
+                }}
+                placeholder="Enter 6-digit passcode"
+                className="h-10 font-mono text-sm tracking-widest"
+                autoFocus
+              />
+              {passcodeError && <p className="text-xs text-rose-400">{passcodeError}</p>}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <Button type="button" size="sm" variant="outline" onClick={() => setPasscodePromptOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" className="bg-amber-400 font-bold text-slate-950 hover:bg-amber-300">
+                Verify &amp; Unlock
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Enhanced Release Winning Tokens & Complete Match Confirmation Modal */}
+      {confirmReleaseOpen && data && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="release-confirm-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm"
+        >
+          <div className="w-full max-w-lg space-y-4 rounded-2xl border border-emerald-400/45 bg-[#0b1122] p-5 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-emerald-400/40 bg-emerald-500/15 text-emerald-300">
+                  <Trophy className="h-5 w-5" />
+                </span>
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+                    {hasDeclaredMatchLock ? 'Passcode Verified Update' : 'Match Payout Confirmation'}
+                  </span>
+                  <h3 id="release-confirm-title" className="mt-1 font-display text-lg font-bold text-white">
+                    {hasDeclaredMatchLock
+                      ? 'Update Declared Win/Loss & Payout?'
+                      : 'Release Winning Tokens & Complete Match?'}
+                  </h3>
+                  <p className="mt-0.5 text-xs text-slate-300">{data.tournament.title_en}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={releasingTokens}
+                onClick={() => setConfirmReleaseOpen(false)}
+                className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Summary KPI Grid */}
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-2.5">
+                <p className="text-[10px] uppercase text-slate-400">Collected</p>
+                <p className="mt-0.5 font-mono text-sm font-bold text-white">{effectiveCollected}</p>
+              </div>
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/25 p-2.5">
+                <p className="text-[10px] uppercase text-emerald-300">Winners / Loss</p>
+                <p className="mt-0.5 font-mono text-sm font-bold text-emerald-200">
+                  {creditingCandidates.length}W / {losingCandidates.length}L
+                </p>
+              </div>
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/25 p-2.5">
+                <p className="text-[10px] uppercase text-cyan-300">Total Payout</p>
+                <p className="mt-0.5 font-mono text-sm font-bold text-cyan-200">
+                  {marginSummary.assignedTotal} {rewardCurrency}
+                </p>
+              </div>
+              <div
+                className={`rounded-xl border p-2.5 ${
+                  marginSummary.adminDelta >= 0
+                    ? 'border-amber-500/30 bg-amber-950/20'
+                    : 'border-rose-500/45 bg-rose-950/30'
+                }`}
+              >
+                <p className="text-[10px] uppercase text-slate-300">Owner Benefit</p>
+                <p
+                  className={`mt-0.5 font-mono text-sm font-bold ${
+                    marginSummary.adminDelta >= 0 ? 'text-amber-300' : 'text-rose-300'
+                  }`}
+                >
+                  {marginSummary.adminDelta >= 0 ? `+${marginSummary.adminDelta}` : marginSummary.adminDelta}
+                </p>
+              </div>
+            </div>
+
+            {marginSummary.adminDelta < 0 && (
+              <div className="rounded-lg border border-rose-500/40 bg-rose-950/25 px-3 py-2 text-xs text-rose-200">
+                Warning: Payout ({marginSummary.assignedTotal}) exceeds collected pool ({effectiveCollected}).
+              </div>
+            )}
+
+            {/* Player Breakdown List */}
+            <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/75 p-2.5 text-xs">
+              {winnerCandidates.map((w) => (
+                <div
+                  key={`${w.seatNumber}-${w.userId}`}
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 px-2.5 py-1.5"
+                >
+                  <div className="min-w-0 flex-1 truncate">
+                    <span className="font-mono font-bold text-amber-300">#{w.seatNumber}</span>{' '}
+                    <span className="font-semibold text-white">{w.playerIgn}</span>{' '}
+                    <span className="font-mono text-[11px] text-slate-400">({w.playerUid})</span>
+                  </div>
+                  <Badge variant={w.tokens > 0 ? 'success' : 'muted'} className="shrink-0 font-mono">
+                    {w.tokens > 0 ? `WIN +${w.tokens} ${w.tokenCurrency}` : 'LOSS'}
+                  </Badge>
+                </div>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={releaseMarkCompleted}
+                  onChange={(e) => setReleaseMarkCompleted(e.target.checked)}
+                />
+                <span>Mark match Completed after release</span>
+              </label>
+              <span className="text-[11px] text-slate-400">
+                10,000 cap &amp; idempotent lock active
+              </span>
+            </div>
+
+            {hasDeclaredMatchLock && (
+              <div className="space-y-1.5 rounded-xl border border-amber-400/35 bg-amber-950/20 p-3">
+                <Label htmlFor="confirm-release-passcode" className="text-xs font-semibold text-amber-200">
+                  Passcode Required for Re-Edit *
+                </Label>
+                <Input
+                  id="confirm-release-passcode"
+                  type="password"
+                  inputMode="numeric"
+                  value={editPasscodeUnlocked || releasePasscodeInput}
+                  onChange={(e) => {
+                    setEditPasscodeUnlocked('');
+                    setReleasePasscodeInput(e.target.value);
+                  }}
+                  placeholder="Enter passcode 922915"
+                  className="h-9 font-mono text-xs tracking-widest"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-800 pt-3">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={releasingTokens}
+                onClick={() => setConfirmReleaseOpen(false)}
+                className="min-w-[96px]"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={
+                  releasingTokens ||
+                  creditingCandidates.length === 0 ||
+                  (hasDeclaredMatchLock &&
+                    !isValidResultEditPasscode(editPasscodeUnlocked || releasePasscodeInput))
+                }
+                onClick={() => void handleReleaseWinners()}
+                className="min-w-[180px] bg-gradient-to-r from-emerald-500 to-cyan-500 font-bold text-slate-950 hover:brightness-110"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {releasingTokens
+                  ? 'Processing...'
+                  : hasDeclaredMatchLock
+                    ? 'Confirm Update'
+                    : `Release ${marginSummary.assignedTotal} ${rewardCurrency}`}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <ConfirmActionDialog
         open={confirmStartOpen}

@@ -98,7 +98,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 vi.mock('@/lib/freefire/freefire-api', () => ({
   sanitizeFreeFireUid: (raw: string | null) => (raw ?? '').replace(/\D/g, ''),
   normalizeFreeFireRegion: () => 'IND',
-  isValidFreeFireUid: (uid: string) => /^[0-9]{6,15}$/.test(uid),
+  isValidFreeFireUid: (uid: string) => /^[0-9]{8,15}$/.test(uid),
   lookupFreeFirePlayer: vi.fn(async () => ({
     found: false,
     uid: '2579249340',

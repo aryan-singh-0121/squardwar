@@ -43,6 +43,10 @@ export interface InspectParticipant {
   paymentStatus: string;
   status: string;
   submittedAt: string;
+  declaredOutcome: 'win' | 'loss' | null;
+  declaredTokens: number | null;
+  declaredKills: number | null;
+  declaredLocked: boolean;
 }
 
 export async function GET(
@@ -109,6 +113,75 @@ export async function GET(
   }
 
   const activeRegs = (regs ?? []).filter((r) => r.status === 'approved' || r.status === 'pending');
+
+  const primaryMatch =
+    (matches ?? []).find((m) => m.status === 'live') ??
+    (matches ?? []).find((m) => m.status === 'room_released') ??
+    (matches ?? [])[0] ??
+    null;
+
+  const matchIds = (matches ?? []).map((m) => String(m.id)).filter(Boolean);
+  const participantUserIds = captainIds.filter((id) => isUuid(id));
+
+  const [matchResultsRes, winTxRes, scopeTxRes] = await Promise.all([
+    matchIds.length > 0
+      ? ctx.client
+          .from('match_results')
+          .select('match_id, team_id, placement, kills, total_points, verification_status')
+          .in('match_id', matchIds)
+      : Promise.resolve({ data: [] }),
+    participantUserIds.length > 0
+      ? ctx.client
+          .from('token_transactions')
+          .select('id, user_id, tx_type, direction, amount, token_currency, idempotency_key, tournament_id')
+          .eq('tournament_id', tournamentId)
+          .eq('tx_type', 'win_reward_credited')
+      : Promise.resolve({ data: [] }),
+    participantUserIds.length > 0
+      ? ctx.client
+          .from('token_transactions')
+          .select('id, user_id, tx_type, direction, amount, token_currency, idempotency_key, tournament_id')
+          .in('user_id', participantUserIds)
+          .order('created_at', { ascending: false })
+          .limit(200)
+      : Promise.resolve({ data: [] }),
+  ]);
+
+  const resultByTeamId = new Map<
+    string,
+    { placement: number; kills: number; totalPoints: number; verified: boolean }
+  >();
+  for (const mr of matchResultsRes.data ?? []) {
+    resultByTeamId.set(String(mr.team_id), {
+      placement: Number(mr.placement ?? 1),
+      kills: Number(mr.kills ?? 0),
+      totalPoints: Number(mr.total_points ?? 0),
+      verified: mr.verification_status === 'verified' || mr.verification_status === 'corrected',
+    });
+  }
+
+  const netPaidByUser = new Map<string, number>();
+  const seenTxIds = new Set<string>();
+  const matchScope = primaryMatch?.id ? String(primaryMatch.id) : tournamentId;
+  for (const tx of [...(winTxRes.data ?? []), ...(scopeTxRes.data ?? [])]) {
+    const txId = String(tx.id ?? '');
+    if (txId && seenTxIds.has(txId)) continue;
+    if (txId) seenTxIds.add(txId);
+    const idem = String(tx.idempotency_key ?? '');
+    const matchesThisTournament =
+      (tx.tournament_id && String(tx.tournament_id) === tournamentId && tx.tx_type === 'win_reward_credited') ||
+      (idem.startsWith('win_decl_') && idem.includes(matchScope));
+    if (!matchesThisTournament) continue;
+    const uid = String(tx.user_id ?? '');
+    if (!uid) continue;
+    const amt = Math.max(0, Number(tx.amount ?? 0));
+    const signed = tx.direction === 'debit' ? -amt : amt;
+    netPaidByUser.set(uid, Math.max(0, (netPaidByUser.get(uid) ?? 0) + signed));
+  }
+
+  const matchHasDeclaredResults =
+    resultByTeamId.size > 0 || netPaidByUser.size > 0 || tournament.status === 'completed';
+
   const participants: InspectParticipant[] = activeRegs.map((r, index) => {
     const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
     const uid = tm?.captain_id ?? '';
@@ -117,6 +190,25 @@ export async function GET(
     const payRef = r.payment_reference ?? '';
     const currency: 'A' | 'AR' | null =
       payRef === 'AR-TOKEN-ENTRY' ? 'AR' : payRef === 'A-TOKEN-ENTRY' ? 'A' : null;
+    const teamResult = resultByTeamId.get(String(r.team_id));
+    const paidForUser = uid ? netPaidByUser.get(uid) : undefined;
+    const declaredLocked = Boolean(
+      teamResult?.verified || typeof paidForUser === 'number' || tournament.status === 'completed'
+    );
+    const declaredTokens =
+      typeof paidForUser === 'number'
+        ? paidForUser
+        : teamResult
+          ? Math.max(0, Math.round(teamResult.totalPoints))
+          : tournament.status === 'completed'
+            ? 0
+            : null;
+    const declaredOutcome: 'win' | 'loss' | null = declaredLocked
+      ? (declaredTokens ?? 0) > 0
+        ? 'win'
+        : 'loss'
+      : null;
+
     return {
       registrationId: r.id,
       teamId: r.team_id,
@@ -138,6 +230,10 @@ export async function GET(
       paymentStatus: r.payment_status ?? 'not_required',
       status: r.status,
       submittedAt: r.submitted_at,
+      declaredOutcome,
+      declaredTokens,
+      declaredKills: teamResult ? teamResult.kills : null,
+      declaredLocked,
     };
   });
 
@@ -150,12 +246,6 @@ export async function GET(
     .filter((p) => p.paymentCurrency === 'AR')
     .reduce((sum, p) => sum + p.paymentAmount, 0);
 
-  const primaryMatch =
-    (matches ?? []).find((m) => m.status === 'live') ??
-    (matches ?? []).find((m) => m.status === 'room_released') ??
-    (matches ?? [])[0] ??
-    null;
-
   const roomSecret = primaryMatch ? secretsMap[primaryMatch.id] ?? null : null;
 
   return NextResponse.json({
@@ -163,6 +253,7 @@ export async function GET(
     primaryMatch,
     matches: matches ?? [],
     roomSecret,
+    hasDeclaredResults: matchHasDeclaredResults,
     participants,
     collection: {
       joinedCount: participants.length,

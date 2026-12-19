@@ -212,7 +212,7 @@ export function TournamentCard({
                 <Users className="h-4 w-4 shrink-0" />
                 <span>
                   {canJoinNow
-                    ? 'Pick Seat & Join'
+                    ? 'Join Match'
                     : effectiveStatus === 'registration_closed'
                       ? 'Registration Closed'
                       : tCommon('viewDetails')}

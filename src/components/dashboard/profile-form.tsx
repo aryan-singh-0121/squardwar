@@ -70,6 +70,7 @@ export function ProfileForm({
   const [ffRegion, setFfRegion] = useState('IND');
   const [lookingUpUid, setLookingUpUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
+  const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
   const [uidPreview, setUidPreview] = useState<{
     nickname: string | null;
     level: number | null;
@@ -126,8 +127,22 @@ export function ProfileForm({
   const handleVerifyFreeFireUid = async () => {
     if (!isEditing || lockFfUid) return;
     const cleanUid = freefireUid.replace(/\D/g, '');
-    if (cleanUid.length < 6) {
-      toast.error('Enter a valid 6 to 15 digit Free Fire UID first.');
+    if (cleanUid.length < 8 || cleanUid.length > 15) {
+      toast.error('Enter a valid 8 to 15 digit Free Fire UID first.');
+      return;
+    }
+    const cacheKey = `${ffRegion}:${cleanUid}`;
+    const cachedError = failedUidChecks[cacheKey];
+    if (cachedError) {
+      setUidPreview({
+        nickname: null,
+        level: null,
+        likes: null,
+        banStatus: null,
+        source: 'cache',
+        message: cachedError,
+      });
+      toast.error(cachedError);
       return;
     }
     setLookingUpUid(true);
@@ -154,6 +169,17 @@ export function ProfileForm({
             window.dispatchEvent(new Event('arenax:session-changed'));
           }
           router.refresh();
+        } else {
+          const errMsg = data?.error || 'UID lookup failed';
+          setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: errMsg }));
+          setUidPreview({
+            nickname: null,
+            level: null,
+            likes: null,
+            banStatus: null,
+            source: 'error',
+            message: errMsg,
+          });
         }
         toast.error(data?.error || 'UID lookup failed');
         return;
@@ -199,8 +225,12 @@ export function ProfileForm({
       } else {
         if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
           setApiLookupFallback(true);
+          toast.info(data.message || 'UID syntax valid.');
+        } else {
+          const notFoundMsg = data.message || 'Free Fire UID was not found.';
+          setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: notFoundMsg }));
+          toast.error(notFoundMsg);
         }
-        toast.info(data.message || 'UID syntax valid.');
       }
     } finally {
       setLookingUpUid(false);
@@ -483,7 +513,16 @@ export function ProfileForm({
                   inputMode="numeric"
                   maxLength={15}
                   value={freefireUid}
-                  onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                  onChange={(e) => {
+                    const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
+                    setFreefireUid(nextUid);
+                    setUidPreview(null);
+                    setUidVerificationToken(null);
+                    if (!lockFfNick && !apiLookupFallback) {
+                      setGameNickname('');
+                      setFfLevel(null);
+                    }
+                  }}
                   disabled={!isEditing || lockFfUid}
                   required
                   placeholder="Not set"
@@ -504,7 +543,11 @@ export function ProfileForm({
                     <select
                       aria-label="Free Fire Region"
                       value={ffRegion}
-                      onChange={(e) => setFfRegion(e.target.value)}
+                      onChange={(e) => {
+                        setFfRegion(e.target.value);
+                        setUidPreview(null);
+                        setUidVerificationToken(null);
+                      }}
                       className="h-8 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-[11px] text-slate-200"
                     >
                       <option value="IND">IND</option>
@@ -538,7 +581,8 @@ export function ProfileForm({
             )}
           </div>
 
-          {/* 4. Free Fire In-Game Name */}
+          {/* 4. Free Fire In-Game Name (hidden until UID is verified or fallback enabled) */}
+          {(lockFfNick || Boolean(uidPreview?.nickname) || Boolean(gameNickname.trim()) || apiLookupFallback) && (
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-slate-300">
               <Gamepad2 className="h-4 w-4" />
@@ -553,7 +597,7 @@ export function ProfileForm({
                 onChange={(e) => setGameNickname(e.target.value)}
                 disabled={!isEditing || lockFfNick}
                 readOnly={!lockFfNick && !apiLookupFallback}
-                placeholder={lockFfUid ? 'Not set' : 'Auto-fills & locks from Check UID'}
+                placeholder={lockFfUid ? 'Not set' : 'Auto-fills from verified UID'}
                 className={
                   !isEditing || lockFfNick
                     ? 'h-7 border-0 bg-transparent px-0 text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
@@ -573,6 +617,7 @@ export function ProfileForm({
               </span>
             )}
           </div>
+          )}
 
           {/* 5. Email Address */}
           <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">

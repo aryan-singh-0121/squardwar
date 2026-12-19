@@ -20,7 +20,7 @@ export function sanitizeFreeFireUid(input: string | null | undefined): string {
 }
 
 export function isValidFreeFireUid(uid: string): boolean {
-  return /^\d{6,15}$/.test(uid);
+  return /^\d{8,15}$/.test(uid);
 }
 
 export function normalizeFreeFireRegion(region: string | null | undefined): FreeFireRegion {

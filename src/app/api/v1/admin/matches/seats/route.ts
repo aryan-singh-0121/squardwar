@@ -41,7 +41,7 @@ export async function POST() {
   return NextResponse.json(
     {
       error:
-        'Manual Admin UID assignment is disabled. Players enter their own 6–15 digit Free Fire UID and pick their seat when joining the match.',
+        'Manual Admin UID assignment is disabled. Players enter their own 8–15 digit Free Fire UID and pick their seat when joining the match.',
     },
     { status: 403 }
   );

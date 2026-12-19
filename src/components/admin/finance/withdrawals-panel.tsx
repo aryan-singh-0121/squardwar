@@ -316,7 +316,7 @@ export function WithdrawalsPanel({
                       {w.rejection_reason ? ` • Reason: ${w.rejection_reason}` : ''}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
                     <Badge
                       variant={w.status === 'paid' ? 'success' : w.status === 'rejected' ? 'danger' : 'warning'}
                     >
@@ -326,6 +326,7 @@ export function WithdrawalsPanel({
                       <Button
                         size="sm"
                         variant="outline"
+                        className="h-8 whitespace-nowrap"
                         disabled={busy}
                         onClick={() => approveWithdrawalStep(w)}
                       >
@@ -337,6 +338,7 @@ export function WithdrawalsPanel({
                         {w.status === 'approved' && (
                           <Button
                             size="sm"
+                            className="h-8 whitespace-nowrap"
                             disabled={busy}
                             onClick={() => {
                               setCancelTarget(null);
@@ -349,6 +351,7 @@ export function WithdrawalsPanel({
                         <Button
                           size="sm"
                           variant="destructive"
+                          className="h-8 whitespace-nowrap"
                           disabled={busy}
                           onClick={() => {
                             setConfirmPayTarget(null);

@@ -94,7 +94,7 @@ export default async function TournamentDetailPage({
   const description = pickLocalized(locale, tournament.description_en, tournament.description_hi);
   const highlights = pickLocalized(locale, tournament.highlights_en ?? '', tournament.highlights_hi ?? '');
   const rules = pickLocalized(locale, tournament.rules_en, tournament.rules_hi);
-  const parsedRules = (rules || '1. Valid 6–15 digit Free Fire UID mandatory.\n2. Room ID releases automatically before start.\n3. Anti-cheat & fair-play checks active.')
+  const parsedRules = (rules || '1. Valid 8–15 digit Free Fire UID mandatory.\n2. Room ID releases automatically before start.\n3. Anti-cheat & fair-play checks active.')
     .split(/\\n|\r?\n/)
     .map((line) => line.replace(/^\s*\d+[.)]\s*/, '').trim())
     .filter(Boolean);

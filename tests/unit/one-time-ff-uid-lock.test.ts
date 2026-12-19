@@ -120,7 +120,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 vi.mock('@/lib/freefire/freefire-api', () => ({
   sanitizeFreeFireUid: (raw?: string | null) => String(raw ?? '').replace(/\D/g, '').slice(0, 15),
-  isValidFreeFireUid: (uid: string) => /^\d{6,15}$/.test(uid),
+  isValidFreeFireUid: (uid: string) => /^\d{8,15}$/.test(uid),
   normalizeFreeFireRegion: (r?: string | null) => (r ? r.toUpperCase() : 'IND'),
   lookupFreeFirePlayer: vi.fn(async (uid: string) => ({
     ...state.lookupResult,
@@ -435,5 +435,15 @@ describe('One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enf
     expect(bannedRes.status).toBe(200);
     expect((await bannedRes.json()).uidLocked).toBe(false);
     expect(state.profile.freefire_uid).toBeNull();
+  });
+
+  it('rejects Free Fire UIDs shorter than 8 digits with 400 before DB or API lookup', async () => {
+    const shortRes = await getFreeFirePlayer(
+      new NextRequest('http://localhost/api/v1/freefire/player?uid=1234567&region=IND', {
+        headers: { 'x-real-ip': '203.0.113.10' },
+      })
+    );
+    expect(shortRes.status).toBe(400);
+    expect(lookupFreeFirePlayer).not.toHaveBeenCalled();
   });
 });

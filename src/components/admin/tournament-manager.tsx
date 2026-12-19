@@ -183,7 +183,6 @@ export function AdminTournamentManager({
   pauseStatesMap?: Record<string, PauseStateEntry>;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'list' | 'create'>(tournaments.length > 0 ? 'list' : 'create');
   const [winnerTarget, setWinnerTarget] = useState<Tournament | null>(null);
   const [inspectTargetId, setInspectTargetId] = useState<string | null>(null);
   const [pauseTarget, setPauseTarget] = useState<Tournament | null>(null);
@@ -362,9 +361,8 @@ export function AdminTournamentManager({
     setRoomReleaseMinutesBefore(savedCreds?.minutesBefore ?? 20);
     setShowDescriptionBox(Boolean(t.description_en?.trim()));
     setShowRulesBox(Boolean(t.rules_en?.trim()));
-    setActiveTab('create');
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('create-tournament-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -457,7 +455,6 @@ export function AdminTournamentManager({
       setEditingId(undefined);
       setCustomRoomId('');
       setCustomRoomPassword('');
-      setActiveTab('list');
       router.refresh();
     } finally {
       setBusy(false);
@@ -594,48 +591,97 @@ export function AdminTournamentManager({
         targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
         pollIntervalMs={20_000}
       />
-      {/* Easy Tab Switcher */}
+      {/* 2-Part Workspace Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/75 p-3">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveTab('list')}
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition cursor-pointer ${
-              activeTab === 'list'
-                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:text-white'
-            }`}
-          >
-            <ListChecks className="h-4 w-4" />
-            <span>Created Tournaments ({tournaments.length})</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('create')}
-            className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition cursor-pointer ${
-              activeTab === 'create'
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="#create-tournament-panel"
+            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+              editingId
                 ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:text-white'
+                : 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
             }`}
           >
             <Plus className="h-4 w-4" />
-            <span>{editingId ? 'Editing Tournament' : '+ Create New Tournament'}</span>
-          </button>
+            <span>{editingId ? 'Editing Tournament' : 'Create Tournament'}</span>
+          </a>
+          <a
+            href="#created-tournaments-panel"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/75 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/60 hover:text-white"
+          >
+            <ListChecks className="h-4 w-4 text-cyan-300" />
+            <span>Created Tournaments ({tournaments.length})</span>
+          </a>
         </div>
         <p className="text-xs text-slate-400">
-          Declare Winners • Release Tokens • Pause with Reason • Edit Custom Room ID/Pass
+          Declare Winners &bull; Release Tokens &bull; Pause with Reason &bull; Custom Room ID/Pass
         </p>
       </div>
 
-      {activeTab === 'create' && !inspectTargetId && !winnerTarget && (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-2xl">
+      {(inspectTargetId || winnerTarget) && (
+        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setInspectTargetId(null);
+              setWinnerTarget(null);
+            }}
+          >
+            &larr; Back to All Tournaments
+          </Button>
+          <span className="text-xs text-slate-400">
+            Focused Match Management View
+          </span>
+        </div>
+      )}
+
+      {inspectTargetId && (
+        <TournamentInspectConsole
+          tournamentId={inspectTargetId}
+          onClose={() => setInspectTargetId(null)}
+          onChanged={() => router.refresh()}
+        />
+      )}
+
+      {winnerTarget && (
+        <DeclareWinnersPanel
+          tournamentId={winnerTarget.id}
+          matchId={roomCredentialsByTournament[winnerTarget.id]?.matchId ?? null}
+          title={winnerTarget.title_en}
+          prizePool={winnerTarget.winning_prize_tokens ?? 0}
+          perKillTokens={winnerTarget.per_kill_tokens ?? 0}
+          maximumSlots={winnerTarget.maximum_slots}
+          gameMode={winnerTarget.game_mode}
+          customTeamSize={winnerTarget.custom_team_size ?? 1}
+          isTeamVsTeam={Boolean(winnerTarget.is_team_vs_team)}
+          onClose={() => setWinnerTarget(null)}
+          onCompleted={() => {
+            setWinnerTarget(null);
+            router.refresh();
+          }}
+        />
+      )}
+
+      {!inspectTargetId && !winnerTarget && (
+      <div className="grid items-start gap-6 xl:grid-cols-12">
+      <Card
+        id="create-tournament-panel"
+        className={`xl:col-span-6 ${editingId ? 'border-amber-400/60 ring-1 ring-amber-400/30' : ''}`}
+      >
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <Plus className="h-5 w-5 text-cyan-400" />
             <span>{editingId ? 'Edit Tournament' : 'Create Tournament'}</span>
           </CardTitle>
+          {editingId && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(undefined)}>
+              Cancel Edit
+            </Button>
+          )}
         </CardHeader>
-        <CardContent>
+        <CardContent className="pt-5">
           {!editingId && (
             <div className="mb-5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-3.5">
               <p className="mb-2 flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
@@ -1403,7 +1449,12 @@ export function AdminTournamentManager({
                 placeholder="e.g. 96 A Prize Pool (Winner Takes All)"
               />
             </div>
-            <div className="flex flex-wrap gap-2 sm:col-span-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800/80 pt-4 sm:col-span-2">
+              {editingId && (
+                <Button type="button" variant="ghost" onClick={() => setEditingId(undefined)}>
+                  Cancel Edit
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="secondary"
@@ -1415,69 +1466,17 @@ export function AdminTournamentManager({
               <Button type="submit" disabled={busy}>
                 {editingId ? 'Confirm & Save Tournament' : 'Confirm & Create Tournament'}
               </Button>
-              {editingId && (
-                <Button type="button" variant="ghost" onClick={() => setEditingId(undefined)}>
-                  Cancel Edit
-                </Button>
-              )}
             </div>
           </form>
         </CardContent>
       </Card>
-      )}
 
-      {(inspectTargetId || winnerTarget) && (
-        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setInspectTargetId(null);
-              setWinnerTarget(null);
-            }}
-          >
-            &larr; Back to All Tournaments
-          </Button>
-          <span className="text-xs text-slate-400">
-            Focused Match Management View
-          </span>
-        </div>
-      )}
-
-      {inspectTargetId && (
-        <TournamentInspectConsole
-          tournamentId={inspectTargetId}
-          onClose={() => setInspectTargetId(null)}
-          onChanged={() => router.refresh()}
-        />
-      )}
-
-      {winnerTarget && (
-        <DeclareWinnersPanel
-          tournamentId={winnerTarget.id}
-          matchId={roomCredentialsByTournament[winnerTarget.id]?.matchId ?? null}
-          title={winnerTarget.title_en}
-          prizePool={winnerTarget.winning_prize_tokens ?? 0}
-          perKillTokens={winnerTarget.per_kill_tokens ?? 0}
-          maximumSlots={winnerTarget.maximum_slots}
-          gameMode={winnerTarget.game_mode}
-          customTeamSize={winnerTarget.custom_team_size ?? 1}
-          isTeamVsTeam={Boolean(winnerTarget.is_team_vs_team)}
-          onClose={() => setWinnerTarget(null)}
-          onCompleted={() => {
-            setWinnerTarget(null);
-            router.refresh();
-          }}
-        />
-      )}
-
-      {activeTab === 'list' && !inspectTargetId && !winnerTarget && (
-      <Card>
-        <CardHeader>
-          <CardTitle>All Created Tournaments ({tournaments.length})</CardTitle>
+      <Card id="created-tournaments-panel" className="xl:col-span-6">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-slate-800/80 pb-4">
+          <CardTitle className="text-lg sm:text-xl">Created Tournaments ({tournaments.length})</CardTitle>
+          <span className="text-xs text-slate-400">Click any title to manage players</span>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3.5 pt-4">
           {pauseTarget && (
             <div className="space-y-3 rounded-xl border border-amber-400/50 bg-amber-500/10 p-4">
               <p className="text-sm font-bold text-amber-200">
@@ -1536,177 +1535,194 @@ export function AdminTournamentManager({
             return (
             <div
               key={t.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-amber-500/40"
+              className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/65 p-4 transition hover:border-amber-500/40"
             >
-              <button
-                type="button"
-                onClick={() => setInspectTargetId(t.id)}
-                className="min-w-[240px] flex-1 text-left cursor-pointer group"
-              >
-                <p className="font-semibold text-white group-hover:text-amber-300 transition-colors">
-                  {t.title_en}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {t.game_mode.toUpperCase()} • {t.mode.toUpperCase()} • {t.map} • {t.maximum_slots} slots • Entry:{' '}
-                  {t.entry_fee ? `${t.entry_fee} Tokens` : 'FREE'} • Prize: {t.winning_prize_tokens ?? 0} Tokens
-                </p>
-                <p className="mt-1 text-[11px] font-medium text-cyan-300/80 group-hover:text-cyan-200">
-                  {isPostStartLocked
-                    ? 'Match Live (8m+ Elapsed) — Open Match Console to mark Win/Loss, Kills & Token Awards'
-                    : 'Click to open Players & Match Console'}
-                </p>
-                {isPaused && pState?.reason && (
-                  <p className="mt-1 text-xs font-semibold text-amber-300">
-                    Paused Reason: {pState.reason}
-                  </p>
-                )}
-              </button>
-              <div className="flex flex-wrap items-center gap-2">
-                {roomCredentialsByTournament[t.id] && !isPostStartLocked && (
-                  <Badge variant="purple">
-                    Room ID: {roomCredentialsByTournament[t.id].room_id}
-                  </Badge>
-                )}
-                {isPostStartLocked && <Badge variant="warning">LIVE • 8M+ LOCKED</Badge>}
-                {isPaused && <Badge variant="warning">PAUSED</Badge>}
-                <Badge>{t.status}</Badge>
-                <Button
-                  size="sm"
-                  variant="outline"
+              {/* Band 1: Title + Status Pills */}
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <button
+                  type="button"
                   onClick={() => setInspectTargetId(t.id)}
-                  className="border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
+                  className="min-w-0 flex-1 text-left cursor-pointer group"
                 >
-                  <Users className="h-3.5 w-3.5 text-cyan-300" /> Players &amp; Match Console
-                </Button>
-                {isStartedOrLive ? (
+                  <p className="font-semibold text-white group-hover:text-amber-300 transition-colors">
+                    {t.title_en}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {t.game_mode.toUpperCase()} &bull; {t.mode.toUpperCase()} &bull; {t.map} &bull; {t.maximum_slots} slots &bull; Entry:{' '}
+                    {t.entry_fee ? `${t.entry_fee} Tokens` : 'FREE'} &bull; Prize: {t.winning_prize_tokens ?? 0} Tokens
+                  </p>
+                  <p className="mt-1 text-[11px] font-medium text-cyan-300/80 group-hover:text-cyan-200">
+                    {isPostStartLocked
+                      ? 'Match Live (8m+ Elapsed) — Open Match Console to mark Win/Loss, Kills & Token Awards'
+                      : 'Click to open Players & Match Console'}
+                  </p>
+                  {isPaused && pState?.reason && (
+                    <p className="mt-1 text-xs font-semibold text-amber-300">
+                      Paused Reason: {pState.reason}
+                    </p>
+                  )}
+                </button>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {roomCredentialsByTournament[t.id] && !isPostStartLocked && (
+                    <Badge variant="purple">
+                      Room ID: {roomCredentialsByTournament[t.id].room_id}
+                    </Badge>
+                  )}
+                  {isPostStartLocked && <Badge variant="warning">LIVE &bull; 8M+ LOCKED</Badge>}
+                  {isPaused && <Badge variant="warning">PAUSED</Badge>}
+                  <Badge>{t.status}</Badge>
+                </div>
+              </div>
+
+              {/* Band 2: Cleanly Split Primary Actions vs Lifecycle Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     size="sm"
-                    variant="secondary"
-                    onClick={() => setWinnerTarget(t)}
-                    className="border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                    variant="outline"
+                    onClick={() => setInspectTargetId(t.id)}
+                    className="h-8 border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20"
                   >
-                    <Trophy className="h-3.5 w-3.5 text-amber-300" /> Declare Win &amp; Release Tokens
+                    <Users className="h-3.5 w-3.5 text-cyan-300" /> Players &amp; Match Console
                   </Button>
-                ) : (
-                  !isFinished && (
-                    <>
+                  {isStartedOrLive ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setWinnerTarget(t)}
+                      className="h-8 border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                    >
+                      <Trophy className="h-3.5 w-3.5 text-amber-300" /> Declare Win &amp; Release Tokens
+                    </Button>
+                  ) : (
+                    !isFinished && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() =>
+                            setConfirmState({
+                              title: `Start "${t.title_en}" Right Now?`,
+                              description:
+                                'Timer will drop to 00h 00m immediately, registrations will close, and match status becomes LIVE.',
+                              confirmLabel: 'Confirm & Start Now',
+                              variant: 'primary',
+                              onConfirm: async () => {
+                                await startTournamentNow(t);
+                              },
+                            })
+                          }
+                          className="h-8 border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                        >
+                          <Play className="h-3.5 w-3.5 text-emerald-300" /> Start Now
+                        </Button>
+                        <Button size="sm" variant="outline" className="h-8" onClick={() => loadForEdit(t, false)}>
+                          <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
+                        </Button>
+                      </>
+                    )
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {!isPostStartLocked && !isFinished && t.status !== 'registration_open' && !isPaused && (
+                    <Button size="sm" variant="secondary" className="h-8" disabled={busy} onClick={() => quickStatus(t, 'registration_open')}>
+                      Open Reg
+                    </Button>
+                  )}
+                  {!isPostStartLocked && !isFinished && t.status === 'registration_open' && !isPaused && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="h-8"
+                      disabled={busy}
+                      onClick={() =>
+                        setConfirmState({
+                          title: `Close Registration for "${t.title_en}"?`,
+                          description: 'New players will no longer be able to join until you reopen registration.',
+                          confirmLabel: 'Confirm Close Reg',
+                          variant: 'warning',
+                          onConfirm: async () => {
+                            await quickStatus(t, 'registration_closed');
+                          },
+                        })
+                      }
+                    >
+                      Close Reg
+                    </Button>
+                  )}
+                  {!isPostStartLocked && !isFinished && (
+                    isPaused ? (
                       <Button
                         size="sm"
                         variant="outline"
+                        className="h-8"
                         disabled={busy}
-                        onClick={() =>
-                          setConfirmState({
-                            title: `Start "${t.title_en}" Right Now?`,
-                            description:
-                              'Timer will drop to 00h 00m immediately, registrations will close, and match status becomes LIVE.',
-                            confirmLabel: 'Confirm & Start Now',
-                            variant: 'primary',
-                            onConfirm: async () => {
-                              await startTournamentNow(t);
-                            },
-                          })
-                        }
-                        className="border-emerald-500/45 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+                        onClick={() => togglePauseTournament(t, false)}
                       >
-                        <Play className="h-3.5 w-3.5 text-emerald-300" /> Start Now
+                        <PlayCircle className="h-3.5 w-3.5 text-emerald-300" /> Resume
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => loadForEdit(t, false)}>
-                        <Pencil className="h-3.5 w-3.5 text-cyan-300" /> Edit / Room ID
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8"
+                        onClick={() => {
+                          setPauseTarget(t);
+                          setPauseReason('');
+                        }}
+                      >
+                        <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause (Reason)
                       </Button>
-                    </>
-                  )
-                )}
-                {!isPostStartLocked && !isFinished && (
-                  isPaused ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => togglePauseTournament(t, false)}
-                    >
-                      <PlayCircle className="h-3.5 w-3.5 text-emerald-300" /> Resume
+                    )
+                  )}
+                  {!isPostStartLocked && (
+                    <Button size="sm" variant="ghost" className="h-8 px-2.5" onClick={() => loadForEdit(t, true)} title="Duplicate">
+                      <Copy className="h-3.5 w-3.5" />
                     </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setPauseTarget(t);
-                        setPauseReason('');
-                      }}
-                    >
-                      <PauseCircle className="h-3.5 w-3.5 text-amber-300" /> Pause (Reason)
-                    </Button>
-                  )
-                )}
-                {!isPostStartLocked && (
-                  <Button size="sm" variant="ghost" onClick={() => loadForEdit(t, true)} title="Duplicate">
-                    <Copy className="h-4 w-4" />
-                  </Button>
-                )}
-                {!isPostStartLocked && !isFinished && t.status !== 'registration_open' && !isPaused && (
-                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => quickStatus(t, 'registration_open')}>
-                    Open Reg
-                  </Button>
-                )}
-                {!isPostStartLocked && !isFinished && t.status === 'registration_open' && !isPaused && (
+                  )}
                   <Button
                     size="sm"
-                    variant="secondary"
+                    variant="destructive"
+                    className="h-8"
                     disabled={busy}
-                    onClick={() =>
+                    onClick={() => {
+                      const refundEligible = isTournamentDeleteRefundEligible(
+                        { status: effectiveStatus, start_at: t.start_at },
+                        false,
+                        nowMs || Date.now()
+                      );
                       setConfirmState({
-                        title: `Close Registration for "${t.title_en}"?`,
-                        description: 'New players will no longer be able to join until you reopen registration.',
-                        confirmLabel: 'Confirm Close Reg',
-                        variant: 'warning',
+                        title: !refundEligible
+                          ? t.status === 'completed'
+                            ? `Delete Completed Tournament "${t.title_en}"?`
+                            : `Delete Started Tournament "${t.title_en}" (No Refund)?`
+                          : `Delete Unplayed "${t.title_en}" & Refund Players?`,
+                        description: !refundEligible
+                          ? 'This match has ALREADY STARTED, is completed, or has rewards/cancelled state. Deleting removes the tournament only — ZERO tokens will be refunded to players and existing rewards remain untouched.'
+                          : 'This tournament has NOT started yet (before start time) and has NO rewards released. Deleting now will REFUND all verified A / AR entry tokens back to every joined player wallet.',
+                        confirmLabel: !refundEligible
+                          ? 'Confirm Delete (No Refund)'
+                          : 'Confirm Delete & Refund',
+                        variant: 'danger',
                         onConfirm: async () => {
-                          await quickStatus(t, 'registration_closed');
+                          await deleteTournament(t.id);
                         },
-                      })
-                    }
+                      });
+                    }}
                   >
-                    Close Reg
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete</span>
                   </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={busy}
-                  onClick={() => {
-                    const refundEligible = isTournamentDeleteRefundEligible(
-                      { status: effectiveStatus, start_at: t.start_at },
-                      false,
-                      nowMs || Date.now()
-                    );
-                    setConfirmState({
-                      title: !refundEligible
-                        ? t.status === 'completed'
-                          ? `Delete Completed Tournament "${t.title_en}"?`
-                          : `Delete Started Tournament "${t.title_en}" (No Refund)?`
-                        : `Delete Unplayed "${t.title_en}" & Refund Players?`,
-                      description: !refundEligible
-                        ? 'This match has ALREADY STARTED, is completed, or has rewards/cancelled state. Deleting removes the tournament only — ZERO tokens will be refunded to players and existing rewards remain untouched.'
-                        : 'This tournament has NOT started yet (before start time) and has NO rewards released. Deleting now will REFUND all verified A / AR entry tokens back to every joined player wallet.',
-                      confirmLabel: !refundEligible
-                        ? 'Confirm Delete (No Refund)'
-                        : 'Confirm Delete & Refund',
-                      variant: 'danger',
-                      onConfirm: async () => {
-                        await deleteTournament(t.id);
-                      },
-                    });
-                  }}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete</span>
-                </Button>
+                </div>
               </div>
             </div>
             );
           })}
         </CardContent>
       </Card>
+      </div>
       )}
 
       <ConfirmActionDialog

@@ -92,6 +92,7 @@ export function AccountLinkingPanel({
   const [ffRegion, setFfRegion] = useState('IND');
   const [checkingUid, setCheckingUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
+  const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
   const [uidVerificationToken, setUidVerificationToken] = useState<{
     uid: string;
     region: string;
@@ -123,8 +124,14 @@ export function AccountLinkingPanel({
   const handleVerifyUidInSettings = async () => {
     if (lockFfUid) return;
     const cleanUid = freefireUid.replace(/\D/g, '').slice(0, 15);
-    if (cleanUid.length < 6) {
-      toast.error('Enter a valid 6 to 15 digit Free Fire UID first.');
+    if (cleanUid.length < 8 || cleanUid.length > 15) {
+      toast.error('Enter a valid 8 to 15 digit Free Fire UID first.');
+      return;
+    }
+    const cacheKey = `${ffRegion}:${cleanUid}`;
+    const cachedFailed = failedUidChecks[cacheKey];
+    if (cachedFailed) {
+      toast.error(cachedFailed);
       return;
     }
     setCheckingUid(true);
@@ -149,6 +156,9 @@ export function AccountLinkingPanel({
             window.dispatchEvent(new Event('arenax:session-changed'));
           }
           router.refresh();
+        } else {
+          const errMsg = data?.error || 'Could not verify Free Fire UID';
+          setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: errMsg }));
         }
         toast.error(data?.error || 'Could not verify Free Fire UID');
         return;
@@ -182,8 +192,12 @@ export function AccountLinkingPanel({
       } else {
         if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
           setApiLookupFallback(true);
+          toast.info(data.message || 'Check UID again or enter IGN.');
+        } else {
+          const notFoundMsg = data.message || 'Free Fire UID was not found.';
+          setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: notFoundMsg }));
+          toast.error(notFoundMsg);
         }
-        toast.info(data.message || 'Check UID again or enter IGN.');
       }
     } finally {
       setCheckingUid(false);
@@ -454,27 +468,32 @@ export function AccountLinkingPanel({
                   placeholder="Your full name"
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="settingsIgn" className="flex items-center justify-between text-xs text-slate-300">
-                  <span>Free Fire IGN</span>
-                  <span className="inline-flex items-center gap-1.5">
-                    {savedFfLevel !== null && (
-                      <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                        Lv.{savedFfLevel}
-                      </span>
-                    )}
-                    {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
-                  </span>
-                </Label>
-                <Input
-                  id="settingsIgn"
-                  value={gameNickname}
-                  onChange={(e) => setGameNickname(e.target.value)}
-                  disabled={lockGameNick}
-                  readOnly={!lockGameNick && !apiLookupFallback}
-                  placeholder="Auto-fills & locks from UID"
-                />
-              </div>
+              {(lockGameNick ||
+                Boolean(gameNickname.trim()) ||
+                Boolean(uidVerificationToken && uidVerificationToken.uid === freefireUid.replace(/\D/g, '')) ||
+                apiLookupFallback) && (
+                <div className="space-y-1">
+                  <Label htmlFor="settingsIgn" className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Free Fire IGN</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      {savedFfLevel !== null && (
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                          Lv.{savedFfLevel}
+                        </span>
+                      )}
+                      {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
+                    </span>
+                  </Label>
+                  <Input
+                    id="settingsIgn"
+                    value={gameNickname}
+                    onChange={(e) => setGameNickname(e.target.value)}
+                    disabled={lockGameNick}
+                    readOnly={!lockGameNick && !apiLookupFallback}
+                    placeholder="Verified in-game name"
+                  />
+                </div>
+              )}
               <div className="space-y-1">
                 <Label htmlFor="settingsUid" className="flex items-center justify-between text-xs text-slate-300">
                   <span>Free Fire UID</span>
@@ -484,9 +503,18 @@ export function AccountLinkingPanel({
                   <Input
                     id="settingsUid"
                     value={freefireUid}
-                    onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                    maxLength={15}
+                    onChange={(e) => {
+                      const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
+                      setFreefireUid(nextUid);
+                      setUidVerificationToken(null);
+                      if (!lockGameNick && !apiLookupFallback) {
+                        setGameNickname('');
+                        setSavedFfLevel(null);
+                      }
+                    }}
                     disabled={lockFfUid}
-                    placeholder="123456789"
+                    placeholder="8–15 digit UID"
                     className="font-mono"
                   />
                   {!lockFfUid && (
@@ -494,7 +522,10 @@ export function AccountLinkingPanel({
                       <select
                         aria-label="Free Fire Region"
                         value={ffRegion}
-                        onChange={(e) => setFfRegion(e.target.value)}
+                        onChange={(e) => {
+                          setFfRegion(e.target.value);
+                          setUidVerificationToken(null);
+                        }}
                         className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-1.5 font-mono text-[11px] text-slate-200"
                       >
                         <option value="IND">IND</option>

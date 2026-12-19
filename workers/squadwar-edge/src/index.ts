@@ -106,10 +106,12 @@ const PUBLIC_SUMMARY_CACHE_KEYS = new Set([
 const TOURNAMENT_DETAIL_KEY_RE = /^tournament_detail_[a-z0-9-]{1,120}$/;
 const DAILY_LEADERBOARD_KEY_RE = /^daily_leaderboard_v1_(?:50|100|200)$/;
 const WEEKLY_WINNERS_KEY_RE = /^weekly_winners_v1_\d{4}-\d{2}-\d{2}_(?:50|100|200)$/;
+const FF_UID_LOOKUP_KEY_RE = /^ff_uid_lookup_v1_[a-zA-Z0-9_-]{3,40}$/;
 const ALLOWED_PURGE_PREFIXES = new Set([
   'tournament_detail_',
   'daily_leaderboard_v1_',
   'weekly_winners_v1_',
+  'ff_uid_lookup_v1_',
 ]);
 
 function isAllowedCacheKey(key: string): boolean {
@@ -117,7 +119,8 @@ function isAllowedCacheKey(key: string): boolean {
     PUBLIC_SUMMARY_CACHE_KEYS.has(key) ||
     TOURNAMENT_DETAIL_KEY_RE.test(key) ||
     DAILY_LEADERBOARD_KEY_RE.test(key) ||
-    WEEKLY_WINNERS_KEY_RE.test(key)
+    WEEKLY_WINNERS_KEY_RE.test(key) ||
+    FF_UID_LOOKUP_KEY_RE.test(key)
   );
 }
 

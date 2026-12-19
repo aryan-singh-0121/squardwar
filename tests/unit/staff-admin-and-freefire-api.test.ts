@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createFfadminSessionToken,
@@ -16,9 +17,11 @@ import {
   normalizeSiamBhauPlayerPayload,
   parseFreeFireApiKeys,
   resetFreeFireKeyPoolForTests,
+  resetFreeFireMemoryCacheOnlyForTests,
   sanitizeFreeFireUid,
   selectRoundRobinApiKeyOrder,
 } from '@/lib/freefire/freefire-api';
+import { getFreeFireUidCacheFilePath } from '@/lib/freefire/uid-lookup-cache';
 
 afterEach(() => {
   resetFreeFireKeyPoolForTests();
@@ -121,6 +124,8 @@ describe('siambhau/FreeFireApi Plugin Integration', () => {
   it('sanitizes and validates numeric Free Fire UIDs and regions', () => {
     expect(sanitizeFreeFireUid(' UID 2579-249340 ')).toBe('2579249340');
     expect(isValidFreeFireUid('2579249340')).toBe(true);
+    expect(isValidFreeFireUid('12345678')).toBe(true);
+    expect(isValidFreeFireUid('1234567')).toBe(false);
     expect(isValidFreeFireUid('12345')).toBe(false);
     expect(normalizeFreeFireRegion('bd')).toBe('BD');
     expect(normalizeFreeFireRegion('unknown')).toBe('IND');
@@ -321,6 +326,63 @@ describe('siambhau/FreeFireApi Plugin Integration', () => {
 
     const c = await lookupFreeFirePlayer('7766554433', 'IND');
     expect(c.found).toBe(false);
+    expect(c.cached).toBe(true);
     expect(fetchCount).toBe(1);
+  });
+
+  it('persists checked valid and invalid UIDs to disk cache file so cold restarts never repeat API calls', async () => {
+    resetFreeFireKeyPoolForTests();
+    vi.stubEnv('FREEFIRE_API_BASE_URL', 'https://api.gameskinbo.com');
+    vi.stubEnv('FREEFIRE_API_KEYS', 'persist_k1');
+    vi.stubEnv('FREEFIRE_API_KEY', '');
+
+    let fetchCount = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL) => {
+        fetchCount += 1;
+        if (String(url).includes('6655443322')) {
+          return new Response(JSON.stringify({ error: 'Account not found' }), {
+            status: 402,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(
+          JSON.stringify({
+            AccountInfo: {
+              AccountName: 'CachedWinner',
+              AccountLevel: 71,
+              AccountRegion: 'IND',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      })
+    );
+
+    const invalidFirst = await lookupFreeFirePlayer('6655443322', 'IND');
+    expect(invalidFirst.found).toBe(false);
+    expect(fetchCount).toBe(1);
+
+    const validFirst = await lookupFreeFirePlayer('6655443399', 'IND');
+    expect(validFirst.found).toBe(true);
+    expect(validFirst.nickname).toBe('CachedWinner');
+    expect(fetchCount).toBe(2);
+
+    const cacheFilePath = getFreeFireUidCacheFilePath();
+    expect(fs.existsSync(cacheFilePath)).toBe(true);
+
+    // Simulate process cold-start (clear L1 memory cache while preserving disk file)
+    resetFreeFireMemoryCacheOnlyForTests();
+
+    const invalidReplay = await lookupFreeFirePlayer('6655443322', 'IND');
+    expect(invalidReplay.found).toBe(false);
+    expect(invalidReplay.cached).toBe(true);
+
+    const validReplay = await lookupFreeFirePlayer('6655443399', 'IND');
+    expect(validReplay.found).toBe(true);
+    expect(validReplay.nickname).toBe('CachedWinner');
+    expect(validReplay.cached).toBe(true);
+    expect(fetchCount).toBe(2);
   });
 });

@@ -11,7 +11,7 @@ const usernameSchema = z
 export const freefireUidSchema = z
   .string()
   .trim()
-  .regex(/^[0-9]{6,15}$/, 'Free Fire UID must be 6 to 15 digits');
+  .regex(/^[0-9]{8,15}$/, 'Free Fire UID must be 8 to 15 digits');
 
 export const emailRegisterSchema = z.object({
   email: z.string().trim().email('Invalid email address'),

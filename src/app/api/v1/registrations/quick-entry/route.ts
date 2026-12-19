@@ -218,7 +218,7 @@ export async function POST(request: NextRequest) {
   if (requiresFullTeamRoster && effectiveTeamSize > 1 && rosterInput.length < effectiveTeamSize) {
     return NextResponse.json(
       {
-        error: `Enter all ${effectiveTeamSize} player IGNs & 6–15 digit UIDs for this ${effectiveTeamSize}-player team slot (1 player pays entry).`,
+        error: `Enter all ${effectiveTeamSize} player IGNs & 8–15 digit UIDs for this ${effectiveTeamSize}-player team slot (1 player pays entry).`,
       },
       { status: 400 }
     );

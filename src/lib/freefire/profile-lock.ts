@@ -91,7 +91,7 @@ export async function lockVerifiedFreeFireUidOnProfile(params: {
       locked: false,
       status: 400,
       code: 'INVALID_UID_OR_NICK',
-      error: 'Valid 6-15 digit Free Fire UID and in-game nickname are required to lock account.',
+      error: 'Valid 8-15 digit Free Fire UID and in-game nickname are required to lock account.',
     };
   }
 

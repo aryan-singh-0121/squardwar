@@ -288,7 +288,7 @@ export function UpiPaymentsPanel({
                     {tp.admin_note ? ` • Note: ${tp.admin_note}` : ''}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex shrink-0 flex-wrap items-center gap-2">
                   <Badge
                     variant={
                       tp.status === 'approved' ? 'success' : tp.status === 'rejected' ? 'danger' : 'warning'
@@ -298,12 +298,13 @@ export function UpiPaymentsPanel({
                   </Badge>
                   {tp.status === 'pending' && (
                     <>
-                      <Button size="sm" disabled={busy} onClick={() => handleTopupDecision(tp, 'approved')}>
+                      <Button size="sm" className="h-8 whitespace-nowrap" disabled={busy} onClick={() => handleTopupDecision(tp, 'approved')}>
                         <CheckCircle2 className="h-3.5 w-3.5" /> Confirm &amp; Credit AR
                       </Button>
                       <Button
                         size="sm"
                         variant="destructive"
+                        className="h-8 whitespace-nowrap"
                         disabled={busy}
                         onClick={() => handleTopupDecision(tp, 'rejected')}
                       >

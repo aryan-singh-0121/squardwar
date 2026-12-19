@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
 
   if (!isValidFreeFireUid(uid)) {
     return NextResponse.json(
-      { error: 'Valid 6-15 digit Free Fire UID is required.' },
+      { error: 'Valid 8-15 digit Free Fire UID is required.' },
       { status: 400 }
     );
   }

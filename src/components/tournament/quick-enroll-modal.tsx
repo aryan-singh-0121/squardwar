@@ -125,6 +125,8 @@ export function QuickEnrollModal({
   const [ffRegion, setFfRegion] = useState('IND');
   const [checkingUid, setCheckingUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
+  const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
+  const [cachedFailedUidMsg, setCachedFailedUidMsg] = useState<string | null>(null);
   const [uidVerification, setUidVerification] = useState<{
     uid: string;
     region: string;
@@ -190,12 +192,12 @@ export function QuickEnrollModal({
   const effectiveIgn = hasPermanentUid ? boundIgn : freefireIgn.trim();
   const effectiveLevel = hasPermanentUid ? boundLevel : verifiedLevel;
   const cleanUid = effectiveUid;
-  const ignValid = hasPermanentUid || effectiveIgn.length >= 2 || /^[0-9]{6,15}$/.test(cleanUid);
-  const uidValid = /^[0-9]{6,15}$/.test(cleanUid);
+  const ignValid = hasPermanentUid || effectiveIgn.length >= 2 || /^[0-9]{8,15}$/.test(cleanUid);
+  const uidValid = /^[0-9]{8,15}$/.test(cleanUid);
   const teamNameValid = !isTeamVsTeam || teamName.trim().length >= 2;
   const teammatesValid =
     !requiresTeamRoster ||
-    resolvedTeammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{6,15}$/.test(p.uid.replace(/\D/g, '')));
+    resolvedTeammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{8,15}$/.test(p.uid.replace(/\D/g, '')));
   const tokenBalanceOk =
     entryFee <= 0 || (payMethod === 'AR' ? arBalance >= entryFee : aBalance >= entryFee);
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
@@ -204,6 +206,13 @@ export function QuickEnrollModal({
   const lookupUidOnce = async (
     targetUid: string
   ): Promise<{ ign: string; level: number | null; verificationToken?: string } | null> => {
+    const cacheKey = `${ffRegion}:${targetUid}`;
+    const cachedFailed = failedUidChecks[cacheKey];
+    if (cachedFailed) {
+      setCachedFailedUidMsg(cachedFailed);
+      toast.error(cachedFailed);
+      return null;
+    }
     setCheckingUid(true);
     try {
       const res = await fetch(
@@ -228,6 +237,10 @@ export function QuickEnrollModal({
             window.dispatchEvent(new Event('arenax:session-changed'));
           }
           router.refresh();
+        } else {
+          const errMsg = data?.error || 'Could not verify Free Fire UID';
+          setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: errMsg }));
+          setCachedFailedUidMsg(errMsg);
         }
         toast.error(data?.error || 'Could not verify Free Fire UID');
         return null;
@@ -243,6 +256,7 @@ export function QuickEnrollModal({
         const verifiedUid = String(data.uid || targetUid).replace(/\D/g, '').slice(0, 15);
         const verifiedIgn = String(data.nickname).trim();
         const verifiedLvl = typeof data.level === 'number' ? data.level : null;
+        setCachedFailedUidMsg(null);
         setFreefireUid(verifiedUid);
         setFreefireIgn(verifiedIgn);
         if (data.uidLocked) {
@@ -269,8 +283,13 @@ export function QuickEnrollModal({
       }
       if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
         setApiLookupFallback(true);
+        toast.info(data.message || 'Check UID again or enter your Free Fire Name.');
+      } else {
+        const notFoundMsg = data.message || 'Free Fire UID was not found.';
+        setFailedUidChecks((prev) => ({ ...prev, [cacheKey]: notFoundMsg }));
+        setCachedFailedUidMsg(notFoundMsg);
+        toast.error(notFoundMsg);
       }
-      toast.info(data.message || 'Check UID again or enter your Free Fire Name.');
       return null;
     } finally {
       setCheckingUid(false);
@@ -287,7 +306,7 @@ export function QuickEnrollModal({
       return false;
     }
     if (!uidValid) {
-      toast.error('Enter a valid 6–15 digit Free Fire UID.');
+      toast.error('Enter a valid 8–15 digit Free Fire UID.');
       return false;
     }
     let resolvedSubmitIgn = effectiveIgn;
@@ -303,7 +322,9 @@ export function QuickEnrollModal({
           activeVerificationToken = fetched.verificationToken;
         }
       } else {
-        toast.error('Enter your Free Fire Name (IGN) or check UID first.');
+        if (!failedUidChecks[`${ffRegion}:${cleanUid}`]) {
+          toast.error('Enter your Free Fire Name (IGN) or verify UID first.');
+        }
         return false;
       }
     }
@@ -312,7 +333,7 @@ export function QuickEnrollModal({
       return false;
     }
     if (!teammatesValid) {
-      toast.error(`Enter valid IGN & 6–15 digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
+      toast.error(`Enter valid IGN & 8–15 digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
       return false;
     }
     if (!tokenBalanceOk) {
@@ -580,7 +601,10 @@ export function QuickEnrollModal({
                           ) : null}
                         </p>
                         <p className="font-mono text-xs text-cyan-300">
-                          FF UID: {myLockedSeat.player_uid} &bull; Seat #{myLockedSeat.seat_number ?? 1}
+                          FF UID: {myLockedSeat.player_uid}
+                          {typeof myLockedSeat.player_level === 'number' && myLockedSeat.player_level > 0
+                            ? ` • Lv.${myLockedSeat.player_level}`
+                            : ''} &bull; Seat #{myLockedSeat.seat_number ?? 1}
                         </p>
                       </div>
                     </div>
@@ -684,15 +708,28 @@ export function QuickEnrollModal({
                               inputMode="numeric"
                               maxLength={15}
                               value={cleanUid}
-                              onChange={(e) => setFreefireUid(e.target.value.replace(/\D/g, '').slice(0, 15))}
+                              onChange={(e) => {
+                                const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
+                                setFreefireUid(nextUid);
+                                setCachedFailedUidMsg(null);
+                                setUidVerification(null);
+                                if (!hasPermanentUid && !apiLookupFallback) {
+                                  setFreefireIgn('');
+                                  setVerifiedLevel(null);
+                                }
+                              }}
                               required
-                              placeholder="Enter 6–15 digit UID"
+                              placeholder="Enter 8–15 digit UID"
                               className="flex-1 font-mono tracking-wider"
                             />
                             <select
                               aria-label="Free Fire Region"
                               value={ffRegion}
-                              onChange={(e) => setFfRegion(e.target.value)}
+                              onChange={(e) => {
+                                setFfRegion(e.target.value);
+                                setCachedFailedUidMsg(null);
+                                setUidVerification(null);
+                              }}
                               className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-slate-200"
                             >
                               <option value="IND">IND</option>
@@ -713,21 +750,35 @@ export function QuickEnrollModal({
                           </div>
                           {cleanUid.length > 0 && !uidValid && (
                             <p className="text-[11px] text-amber-300">
-                              Enter 6–15 digits ({Math.max(0, 6 - cleanUid.length)} more minimum)
+                              Enter 8–15 digits ({Math.max(0, 8 - cleanUid.length)} more minimum)
                             </p>
+                          )}
+                          {cachedFailedUidMsg && uidValid && (
+                            <p className="text-[11px] text-rose-300">{cachedFailedUidMsg}</p>
                           )}
                         </div>
 
-                        <div className="space-y-1.5">
-                          <Label htmlFor="quick-ff-ign">Free Fire Username (IGN)</Label>
-                          <Input
-                            id="quick-ff-ign"
-                            value={freefireIgn}
-                            readOnly={!apiLookupFallback}
-                            onChange={(e) => setFreefireIgn(e.target.value)}
-                            placeholder="Auto-fills on verify"
-                          />
-                        </div>
+                        {(Boolean(freefireIgn.trim()) ||
+                          Boolean(uidVerification && uidVerification.uid === cleanUid) ||
+                          apiLookupFallback) && (
+                          <div className="space-y-1.5">
+                            <Label htmlFor="quick-ff-ign" className="flex items-center justify-between">
+                              <span>Free Fire Username (IGN)</span>
+                              {verifiedLevel !== null && (
+                                <span className="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
+                                  Lv.{verifiedLevel}
+                                </span>
+                              )}
+                            </Label>
+                            <Input
+                              id="quick-ff-ign"
+                              value={freefireIgn}
+                              readOnly={!apiLookupFallback}
+                              onChange={(e) => setFreefireIgn(e.target.value)}
+                              placeholder="Verified in-game name"
+                            />
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -778,7 +829,7 @@ export function QuickEnrollModal({
                                     updateTeammate('uid', e.target.value.replace(/\D/g, '').slice(0, 15))
                                   }
                                   required
-                                  placeholder="6–15 digit UID *"
+                                  placeholder="8–15 digit UID *"
                                   className="font-mono"
                                 />
                               </div>
@@ -867,9 +918,11 @@ export function QuickEnrollModal({
                           {!seatValid
                             ? 'Select an open seat first'
                             : !ignValid || !uidValid
-                              ? 'Enter Free Fire Name & 6–15 digit UID'
+                              ? apiLookupFallback
+                                ? 'Enter Free Fire Name & 8–15 digit UID'
+                                : 'Enter valid 8–15 digit Free Fire UID'
                               : !teamNameValid || !teammatesValid
-                                ? 'Complete Team details & 6–15 digit teammate UIDs'
+                                ? 'Complete Team details & 8–15 digit teammate UIDs'
                                 : `Need ${entryFee} A or AR Tokens in Wallet`}
                         </p>
                       )}

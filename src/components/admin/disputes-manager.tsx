@@ -77,16 +77,18 @@ export function AdminDisputesManager({ disputes }: { disputes: ResultDispute[] }
                 </div>
               </div>
               <p className="text-sm text-slate-300">{d.description}</p>
-              <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex flex-col gap-3 border-t border-slate-800/80 pt-3 sm:flex-row sm:items-center">
                 <Input
                   value={resolutionText[d.id] ?? d.resolution ?? ''}
                   onChange={(e) => setResolutionText((prev) => ({ ...prev, [d.id]: e.target.value }))}
                   placeholder="Resolution notes for the team..."
+                  className="h-9 flex-1 text-xs"
                 />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="h-8 whitespace-nowrap"
                     disabled={busyId === d.id}
                     onClick={() => reviewDispute(d.id, 'under_review')}
                   >
@@ -94,6 +96,7 @@ export function AdminDisputesManager({ disputes }: { disputes: ResultDispute[] }
                   </Button>
                   <Button
                     size="sm"
+                    className="h-8 whitespace-nowrap"
                     disabled={busyId === d.id}
                     onClick={() => reviewDispute(d.id, 'accepted')}
                   >
@@ -102,6 +105,7 @@ export function AdminDisputesManager({ disputes }: { disputes: ResultDispute[] }
                   <Button
                     size="sm"
                     variant="destructive"
+                    className="h-8 whitespace-nowrap"
                     disabled={busyId === d.id}
                     onClick={() => reviewDispute(d.id, 'rejected')}
                   >
@@ -110,6 +114,7 @@ export function AdminDisputesManager({ disputes }: { disputes: ResultDispute[] }
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-8 whitespace-nowrap"
                     disabled={busyId === d.id}
                     onClick={() => reviewDispute(d.id, 'resolved')}
                   >

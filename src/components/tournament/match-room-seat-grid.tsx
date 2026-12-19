@@ -430,12 +430,20 @@ export function MatchRoomSeatGrid({
                           />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1">
                             <p className="truncate font-display text-xs font-bold tracking-wide text-white sm:text-sm">
                               {displayName}
                             </p>
+                            {occupied.player_uid && (
+                              <span
+                                title="Auto-verified Free Fire player"
+                                className="inline-flex shrink-0 items-center gap-0.5 rounded bg-emerald-500/15 px-1 py-0.5 font-mono text-[9px] font-bold text-emerald-300"
+                              >
+                                <ShieldCheck className="h-2.5 w-2.5" />
+                              </span>
+                            )}
                             {typeof occupied.player_level === 'number' && occupied.player_level > 0 && (
-                              <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                              <span className="shrink-0 rounded border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-200">
                                 Lv.{occupied.player_level}
                               </span>
                             )}

@@ -23,33 +23,33 @@ export function TournamentRulesToggle({
 
   return (
     <Card className="ax-ff-frame border-amber-500/25">
-      <CardHeader className="pb-2">
+      <CardHeader className="px-3.5 py-2.5 pb-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 font-display text-lg uppercase text-white">
-            <Flame className="h-4 w-4 text-orange-400" />
+          <CardTitle className="flex items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wide text-white">
+            <Flame className="h-3.5 w-3.5 text-orange-400" />
             <span>{labelTitle}</span>
           </CardTitle>
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-200 transition hover:bg-amber-500/25"
           >
             <span>{expanded ? 'Hide Rules' : 'Read Rules'}</span>
-            {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
           </button>
         </div>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-xs leading-relaxed text-slate-300 sm:text-sm">
+      <CardContent className="space-y-2 px-3.5 pb-2.5 pt-0">
+        <p className="text-[11px] leading-snug text-slate-300 sm:text-xs">
           {summaryLine}
         </p>
 
         {expanded && (
-          <div className="space-y-2 rounded-xl border border-slate-800/90 bg-slate-950/75 p-3">
+          <div className="space-y-1.5 rounded-lg border border-slate-800/90 bg-slate-950/75 p-2.5">
             {rules.map((ruleText, idx) => (
               <div
                 key={`${idx}-${ruleText.slice(0, 16)}`}
-                className="flex items-start gap-2.5 text-xs text-slate-200 sm:text-sm"
+                className="flex items-start gap-2 text-[11px] text-slate-200 sm:text-xs"
               >
                 <span className="font-mono font-bold text-amber-300">{idx + 1}.</span>
                 <p>{ruleText}</p>
@@ -58,15 +58,15 @@ export function TournamentRulesToggle({
           </div>
         )}
 
-        <div className="flex flex-wrap gap-4 border-t border-slate-800/80 pt-3 text-xs text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <MapPin className="h-3.5 w-3.5 text-cyan-400" /> {mapName}
+        <div className="flex flex-wrap gap-3 border-t border-slate-800/80 pt-2 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1">
+            <MapPin className="h-3 w-3 text-cyan-400" /> {mapName}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-amber-400" /> Reg closes {regEndLabel}
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3 w-3 text-amber-400" /> Reg closes {regEndLabel}
           </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Gamepad2 className="h-3.5 w-3.5 text-emerald-400" /> {modeLabel}
+          <span className="inline-flex items-center gap-1">
+            <Gamepad2 className="h-3 w-3 text-emerald-400" /> {modeLabel}
           </span>
         </div>
       </CardContent>

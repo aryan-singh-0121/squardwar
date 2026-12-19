@@ -64,9 +64,11 @@ import {
 } from '@/lib/utilities/turnstile';
 
 describe('ArenaX Validation & Security Primitives', () => {
-  it('validates Free Fire UID format (6-15 digits only)', () => {
+  it('validates Free Fire UID format (8-15 digits only)', () => {
     expect(freefireUidSchema.safeParse('2194857321').success).toBe(true);
-    expect(freefireUidSchema.safeParse('12345').success).toBe(false);
+    expect(freefireUidSchema.safeParse('12345678').success).toBe(true);
+    expect(freefireUidSchema.safeParse('1234567').success).toBe(false);
+    expect(freefireUidSchema.safeParse('123456').success).toBe(false);
     expect(freefireUidSchema.safeParse('abc123456').success).toBe(false);
   });
 

@@ -349,10 +349,11 @@ export function StaffAdminManager({ initialStaff }: { initialStaff: StaffAdminAc
                       <p className="font-mono text-xs text-amber-300">{staff.fixed_email}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
                       <Button
                         size="sm"
                         variant="outline"
+                        className="h-8 whitespace-nowrap"
                         disabled={busy}
                         onClick={() => handleToggleActive(staff)}
                       >
@@ -369,6 +370,7 @@ export function StaffAdminManager({ initialStaff }: { initialStaff: StaffAdminAc
                       <Button
                         size="sm"
                         variant="secondary"
+                        className="h-8 whitespace-nowrap"
                         disabled={busy}
                         onClick={() => {
                           if (isEditing) {
@@ -387,6 +389,7 @@ export function StaffAdminManager({ initialStaff }: { initialStaff: StaffAdminAc
                       <Button
                         size="sm"
                         variant="destructive"
+                        className="h-8"
                         disabled={busy}
                         onClick={() => handleDelete(staff)}
                       >

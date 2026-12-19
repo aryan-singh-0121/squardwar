@@ -202,9 +202,9 @@ export function SiteMasterControls({
 
   return (
     <Card className="border-cyan-400/35 bg-slate-950/85 shadow-xl">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-4">
+      <CardHeader className="z-20 flex flex-row flex-wrap items-center justify-between gap-4 rounded-t-2xl border-b border-slate-800/80 bg-slate-950/95 pb-4 backdrop-blur lg:sticky lg:top-16">
         <div>
-          <CardTitle className="flex items-center gap-2 text-xl text-cyan-300">
+          <CardTitle className="flex items-center gap-2 text-lg text-cyan-300 sm:text-xl">
             <SlidersHorizontal className="h-5 w-5" />
             <span>100% Site Master Control Switchboard</span>
           </CardTitle>
@@ -212,8 +212,8 @@ export function SiteMasterControls({
             Control live site branding, ticker bar, homepage section visibility, theme presets, tournament registration toggles, alerts &amp; cache from one panel.
           </CardDescription>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" asChild>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant="outline" className="h-8 whitespace-nowrap" asChild>
             <a href="/en" target="_blank" rel="noopener noreferrer">
               <ExternalLink className="h-3.5 w-3.5" /> View Live Site
             </a>
@@ -221,6 +221,7 @@ export function SiteMasterControls({
           <Button
             size="sm"
             variant="outline"
+            className="h-8 whitespace-nowrap"
             disabled={busy}
             onClick={() =>
               setConfirmState({
@@ -240,6 +241,7 @@ export function SiteMasterControls({
           <Button
             size="sm"
             variant="secondary"
+            className="h-8 whitespace-nowrap"
             disabled={busy}
             onClick={() => void saveSiteChanges('draft')}
           >
@@ -247,6 +249,7 @@ export function SiteMasterControls({
           </Button>
           <Button
             size="sm"
+            className="h-8 whitespace-nowrap"
             disabled={busy}
             onClick={() =>
               setConfirmState({

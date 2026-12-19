@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
+  Check,
   CheckCircle2,
   Coins,
+  KeyRound,
+  Lock,
   RotateCcw,
   Sparkles,
   Swords,
   Trophy,
+  Unlock,
   Users,
   X,
 } from 'lucide-react';
@@ -22,6 +26,7 @@ import {
   resolveSeatSide,
   type WinnerSplitPreset,
 } from '@/lib/tournaments/prize-calculator';
+import { isValidResultEditPasscode } from '@/lib/tournaments/result-declaration';
 
 interface RosterPlayer {
   ign: string;
@@ -40,6 +45,10 @@ interface MatchParticipant {
   rosterPlayers?: RosterPlayer[];
   paymentAmount?: number;
   side?: 'A' | 'B';
+  declaredOutcome?: 'win' | 'loss' | null;
+  declaredTokens?: number | null;
+  declaredKills?: number | null;
+  declaredLocked?: boolean;
 }
 
 interface ParticipantPayoutDraft {
@@ -55,6 +64,9 @@ interface ParticipantPayoutDraft {
   kills: number;
   tokens: number;
   tokenCurrency: 'A' | 'AR';
+  declaredLocked?: boolean;
+  declaredOutcome?: 'win' | 'loss' | null;
+  declaredTokens?: number | null;
 }
 
 interface TournamentMeta {
@@ -117,6 +129,9 @@ export function DeclareWinnersPanel({
   const [draftsByKey, setDraftsByKey] = useState<Record<string, ParticipantPayoutDraft>>({});
   const [markCompleted, setMarkCompleted] = useState(true);
   const [releaseConfirmed, setReleaseConfirmed] = useState(false);
+  const [hasDeclaredLock, setHasDeclaredLock] = useState(false);
+  const [editPasscodeUnlocked, setEditPasscodeUnlocked] = useState('');
+  const [passcodeInput, setPasscodeInput] = useState('');
 
   const assignDefaultPayouts = useCallback(
     (
@@ -164,9 +179,12 @@ export function DeclareWinnersPanel({
           playerUid: p.playerUid,
           teamName: p.teamName,
           rosterPlayers: p.rosterPlayers ?? [],
-          kills: 0,
-          tokens: zeroOnly ? 0 : payoutMap.get(p.key) ?? 0,
+          kills: Math.max(0, p.declaredKills ?? 0),
+          tokens: p.declaredLocked ? Math.max(0, p.declaredTokens ?? 0) : zeroOnly ? 0 : payoutMap.get(p.key) ?? 0,
           tokenCurrency: 'A',
+          declaredLocked: Boolean(p.declaredLocked),
+          declaredOutcome: p.declaredOutcome ?? null,
+          declaredTokens: p.declaredTokens ?? null,
         };
       });
 
@@ -192,6 +210,7 @@ export function DeclareWinnersPanel({
       let mergedParts: MatchParticipant[] = [];
       let fee = 0;
       let collected = 0;
+      let alreadyDeclared = false;
       let loadedMeta: TournamentMeta = {
         id: tournamentId,
         title_en: title,
@@ -206,6 +225,7 @@ export function DeclareWinnersPanel({
       if (winnersRes.ok) {
         const wd = await winnersRes.json();
         mergedParts = (wd.participants ?? []) as MatchParticipant[];
+        if (wd.hasDeclaredResults) alreadyDeclared = true;
         if (wd.tournament) {
           loadedMeta = { ...loadedMeta, ...wd.tournament };
           fee = Number(wd.tournament.entry_fee ?? 0);
@@ -214,6 +234,7 @@ export function DeclareWinnersPanel({
 
       if (inspectRes.ok) {
         const idata = await inspectRes.json();
+        if (idata.hasDeclaredResults) alreadyDeclared = true;
         if (idata.tournament) {
           loadedMeta = { ...loadedMeta, ...idata.tournament };
           fee = Number(idata.tournament.entry_fee ?? fee);
@@ -230,6 +251,10 @@ export function DeclareWinnersPanel({
           teamName: string;
           rosterPlayers?: RosterPlayer[];
           paymentAmount: number;
+          declaredOutcome?: 'win' | 'loss' | null;
+          declaredTokens?: number | null;
+          declaredKills?: number | null;
+          declaredLocked?: boolean;
         }>;
 
         if (inspectParts.length > 0) {
@@ -245,9 +270,20 @@ export function DeclareWinnersPanel({
             rosterPlayers: ip.rosterPlayers ?? [],
             paymentAmount: ip.paymentAmount,
             side: ip.side,
+            declaredOutcome: ip.declaredOutcome ?? null,
+            declaredTokens: ip.declaredTokens ?? null,
+            declaredKills: ip.declaredKills ?? null,
+            declaredLocked: Boolean(ip.declaredLocked),
           }));
         }
       }
+
+      if (!alreadyDeclared) {
+        alreadyDeclared = mergedParts.some((p) => p.declaredLocked);
+      }
+      setHasDeclaredLock(alreadyDeclared);
+      setEditPasscodeUnlocked('');
+      setPasscodeInput('');
 
       const resolvedRate = Math.max(0, Number(loadedMeta.per_kill_tokens ?? perKillTokens ?? 0));
       const isBrMode =
@@ -259,8 +295,6 @@ export function DeclareWinnersPanel({
       setEntryFee(fee);
       setTotalCollected(collected);
 
-      // On per-kill / BR matches, initialize rewards at 0 so Kill inputs multiply cleanly;
-      // on Close Combat / TvT matches, preview winning side split cleanly.
       const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
       assignDefaultPayouts(
         mergedParts,
@@ -268,7 +302,7 @@ export function DeclareWinnersPanel({
         collected,
         4,
         defaultPreset,
-        resolvedRate > 0 || isBrMode
+        alreadyDeclared || resolvedRate > 0 || isBrMode
       );
     } finally {
       setLoading(false);
@@ -377,8 +411,17 @@ export function DeclareWinnersPanel({
     setReleaseConfirmed(false);
   };
 
+  const isLocked = hasDeclaredLock && !isValidResultEditPasscode(editPasscodeUnlocked);
+
+  const promptPasscodeBox = () => {
+    toast.info('Result already declared once — enter passcode 922915 above to unlock editing.');
+    if (typeof document !== 'undefined') {
+      document.getElementById('declare-panel-passcode')?.focus();
+    }
+  };
+
   const activePayoutRows = useMemo(
-    () => draftList.filter((r) => Boolean(r.userId) && (r.tokens > 0 || r.kills > 0)),
+    () => draftList.filter((r) => Boolean(r.userId)),
     [draftList]
   );
   const creditingRows = useMemo(
@@ -394,6 +437,10 @@ export function DeclareWinnersPanel({
   const submitRelease = async () => {
     if (creditingRows.length === 0) {
       toast.error('Enter positive winning tokens (or Kills) on at least 1 joined player.');
+      return;
+    }
+    if (isLocked) {
+      promptPasscodeBox();
       return;
     }
     if (!releaseConfirmed) {
@@ -423,6 +470,7 @@ export function DeclareWinnersPanel({
           tournamentId,
           matchId: matchId ?? null,
           markCompleted,
+          editPasscode: hasDeclaredLock ? editPasscodeUnlocked : undefined,
           note: `Match Payout (${ownerMarginPercent}% Margin • ${totalTokensToCredit} Tokens${totalEnteredKills > 0 ? ` • ${totalEnteredKills} Kills` : ''})`,
           winners: sortedPayload,
         }),
@@ -462,6 +510,62 @@ export function DeclareWinnersPanel({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-4">
+        {hasDeclaredLock && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-950/20 px-3.5 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-amber-200">
+              {isLocked ? (
+                <>
+                  <Lock className="h-4 w-4 text-amber-300" />
+                  <span>Results already assigned once. Enter admin passcode to edit Win/Loss or Awards.</span>
+                </>
+              ) : (
+                <>
+                  <Unlock className="h-4 w-4 text-emerald-300" />
+                  <span>Passcode verified — editing unlocked.</span>
+                </>
+              )}
+            </div>
+            {isLocked ? (
+              <div className="flex items-center gap-1.5">
+                <Input
+                  id="declare-panel-passcode"
+                  type="password"
+                  inputMode="numeric"
+                  value={passcodeInput}
+                  onChange={(e) => setPasscodeInput(e.target.value)}
+                  placeholder="Passcode 922915"
+                  className="h-8 w-36 font-mono text-xs"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  className="h-8 bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
+                  onClick={() => {
+                    if (!isValidResultEditPasscode(passcodeInput)) {
+                      toast.error('Invalid passcode.');
+                      return;
+                    }
+                    setEditPasscodeUnlocked(passcodeInput.trim());
+                    toast.success('Passcode verified — edit unlocked!');
+                  }}
+                >
+                  <KeyRound className="h-3.5 w-3.5" /> Unlock
+                </Button>
+              </div>
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setEditPasscodeUnlocked('')}
+                className="h-8 text-xs"
+              >
+                <Lock className="h-3.5 w-3.5" /> Re-Lock
+              </Button>
+            )}
+          </div>
+        )}
+
         {/* Per-Kill Rate & Quick Side Winner Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -474,9 +578,13 @@ export function DeclareWinnersPanel({
               size="sm"
               variant={splitPreset === 'side_a' ? 'default' : 'outline'}
               disabled={sideACount === 0}
-              onClick={() =>
-                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_a')
-              }
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_a');
+              }}
             >
               Side A Won ({sideACount})
             </Button>
@@ -485,9 +593,13 @@ export function DeclareWinnersPanel({
               size="sm"
               variant={splitPreset === 'side_b' ? 'default' : 'outline'}
               disabled={sideBCount === 0}
-              onClick={() =>
-                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_b')
-              }
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'side_b');
+              }}
             >
               Side B Won ({sideBCount})
             </Button>
@@ -496,9 +608,13 @@ export function DeclareWinnersPanel({
               size="sm"
               variant={splitPreset === 'top_3_br' ? 'default' : 'outline'}
               disabled={participants.length === 0}
-              onClick={() =>
-                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'top_3_br')
-              }
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                assignDefaultPayouts(participants, entryFee, totalCollected, ownerMarginPercent, 'top_3_br');
+              }}
             >
               Top 3 Split
             </Button>
@@ -507,7 +623,13 @@ export function DeclareWinnersPanel({
               size="sm"
               variant="outline"
               disabled={participants.length === 0}
-              onClick={applyKillsOnlyReset}
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                applyKillsOnlyReset();
+              }}
             >
               <RotateCcw className="h-3 w-3" />
               Kills &times; Rate Only
@@ -615,6 +737,12 @@ export function DeclareWinnersPanel({
                             <span className="truncate text-sm font-bold text-white">
                               {occupant.playerIgn}
                             </span>
+                            {(occupant.declaredLocked || hasDeclaredLock) && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+                                <Check className="h-2.5 w-2.5" />
+                                {occupant.tokens > 0 ? 'Win' : 'Loss'}
+                              </span>
+                            )}
                             {roster.length > 1 && (
                               <Badge variant="warning" className="text-[10px]">
                                 {roster.length}P Team
@@ -637,6 +765,10 @@ export function DeclareWinnersPanel({
                           <button
                             type="button"
                             onClick={() => {
+                              if (isLocked) {
+                                promptPasscodeBox();
+                                return;
+                              }
                               const killAmt = Math.max(0, occupant.kills * Math.max(0, killRate));
                               const nextAmt =
                                 occupant.tokens > 0
@@ -651,29 +783,39 @@ export function DeclareWinnersPanel({
                               }));
                               setReleaseConfirmed(false);
                             }}
-                            className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
                               occupant.tokens > 0
                                 ? 'bg-emerald-500 text-slate-950'
                                 : 'text-slate-300 hover:text-emerald-300'
                             }`}
                           >
+                            {occupant.tokens > 0 && (occupant.declaredLocked || hasDeclaredLock) && (
+                              <Check className="h-2.5 w-2.5" />
+                            )}
                             Win
                           </button>
                           <button
                             type="button"
                             onClick={() => {
+                              if (isLocked) {
+                                promptPasscodeBox();
+                                return;
+                              }
                               setDraftsByKey((prev) => ({
                                 ...prev,
                                 [occupant.key]: { ...occupant, tokens: 0 },
                               }));
                               setReleaseConfirmed(false);
                             }}
-                            className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
+                            className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition ${
                               occupant.tokens === 0
                                 ? 'bg-rose-500/25 text-rose-200'
                                 : 'text-slate-400 hover:text-rose-300'
                             }`}
                           >
+                            {occupant.tokens === 0 && (occupant.declaredLocked || hasDeclaredLock) && (
+                              <Check className="h-2.5 w-2.5" />
+                            )}
                             Loss
                           </button>
                         </div>
@@ -692,9 +834,16 @@ export function DeclareWinnersPanel({
                           type="number"
                           min={0}
                           max={200}
+                          readOnly={isLocked}
                           aria-label={`Seat ${seatNumber} Kills`}
                           value={occupant.kills}
-                          onChange={(e) => handleKillsChange(occupant.key, e.target.value)}
+                          onChange={(e) => {
+                            if (isLocked) {
+                              promptPasscodeBox();
+                              return;
+                            }
+                            handleKillsChange(occupant.key, e.target.value);
+                          }}
                           className="h-8 bg-slate-950 px-2 text-center font-mono text-xs font-bold text-cyan-200"
                         />
                       </div>
@@ -705,9 +854,14 @@ export function DeclareWinnersPanel({
                           type="number"
                           min={0}
                           max={10000}
+                          readOnly={isLocked}
                           aria-label={`Seat ${seatNumber} Win Tokens`}
                           value={occupant.tokens}
                           onChange={(e) => {
+                            if (isLocked) {
+                              promptPasscodeBox();
+                              return;
+                            }
                             const val = Math.max(0, Math.min(10000, Math.round(Number(e.target.value) || 0)));
                             setDraftsByKey((prev) => ({
                               ...prev,
@@ -722,15 +876,20 @@ export function DeclareWinnersPanel({
                       <div className="col-span-3 space-y-0.5">
                         <Label className="text-[10px] text-slate-400">Type</Label>
                         <select
+                          disabled={isLocked}
                           value={occupant.tokenCurrency}
                           onChange={(e) => {
+                            if (isLocked) {
+                              promptPasscodeBox();
+                              return;
+                            }
                             const cur = e.target.value === 'AR' ? 'AR' : 'A';
                             setDraftsByKey((prev) => ({
                               ...prev,
                               [occupant.key]: { ...occupant, tokenCurrency: cur },
                             }));
                           }}
-                          className="h-8 w-full rounded-md border border-slate-700 bg-slate-950 px-1.5 text-xs font-semibold text-amber-300"
+                          className="h-8 w-full whitespace-nowrap rounded-md border border-slate-700 bg-slate-950 px-1.5 text-xs font-semibold text-amber-300"
                         >
                           <option value="A">A</option>
                           <option value="AR">AR</option>

@@ -4,6 +4,17 @@ import {
   sanitizeFreeFireUid,
   type FreeFireRegion,
 } from '@/lib/freefire/uid-utils';
+import {
+  clearPersistentUidCacheForTests,
+  readPersistentUidCache,
+  resetPersistentUidCacheMemoryOnlyForTests,
+  writePersistentUidCache,
+} from '@/lib/freefire/uid-lookup-cache';
+import {
+  readCloudflareEdgeCache,
+  writeCloudflareEdgeCache,
+} from '@/lib/cloudflare/edge-client';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 
 export {
   isValidFreeFireUid,
@@ -30,6 +41,7 @@ export interface FreeFirePlayerLookupResult {
   isBanned: boolean | null;
   source: 'gameskinbo_freefire_api' | 'siambhau_freefire_api' | 'squad_war_registry' | 'unconfigured';
   apiConfigured: boolean;
+  cached?: boolean;
   message?: string;
 }
 
@@ -40,8 +52,8 @@ interface CacheEntry {
 
 const lookupCache = new Map<string, CacheEntry>();
 const inflightLookups = new Map<string, Promise<FreeFirePlayerLookupResult>>();
-const CACHE_TTL_MS = 60 * 60 * 1000;
-const NEGATIVE_CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const NEGATIVE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PER_KEY_WINDOW_MS = 60_000;
 const PER_KEY_MAX_RPM = 5;
 const RATE_LIMIT_COOLDOWN_MS = 65_000;
@@ -72,10 +84,35 @@ function getKeyPool(): FreeFireKeyPoolState {
 export function resetFreeFireKeyPoolForTests(): void {
   lookupCache.clear();
   inflightLookups.clear();
+  clearPersistentUidCacheForTests();
   const pool = getKeyPool();
   pool.cursor = 0;
   pool.cooldownUntil.clear();
   pool.minuteHits.clear();
+}
+
+export function resetFreeFireMemoryCacheOnlyForTests(): void {
+  lookupCache.clear();
+  inflightLookups.clear();
+  resetPersistentUidCacheMemoryOnlyForTests();
+}
+
+async function persistLookupResult(
+  cacheKey: string,
+  d1Key: string,
+  configured: boolean,
+  result: FreeFirePlayerLookupResult
+): Promise<void> {
+  const ttlMs = result.found ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS;
+  lookupCache.set(cacheKey, {
+    expiresAt: Date.now() + ttlMs,
+    value: result,
+  });
+  await writePersistentUidCache(cacheKey, result, ttlMs);
+  if (configured) {
+    const ttlSeconds = Math.floor(ttlMs / 1000);
+    scheduleBackgroundTask(() => writeCloudflareEdgeCache(d1Key, result, ttlSeconds, 'api'));
+  }
 }
 
 export function parseFreeFireApiKeys(
@@ -313,14 +350,33 @@ export async function lookupFreeFirePlayer(
       region,
       source: configured ? providerSource : 'unconfigured',
       apiConfigured: configured,
-      message: 'Enter a valid 6 to 15 digit numeric Free Fire UID.',
+      message: 'Enter a valid 8 to 15 digit numeric Free Fire UID.',
     });
   }
 
   const cacheKey = `${provider}:${region}:${uid}:${configured ? 'live' : 'nocfg'}`;
   const cached = lookupCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
-    return cached.value;
+    return { ...cached.value, cached: true };
+  }
+
+  const fileCached = readPersistentUidCache<FreeFirePlayerLookupResult>(cacheKey);
+  if (fileCached && fileCached.expiresAt > Date.now()) {
+    const cachedResult = { ...fileCached.value, cached: true };
+    lookupCache.set(cacheKey, { expiresAt: fileCached.expiresAt, value: cachedResult });
+    return cachedResult;
+  }
+
+  const d1Key = `ff_uid_lookup_v1_${provider}_${region}_${uid}`;
+  if (configured) {
+    const edgeCached = await readCloudflareEdgeCache<FreeFirePlayerLookupResult>(d1Key, 'api');
+    if (edgeCached) {
+      const ttl = edgeCached.found ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS;
+      const cachedResult = { ...edgeCached, cached: true };
+      lookupCache.set(cacheKey, { expiresAt: Date.now() + ttl, value: cachedResult });
+      await writePersistentUidCache(cacheKey, cachedResult, ttl);
+      return cachedResult;
+    }
   }
 
   const inflight = inflightLookups.get(cacheKey);
@@ -369,15 +425,16 @@ export async function lookupFreeFirePlayer(
           const payload = (await res.json().catch(() => null)) as Record<string, unknown> | null;
           if (res.ok) {
             const normalized = normalizeGamesKinboPlayerPayload(uid, region, payload);
-            lookupCache.set(cacheKey, {
-              expiresAt: Date.now() + (normalized.found ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS),
-              value: normalized,
-            });
+            await persistLookupResult(cacheKey, d1Key, configured, normalized);
             return normalized;
           }
 
           const rawErr = readStr(payload?.error) ?? '';
-          if (res.status === 402) {
+          if (
+            res.status === 402 ||
+            res.status === 404 ||
+            (res.status === 400 && /not\s*found|invalid\s*uid/i.test(rawErr))
+          ) {
             const notFound = emptyFreeFireLookupResult({
               uid,
               region,
@@ -385,10 +442,7 @@ export async function lookupFreeFirePlayer(
               apiConfigured: true,
               message: 'Free Fire UID was not found in this region.',
             });
-            lookupCache.set(cacheKey, {
-              expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
-              value: notFound,
-            });
+            await persistLookupResult(cacheKey, d1Key, configured, notFound);
             return notFound;
           }
 
@@ -457,18 +511,12 @@ export async function lookupFreeFirePlayer(
             apiConfigured: true,
             message: String(infoJson.error),
           });
-          lookupCache.set(cacheKey, {
-            expiresAt: Date.now() + NEGATIVE_CACHE_TTL_MS,
-            value: notFound,
-          });
+          await persistLookupResult(cacheKey, d1Key, configured, notFound);
           return notFound;
         }
 
         const normalized = normalizeSiamBhauPlayerPayload(uid, region, infoJson, banJson);
-        lookupCache.set(cacheKey, {
-          expiresAt: Date.now() + (normalized.found ? CACHE_TTL_MS : NEGATIVE_CACHE_TTL_MS),
-          value: normalized,
-        });
+        await persistLookupResult(cacheKey, d1Key, configured, normalized);
         return normalized;
       } catch {
         markKeyCooldown(key, RATE_LIMIT_COOLDOWN_MS, apiKeys);

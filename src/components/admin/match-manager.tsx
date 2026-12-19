@@ -403,8 +403,8 @@ export function AdminMatchManager({
   return (
     <div className="space-y-6">
       {/* Clean 4-Tab Match Control Switcher */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/80 p-3">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/85 p-2.5">
+        <div className="flex flex-wrap gap-1.5">
           {(
             [
               ['matches', `Created Matches (${matches.length})`, ListChecks, 'cyan'],
@@ -462,7 +462,7 @@ export function AdminMatchManager({
             <span>Room Players &amp; Joined Free Fire UIDs</span>
           </CardTitle>
           <CardDescription className="text-slate-300">
-            Live roster of players who joined this match with their self-submitted Free Fire IGN &amp; 6–15 digit UID (manual admin UID editing is disabled).
+            Live roster of players who joined this match with their self-submitted Free Fire IGN &amp; 8–15 digit UID (manual admin UID editing is disabled).
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
@@ -1172,132 +1172,148 @@ export function AdminMatchManager({
             return (
             <div
               key={m.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-4 py-3 text-sm"
+              className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/65 p-4 text-sm"
             >
-              <div>
-                <p className="font-semibold text-white">
-                  {m.title || m.tournaments?.title_en} — Match #{m.match_number} ({m.map})
-                </p>
-                <p className="text-xs text-slate-400">
-                  {m.game_mode ? `${m.game_mode.toUpperCase()} • ` : ''}
-                  Entry: {m.entry_fee ? `${m.entry_fee} Tokens` : 'FREE'} • Prize: {m.winning_prize_tokens ?? 0} Tokens •{' '}
-                  {new Date(m.scheduled_at).toLocaleString()}
-                </p>
-                {isPaused && pState?.reason && (
-                  <p className="mt-1 text-xs font-semibold text-amber-300">
-                    Paused Reason: {pState.reason}
+              {/* Band 1: Match Title + Status Badges */}
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-white">
+                    {m.title || m.tournaments?.title_en} &mdash; Match #{m.match_number} ({m.map})
                   </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {roomSecretsMap[m.id] && (
-                  <Badge variant="purple">
-                    Room ID: {roomSecretsMap[m.id].room_id}
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    {m.game_mode ? `${m.game_mode.toUpperCase()} • ` : ''}
+                    Entry: {m.entry_fee ? `${m.entry_fee} Tokens` : 'FREE'} &bull; Prize: {m.winning_prize_tokens ?? 0} Tokens &bull;{' '}
+                    {new Date(m.scheduled_at).toLocaleString()}
+                  </p>
+                  {isPaused && pState?.reason && (
+                    <p className="mt-1 text-xs font-semibold text-amber-300">
+                      Paused Reason: {pState.reason}
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  {roomSecretsMap[m.id] && (
+                    <Badge variant="purple">
+                      Room ID: {roomSecretsMap[m.id].room_id}
+                    </Badge>
+                  )}
+                  {isPaused && <Badge variant="warning">PAUSED</Badge>}
+                  <Badge variant={m.status === 'cancelled' ? 'danger' : m.status === 'completed' ? 'success' : 'warning'}>
+                    {m.status}
                   </Badge>
-                )}
-                {isPaused && <Badge variant="warning">PAUSED</Badge>}
-                <Badge variant={m.status === 'cancelled' ? 'danger' : m.status === 'completed' ? 'success' : 'warning'}>
-                  {m.status}
-                </Badge>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setWinnerTarget(m)}
-                  className="border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                >
-                  <Trophy className="h-3.5 w-3.5 text-amber-300" />
-                  <span>Declare Win &amp; Release Tokens</span>
-                </Button>
-                {isPaused ? (
+                </div>
+              </div>
+
+              {/* Band 2: Cleanly Split Primary vs Lifecycle Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <Button
                     type="button"
                     size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() => togglePauseMatch(m, false)}
+                    variant="secondary"
+                    onClick={() => setWinnerTarget(m)}
+                    className="h-8 border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
                   >
-                    <PlayCircle className="h-3.5 w-3.5 text-emerald-300" />
-                    <span>Resume</span>
+                    <Trophy className="h-3.5 w-3.5 text-amber-300" />
+                    <span>Declare Win &amp; Release Tokens</span>
                   </Button>
-                ) : (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
+                    className="h-8"
                     onClick={() => {
-                      setPauseMatchTarget(m);
-                      setPauseMatchReason('');
+                      setEditingMatchId(m.id);
+                      setTournamentId(m.tournament_id);
+                      setMatchNumber(m.match_number);
+                      setTitle(m.title ?? '');
+                      setGameMode((m.game_mode ?? 'custom') as GameMode);
+                      setMode((m.mode ?? 'squad') as TournamentMode);
+                      setCustomTeamSize(m.custom_team_size ?? 4);
+                      setIsTeamVsTeam(Boolean(m.is_team_vs_team));
+                      setEntryFee(m.entry_fee ?? 0);
+                      setWinningPrizeTokens(m.winning_prize_tokens ?? 0);
+                      setPosterUrl(m.poster_url ?? '/images/posters/bermuda-royale.svg');
+                      setIconUrl(m.icon_url ?? '/icons/favicon.svg');
+                      setRulesEn(m.rules_en ?? '');
+                      setHighlightsEn(m.highlights_en ?? '');
+                      setMap(m.map);
+                      setScheduledAt(toLocalInputValue(new Date(m.scheduled_at).getTime()));
+                      setRoomReleaseAt(
+                        m.room_release_at
+                          ? toLocalInputValue(new Date(m.room_release_at).getTime())
+                          : twentyMinutesBefore(toLocalInputValue(new Date(m.scheduled_at).getTime()))
+                      );
+                      setStatus(m.status);
+                      const saved = roomSecretsMap[m.id];
+                      setCreateRoomId(saved?.room_id ?? '');
+                      setCreateRoomPassword(saved?.room_password ?? '');
+                      setActiveTab('create');
                     }}
                   >
-                    <PauseCircle className="h-3.5 w-3.5 text-amber-300" />
-                    <span>Pause (Reason)</span>
+                    <Pencil className="h-3.5 w-3.5 text-amber-300" />
+                    <span>Edit / Room ID</span>
                   </Button>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setEditingMatchId(m.id);
-                    setTournamentId(m.tournament_id);
-                    setMatchNumber(m.match_number);
-                    setTitle(m.title ?? '');
-                    setGameMode((m.game_mode ?? 'custom') as GameMode);
-                    setMode((m.mode ?? 'squad') as TournamentMode);
-                    setCustomTeamSize(m.custom_team_size ?? 4);
-                    setIsTeamVsTeam(Boolean(m.is_team_vs_team));
-                    setEntryFee(m.entry_fee ?? 0);
-                    setWinningPrizeTokens(m.winning_prize_tokens ?? 0);
-                    setPosterUrl(m.poster_url ?? '/images/posters/bermuda-royale.svg');
-                    setIconUrl(m.icon_url ?? '/icons/favicon.svg');
-                    setRulesEn(m.rules_en ?? '');
-                    setHighlightsEn(m.highlights_en ?? '');
-                    setMap(m.map);
-                    setScheduledAt(toLocalInputValue(new Date(m.scheduled_at).getTime()));
-                    setRoomReleaseAt(
-                      m.room_release_at
-                        ? toLocalInputValue(new Date(m.room_release_at).getTime())
-                        : twentyMinutesBefore(toLocalInputValue(new Date(m.scheduled_at).getTime()))
-                    );
-                    setStatus(m.status);
-                    const saved = roomSecretsMap[m.id];
-                    setCreateRoomId(saved?.room_id ?? '');
-                    setCreateRoomPassword(saved?.room_password ?? '');
-                    setActiveTab('create');
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5 text-amber-300" />
-                  <span>Edit / Room ID</span>
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSeatTournamentId(m.tournament_id);
-                    setActiveTab('seats');
-                  }}
-                >
-                  <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
-                  <span>View Players</span>
-                </Button>
-                {m.status !== 'cancelled' && m.status !== 'completed' && (
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="border-rose-500/45 text-xs text-rose-300 hover:bg-rose-500/15"
+                    className="h-8"
                     onClick={() => {
-                      setCancelMatchTarget(m);
-                      setCancelMatchReason('');
-                      setRefundOnCancel(true);
+                      setSeatTournamentId(m.tournament_id);
+                      setActiveTab('seats');
                     }}
                   >
-                    <XCircle className="h-3.5 w-3.5" />
-                    <span>Cancel Match</span>
+                    <ShieldCheck className="h-3.5 w-3.5 text-cyan-400" />
+                    <span>View Players</span>
                   </Button>
-                )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {isPaused ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      disabled={busy}
+                      onClick={() => togglePauseMatch(m, false)}
+                    >
+                      <PlayCircle className="h-3.5 w-3.5 text-emerald-300" />
+                      <span>Resume</span>
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      onClick={() => {
+                        setPauseMatchTarget(m);
+                        setPauseMatchReason('');
+                      }}
+                    >
+                      <PauseCircle className="h-3.5 w-3.5 text-amber-300" />
+                      <span>Pause (Reason)</span>
+                    </Button>
+                  )}
+                  {m.status !== 'cancelled' && m.status !== 'completed' && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-8 border-rose-500/45 text-xs text-rose-300 hover:bg-rose-500/15"
+                      onClick={() => {
+                        setCancelMatchTarget(m);
+                        setCancelMatchReason('');
+                        setRefundOnCancel(true);
+                      }}
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      <span>Cancel Match</span>
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
             );

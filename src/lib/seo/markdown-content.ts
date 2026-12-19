@@ -198,7 +198,7 @@ ${detailedMatches}
 
 - Placement Points: Rank #1 (Booyah!) = 12 pts, #2 = 9 pts, #3 = 8 pts, #4 = 7 pts, #5 = 6 pts, #6 = 5 pts, #7 = 4 pts, #8 = 3 pts, #9 = 2 pts, #10 = 1 pt.
 - Elimination Points: +1 pt per verified kill.
-- Identity Lock: Every player must enter their exact in-game Free Fire UID (6–15 digits) matching their custom room slot; mismatched UIDs may be kicked without refund.
+- Identity Lock: Every player must enter their exact in-game Free Fire UID (8–15 digits) matching their custom room slot; mismatched UIDs may be kicked without refund.
 - Integrity Policy: Exploits, GFX hacks, cross-teaming in Solo, and abusive conduct result in zero points and account suspension.
 
 ## Frequently Asked Questions
@@ -332,7 +332,7 @@ export async function buildMarkdownForPublicPath(
     },
     '/how-to-join': {
       title: 'How to Join a Free Fire Custom Tournament on Squad War',
-      body: '1. Sign in with Google or Email.\n2. Verify & save your permanent 6–15 digit Free Fire UID & IGN.\n3. Open an active tournament, pick an available seat, and confirm entry.\n4. View the encrypted Custom Room ID & Password inside Tickets or the match page before drop time.',
+      body: '1. Sign in with Google or Email.\n2. Verify & save your permanent 8–15 digit Free Fire UID & IGN.\n3. Open an active tournament, pick an available seat, and confirm entry.\n4. View the encrypted Custom Room ID & Password inside Tickets or the match page before drop time.',
     },
     '/rules': {
       title: 'Squad War Rules & Fair Play Policy',

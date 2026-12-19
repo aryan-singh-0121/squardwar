@@ -137,41 +137,42 @@ export function CmsWebsiteEditor({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="z-20 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800/80 bg-slate-950/90 px-5 py-4 backdrop-blur lg:sticky lg:top-16">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-white">
-            <Paintbrush className="h-7 w-7 text-cyan-400" />
+          <h1 className="flex items-center gap-2 font-display text-2xl font-bold text-white sm:text-3xl">
+            <Paintbrush className="h-6 w-6 text-cyan-400" />
             <span>Full Website Customization Studio</span>
           </h1>
-          <p className="text-sm text-slate-400">
+          <p className="text-xs text-slate-400 sm:text-sm">
             Customize theme colors, typography, font scale, hero posters, ticker, sections, stages, FAQs, and footer without touching code.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="ghost"
             size="sm"
+            className="h-8 whitespace-nowrap"
             onClick={() => {
               setSettings(DEFAULT_SITE_SETTINGS);
               toast.info('Loaded ArenaX default configuration (save or publish to apply).');
             }}
           >
-            <RotateCcw className="h-4 w-4" />
+            <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset Defaults</span>
           </Button>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="h-8 whitespace-nowrap" asChild>
             <a href={`/${locale}/admin/cms/preview`} target="_blank" rel="noopener noreferrer">
-              <Eye className="h-4 w-4" />
+              <Eye className="h-3.5 w-3.5" />
               <span>Preview Draft</span>
             </a>
           </Button>
-          <Button variant="secondary" size="sm" disabled={busy || !isSuperAdmin} onClick={() => saveCms('draft')}>
-            <Save className="h-4 w-4" />
+          <Button variant="secondary" size="sm" className="h-8 whitespace-nowrap" disabled={busy || !isSuperAdmin} onClick={() => saveCms('draft')}>
+            <Save className="h-3.5 w-3.5" />
             <span>Save Draft</span>
           </Button>
-          <Button size="sm" disabled={busy || !isSuperAdmin} onClick={() => saveCms('publish')}>
-            <Rocket className="h-4 w-4" />
+          <Button size="sm" className="h-8 whitespace-nowrap" disabled={busy || !isSuperAdmin} onClick={() => saveCms('publish')}>
+            <Rocket className="h-3.5 w-3.5" />
             <span>Publish Live</span>
           </Button>
         </div>
