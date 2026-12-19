@@ -16,7 +16,7 @@ export function EsportsSelect({
   onChange,
   options,
   leadingIcon,
-  accentClass = 'border-white/15 hover:border-amber-400/60',
+  accentClass = 'border-sky-400/30 hover:border-sky-400/70 hover:bg-sky-500/10',
   compact = false,
 }: {
   ariaLabel: string;
@@ -67,7 +67,7 @@ export function EsportsSelect({
           <span className="truncate">{current?.label ?? value}</span>
         </span>
         <ChevronDown
-          className={`shrink-0 text-slate-400 transition-transform duration-200 ${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${open ? 'rotate-180 text-amber-300' : ''}`}
+          className={`shrink-0 text-slate-400 transition-transform duration-200 ${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} ${open ? 'rotate-180 text-sky-300' : ''}`}
         />
       </button>
 
@@ -75,7 +75,7 @@ export function EsportsSelect({
         <div
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute left-0 right-0 z-40 mt-1.5 min-w-[220px] overflow-hidden rounded-xl border border-amber-400/35 bg-[#090d1a]/95 p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.8)] backdrop-blur-xl"
+          className="absolute left-0 right-0 z-40 mt-1.5 min-w-[220px] overflow-hidden rounded-xl border border-sky-400/35 bg-[#090d1a]/95 p-1.5 shadow-[0_18px_45px_rgba(0,0,0,0.8)] backdrop-blur-xl"
         >
           {options.map((opt) => {
             const selected = opt.value === value;
@@ -91,7 +91,7 @@ export function EsportsSelect({
                 }}
                 className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition ${
                   selected
-                    ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/15 font-bold text-amber-200'
+                    ? 'bg-gradient-to-r from-sky-500/20 to-blue-600/15 font-bold text-sky-200'
                     : 'text-slate-200 hover:bg-white/8 hover:text-white'
                 }`}
               >
@@ -106,7 +106,7 @@ export function EsportsSelect({
                     )}
                   </span>
                 </span>
-                {selected && <Check className="h-3.5 w-3.5 shrink-0 text-amber-300" />}
+                {selected && <Check className="h-3.5 w-3.5 shrink-0 text-sky-300" />}
               </button>
             );
           })}

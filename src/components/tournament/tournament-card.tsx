@@ -59,7 +59,7 @@ export function TournamentCard({
   return (
     <EsportsCardMotion
       index={index}
-      className="group flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#0B101C] transition duration-200 hover:border-amber-400/50"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-[#0B101C] transition duration-200 hover:border-sky-400/50"
     >
       {/* Clean unobstructed admin-uploaded banner/image container */}
       <div className="relative h-48 w-full overflow-hidden bg-slate-950 sm:h-52">
@@ -173,8 +173,8 @@ export function TournamentCard({
           <Button
             className={`h-11 w-full justify-between rounded-xl px-4 font-bold ${
               canJoinNow
-                ? 'border-0 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 shadow-[0_6px_20px_-6px_rgba(245,158,11,0.55)] hover:brightness-105'
-                : ''
+                ? 'border-0 bg-gradient-to-b from-sky-500 to-blue-600 text-white shadow-[0_10px_24px_-8px_rgba(14,165,233,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110'
+                : 'border-white/15 bg-white/[0.04] text-slate-200 hover:border-sky-400/45 hover:bg-sky-500/10 hover:text-white'
             }`}
             size="lg"
             variant={canJoinNow ? 'default' : 'outline'}

@@ -252,8 +252,8 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
         className="space-y-3.5 rounded-2xl border border-white/10 bg-[#0B101C]/95 p-3.5 shadow-xl sm:p-4"
       >
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
             <span>Active Lobbies Only ({filteredTotal} Open / Upcoming)</span>
           </div>
           <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
@@ -269,8 +269,8 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                   }}
                   className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 font-display text-[11px] font-bold uppercase tracking-wider transition ${
                     active
-                      ? 'border-amber-300 bg-amber-400 text-slate-950 shadow-[0_0_14px_rgba(255,184,0,0.4)]'
-                      : 'border-white/15 bg-[#090D16] text-slate-200 hover:border-amber-400/50 hover:text-white'
+                      ? 'border-sky-400/75 bg-gradient-to-b from-sky-500 to-blue-600 text-white shadow-[0_8px_20px_-6px_rgba(14,165,233,0.55),inset_0_1px_0_rgba(255,255,255,0.28)]'
+                      : 'border-white/15 bg-[#090D16] text-slate-200 hover:border-sky-400/55 hover:bg-sky-500/10 hover:text-white'
                   }`}
                 >
                   {chip.label}
@@ -283,7 +283,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
         <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 lg:items-center">
           <div className="flex items-center gap-2 lg:col-span-4">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-amber-400" />
+              <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-sky-400" />
               <Input
                 value={search}
                 onChange={(e) => {
@@ -291,13 +291,13 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                   setCurrentPage(1);
                 }}
                 placeholder={t('searchPlaceholder')}
-                className="h-10 rounded-xl border-white/15 bg-[#070B14] pl-9 text-xs text-white placeholder:text-slate-400"
+                className="h-10 rounded-xl border-white/15 bg-[#070B14] pl-9 text-xs text-white placeholder:text-slate-400 focus-visible:border-sky-400/60"
               />
             </div>
             <Button
               type="submit"
               size="sm"
-              className="h-10 shrink-0 rounded-xl border-0 bg-amber-400 px-4 text-xs font-bold text-slate-950 hover:bg-amber-300"
+              className="h-10 shrink-0 rounded-xl border-0 bg-gradient-to-b from-sky-500 to-blue-600 px-4 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(14,165,233,0.5),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110"
             >
               Search
             </Button>
@@ -306,7 +306,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                 type="button"
                 size="sm"
                 variant="outline"
-                className="h-10 shrink-0 rounded-xl border-rose-500/40 px-2.5 text-rose-300 hover:bg-rose-500/15"
+                className="h-10 shrink-0 rounded-xl border-rose-400/45 bg-rose-500/10 px-2.5 text-rose-200 hover:bg-rose-500/20"
                 aria-label="Reset filters"
                 onClick={() => {
                   applyFilters({
@@ -332,10 +332,10 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                 setMode(val);
                 applyFilters({ mode: val, page: 1 });
               }}
-              accentClass="border-amber-400/45 bg-[#080C17] hover:border-amber-400/80"
-              leadingIcon={<Users className="h-4 w-4 text-amber-400" />}
+              accentClass="border-sky-400/35 bg-[#090E1A] hover:border-sky-400/75 hover:bg-sky-500/10"
+              leadingIcon={<Users className="h-4 w-4 text-sky-400" />}
               options={[
-                { value: 'all', label: `${t('filters.mode')}: ${tCommon('all')}`, icon: <Users className="h-4 w-4 text-amber-400" /> },
+                { value: 'all', label: `${t('filters.mode')}: ${tCommon('all')}`, icon: <Users className="h-4 w-4 text-sky-400" /> },
                 { value: 'solo', label: t('modes.solo'), hint: '1v1 (2P) or Solo BR (48P)' },
                 { value: 'duo', label: t('modes.duo'), hint: '2v2 (4P) or Duo BR (24 Teams)' },
                 { value: 'squad', label: t('modes.squad'), hint: '4v4 (8P) or Squad BR (12 Teams)' },
@@ -350,7 +350,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                 setGameMode(val);
                 applyFilters({ gameMode: val, page: 1 });
               }}
-              accentClass="border-cyan-400/45 bg-[#080C17] hover:border-cyan-400/80"
+              accentClass="border-sky-400/35 bg-[#090E1A] hover:border-sky-400/75 hover:bg-sky-500/10"
               leadingIcon={<Swords className="h-4 w-4 text-cyan-400" />}
               options={[
                 { value: 'all', label: `${t('filters.gameMode')}: ${tCommon('all')}`, icon: <Swords className="h-4 w-4 text-cyan-400" /> },
@@ -369,7 +369,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                 setStatus(val);
                 applyFilters({ status: val, page: 1 });
               }}
-              accentClass="border-rose-400/45 bg-[#080C17] hover:border-rose-400/80"
+              accentClass="border-sky-400/35 bg-[#090E1A] hover:border-sky-400/75 hover:bg-sky-500/10"
               leadingIcon={<Radio className="h-4 w-4 text-rose-400" />}
               options={[
                 { value: 'all', label: `${t('filters.status')}: All Active`, icon: <Radio className="h-4 w-4 text-rose-400" /> },
@@ -386,7 +386,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
                 setSort(val);
                 applyFilters({ sort: val, page: 1 });
               }}
-              accentClass="border-emerald-400/45 bg-[#080C17] hover:border-emerald-400/80"
+              accentClass="border-sky-400/35 bg-[#090E1A] hover:border-sky-400/75 hover:bg-sky-500/10"
               leadingIcon={<ArrowUpDown className="h-4 w-4 text-emerald-400" />}
               options={[
                 { value: 'soonest', label: t('filters.sortSoonest'), hint: 'Earliest kickoff first', icon: <Clock3 className="h-4 w-4 text-emerald-400" /> },
@@ -418,6 +418,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl border-white/15 bg-[#080C17] text-slate-200 hover:border-sky-400/55 hover:bg-sky-500/10 hover:text-white"
             disabled={safePage <= 1}
             onClick={() => applyFilters({ page: safePage - 1 })}
           >
@@ -429,6 +430,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
           <Button
             variant="outline"
             size="sm"
+            className="rounded-xl border-white/15 bg-[#080C17] text-slate-200 hover:border-sky-400/55 hover:bg-sky-500/10 hover:text-white"
             disabled={safePage >= totalPages}
             onClick={() => applyFilters({ page: safePage + 1 })}
           >

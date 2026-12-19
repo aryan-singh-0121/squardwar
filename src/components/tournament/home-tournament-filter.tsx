@@ -266,7 +266,7 @@ export function HomeTournamentFilter({
             size="sm"
             variant="outline"
             onClick={openFilterDrawer}
-            className="h-9 shrink-0 gap-1.5 rounded-xl border-white/15 bg-[#080C15] px-3 text-xs font-semibold text-white hover:border-sky-400/50"
+            className="h-9 shrink-0 gap-1.5 rounded-xl border-sky-400/35 bg-sky-500/12 px-3 text-xs font-semibold text-sky-100 hover:border-sky-400/65 hover:bg-sky-500/20"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
             <span>Filter</span>
@@ -293,8 +293,8 @@ export function HomeTournamentFilter({
           <Button
             type="button"
             size="sm"
-            variant="ghost"
-            className="h-9 shrink-0 px-2.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/10"
+            variant="outline"
+            className="h-9 shrink-0 rounded-xl border-sky-400/35 bg-gradient-to-b from-sky-500/20 to-blue-600/20 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400/65 hover:text-white"
             asChild
           >
             <Link href="/tournaments">
@@ -332,6 +332,7 @@ export function HomeTournamentFilter({
                   type="button"
                   size="sm"
                   variant="outline"
+                  className="rounded-full border-sky-400/40 bg-sky-500/12 px-4 text-xs font-semibold text-sky-200 hover:border-sky-400/70 hover:bg-sky-500/22 hover:text-white"
                   onClick={() => setShowAll((prev) => !prev)}
                 >
                   <span>

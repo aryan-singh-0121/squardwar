@@ -99,7 +99,7 @@ export default async function TournamentsPage({
       </nav>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <Trophy className="h-6 w-6 text-amber-400" />
+          <Trophy className="h-6 w-6 text-sky-400" />
           <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {t('title')}
           </h1>
@@ -139,7 +139,7 @@ export default async function TournamentsPage({
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/how-to-join" className="text-amber-300 hover:underline">
+          <Link href="/how-to-join" className="text-sky-300 hover:text-sky-200 hover:underline">
             How to Join
           </Link>
           <Link href="/rules" className="text-slate-300 hover:text-white hover:underline">
