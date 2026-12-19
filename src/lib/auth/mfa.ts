@@ -67,9 +67,30 @@ export async function checkSensitiveOperationAal2(
   code?: 'MFA_AAL2_REQUIRED' | 'ADMIN_MFA_ENROLL_REQUIRED';
   message?: string;
 }> {
-  const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', userId);
+  const [{ data: roleRows }, { data: aalData }] = await Promise.all([
+    supabase.from('user_roles').select('role').eq('user_id', userId),
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+  ]);
   const roles = (roleRows ?? []).map((r) => r.role as AdminRole);
   const isAdmin = isAnyAdmin(roles);
+
+  const currentLevel: 'aal1' | 'aal2' = aalData?.currentLevel === 'aal2' ? 'aal2' : 'aal1';
+  if (currentLevel === 'aal2') {
+    return { allowed: true };
+  }
+
+  // Fast path: when session AAL claims explicitly show nextLevel === 'aal1', skip remote listFactors() call
+  if (aalData?.nextLevel === 'aal1') {
+    if (isAdmin) {
+      return {
+        allowed: false,
+        code: 'ADMIN_MFA_ENROLL_REQUIRED',
+        message: 'Admin accounts must enroll Google Authenticator before performing sensitive actions.',
+      };
+    }
+    return { allowed: true };
+  }
+
   const state = await getServerMfaState(supabase, isAdmin);
 
   if (state.requiresAdminEnrollment) {

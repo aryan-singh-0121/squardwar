@@ -7,19 +7,20 @@ import type { TokenTransaction, WithdrawalRequest } from '@/types/database';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardHistoryPage() {
-  const session = await getAuthSessionContext();
+  const [session, supabase] = await Promise.all([
+    getAuthSessionContext(),
+    createServerSupabaseClient(),
+  ]);
   if (!session.user) return null;
 
-  const supabase = await createServerSupabaseClient();
-  const [records, { data: transactions }, { data: withdrawals }] = await Promise.all([
-    getUserMatchHistory(session.user.id),
+  const [{ data: transactions }, { data: withdrawals }] = await Promise.all([
     supabase
       ? supabase
           .from('token_transactions')
           .select('*')
           .eq('user_id', session.user.id)
           .order('created_at', { ascending: false })
-          .limit(120)
+          .limit(150)
       : Promise.resolve({ data: [] }),
     supabase
       ? supabase
@@ -31,11 +32,18 @@ export default async function DashboardHistoryPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
+  const typedTransactions = (transactions ?? []) as TokenTransaction[];
+  const records = await getUserMatchHistory(session.user.id, {
+    client: supabase ?? undefined,
+    prefetchedTokenTxs: typedTransactions,
+    prefetchedTokenTxsComplete: typedTransactions.length < 150,
+  });
+
   return (
     <MatchHistoryClient
       userId={session.user.id}
       records={records}
-      transactions={(transactions ?? []) as TokenTransaction[]}
+      transactions={typedTransactions}
       withdrawals={(withdrawals ?? []) as WithdrawalRequest[]}
     />
   );

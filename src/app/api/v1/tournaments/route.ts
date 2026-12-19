@@ -23,6 +23,7 @@ import {
   readCloudflareEdgeCache,
   writeCloudflareEdgeCache,
 } from '@/lib/cloudflare/edge-client';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import type { GameMode, TournamentMode, TournamentStatus } from '@/types/database';
 
 const VALID_STATUSES: TournamentStatus[] = [
@@ -85,7 +86,9 @@ export async function GET(request: NextRequest) {
   });
 
   if (isDefaultPublicQuery) {
-    void writeCloudflareEdgeCache(edgeCacheKey, data, 360, 'tournaments');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache(edgeCacheKey, data, 360, 'tournaments')
+    );
   }
 
   return NextResponse.json(data, {

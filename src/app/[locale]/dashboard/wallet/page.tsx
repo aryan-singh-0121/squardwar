@@ -16,14 +16,15 @@ export default async function DashboardWalletPage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const sp = await searchParams;
+  const [sp, session, supabase] = await Promise.all([
+    searchParams,
+    getAuthSessionContext(),
+    createServerSupabaseClient(),
+  ]);
   const rawTab = sp.tab ?? 'buy';
   const initialTab: WalletTab = (VALID_WALLET_TABS as readonly string[]).includes(rawTab)
     ? (rawTab as WalletTab)
     : 'buy';
-
-  const session = await getAuthSessionContext();
-  const supabase = await createServerSupabaseClient();
   if (!session.user || !supabase) return null;
 
   const [

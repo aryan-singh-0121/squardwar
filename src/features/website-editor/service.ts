@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
 import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import type { SiteSettings } from '@/types/database';
 import { DEFAULT_SITE_SETTINGS } from './defaults';
 
@@ -101,7 +102,9 @@ async function fetchPublishedSettingsRaw(): Promise<SiteSettings> {
   if (!data) return DEFAULT_SITE_SETTINGS;
   const normalized = normalizeSiteSettingsRow(data as Record<string, unknown>);
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache(SITE_SETTINGS_EDGE_CACHE_KEY, normalized, 600, 'settings');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache(SITE_SETTINGS_EDGE_CACHE_KEY, normalized, 600, 'settings')
+    );
   }
   return normalized;
 }

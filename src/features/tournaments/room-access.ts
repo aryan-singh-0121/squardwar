@@ -1,4 +1,6 @@
+import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import {
@@ -505,6 +507,8 @@ export async function saveAndPublishMatchRoomCredentials(params: {
     notifiedCount = pushed.notifiedCount;
   }
 
+  revalidatePublicTag(CACHE_TAGS.tournaments);
+
   return {
     matchId: targetMatchId,
     roomSaved: true,
@@ -604,6 +608,8 @@ export async function startTournamentEarlyNow(params: {
       notifiedCount = Math.max(notifiedCount, pushRes.notifiedCount);
     }
   }
+
+  revalidatePublicTag(CACHE_TAGS.tournaments);
 
   if (params.adminId) {
     await params.client
@@ -826,6 +832,38 @@ export async function getPlayerMatchTicketsWithAccess(userId: string): Promise<P
       roomConfigured: hasSecret,
     };
   });
+}
+
+export interface AccessMatchSummary {
+  id: string;
+  match_number: number;
+  status: string;
+  scheduled_at: string;
+  room_release_at: string;
+}
+
+async function fetchTournamentMatchesForAccessRaw(tournamentId: string): Promise<AccessMatchSummary[]> {
+  const admin = createServiceRoleSupabaseClient();
+  if (!admin) return [];
+  const { data } = await admin
+    .from('matches')
+    .select('id, match_number, status, scheduled_at, room_release_at')
+    .eq('tournament_id', tournamentId)
+    .order('match_number', { ascending: true });
+  return (data ?? []) as AccessMatchSummary[];
+}
+
+export async function getCachedTournamentMatchesForAccess(
+  tournamentId: string
+): Promise<AccessMatchSummary[]> {
+  if (process.env.VITEST) {
+    return fetchTournamentMatchesForAccessRaw(tournamentId);
+  }
+  return unstable_cache(
+    async () => fetchTournamentMatchesForAccessRaw(tournamentId),
+    ['tournament-matches-access-v1', tournamentId],
+    { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+  )();
 }
 
 export async function getPlayerTournamentRoomAccess(params: {

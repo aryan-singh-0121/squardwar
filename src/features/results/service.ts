@@ -4,6 +4,7 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { CACHE_TAGS } from '@/lib/cache/tags';
 import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import {
   getIstTodayUtcRange,
   getIstWeeklyUtcRange,
@@ -288,7 +289,9 @@ async function fetchDailyAllPlayersLeaderboardRaw(
 
   const result = { players, dateLabelIst: istDateLabel };
   if (!process.env.VITEST && (limit === 50 || limit === 200)) {
-    void writeCloudflareEdgeCache(cacheKey, result, 300, 'leaderboard');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache(cacheKey, result, 300, 'leaderboard')
+    );
   }
   return result;
 }
@@ -346,7 +349,9 @@ async function fetchGlobalLeaderboardsRaw(): Promise<GlobalLeaderboardsPayload> 
     tournaments: (tournaments ?? []) as GlobalLeaderboardTournamentRow[],
   };
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache('global_leaderboards_v1', payload, 360, 'leaderboard');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache('global_leaderboards_v1', payload, 360, 'leaderboard')
+    );
   }
   return payload;
 }
@@ -372,9 +377,12 @@ async function fetchWeeklyTeamStandings(params: {
   const lookbackIso = new Date(Date.parse(startIso) - 48 * 3_600_000).toISOString();
   const { data: resultRows } = await db
     .from('match_results')
-    .select('team_id, placement, kills, total_points, verification_status, verified_at, created_at')
+    .select(
+      'team_id, placement, kills, total_points, verification_status, verified_at, created_at, teams(id, tournament_id, team_name, team_tag, tournaments(title_en, title_hi, slug))'
+    )
     .in('verification_status', ['verified', 'corrected'])
     .gte('created_at', lookbackIso)
+    .lt('created_at', endIso)
     .limit(800);
 
   const validRows = (resultRows ?? []).filter((r) => {
@@ -382,13 +390,7 @@ async function fetchWeeklyTeamStandings(params: {
     return typeof stamp === 'string' && stamp >= startIso && stamp < endIso;
   });
 
-  const teamIds = Array.from(new Set(validRows.map((r) => String(r.team_id))));
-  if (teamIds.length === 0) return { champions: [], teams: [] };
-
-  const { data: teamMeta } = await db
-    .from('teams')
-    .select('id, tournament_id, team_name, team_tag, tournaments(title_en, title_hi, slug)')
-    .in('id', teamIds);
+  if (validRows.length === 0) return { champions: [], teams: [] };
 
   const teamById = new Map<
     string,
@@ -399,13 +401,49 @@ async function fetchWeeklyTeamStandings(params: {
       tournaments: GlobalLeaderboardTeamRow['tournaments'];
     }
   >();
-  for (const tm of teamMeta ?? []) {
-    teamById.set(String(tm.id), {
-      tournament_id: String(tm.tournament_id),
-      team_name: String(tm.team_name ?? 'Squad'),
-      team_tag: tm.team_tag ? String(tm.team_tag) : null,
-      tournaments: (tm.tournaments ?? null) as GlobalLeaderboardTeamRow['tournaments'],
-    });
+  const missingTeamIds: string[] = [];
+
+  for (const r of validRows) {
+    const tid = String(r.team_id);
+    if (teamById.has(tid)) continue;
+    const rawTeam = Array.isArray((r as Record<string, unknown>).teams)
+      ? ((r as Record<string, unknown>).teams as unknown[])[0]
+      : (r as Record<string, unknown>).teams;
+    const tm = rawTeam as
+      | {
+          id?: string;
+          tournament_id?: string;
+          team_name?: string;
+          team_tag?: string | null;
+          tournaments?: GlobalLeaderboardTeamRow['tournaments'];
+        }
+      | null
+      | undefined;
+    if (tm?.tournament_id) {
+      teamById.set(tid, {
+        tournament_id: String(tm.tournament_id),
+        team_name: String(tm.team_name ?? 'Squad'),
+        team_tag: tm.team_tag ? String(tm.team_tag) : null,
+        tournaments: (tm.tournaments ?? null) as GlobalLeaderboardTeamRow['tournaments'],
+      });
+    } else if (!missingTeamIds.includes(tid)) {
+      missingTeamIds.push(tid);
+    }
+  }
+
+  if (missingTeamIds.length > 0 && teamById.size === 0) {
+    const { data: teamMeta } = await db
+      .from('teams')
+      .select('id, tournament_id, team_name, team_tag, tournaments(title_en, title_hi, slug)')
+      .in('id', missingTeamIds);
+    for (const tm of teamMeta ?? []) {
+      teamById.set(String(tm.id), {
+        tournament_id: String(tm.tournament_id),
+        team_name: String(tm.team_name ?? 'Squad'),
+        team_tag: tm.team_tag ? String(tm.team_tag) : null,
+        tournaments: (tm.tournaments ?? null) as GlobalLeaderboardTeamRow['tournaments'],
+      });
+    }
   }
 
   const aggMap = new Map<string, GlobalLeaderboardTeamRow>();
@@ -477,7 +515,9 @@ async function fetchWeeklyWinnersBundleRaw(limit = 50): Promise<WeeklyWinnersBun
   };
 
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache(cacheKey, bundle, 180, 'leaderboard');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache(cacheKey, bundle, 180, 'leaderboard')
+    );
   }
   return bundle;
 }

@@ -248,4 +248,157 @@ describe('Squad War Performance Optimizations', () => {
     await purgeCloudflareEdgeCache({ prefixes: ['weekly_winners_v1_'] });
     expect(await readCloudflareEdgeCache('weekly_winners_v1_2026-12-19_50', 'leaderboard')).toBeNull();
   });
+
+  it('deduplicates concurrent cold D1 edge-cache reads into a single Worker request', async () => {
+    process.env.CLOUDFLARE_EDGE_WORKER_URL = 'https://squadwar-edge.example.workers.dev';
+    process.env.CLOUDFLARE_EDGE_API_SECRET = 'worker-secret-perf';
+
+    let workerFetchCount = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      workerFetchCount += 1;
+      await new Promise((r) => setTimeout(r, 15));
+      return new Response(JSON.stringify({ hit: true, value: { players: ['SOLO_KING'] } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const results = await Promise.all([
+      readCloudflareEdgeCache('daily_leaderboard_v1', 'leaderboard'),
+      readCloudflareEdgeCache('daily_leaderboard_v1', 'leaderboard'),
+      readCloudflareEdgeCache('daily_leaderboard_v1', 'leaderboard'),
+      readCloudflareEdgeCache('daily_leaderboard_v1', 'leaderboard'),
+    ]);
+
+    expect(workerFetchCount).toBe(1);
+    for (const r of results) {
+      expect(r).toEqual({ players: ['SOLO_KING'] });
+    }
+  });
+
+  it('reuses prefetched token transactions in getUserMatchHistory when complete to avoid duplicate DB queries', async () => {
+    const { getUserMatchHistory } = await import('@/features/results/history');
+    let tokenTxCalls = 0;
+
+    const fakeClient = {
+      from: (table: string) => {
+        if (table === 'team_members') {
+          return {
+            select: () => ({
+              eq: async () => ({ data: [{ team_id: 'team-1' }] }),
+            }),
+          };
+        }
+        if (table === 'registrations') {
+          return {
+            select: () => ({
+              in: () => ({
+                order: async () => ({
+                  data: [
+                    {
+                      id: 'reg-1',
+                      tournament_id: 'tr-1',
+                      team_id: 'team-1',
+                      status: 'approved',
+                      payment_status: 'verified',
+                      payment_amount: 20,
+                      payment_reference: 'AR-TOKEN-ENTRY',
+                      submitted_ff_ign: 'PLAYER',
+                      submitted_ff_uid: '1234567890',
+                      submitted_at: '2026-12-19T10:00:00.000Z',
+                      rejection_reason: null,
+                      teams: { team_name: 'Alpha' },
+                      tournaments: {
+                        title_en: 'Solo Cup',
+                        title_hi: 'सोलो कप',
+                        mode: 'solo',
+                        game_mode: 'custom',
+                        map: 'Bermuda',
+                        start_at: '2026-12-19T12:00:00.000Z',
+                        status: 'completed',
+                      },
+                    },
+                  ],
+                }),
+              }),
+            }),
+          };
+        }
+        if (table === 'match_teams' || table === 'match_results') {
+          return {
+            select: () => ({
+              in: () =>
+                table === 'match_results'
+                  ? { order: async () => ({ data: [] }) }
+                  : Promise.resolve({ data: [] }),
+            }),
+          };
+        }
+        if (table === 'token_transactions') {
+          tokenTxCalls += 1;
+          return {
+            select: () => ({
+              eq: () => ({
+                in: () => ({
+                  order: async () => ({ data: [] }),
+                }),
+              }),
+            }),
+          };
+        }
+        return { select: () => ({ eq: async () => ({ data: [] }) }) };
+      },
+    } as never;
+
+    const records = await getUserMatchHistory('user-1', {
+      client: fakeClient,
+      prefetchedTokenTxsComplete: true,
+      prefetchedTokenTxs: [
+        {
+          id: 'tx-1',
+          user_id: 'user-1',
+          tx_type: 'win_reward_credited',
+          token_currency: 'A',
+          amount: 38,
+          tournament_id: 'tr-1',
+          match_id: null,
+          registration_id: null,
+          note: 'Winner',
+          created_at: '2026-12-19T13:00:00.000Z',
+        } as never,
+      ],
+    });
+
+    expect(tokenTxCalls).toBe(0);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.outcome).toBe('win');
+    expect(records[0]?.prizeTokens).toBe(38);
+  });
+
+  it('skips GoTrue listFactors() HTTP roundtrip on standard AAL2 and non-MFA sensitive actions', async () => {
+    const { checkSensitiveOperationAal2 } = await import('@/lib/auth/mfa');
+    const listFactorsMock = vi.fn(async () => ({ data: { all: [], totp: [] }, error: null }));
+
+    const makeClient = (currentLevel: 'aal1' | 'aal2', nextLevel: 'aal1' | 'aal2') =>
+      ({
+        auth: {
+          mfa: {
+            getAuthenticatorAssuranceLevel: async () => ({
+              data: { currentLevel, nextLevel },
+              error: null,
+            }),
+            listFactors: listFactorsMock,
+          },
+        },
+        from: () => ({
+          select: () => ({
+            eq: async () => ({ data: [] }),
+          }),
+        }),
+      }) as never;
+
+    expect((await checkSensitiveOperationAal2(makeClient('aal2', 'aal2'), 'user-aal2')).allowed).toBe(true);
+    expect((await checkSensitiveOperationAal2(makeClient('aal1', 'aal1'), 'user-plain')).allowed).toBe(true);
+    expect(listFactorsMock).not.toHaveBeenCalled();
+  });
 });

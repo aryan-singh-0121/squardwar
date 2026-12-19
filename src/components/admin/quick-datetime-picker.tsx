@@ -14,6 +14,18 @@ export function formatLocalInput(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+/**
+ * Parses an ISO timestamp (including UTC `Z`) into a local `YYYY-MM-DDTHH:mm` picker value
+ * so creating or editing matches preserves the exact local clock time instead of slicing UTC.
+ */
+export function formatLocalInputFromIso(
+  iso: string | null | undefined,
+  fallbackMs = Date.now()
+): string {
+  const parsed = iso ? Date.parse(iso) : NaN;
+  return formatLocalInput(Number.isFinite(parsed) ? parsed : fallbackMs);
+}
+
 export function buildClockPreset(daysAhead: number, hour24: number, minute = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + daysAhead);

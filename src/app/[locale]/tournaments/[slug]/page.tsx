@@ -79,14 +79,15 @@ export default async function TournamentDetailPage({
 }) {
   const { locale, slug } = await params;
   setRequestLocale(locale);
-  const detail = await getTournamentDetailBySlug(slug);
+  const [detail, t, tCommon] = await Promise.all([
+    getTournamentDetailBySlug(slug),
+    getTranslations('tournaments'),
+    getTranslations('common'),
+  ]);
 
   if (!detail) {
     notFound();
   }
-
-  const t = await getTranslations('tournaments');
-  const tCommon = await getTranslations('common');
 
   const { tournament, scoringRules, roomSeats = [], leaderboard, pauseState } = detail;
   const title = pickLocalized(locale, tournament.title_en, tournament.title_hi);

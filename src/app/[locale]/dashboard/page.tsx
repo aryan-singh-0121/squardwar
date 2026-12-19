@@ -33,10 +33,12 @@ export default async function DashboardOverviewPage({
 }: {
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  const session = await getAuthSessionContext();
-  const supabase = await createServerSupabaseClient();
-  const t = await getTranslations('dashboard');
+  const [{ locale }, session, supabase, t] = await Promise.all([
+    params,
+    getAuthSessionContext(),
+    createServerSupabaseClient(),
+    getTranslations('dashboard'),
+  ]);
 
   if (!session.user || !supabase) return null;
 

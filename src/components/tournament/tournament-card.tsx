@@ -75,7 +75,8 @@ export function TournamentCard({
           alt={title}
           width={640}
           height={360}
-          loading="lazy"
+          loading={index < 3 ? 'eager' : 'lazy'}
+          fetchPriority={index === 0 ? 'high' : undefined}
           decoding="async"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
@@ -162,7 +163,7 @@ export function TournamentCard({
           <TournamentCountdown
             targetIso={countdownTarget}
             createdAtIso={tournament.created_at}
-            label={canJoinNow || effectiveStatus === 'published' ? 'Starts In' : 'Match'}
+            label="Starts In"
           />
         )}
 

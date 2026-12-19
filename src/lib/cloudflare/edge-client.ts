@@ -1,3 +1,5 @@
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
+
 /**
  * Next.js server-side bridge to the Squad War Cloudflare Worker (D1 + R2 + Edge Cache).
  * Never imports into browser bundles — uses server secrets (`CLOUDFLARE_EDGE_API_SECRET`).
@@ -64,7 +66,7 @@ export async function checkCloudflareD1RateLimit(
         'x-edge-secret': cfg.apiSecret,
       },
       body: JSON.stringify({ key, maxRequests, windowMs }),
-      signal: AbortSignal.timeout(1200),
+      signal: AbortSignal.timeout(700),
     });
 
     if (!res.ok) return null;
@@ -130,7 +132,7 @@ export async function uploadPublicImageToCloudflareR2({
   }
 }
 
-const L1_DEFAULT_FRESH_MS = 15_000;
+const L1_DEFAULT_FRESH_MS = 30_000;
 const L1_STALE_FALLBACK_MS = 10 * 60_000;
 const L1_MAX_ENTRIES = 128;
 
@@ -142,6 +144,8 @@ interface L1CacheEntry {
 }
 
 const cloudflareL1Cache = new Map<string, L1CacheEntry>();
+const inflightReads = new Map<string, Promise<unknown | null>>();
+const revalidatingKeys = new Set<string>();
 
 function setL1CacheEntry(
   key: string,
@@ -189,6 +193,8 @@ function evictL1CacheEntries(params: {
 
 export function resetCloudflareL1CacheForTests(): void {
   cloudflareL1Cache.clear();
+  inflightReads.clear();
+  revalidatingKeys.clear();
 }
 
 const PUBLIC_CACHE_SUMMARY_KEYS = new Set([
@@ -213,6 +219,47 @@ function isAllowedPublicCacheKey(key: string): boolean {
   );
 }
 
+async function fetchEdgeCacheFromWorker<T>(
+  key: string,
+  category: CloudflareCacheCategory,
+  cfg: CloudflareEdgeConfig,
+  staleFallback: L1CacheEntry | undefined,
+  now: number
+): Promise<T | null> {
+  const existingInflight = inflightReads.get(key) as Promise<T | null> | undefined;
+  if (existingInflight) {
+    return existingInflight;
+  }
+
+  const reqPromise = (async (): Promise<T | null> => {
+    try {
+      const res = await fetch(`${cfg.workerUrl}/api/edge/cache?key=${encodeURIComponent(key)}`, {
+        headers: {
+          'x-edge-secret': cfg.apiSecret,
+        },
+        signal: AbortSignal.timeout(320),
+      });
+      if (!res.ok) {
+        return staleFallback && staleFallback.staleUntil > now ? (staleFallback.value as T) : null;
+      }
+      const data = (await res.json()) as { hit?: boolean; value?: T };
+      if (data.hit && data.value !== undefined) {
+        setL1CacheEntry(key, data.value, category, 360);
+        return data.value;
+      }
+      cloudflareL1Cache.delete(key);
+      return null;
+    } catch {
+      return staleFallback && staleFallback.staleUntil > now ? (staleFallback.value as T) : null;
+    } finally {
+      inflightReads.delete(key);
+    }
+  })();
+
+  inflightReads.set(key, reqPromise);
+  return reqPromise;
+}
+
 export async function readCloudflareEdgeCache<T>(
   key: string,
   category: CloudflareCacheCategory = 'general'
@@ -227,26 +274,22 @@ export async function readCloudflareEdgeCache<T>(
     return l1.value as T;
   }
 
-  try {
-    const res = await fetch(`${cfg.workerUrl}/api/edge/cache?key=${encodeURIComponent(key)}`, {
-      headers: {
-        'x-edge-secret': cfg.apiSecret,
-      },
-      signal: AbortSignal.timeout(320),
-    });
-    if (!res.ok) {
-      return l1 && l1.staleUntil > now ? (l1.value as T) : null;
+  // Serve stale L1 immediately while refreshing D1 in background to avoid 15-30s stalls
+  if (!process.env.VITEST && l1 && l1.staleUntil > now) {
+    if (!revalidatingKeys.has(key)) {
+      revalidatingKeys.add(key);
+      scheduleBackgroundTask(async () => {
+        try {
+          await fetchEdgeCacheFromWorker<T>(key, category, cfg, l1, Date.now());
+        } finally {
+          revalidatingKeys.delete(key);
+        }
+      });
     }
-    const data = (await res.json()) as { hit?: boolean; value?: T };
-    if (data.hit && data.value !== undefined) {
-      setL1CacheEntry(key, data.value, category, 360);
-      return data.value;
-    }
-    cloudflareL1Cache.delete(key);
-    return null;
-  } catch {
-    return l1 && l1.staleUntil > now ? (l1.value as T) : null;
+    return l1.value as T;
   }
+
+  return fetchEdgeCacheFromWorker<T>(key, category, cfg, l1, now);
 }
 
 export async function writeCloudflareEdgeCache(

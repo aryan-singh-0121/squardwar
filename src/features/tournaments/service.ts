@@ -5,6 +5,7 @@ import { createPublicSupabaseClient } from '@/lib/supabase/public';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS } from '@/lib/cache/tags';
 import { readCloudflareEdgeCache, writeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import { getAdminAssignedRoomSeats, mergeRoomSeats } from '@/features/tournaments/room-seats';
 import { getPauseState, type PauseStateEntry } from '@/features/tournaments/pause-state';
 import {
@@ -161,7 +162,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
       fallbackCurated: false,
     };
     if (!process.env.VITEST) {
-      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments');
+      scheduleBackgroundTask(() =>
+        writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments')
+      );
     }
     return snapshot;
   }
@@ -189,7 +192,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
       fallbackCurated: false,
     };
     if (!process.env.VITEST) {
-      void writeCloudflareEdgeCache('public_tournament_snapshot_v1', emptySnapshot, 360, 'tournaments');
+      scheduleBackgroundTask(() =>
+        writeCloudflareEdgeCache('public_tournament_snapshot_v1', emptySnapshot, 360, 'tournaments')
+      );
     }
     return emptySnapshot;
   }
@@ -202,7 +207,9 @@ async function fetchPublicTournamentSnapshotRaw(): Promise<{
     fallbackCurated: false,
   };
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache('public_tournament_snapshot_v1', snapshot, 360, 'tournaments')
+    );
   }
   return snapshot;
 }
@@ -522,7 +529,9 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
   };
 
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache(detailCacheKey, detailPayload, 180, 'tournaments');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache(detailCacheKey, detailPayload, 180, 'tournaments')
+    );
   }
 
   return detailPayload;
@@ -828,7 +837,9 @@ async function fetchPlatformPublicTelemetryRaw() {
     champions: champions ?? [],
   };
   if (!process.env.VITEST) {
-    void writeCloudflareEdgeCache('public_platform_telemetry_v1', telemetry, 360, 'tournaments');
+    scheduleBackgroundTask(() =>
+      writeCloudflareEdgeCache('public_platform_telemetry_v1', telemetry, 360, 'tournaments')
+    );
   }
   return telemetry;
 }

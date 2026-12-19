@@ -23,6 +23,8 @@ interface TournamentPlayerState {
   defaultUid: string;
   defaultIgn: string;
   defaultFfLevel: number | null;
+  defaultABalance: number | null;
+  defaultArBalance: number | null;
   roomAccess: PlayerRoomAccessView | null;
 }
 
@@ -32,6 +34,8 @@ const DEFAULT_STATE: TournamentPlayerState = {
   defaultUid: '',
   defaultIgn: '',
   defaultFfLevel: null,
+  defaultABalance: null,
+  defaultArBalance: null,
   roomAccess: null,
 };
 
@@ -102,6 +106,10 @@ export function TournamentDetailAccessProvider({
           gameNickname?: string;
           ffLevel?: number | null;
         } | null;
+        walletBalance?: {
+          aBalance?: number;
+          arBalance?: number;
+        } | null;
         roomAccess?: PlayerRoomAccessView | null;
       };
       setState({
@@ -110,6 +118,8 @@ export function TournamentDetailAccessProvider({
         defaultUid: data.profile?.freefireUid ?? '',
         defaultIgn: data.profile?.gameNickname ?? '',
         defaultFfLevel: typeof data.profile?.ffLevel === 'number' ? data.profile.ffLevel : null,
+        defaultABalance: typeof data.walletBalance?.aBalance === 'number' ? data.walletBalance.aBalance : null,
+        defaultArBalance: typeof data.walletBalance?.arBalance === 'number' ? data.walletBalance.arBalance : null,
         roomAccess: data.roomAccess ?? null,
       });
     } catch {
@@ -220,6 +230,8 @@ export function TournamentDetailActionSlot({
       defaultIgn={player.defaultIgn}
       defaultUid={player.defaultUid}
       defaultFfLevel={player.defaultFfLevel}
+      defaultABalance={player.defaultABalance}
+      defaultArBalance={player.defaultArBalance}
       userId={player.userId}
     />
   );

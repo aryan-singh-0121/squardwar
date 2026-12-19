@@ -14,7 +14,11 @@ import {
 } from '@/lib/utilities/cn';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
-import { QuickDateTimePicker, formatLocalInput } from '@/components/admin/quick-datetime-picker';
+import {
+  QuickDateTimePicker,
+  formatLocalInput,
+  formatLocalInputFromIso,
+} from '@/components/admin/quick-datetime-picker';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
@@ -268,9 +272,9 @@ export function AdminTournamentManager({
   };
   const [iconUrl, setIconUrl] = useState('');
   const [highlightsEn, setHighlightsEn] = useState('');
-  const [registrationStart, setRegistrationStart] = useState(() => new Date().toISOString().slice(0, 16));
+  const [registrationStart, setRegistrationStart] = useState(() => formatLocalInput(Date.now()));
   const [startAt, setStartAt] = useState(() =>
-    new Date(Date.now() + 86400_000 * 4).toISOString().slice(0, 16)
+    formatLocalInput(Date.now() + 86400_000 * 4)
   );
   const [rulesEn, setRulesEn] = useState('');
   const [rewardEn, setRewardEn] = useState('');
@@ -345,8 +349,8 @@ export function AdminTournamentManager({
     setPerKillTokens(t.per_kill_tokens ?? 0);
     setIconUrl(t.icon_url ?? '');
     setHighlightsEn(t.highlights_en ?? '');
-    setRegistrationStart(t.registration_start.slice(0, 16));
-    setStartAt(t.start_at.slice(0, 16));
+    setRegistrationStart(formatLocalInputFromIso(t.registration_start));
+    setStartAt(formatLocalInputFromIso(t.start_at));
     setRulesEn(t.rules_en);
     setRewardEn(t.reward_description_en);
     setBannerUrl(t.banner_url ?? '');

@@ -45,6 +45,8 @@ export function QuickEnrollModal({
   defaultIgn,
   defaultUid,
   defaultFfLevel = null,
+  defaultABalance = null,
+  defaultArBalance = null,
   userId,
 }: {
   tournamentId: string;
@@ -67,6 +69,8 @@ export function QuickEnrollModal({
   defaultIgn?: string;
   defaultUid?: string;
   defaultFfLevel?: number | null;
+  defaultABalance?: number | null;
+  defaultArBalance?: number | null;
   userId?: string;
 }) {
   const router = useRouter();
@@ -141,9 +145,13 @@ export function QuickEnrollModal({
   }, [requiresTeamRoster, teamSize, teammates]);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [payMethod, setPayMethod] = useState<'AR' | 'A'>('A');
-  const [aBalance, setABalance] = useState(0);
-  const [arBalance, setArBalance] = useState(0);
+  const [payMethodOverride, setPayMethod] = useState<'AR' | 'A' | null>(null);
+  const [fetchedBalances, setFetchedBalances] = useState<{ a: number; ar: number } | null>(null);
+
+  const aBalance = fetchedBalances?.a ?? (typeof defaultABalance === 'number' ? defaultABalance : 0);
+  const arBalance = fetchedBalances?.ar ?? (typeof defaultArBalance === 'number' ? defaultArBalance : 0);
+  const payMethod: 'AR' | 'A' =
+    payMethodOverride ?? (entryFee > 0 && arBalance >= entryFee ? 'AR' : 'A');
 
   useEffect(() => {
     const onSeatPickEvent = (event: Event) => {
@@ -167,17 +175,14 @@ export function QuickEnrollModal({
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d) {
-          const nextA = d.aBalance ?? 0;
-          const nextAr = d.arBalance ?? 0;
-          setABalance(nextA);
-          setArBalance(nextAr);
-          if (entryFee > 0) {
-            setPayMethod(nextAr >= entryFee ? 'AR' : 'A');
-          }
+          setFetchedBalances({
+            a: d.aBalance ?? 0,
+            ar: d.arBalance ?? 0,
+          });
         }
       })
       .catch(() => {});
-  }, [open, isSignedIn, entryFee]);
+  }, [open, isSignedIn]);
 
   const effectiveUid = hasPermanentUid
     ? boundUid

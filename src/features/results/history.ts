@@ -1,4 +1,6 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import type { TokenTransaction } from '@/types/database';
 
 export interface MatchHistoryRecord {
   id: string;
@@ -125,8 +127,23 @@ function buildMatchHistoryEntry(params: {
   };
 }
 
-export async function getUserMatchHistory(userId: string): Promise<MatchHistoryRecord[]> {
-  const supabase = await createServerSupabaseClient();
+const MATCH_HISTORY_TX_TYPES = new Set([
+  'win_reward_credited',
+  'match_refund',
+  'match_entry',
+  'ar_entry_fee_spent',
+  'entry_fee_paid',
+]);
+
+export async function getUserMatchHistory(
+  userId: string,
+  options?: {
+    client?: SupabaseClient;
+    prefetchedTokenTxs?: TokenTransaction[];
+    prefetchedTokenTxsComplete?: boolean;
+  }
+): Promise<MatchHistoryRecord[]> {
+  const supabase = options?.client ?? (await createServerSupabaseClient());
   if (!supabase) return [];
 
   const { data: memberRows } = await supabase
@@ -137,7 +154,11 @@ export async function getUserMatchHistory(userId: string): Promise<MatchHistoryR
   const teamIds = (memberRows ?? []).map((r) => r.team_id);
   if (teamIds.length === 0) return [];
 
-  const [{ data: registrations }, { data: matchTeams }, { data: results }, { data: tokenTxs }] =
+  const reusePrefetchedTxs = Boolean(
+    options?.prefetchedTokenTxs && options?.prefetchedTokenTxsComplete
+  );
+
+  const [{ data: registrations }, { data: matchTeams }, { data: results }, tokenTxRes] =
     await Promise.all([
       supabase
         .from('registrations')
@@ -155,15 +176,21 @@ export async function getUserMatchHistory(userId: string): Promise<MatchHistoryR
         .select('id, match_id, team_id, placement, kills, total_points, verification_status, updated_at')
         .in('team_id', teamIds)
         .order('updated_at', { ascending: false }),
-      supabase
-        .from('token_transactions')
-        .select('id, tx_type, token_currency, amount, match_id, tournament_id, registration_id, note, created_at')
-        .eq('user_id', userId)
-        .in('tx_type', ['win_reward_credited', 'match_refund', 'match_entry', 'ar_entry_fee_spent', 'entry_fee_paid'])
-        .order('created_at', { ascending: false }),
+      reusePrefetchedTxs
+        ? Promise.resolve({
+            data: (options?.prefetchedTokenTxs ?? []).filter((tx) =>
+              MATCH_HISTORY_TX_TYPES.has(tx.tx_type)
+            ),
+          })
+        : supabase
+            .from('token_transactions')
+            .select('id, tx_type, token_currency, amount, match_id, tournament_id, registration_id, note, created_at')
+            .eq('user_id', userId)
+            .in('tx_type', Array.from(MATCH_HISTORY_TX_TYPES))
+            .order('created_at', { ascending: false }),
     ]);
 
-  const txList = tokenTxs ?? [];
+  const txList = tokenTxRes.data ?? [];
   const resultList = results ?? [];
   const matchTeamList = matchTeams ?? [];
 

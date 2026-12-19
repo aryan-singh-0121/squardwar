@@ -1,5 +1,7 @@
+import { unstable_cache } from 'next/cache';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
+import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 
 const SYSTEM_SEAT_ROSTER_TITLE = '__ARENAX_ROOM_SEAT_ROSTER__';
 
@@ -43,7 +45,7 @@ function parseSystemRosterJson(raw: string | null | undefined): AdminAssignedSea
   }
 }
 
-export async function getAdminAssignedRoomSeats(tournamentId: string): Promise<AdminAssignedSeatRecord[]> {
+async function fetchAdminAssignedRoomSeatsRaw(tournamentId: string): Promise<AdminAssignedSeatRecord[]> {
   if (process.env.VITEST) return [];
   const service = createServiceRoleSupabaseClient();
   if (!service) return [];
@@ -87,6 +89,15 @@ export async function getAdminAssignedRoomSeats(tournamentId: string): Promise<A
   }
 }
 
+export async function getAdminAssignedRoomSeats(tournamentId: string): Promise<AdminAssignedSeatRecord[]> {
+  if (process.env.VITEST) return [];
+  return unstable_cache(
+    async () => fetchAdminAssignedRoomSeatsRaw(tournamentId),
+    ['admin-room-seats-v1', tournamentId],
+    { revalidate: 120, tags: [CACHE_TAGS.tournaments] }
+  )();
+}
+
 export async function removeAdminAssignedRoomSeat(
   tournamentId: string,
   seatNumber: number
@@ -103,11 +114,12 @@ export async function removeAdminAssignedRoomSeat(
     .eq('seat_number', seatNumber);
 
   if (!delErr) {
-    const seats = await getAdminAssignedRoomSeats(tournamentId);
+    revalidatePublicTag(CACHE_TAGS.tournaments);
+    const seats = await fetchAdminAssignedRoomSeatsRaw(tournamentId);
     return { ok: true, seats };
   }
 
-  const existing = await getAdminAssignedRoomSeats(tournamentId);
+  const existing = await fetchAdminAssignedRoomSeatsRaw(tournamentId);
   const nextList = existing.filter((s) => s.seat_number !== seatNumber);
 
   const { data: sysRow } = await service
@@ -128,6 +140,7 @@ export async function removeAdminAssignedRoomSeat(
     if (updErr) return { ok: false, error: updErr.message, seats: existing };
   }
 
+  revalidatePublicTag(CACHE_TAGS.tournaments);
   return { ok: true, seats: nextList };
 }
 

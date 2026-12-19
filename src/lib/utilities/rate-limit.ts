@@ -134,7 +134,7 @@ export async function checkSharedRateLimit(
           ['PEXPIRE', redisKey, windowMs, 'NX'],
           ['PTTL', redisKey],
         ]),
-        signal: AbortSignal.timeout(1200),
+        signal: AbortSignal.timeout(800),
       });
       if (res.ok) {
         const data = (await res.json()) as Array<{ result?: number }>;
@@ -182,7 +182,7 @@ export async function checkSharedRateLimit(
           p_max: maxRequests,
           p_window_ms: windowMs,
         }),
-        signal: AbortSignal.timeout(1400),
+        signal: AbortSignal.timeout(900),
       });
       if (res.ok) {
         const data = (await res.json()) as {
