@@ -240,11 +240,11 @@ export function HomeTournamentFilter({
 
   return (
     <section id="home-lobby-filter" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
-      <div className="space-y-4 rounded-2xl border border-amber-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(245,158,11,0.11),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(34,211,238,0.08),transparent_52%),linear-gradient(180deg,rgba(15,21,36,0.96)_0%,rgba(8,12,22,0.98)_100%)] p-3.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] sm:p-5">
+      <div className="space-y-4 rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.09),transparent_52%),linear-gradient(180deg,rgba(15,20,30,0.94)_0%,rgba(8,10,16,0.98)_100%)] p-3.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-5">
         {/* Single Compact Flipkart-style Search + Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-1.5 text-xs font-bold text-amber-200">
-            <Trophy className="h-3.5 w-3.5 text-amber-400" />
+          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-200">
+            <Trophy className="h-3.5 w-3.5 text-sky-300" />
             <span>
               {filtered.length}/{tournaments.length} Live
             </span>
@@ -266,12 +266,12 @@ export function HomeTournamentFilter({
             size="sm"
             variant="outline"
             onClick={openFilterDrawer}
-            className="h-9 shrink-0 gap-1.5 rounded-xl border-white/15 bg-[#070B14] px-3 text-xs font-semibold text-white hover:border-amber-400/50"
+            className="h-9 shrink-0 gap-1.5 rounded-xl border-white/15 bg-[#080C15] px-3 text-xs font-semibold text-white hover:border-sky-400/50"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-amber-400" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
             <span>Filter</span>
             {activeFilterCount > 0 && (
-              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-black text-slate-950">
+              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-400 px-1 text-[10px] font-bold text-slate-950">
                 {activeFilterCount}
               </span>
             )}
@@ -358,7 +358,7 @@ export function HomeTournamentFilter({
           <div className="flex max-h-[82vh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-white/10 bg-[#0B101C] shadow-2xl sm:rounded-2xl">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
               <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4 text-amber-400" />
+                <SlidersHorizontal className="h-4 w-4 text-sky-300" />
                 <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
                   Filter Tournaments
                 </span>
@@ -385,11 +385,11 @@ export function HomeTournamentFilter({
                       onClick={() => setActiveCategory(cat.id)}
                       className={`flex w-full cursor-pointer items-center gap-2 border-l-2 px-3 py-3 text-left text-xs font-semibold transition ${
                         selected
-                          ? 'border-amber-400 bg-[#0B101C] text-white'
+                          ? 'border-sky-400 bg-[#0B101C] text-white'
                           : 'border-transparent text-slate-400 hover:text-slate-200'
                       }`}
                     >
-                      <cat.icon className={`h-3.5 w-3.5 shrink-0 ${selected ? 'text-amber-400' : 'text-slate-500'}`} />
+                      <cat.icon className={`h-3.5 w-3.5 shrink-0 ${selected ? 'text-sky-300' : 'text-slate-500'}`} />
                       <span className="truncate">{cat.label}</span>
                     </button>
                   );
@@ -407,12 +407,12 @@ export function HomeTournamentFilter({
                       onClick={() => activeCategoryOptions.set(opt.value)}
                       className={`flex w-full cursor-pointer items-center justify-between rounded-xl border px-3 py-2.5 text-left text-xs font-medium transition ${
                         checked
-                          ? 'border-amber-400/50 bg-amber-500/12 text-amber-200'
+                          ? 'border-sky-400/50 bg-sky-500/12 text-sky-200'
                           : 'border-white/[0.06] bg-[#070B14]/80 text-slate-300 hover:border-white/15 hover:text-white'
                       }`}
                     >
                       <span>{opt.label}</span>
-                      {checked && <Check className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
+                      {checked && <Check className="h-3.5 w-3.5 shrink-0 text-sky-300" />}
                     </button>
                   );
                 })}
@@ -434,7 +434,7 @@ export function HomeTournamentFilter({
                 type="button"
                 size="sm"
                 onClick={applyDrawerFilters}
-                className="min-w-[130px] rounded-xl bg-amber-400 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                className="min-w-[130px] rounded-full border-0 bg-gradient-to-b from-sky-500 to-blue-600 text-xs font-semibold text-white hover:brightness-110"
               >
                 Apply Filters
               </Button>

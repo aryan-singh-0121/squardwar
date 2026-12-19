@@ -25,14 +25,12 @@ const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
   experimental: {
-    inlineCss: true,
     staleTimes: {
       dynamic: 150,
       static: 300,
     },
     optimizePackageImports: [
       'lucide-react',
-      'framer-motion',
       '@radix-ui/react-tabs',
       'sonner',
     ],

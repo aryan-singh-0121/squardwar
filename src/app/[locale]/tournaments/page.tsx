@@ -52,7 +52,7 @@ export default async function TournamentsPage({
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <LiveSyncListener
         targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
-        pollIntervalMs={25_000}
+        pollIntervalMs={60_000}
       />
       <JsonLd
         data={[

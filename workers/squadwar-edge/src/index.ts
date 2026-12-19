@@ -96,6 +96,7 @@ function jsonResponse(body: unknown, status = 200, extraHeaders?: HeadersInit): 
 
 const PUBLIC_SUMMARY_CACHE_KEYS = new Set([
   'public_tournaments_v1',
+  'public_tournaments_v1_48',
   'public_tournament_snapshot_v1',
   'public_platform_telemetry_v1',
   'daily_leaderboard_v1',
@@ -103,14 +104,29 @@ const PUBLIC_SUMMARY_CACHE_KEYS = new Set([
   'public_site_settings_v1',
 ]);
 const TOURNAMENT_DETAIL_KEY_RE = /^tournament_detail_[a-z0-9-]{1,120}$/;
-const ALLOWED_PURGE_PREFIXES = new Set(['tournament_detail_']);
+const DAILY_LEADERBOARD_KEY_RE = /^daily_leaderboard_v1_(?:50|100|200)$/;
+const WEEKLY_WINNERS_KEY_RE = /^weekly_winners_v1_\d{4}-\d{2}-\d{2}_(?:50|100|200)$/;
+const ALLOWED_PURGE_PREFIXES = new Set([
+  'tournament_detail_',
+  'daily_leaderboard_v1_',
+  'weekly_winners_v1_',
+]);
 
 function isAllowedCacheKey(key: string): boolean {
-  return PUBLIC_SUMMARY_CACHE_KEYS.has(key) || TOURNAMENT_DETAIL_KEY_RE.test(key);
+  return (
+    PUBLIC_SUMMARY_CACHE_KEYS.has(key) ||
+    TOURNAMENT_DETAIL_KEY_RE.test(key) ||
+    DAILY_LEADERBOARD_KEY_RE.test(key) ||
+    WEEKLY_WINNERS_KEY_RE.test(key)
+  );
 }
 
 function isAllowedPurgePrefix(prefix: string): boolean {
-  return ALLOWED_PURGE_PREFIXES.has(prefix) || TOURNAMENT_DETAIL_KEY_RE.test(prefix);
+  return (
+    ALLOWED_PURGE_PREFIXES.has(prefix) ||
+    TOURNAMENT_DETAIL_KEY_RE.test(prefix) ||
+    WEEKLY_WINNERS_KEY_RE.test(prefix)
+  );
 }
 
 async function computeKeyedSha256Hex(input: string, secret: string): Promise<string> {

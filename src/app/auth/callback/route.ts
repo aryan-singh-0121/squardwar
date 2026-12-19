@@ -2,6 +2,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { ensureUniqueUserCode } from '@/features/admin/user-controls';
+import {
+  allocateUniqueUsername,
+  isLegacyAutoUsername,
+  pickPreferredUsernameSource,
+} from '@/lib/utilities/username';
 import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { resolvePostLoginDestination, sanitizeRedirectPath } from '@/lib/utilities/sanitize';
@@ -68,7 +73,52 @@ export async function GET(request: NextRequest) {
         await supabase.rpc('claim_welcome_and_referral', {
           p_referral_code: isFreshSignup ? callbackRef || null : null,
         }).then(() => undefined, () => undefined);
-        await ensureUniqueUserCode(auth.user.id, createServiceRoleSupabaseClient()).catch(() => undefined);
+        const serviceDb = createServiceRoleSupabaseClient();
+        await ensureUniqueUserCode(auth.user.id, serviceDb).catch(() => undefined);
+        if (serviceDb) {
+          try {
+            const { data: currentProfile } = await serviceDb
+              .from('profiles')
+              .select('username, full_name, game_nickname')
+              .eq('id', auth.user.id)
+              .maybeSingle();
+            if (
+              currentProfile &&
+              (!currentProfile.username ||
+                isLegacyAutoUsername(currentProfile.username) ||
+                (isFreshSignup && /_[0-9a-f]{5,8}$/i.test(currentProfile.username)))
+            ) {
+              const safeEmail =
+                auth.user.email && !/@users\.squadwar\.local$/i.test(auth.user.email)
+                  ? auth.user.email
+                  : undefined;
+              const sourceName = pickPreferredUsernameSource([
+                currentProfile.full_name,
+                typeof auth.user.user_metadata?.full_name === 'string'
+                  ? auth.user.user_metadata.full_name
+                  : null,
+                typeof auth.user.user_metadata?.name === 'string' ? auth.user.user_metadata.name : null,
+                currentProfile.game_nickname,
+                safeEmail,
+                currentProfile.username,
+              ]);
+              const cleanHandle = await allocateUniqueUsername(
+                serviceDb,
+                sourceName,
+                auth.user.id,
+                safeEmail
+              );
+              if (cleanHandle && cleanHandle !== currentProfile.username) {
+                await serviceDb
+                  .from('profiles')
+                  .update({ username: cleanHandle })
+                  .eq('id', auth.user.id);
+              }
+            }
+          } catch {
+            // Non-blocking: login continues even if optional handle polish fails
+          }
+        }
 
         const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', auth.user.id);
         const roles = (roleRows ?? []).map((r) => r.role as AdminRole);

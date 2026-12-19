@@ -118,6 +118,11 @@ describe('AI Crawler Permissions & Agentic Markdown Negotiation', () => {
     expect(home.status).toBe(200);
     expect(home.markdown).toContain('# Squad War');
 
+    const winnersMd = await buildMarkdownForPublicPath('/en/winners', 'https://squad-war-wheat.vercel.app');
+    expect(winnersMd.status).toBe(200);
+    expect(winnersMd.markdown).toContain('7-Day');
+    expect(winnersMd.markdown).toContain('https://squad-war-wheat.vercel.app/en/winners');
+
     const missing = await buildMarkdownForPublicPath(
       '/__ora-404-probe-test',
       'https://squad-war-wheat.vercel.app'

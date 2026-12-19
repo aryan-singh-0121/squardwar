@@ -145,18 +145,8 @@ export function DeviceCookieSync({
       if (preloadedModeRef.current !== modeKey) {
         preloadedModeRef.current = modeKey;
         const routesToWarm = summaryId
-          ? [
-              '/',
-              '/tournaments',
-              '/dashboard/tickets',
-              '/dashboard/wallet',
-              '/dashboard/history',
-              '/winners',
-              '/rules',
-              '/settings',
-              '/dashboard',
-            ]
-          : ['/', '/tournaments', '/winners', '/rules', '/login', '/register', '/forgot-password'];
+          ? ['/', '/tournaments', '/dashboard/tickets', '/dashboard/wallet']
+          : ['/', '/tournaments', '/winners'];
 
         routesToWarm.forEach((route, idx) => {
           const t = setTimeout(() => {
@@ -167,7 +157,7 @@ export function DeviceCookieSync({
                 // Ignore prefetch errors on offline connections
               }
             }
-          }, idx * 120);
+          }, idx * 250);
           timers.push(t);
         });
       }

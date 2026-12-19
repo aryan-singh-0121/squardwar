@@ -60,16 +60,16 @@ async function DeferredTopPlayersSection({ title }: { title: string }) {
   const telemetry = await getPlatformPublicTelemetry();
   return (
     <section className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-      <div className="rounded-xl border border-white/[0.08] bg-[#0D111A] px-4 py-3">
+      <div className="rounded-2xl border border-white/[0.09] bg-white/[0.03] px-4 py-3.5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Crown className="h-4 w-4 text-amber-400" />
-            <h2 className="font-display text-sm font-bold text-white sm:text-base">{title}</h2>
+            <Crown className="h-4 w-4 text-sky-300" />
+            <h2 className="font-display text-sm font-semibold text-white sm:text-base">{title}</h2>
             {telemetry.topPlayers.length === 0 && (
               <span className="text-xs text-slate-400">&bull; Win today to claim #1</span>
             )}
           </div>
-          <Button variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-amber-300 hover:text-amber-200" asChild>
+          <Button variant="ghost" size="sm" className="h-7 px-2.5 text-xs text-sky-300 hover:bg-sky-500/10 hover:text-sky-200" asChild>
             <Link href="/winners">Leaderboard &rarr;</Link>
           </Button>
         </div>
@@ -79,10 +79,10 @@ async function DeferredTopPlayersSection({ title }: { title: string }) {
             {telemetry.topPlayers.slice(0, 3).map((p, idx) => (
               <div
                 key={p.player_id}
-                className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-[#080B12] px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-xl border border-white/[0.07] bg-[#0B0F18]/90 px-3 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <span className="font-mono font-bold text-amber-300">#{idx + 1}</span>
+                  <span className="font-mono font-bold text-sky-300">#{idx + 1}</span>
                   <span className="truncate font-semibold text-white">
                     {p.game_nickname || p.username}
                   </span>
@@ -125,13 +125,13 @@ async function DeferredChampionsSection({
         {telemetry.champions.map((c) => (
           <div key={`${c.tournament_id}-${c.team_id}`} className="ax-glass-card ax-glow-border rounded-xl p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 font-display text-xl font-bold text-white">
-                <Crown className="h-5 w-5 text-amber-400" />
+              <span className="flex items-center gap-2 font-display text-xl font-semibold text-white">
+                <Crown className="h-5 w-5 text-sky-300" />
                 {c.team_name}
               </span>
-              <Badge variant="purple">{c.booyahs} Booyah</Badge>
+              <Badge variant="default">{c.booyahs} Booyah</Badge>
             </div>
-            <p className="mt-2 text-sm text-cyan-300 tabular-nums">
+            <p className="mt-2 text-sm text-emerald-300 tabular-nums">
               {c.total_points} Verified Tournament Points
             </p>
           </div>
@@ -218,10 +218,27 @@ export default async function HomePage({
             : hero.backgroundImage;
         const heroBg = optimizeStaticAssetPath(rawHeroBg);
         const isDefaultHeroArt = heroBg === '/images/hero-arena-bg.webp';
+        const rawBadge = pickLocalized(locale, hero.badgeEn, hero.badgeHi);
+        const conciseBadge = /free fire custom tournaments/i.test(rawBadge)
+          ? locale === 'hi'
+            ? 'सीज़न 1 • सत्यापित अरीना'
+            : 'SEASON 1 • VERIFIED ARENA'
+          : rawBadge;
+        const rawHeroDesc = pickLocalized(locale, hero.descriptionEn, hero.descriptionHi);
+        const isLegacyVerboseDesc =
+          /lock your slots atomically|encrypted room credentials|स्लॉट बुक करें, सुरक्षित रूम विवरण पाएं/i.test(
+            rawHeroDesc
+          ) || rawHeroDesc.length > 90;
+        const conciseDesc = isLegacyVerboseDesc
+          ? locale === 'hi'
+            ? 'सीट चुनें, रूम ID पाएं और A टोकन जीतें।'
+            : 'Pick a seat, unlock Room ID & win A Tokens.'
+          : rawHeroDesc;
+
         return (
           <section
             key="hero"
-            className="relative overflow-hidden border-b border-white/[0.08] bg-[#080B12]"
+            className="relative overflow-hidden border-b border-white/[0.08] bg-[#06090F]"
           >
             {isDefaultHeroArt ? (
               <>
@@ -253,7 +270,7 @@ export default async function HomePage({
                     fetchPriority="high"
                     decoding="async"
                     aria-hidden="true"
-                    className="h-full w-full object-cover object-center opacity-60"
+                    className="h-full w-full object-cover object-center opacity-50"
                   />
                 </picture>
               </>
@@ -266,28 +283,34 @@ export default async function HomePage({
                 fetchPriority="high"
                 decoding="async"
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-60"
+                className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-50"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-b from-[#080B12]/70 via-[#080B12]/65 to-[#080B12]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060A13]/80 via-[#070B14]/70 to-[#06090F]" />
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.16),transparent_62%)]" />
 
-            <div className="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-              <div className="mx-auto max-w-3xl text-center">
+            <div className="relative mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-11 lg:px-8">
+              <div className="mx-auto max-w-2xl text-center">
                 <HeroReveal>
-                  <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-[#121723]/90 px-3.5 py-1 text-xs font-semibold text-amber-300">
-                    {pickLocalized(locale, hero.badgeEn, hero.badgeHi)}
+                  <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/12 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-200 backdrop-blur-md">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span>{conciseBadge}</span>
                   </p>
 
-                  <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+                  <h1 className="font-display text-2xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
                     {pickLocalized(locale, hero.headingEn, hero.headingHi)}
                   </h1>
 
-                  <p className="mx-auto mt-3.5 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-                    {pickLocalized(locale, hero.descriptionEn, hero.descriptionHi)}
+                  <p className="mx-auto mt-2.5 max-w-xl text-xs font-medium text-slate-300/95 sm:text-sm">
+                    {conciseDesc}
                   </p>
 
-                  <div className="mt-6 flex flex-wrap justify-center gap-3">
-                    <Button size="lg" className="h-11 gap-2 rounded-xl bg-amber-500 px-5 text-sm font-bold text-slate-950 hover:bg-amber-400 sm:text-base" asChild>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                    <Button
+                      size="lg"
+                      className="h-11 gap-2 rounded-full border-0 bg-gradient-to-b from-sky-500 to-blue-600 px-6 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(14,165,233,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110"
+                      asChild
+                    >
                       <Link href={hero.secondaryCtaHref || '/tournaments'}>
                         <Trophy className="h-4 w-4" />
                         <span>{pickLocalized(locale, hero.secondaryCtaEn, hero.secondaryCtaHi)}</span>
@@ -379,8 +402,6 @@ export default async function HomePage({
       },
       address: {
         '@type': 'PostalAddress',
-        addressLocality: 'New Delhi',
-        addressRegion: 'Delhi',
         addressCountry: 'IN',
       },
       sameAs: sameAsLinks,
@@ -440,10 +461,10 @@ export default async function HomePage({
   }
 
   return (
-    <div className="overflow-x-clip">
+    <div className="overflow-x-clip bg-[#06090F]">
       <LiveSyncListener
         targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
-        pollIntervalMs={25_000}
+        pollIntervalMs={60_000}
       />
       <JsonLd data={structuredData} />
       {!supabaseConfigured && (

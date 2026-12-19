@@ -53,12 +53,14 @@ export async function GET(request: NextRequest) {
     status === 'all' &&
     sort === 'soonest' &&
     page === 1 &&
-    pageSize === 12 &&
+    (pageSize === 12 || pageSize === 48) &&
     activeOnly;
+  const edgeCacheKey =
+    pageSize === 48 ? 'public_tournaments_v1_48' : 'public_tournaments_v1';
 
   if (isDefaultPublicQuery) {
     const cached = await readCloudflareEdgeCache<Awaited<ReturnType<typeof listPublicTournaments>>>(
-      'public_tournaments_v1',
+      edgeCacheKey,
       'tournaments'
     );
     if (cached) {
@@ -83,7 +85,7 @@ export async function GET(request: NextRequest) {
   });
 
   if (isDefaultPublicQuery) {
-    void writeCloudflareEdgeCache('public_tournaments_v1', data, 360, 'tournaments');
+    void writeCloudflareEdgeCache(edgeCacheKey, data, 360, 'tournaments');
   }
 
   return NextResponse.json(data, {

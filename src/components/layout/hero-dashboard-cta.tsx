@@ -23,11 +23,11 @@ export function HeroDashboardCta({ locale }: { locale: string }) {
     <Button
       size="lg"
       variant="outline"
-      className="h-11 gap-2 rounded-xl border-white/15 bg-[#121723]/90 px-4 text-sm text-white hover:bg-[#192030]"
+      className="h-11 gap-2 rounded-full border-white/18 bg-white/[0.08] px-5 text-sm font-medium text-white backdrop-blur-xl hover:border-sky-300/45 hover:bg-white/[0.14]"
       asChild
     >
       <Link href="/dashboard">
-        <LayoutDashboard className="h-4 w-4 text-amber-300" />
+        <LayoutDashboard className="h-4 w-4 text-sky-300" />
         <span>{locale === 'hi' ? 'डैशबोर्ड' : 'Dashboard'}</span>
       </Link>
     </Button>

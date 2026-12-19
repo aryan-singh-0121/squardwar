@@ -127,11 +127,14 @@ describe('POST /api/v1/auth/password-reset/otp fixed email enforcement', () => {
       type: 'recovery',
       email: 'fixedplayer@gmail.com',
     });
-    expect(sendSquadWarOtpEmailMock).toHaveBeenCalledWith({
-      toEmail: 'fixedplayer@gmail.com',
-      otpCode: '654321',
-      purpose: 'recovery',
-    });
+    expect(sendSquadWarOtpEmailMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toEmail: 'fixedplayer@gmail.com',
+        otpCode: '654321',
+        purpose: 'recovery',
+        actionUrl: expect.stringContaining('/en/forgot-password?email=fixedplayer%40gmail.com&code=654321'),
+      })
+    );
   });
 
   it('allows signed-out forgot password flow for any valid registered email', async () => {
@@ -153,5 +156,47 @@ describe('POST /api/v1/auth/password-reset/otp fixed email enforcement', () => {
       type: 'recovery',
       email: 'signedout@gmail.com',
     });
+  });
+
+  it('builds polished Code Requested OTP email HTML with selectable code box and action button', async () => {
+    const sentPayloads: Array<{ html?: string; subject?: string; text?: string; from?: string }> = [];
+    const nodemailerActual = await import('nodemailer');
+    const createTransportSpy = vi.spyOn(nodemailerActual.default, 'createTransport').mockReturnValue({
+      sendMail: vi.fn(async (opts: { html?: string; subject?: string; text?: string; from?: string }) => {
+        sentPayloads.push(opts);
+        return { messageId: 'msg_test' };
+      }),
+    } as unknown as ReturnType<typeof nodemailerActual.default.createTransport>);
+
+    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('SMTP_HOST', '');
+    vi.stubEnv('GMAIL_SMTP_USER', 'aryanrajppm@gmail.com');
+    vi.stubEnv('GMAIL_APP_PASSWORD', 'testapppass12345');
+
+    try {
+      const actualMail = await vi.importActual<typeof import('@/lib/auth/mail-otp')>('@/lib/auth/mail-otp');
+      const result = await actualMail.sendSquadWarOtpEmail({
+        toEmail: 'test@gmail.com',
+        otpCode: '694248',
+        purpose: 'recovery',
+        requestLocation: 'Moga, India',
+        actionUrl: 'https://squad-war-wheat.vercel.app/en/forgot-password?email=test%40gmail.com&code=694248',
+      });
+
+      expect(result).toEqual({ ok: true, provider: 'gmail' });
+      expect(sentPayloads).toHaveLength(1);
+      const sent = sentPayloads[0];
+      expect(sent.from).toBe('Squad War <aryanrajppm@gmail.com>');
+      expect(sent.subject).toBe('Your Squad War security code: 694248');
+      expect(sent.html).toContain('Code Requested');
+      expect(sent.html).toContain('694248');
+      expect(sent.html).toContain('user-select:all');
+      expect(sent.html).toContain('Copy &amp; Verify Code');
+      expect(sent.html).toContain('Moga, India');
+      expect(sent.html).toContain('aryanrajppm@gmail.com');
+    } finally {
+      createTransportSpy.mockRestore();
+      vi.unstubAllEnvs();
+    }
   });
 });

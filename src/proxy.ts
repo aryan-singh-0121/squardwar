@@ -94,23 +94,40 @@ function stripLocale(pathname: string): { locale: string; rest: string } {
 }
 
 function getApiRatePolicy(
-  pathname: string
+  pathname: string,
+  method = 'GET'
 ): { bucket: string; max: number; windowMs: number; failClosed?: boolean } | null {
+  const upperMethod = method.toUpperCase();
+  const isReadMethod = upperMethod === 'GET' || upperMethod === 'HEAD';
+
+  if (pathname === '/api/v1/auth/session-summary' && isReadMethod) {
+    return null;
+  }
+
   if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000, failClosed: true };
-  if (pathname.startsWith('/api/v1/wallet')) return { bucket: 'api_wallet', max: 45, windowMs: 60_000, failClosed: true };
-  if (pathname.startsWith('/api/v1/registrations')) return { bucket: 'api_reg', max: 30, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/wallet')) {
+    return isReadMethod ? null : { bucket: 'api_wallet', max: 45, windowMs: 60_000, failClosed: true };
+  }
+  if (pathname.startsWith('/api/v1/registrations')) {
+    return isReadMethod ? null : { bucket: 'api_reg', max: 30, windowMs: 60_000, failClosed: true };
+  }
   if (pathname.startsWith('/api/v1/matches/')) return { bucket: 'api_matches', max: 30, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/freefire/')) return { bucket: 'api_freefire', max: 20, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/teams')) return { bucket: 'api_teams', max: 30, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/tournaments/report')) return { bucket: 'api_report', max: 15, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/disputes')) return { bucket: 'api_disputes', max: 20, windowMs: 60_000 };
-  if (pathname.startsWith('/api/v1/support/')) return { bucket: 'api_support', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/freefire/')) {
+    // Handler enforces per-user/IP shared rate limit; skip double external check on GET
+    return isReadMethod ? null : { bucket: 'api_freefire', max: 20, windowMs: 60_000 };
+  }
+  if (pathname.startsWith('/api/v1/teams')) return isReadMethod ? null : { bucket: 'api_teams', max: 30, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/tournaments/report')) {
+    return isReadMethod ? null : { bucket: 'api_report', max: 15, windowMs: 60_000 };
+  }
+  if (pathname.startsWith('/api/v1/disputes')) return isReadMethod ? null : { bucket: 'api_disputes', max: 20, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/support/')) return isReadMethod ? null : { bucket: 'api_support', max: 20, windowMs: 60_000 };
   if (pathname.startsWith('/api/v1/uploads')) return { bucket: 'api_uploads', max: 20, windowMs: 60_000, failClosed: true };
-  if (pathname.startsWith('/api/v1/profile')) return { bucket: 'api_profile', max: 35, windowMs: 60_000 };
+  if (pathname.startsWith('/api/v1/profile')) return isReadMethod ? null : { bucket: 'api_profile', max: 35, windowMs: 60_000 };
   return null;
 }
 
@@ -203,6 +220,7 @@ function applySecurityMetadataHeaders(
     pathname === '/llms-full.txt' ||
     pathname.startsWith('/.well-known/') ||
     pathname === '/api/v1/analytics/ga4-init' ||
+    pathname === '/api/v1/public-markdown' ||
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml';
 
@@ -218,7 +236,7 @@ function applySecurityMetadataHeaders(
     pathname.includes('/reset-password') ||
     pathname.includes('/mfa') ||
     pathname.startsWith('/auth/') ||
-    pathname.startsWith('/api/');
+    (pathname.startsWith('/api/') && pathname !== '/api/v1/public-markdown');
 
   if (isPrivateOrAuthRoute) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -290,7 +308,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith('/api/')) {
-    const policy = getApiRatePolicy(pathname);
+    const policy = getApiRatePolicy(pathname, request.method);
     if (policy) {
       const rateKey = await hashRateLimitKey(policy.bucket, cf.ip);
       const rl = await checkSharedRateLimit(rateKey, policy.max, policy.windowMs, {
@@ -370,6 +388,8 @@ export async function proxy(request: NextRequest) {
       response.headers.set('X-CF-Ray-Ref', cf.cfRay);
     }
     response.headers.set('Vary', 'Accept');
+    response.headers.set('X-AI-Crawler-Policy', 'allow');
+    response.headers.set('X-Robots-Tag', 'index, follow');
     return response;
   }
 

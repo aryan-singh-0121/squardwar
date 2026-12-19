@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Trophy, Radio, CalendarDays } from 'lucide-react';
+import { Radio } from 'lucide-react';
+import { Link } from '@/i18n/navigation';
 import { getDailyAllPlayersLeaderboard, getGlobalLeaderboards } from '@/features/results/service';
-import { pickLocalized } from '@/lib/utilities/cn';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { RealtimeLeaderboardListener } from '@/components/tournament/realtime-leaderboard';
+import { DailyPlayerRankingsTable, TeamRankingsTable } from '@/components/tournament/rankings-tables';
 
 export const revalidate = 60;
 
@@ -48,140 +49,85 @@ export default async function LeaderboardPage({
   const siteUrl = getSiteUrl();
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8 lg:px-8">
       <JsonLd
-        data={{
-          '@context': 'https://schema.org',
-          '@type': 'BreadcrumbList',
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/${locale}` },
-            { '@type': 'ListItem', position: 2, name: tNav('leaderboard'), item: `${siteUrl}/${locale}/leaderboard` },
-          ],
-        }}
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'CollectionPage',
+            name: 'Daily Player Rankings',
+            url: `${siteUrl}/${locale}/leaderboard`,
+            description: `Daily verified Free Fire custom tournament player rankings on Squad War (${dateLabelIst}).`,
+          },
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: [
+              { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteUrl}/${locale}` },
+              { '@type': 'ListItem', position: 2, name: tNav('leaderboard'), item: `${siteUrl}/${locale}/leaderboard` },
+            ],
+          },
+          ...(dailyPlayers.length > 0
+            ? [
+                {
+                  '@context': 'https://schema.org',
+                  '@type': 'ItemList',
+                  name: 'Daily Player Standings',
+                  numberOfItems: dailyPlayers.length,
+                  itemListElement: dailyPlayers.slice(0, 15).map((p, idx) => ({
+                    '@type': 'ListItem',
+                    position: idx + 1,
+                    name: `${p.game_nickname || p.username} (${p.wins} Wins, ${p.total_points} Pts)`,
+                  })),
+                },
+              ]
+            : []),
+        ]}
       />
       <RealtimeLeaderboardListener />
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">
-            Daily Rankings ({dateLabelIst})
+          <h1 className="font-display text-xl font-semibold text-white sm:text-2xl">
+            Daily Rankings
           </h1>
-          <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-            All players&apos; live daily standings • resets daily at 12:00 AM IST.
-          </p>
+          <p className="text-xs text-slate-400">{dateLabelIst} &bull; Resets 12 AM IST</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="warning">
-            <CalendarDays className="h-3.5 w-3.5" />
-            <span>Today (IST)</span>
-          </Badge>
-          <Badge variant="success">
-            <Radio className="h-3.5 w-3.5" />
-            <span>Live Sync</span>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/winners"
+            className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-medium text-sky-300 transition hover:bg-white/[0.08]"
+          >
+            7-Day Winners &rarr;
+          </Link>
+          <Badge variant="success" className="gap-1.5">
+            <Radio className="h-3 w-3" />
+            <span>Live</span>
           </Badge>
         </div>
       </div>
 
       <Tabs defaultValue="players">
-        <TabsList>
-          <TabsTrigger value="players">Daily Players ({dailyPlayers.length})</TabsTrigger>
-          <TabsTrigger value="teams">Teams ({teams.length})</TabsTrigger>
+        <TabsList className="w-full sm:w-auto">
+          <TabsTrigger value="players" className="flex-1 sm:flex-initial">
+            Players ({dailyPlayers.length})
+          </TabsTrigger>
+          <TabsTrigger value="teams" className="flex-1 sm:flex-initial">
+            Teams ({teams.length})
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="players">
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Trophy className="h-5 w-5 text-amber-400" />
-                <span>Today&apos;s Player Standings</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {dailyPlayers.length === 0 ? (
-                <p className="py-8 text-center text-sm text-slate-400">{tCommon('noResults')}</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
-                        <th className="py-2.5">Rank</th>
-                        <th className="py-2.5">Player</th>
-                        <th className="py-2.5">Matches</th>
-                        <th className="py-2.5">Wins Today</th>
-                        <th className="py-2.5">Kills</th>
-                        <th className="py-2.5 text-right">Points</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {dailyPlayers.map((p, idx) => (
-                        <tr key={p.player_id} className="border-b border-slate-800/60">
-                          <td className={`py-2.5 font-bold tabular-nums ${idx < 3 && p.wins > 0 ? 'text-amber-300' : 'text-cyan-300'}`}>
-                            #{idx + 1}
-                          </td>
-                          <td className="py-2.5">
-                            <p className="font-semibold text-white">{p.game_nickname || p.username}</p>
-                            <p className="text-xs text-slate-400">@{p.username}</p>
-                          </td>
-                          <td className="py-2.5 text-slate-300 tabular-nums">{p.matches_played}</td>
-                          <td className="py-2.5 font-semibold text-emerald-300 tabular-nums">{p.wins}</td>
-                          <td className="py-2.5 text-slate-300 tabular-nums">{p.team_kills}</td>
-                          <td className="py-2.5 text-right font-display text-base font-bold text-white tabular-nums">
-                            {p.total_points}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+          <Card className="overflow-hidden border-white/[0.08] bg-[#0B1018]/95">
+            <CardContent className="p-0">
+              <DailyPlayerRankingsTable players={dailyPlayers} emptyLabel={tCommon('noResults')} />
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="teams">
-          <Card>
-            <CardHeader>
-              <CardTitle>Team Leaderboard</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {teams.length === 0 ? (
-                <p className="py-8 text-center text-sm text-slate-400">{tCommon('noResults')}</p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-800 text-xs uppercase text-slate-400">
-                        <th className="py-3">Rank</th>
-                        <th className="py-3">Team</th>
-                        <th className="py-3">Tournament</th>
-                        <th className="py-3">Booyahs</th>
-                        <th className="py-3">Kills</th>
-                        <th className="py-3 text-right">Points</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {teams.map((row, idx) => {
-                        const tr = Array.isArray(row.tournaments) ? row.tournaments[0] : row.tournaments;
-                        return (
-                          <tr key={`${row.tournament_id}-${row.team_id}`} className="border-b border-slate-800/60">
-                            <td className="py-3 font-bold text-violet-300">#{idx + 1}</td>
-                            <td className="py-3 font-semibold text-white">
-                              {row.team_name} {row.team_tag ? `[${row.team_tag}]` : ''}
-                            </td>
-                            <td className="py-3 text-slate-300">
-                              {tr ? pickLocalized(locale, tr.title_en, tr.title_hi) : '-'}
-                            </td>
-                            <td className="py-3 text-amber-300">{row.booyahs}</td>
-                            <td className="py-3 text-slate-300">{row.total_kills}</td>
-                            <td className="py-3 text-right font-display text-lg font-bold text-white">
-                              {row.total_points}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+          <Card className="overflow-hidden border-white/[0.08] bg-[#0B1018]/95">
+            <CardContent className="p-0">
+              <TeamRankingsTable teams={teams} locale={locale} emptyLabel={tCommon('noResults')} />
             </CardContent>
           </Card>
         </TabsContent>

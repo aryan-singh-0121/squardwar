@@ -15,6 +15,7 @@ import {
   sendSquadWarOtpEmail,
 } from '@/lib/auth/mail-otp';
 import { enforceEmailOtpTargetLimits } from '@/lib/auth/otp-limits';
+import { resolveRequestSiteUrl } from '@/lib/seo/metadata';
 
 const resetOtpRequestSchema = z.string().trim().email('Enter a valid Gmail / email address.');
 
@@ -106,11 +107,18 @@ export async function POST(request: NextRequest) {
     const country = rawCountry.trim() === 'IN' ? 'India' : rawCountry.trim();
     const requestLocation = [city, country].filter(Boolean).join(', ');
 
+    const siteOrigin = resolveRequestSiteUrl(
+      request.headers.get('host'),
+      request.headers.get('x-forwarded-proto')
+    );
+    const actionUrl = `${siteOrigin}/en/forgot-password?email=${encodeURIComponent(email)}&code=${encodeURIComponent(otpCode)}`;
+
     const mailResult = await sendSquadWarOtpEmail({
       toEmail: email,
       otpCode,
       purpose: 'recovery',
       requestLocation: requestLocation || undefined,
+      actionUrl,
     });
 
     if (!mailResult.ok) {

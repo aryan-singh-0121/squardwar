@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from '@/i18n/navigation';
-import type { AdminRole, SiteSettings } from '@/types/database';
+import type { AdminRole, SiteMaintenanceConfig } from '@/types/database';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { Navbar } from '@/components/layout/navbar';
 import { PwaRegister } from '@/components/layout/pwa-register';
@@ -10,6 +10,15 @@ import { DeviceCookieSync } from '@/components/layout/device-cookie-sync';
 import { LazyAmbientPopups } from '@/components/layout/lazy-ambient-popups';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { MaintenanceClientGuard } from '@/components/layout/maintenance-screen';
+
+export interface ShellSettingsSummary {
+  siteName: string;
+  logoUrl: string | null;
+  primaryColor: string;
+  supportEmail?: string;
+  discordUrl?: string;
+  maintenance?: SiteMaintenanceConfig;
+}
 
 interface ClientSessionSummary {
   isLoggedIn: boolean;
@@ -68,6 +77,18 @@ function readCachedUserSummary(): ClientSessionSummary | null {
   }
 }
 
+const SESSION_SUMMARY_REFRESH_MIN_MS = 45_000;
+
+function readAuthCookieMarker(): string {
+  if (typeof document === 'undefined') return '';
+  return document.cookie
+    .split(';')
+    .map((p) => p.trim())
+    .filter((p) => p.startsWith('sb-') || p.startsWith('arenax_ffadmin_session='))
+    .sort()
+    .join('|');
+}
+
 export function LocaleShellClient({
   locale,
   settings,
@@ -77,7 +98,7 @@ export function LocaleShellClient({
   children,
 }: {
   locale: string;
-  settings: SiteSettings;
+  settings: ShellSettingsSummary;
   maintenanceEnabled: boolean;
   themeVars: Record<string, string>;
   fontBody: string;
@@ -92,36 +113,60 @@ export function LocaleShellClient({
   const isAdminRoute = isAdminPanelRoute || pathname.includes('/maintenance');
 
   const [session, setSession] = useState<ClientSessionSummary>(EMPTY_SESSION);
+  const lastFetchedMarkerRef = useRef<string>('');
+  const lastFetchAtRef = useRef<number>(0);
 
   useEffect(() => {
     let active = true;
-    const hasCookie =
-      typeof document !== 'undefined' &&
-      /(?:^|;\s*)(?:sb-|arenax_ffadmin_session)/.test(document.cookie);
 
-    if (!hasCookie) {
-      return;
-    }
-
-    const cacheTimer = setTimeout(() => {
-      const cached = readCachedUserSummary();
-      if (cached && active) {
-        setSession(cached);
+    const syncSession = (force = false) => {
+      const marker = readAuthCookieMarker();
+      if (!marker) {
+        lastFetchedMarkerRef.current = '';
+        lastFetchAtRef.current = 0;
+        if (active) setSession(EMPTY_SESSION);
+        return;
       }
-    }, 0);
 
-    fetch('/api/v1/auth/session-summary', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((payload: ClientSessionSummary | null) => {
-        if (active && payload) {
-          setSession(payload);
+      const now = Date.now();
+      const markerChanged = marker !== lastFetchedMarkerRef.current;
+      const isStale = now - lastFetchAtRef.current >= SESSION_SUMMARY_REFRESH_MIN_MS;
+      if (!force && !markerChanged && !isStale) {
+        return;
+      }
+
+      if (markerChanged) {
+        const cached = readCachedUserSummary();
+        if (cached && active) {
+          setSession(cached);
         }
-      })
-      .catch(() => {});
+      }
+
+      lastFetchedMarkerRef.current = marker;
+      lastFetchAtRef.current = now;
+
+      fetch('/api/v1/auth/session-summary', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: ClientSessionSummary | null) => {
+          if (active && payload) {
+            setSession(payload);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const initTimer = setTimeout(() => syncSession(false), 0);
+    const onFocus = () => syncSession(false);
+    const onSessionEvent = () => syncSession(true);
+
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('arenax:session-changed', onSessionEvent);
 
     return () => {
       active = false;
-      clearTimeout(cacheTimer);
+      clearTimeout(initTimer);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('arenax:session-changed', onSessionEvent);
     };
   }, [pathname]);
 
@@ -145,38 +190,23 @@ export function LocaleShellClient({
       {!isAdminPanelRoute && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
-        >
-          <picture className="block h-full w-full">
-            <source srcSet="/images/arena-page-bg.avif" type="image/avif" />
-            <img
-              src="/images/arena-page-bg.webp"
-              alt=""
-              width={576}
-              height={324}
-              loading="lazy"
-              fetchPriority="low"
-              decoding="async"
-              className="h-full w-full object-cover object-center opacity-15"
-            />
-          </picture>
-          <div className="absolute inset-0 bg-[#060913]/85" />
-        </div>
+          className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.06),transparent_60%)]"
+        />
       )}
       <div className="relative z-10 flex min-h-screen flex-col">
         <MaintenanceClientGuard
           enabled={maintenanceEnabled}
           isAdmin={isAdminUser}
-          maintenance={settings.homepage_config.maintenance}
-          siteName={settings.site_name}
-          logoUrl={settings.logo_url}
-          supportEmail={settings.contact_config.supportEmail}
-          discordUrl={settings.social_config.discord}
+          maintenance={settings.maintenance}
+          siteName={settings.siteName}
+          logoUrl={settings.logoUrl}
+          supportEmail={settings.supportEmail}
+          discordUrl={settings.discordUrl}
         >
           {!isAdminRoute && (
             <Navbar
-              siteName={settings.site_name}
-              logoUrl={settings.logo_url}
+              siteName={settings.siteName}
+              logoUrl={settings.logoUrl}
               isLoggedIn={session.isLoggedIn}
               userId={session.userId ?? undefined}
               unreadNotifications={unreadCount}
@@ -188,11 +218,11 @@ export function LocaleShellClient({
           {!isAdminRoute && <MobileBottomNav isLoggedIn={session.isLoggedIn} />}
         </MaintenanceClientGuard>
       </div>
-      {!isAdminRoute && <PwaRegister />}
+      {!isAdminRoute && <PwaRegister isLoggedIn={session.isLoggedIn} />}
       <DeviceCookieSync
         locale={locale}
-        siteName={settings.site_name}
-        themePrimary={settings.theme_config.primaryColor}
+        siteName={settings.siteName}
+        themePrimary={settings.primaryColor}
         userSummary={
           session.isLoggedIn && session.userId
             ? {

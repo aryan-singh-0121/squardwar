@@ -550,6 +550,8 @@ export interface DailyTopWinner {
   total_points: number;
 }
 
+export const WEEKLY_HISTORY_DAYS = 7;
+
 export function getIstTodayUtcRange(nowMs = Date.now()): { startIso: string; endIso: string } {
   const istOffsetMs = 330 * 60_000;
   const istNow = new Date(nowMs + istOffsetMs);
@@ -558,6 +560,37 @@ export function getIstTodayUtcRange(nowMs = Date.now()): { startIso: string; end
   return {
     startIso: new Date(startUtcMs).toISOString(),
     endIso: new Date(startUtcMs + 86_400_000).toISOString(),
+  };
+}
+
+function getIstDateKey(nowMs = Date.now()): string {
+  const istOffsetMs = 330 * 60_000;
+  const istNow = new Date(nowMs + istOffsetMs);
+  const y = istNow.getUTCFullYear();
+  const m = String(istNow.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(istNow.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function getIstWeeklyUtcRange(nowMs = Date.now()): {
+  startIso: string;
+  endIso: string;
+  rangeLabelIst: string;
+  istDateKey: string;
+} {
+  const { startIso: todayStartIso, endIso } = getIstTodayUtcRange(nowMs);
+  const startMs = Date.parse(todayStartIso) - (WEEKLY_HISTORY_DAYS - 1) * 86_400_000;
+  const startIso = new Date(startMs).toISOString();
+  const fmt = new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+  });
+  return {
+    startIso,
+    endIso,
+    rangeLabelIst: `${fmt.format(new Date(startMs))} – ${fmt.format(new Date(nowMs))}`,
+    istDateKey: getIstDateKey(nowMs),
   };
 }
 

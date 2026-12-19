@@ -4,7 +4,11 @@ import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { ensureUniqueUserCode } from '@/features/admin/user-controls';
-import { allocateUniqueUsername, normalizePhoneNumberInput } from '@/lib/utilities/username';
+import {
+  allocateUniqueUsername,
+  isLegacyAutoUsername,
+  normalizePhoneNumberInput,
+} from '@/lib/utilities/username';
 import {
   hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
@@ -70,13 +74,16 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Supabase Service Role is not configured.' }, { status: 503 });
   }
 
-  const uniqueUsername = await allocateUniqueUsername(serviceDb, parsed.data.fullName);
-  const chosenUsername = parsed.data.username || uniqueUsername;
+  const uniqueUsername = await allocateUniqueUsername(serviceDb, parsed.data.fullName, undefined, email);
+  const requestedClean = parsed.data.username.trim().toLowerCase();
+  const chosenUsername =
+    requestedClean && !isLegacyAutoUsername(requestedClean) ? requestedClean : uniqueUsername;
 
+  const escapedChosen = chosenUsername.replace(/[%_\\]/g, '\\$&');
   const { data: existingWithHandle } = await serviceDb
     .from('profiles')
     .select('id')
-    .eq('username', chosenUsername)
+    .ilike('username', escapedChosen)
     .maybeSingle();
 
   const rawOptionalPhone = parsed.data.phoneNumber?.trim() ?? '';
@@ -124,6 +131,28 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // Guarantee exact clean handle on profiles row even if an older handle_new_user SQL trigger appended a hex suffix
+  let effectiveUsername = finalUsername;
+  const { error: syncHandleErr } = await serviceDb
+    .from('profiles')
+    .update({ username: finalUsername, full_name: parsed.data.fullName })
+    .eq('id', data.user.id);
+  if (syncHandleErr) {
+    effectiveUsername = await allocateUniqueUsername(
+      serviceDb,
+      parsed.data.fullName,
+      data.user.id,
+      email
+    ).catch(() => finalUsername);
+    if (effectiveUsername !== finalUsername) {
+      await serviceDb
+        .from('profiles')
+        .update({ username: effectiveUsername, full_name: parsed.data.fullName })
+        .eq('id', data.user.id)
+        .then(() => undefined, () => undefined);
+    }
+  }
+
   await ensureUniqueUserCode(data.user.id, serviceDb);
 
   const linkRefCode = parsed.data.referralCode?.trim().toUpperCase();
@@ -160,7 +189,7 @@ export async function POST(request: NextRequest) {
     {
       created: true,
       email,
-      username: finalUsername,
+      username: effectiveUsername,
     },
     { status: 201 }
   );

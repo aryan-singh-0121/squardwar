@@ -789,11 +789,31 @@ export async function getPlayerTournamentRoomAccess(params: {
   const admin = createServiceRoleSupabaseClient();
   if (!admin) return lockedEmpty;
 
-  const { data: memberRegs } = await admin
-    .from('registrations')
-    .select('id, seat_number, submitted_ff_ign, submitted_ff_uid, status, team_id, teams!inner(captain_id)')
-    .eq('tournament_id', params.tournamentId)
-    .in('status', ['approved', 'pending']);
+  // Fetch tournament registrations, user membership, and room secret in parallel to avoid sequential waterfalls
+  const secretQueryPromise =
+    activeMatch && !(params.roomSecretsMap && params.roomSecretsMap[activeMatch.id])
+      ? admin
+          .schema('internal')
+          .from('match_room_secrets')
+          .select('match_id, room_id, room_password, release_at, updated_at')
+          .eq('match_id', activeMatch.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null });
+
+  const [{ data: memberRegs }, { data: teamMembership }, { data: secretRow }] = await Promise.all([
+    admin
+      .from('registrations')
+      .select('id, seat_number, submitted_ff_ign, submitted_ff_uid, status, team_id, teams!inner(captain_id)')
+      .eq('tournament_id', params.tournamentId)
+      .in('status', ['approved', 'pending']),
+    admin
+      .from('team_members')
+      .select('team_id')
+      .eq('tournament_id', params.tournamentId)
+      .eq('user_id', params.userId)
+      .maybeSingle(),
+    secretQueryPromise,
+  ]);
 
   let myReg:
     | {
@@ -813,17 +833,8 @@ export async function getPlayerTournamentRoomAccess(params: {
     }
   }
 
-  if (!myReg) {
-    const { data: teamMembership } = await admin
-      .from('team_members')
-      .select('team_id')
-      .eq('tournament_id', params.tournamentId)
-      .eq('user_id', params.userId)
-      .maybeSingle();
-
-    if (teamMembership?.team_id) {
-      myReg = (memberRegs ?? []).find((r) => r.team_id === teamMembership.team_id) ?? null;
-    }
+  if (!myReg && teamMembership?.team_id) {
+    myReg = (memberRegs ?? []).find((r) => r.team_id === teamMembership.team_id) ?? null;
   }
 
   if (!myReg || myReg.status !== 'approved') {
@@ -834,29 +845,21 @@ export async function getPlayerTournamentRoomAccess(params: {
   if (activeMatch) {
     if (params.roomSecretsMap && params.roomSecretsMap[activeMatch.id]) {
       secret = params.roomSecretsMap[activeMatch.id];
+    } else if (secretRow) {
+      secret = secretRow as AdminRoomSecretEntry;
     } else {
-      const { data: secretRow } = await admin
-        .schema('internal')
-        .from('match_room_secrets')
-        .select('match_id, room_id, room_password, release_at, updated_at')
-        .eq('match_id', activeMatch.id)
+      // Fallback mirror check only when internal secret table row is missing
+      const { data: ann } = await admin
+        .from('announcements')
+        .select('body_en')
+        .eq('title_en', '__ARENAX_ADMIN_ROOM_SECRETS_MIRROR__')
         .maybeSingle();
-      if (secretRow) {
-        secret = secretRow as AdminRoomSecretEntry;
-      } else {
-        // Fallback mirror check
-        const { data: ann } = await admin
-          .from('announcements')
-          .select('body_en')
-          .eq('title_en', '__ARENAX_ADMIN_ROOM_SECRETS_MIRROR__')
-          .maybeSingle();
-        if (ann?.body_en) {
-          try {
-            const parsed = JSON.parse(ann.body_en) as Record<string, AdminRoomSecretEntry>;
-            secret = parsed?.[activeMatch.id] ?? null;
-          } catch {
-            // ignore
-          }
+      if (ann?.body_en) {
+        try {
+          const parsed = JSON.parse(ann.body_en) as Record<string, AdminRoomSecretEntry>;
+          secret = parsed?.[activeMatch.id] ?? null;
+        } catch {
+          // ignore
         }
       }
     }

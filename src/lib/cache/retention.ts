@@ -1,5 +1,6 @@
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { getIstWeeklyUtcRange } from '@/features/tournaments/service';
 
 export const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const TEN_DAYS_SECONDS = 10 * 24 * 60 * 60; // 864000 seconds
@@ -32,11 +33,15 @@ interface WalletReconciliationSummary {
 export interface RetentionRunSummary {
   ranAt: string;
   cutoffIso: string;
+  weeklyCutoffIso?: string;
+  weeklyHistoryDateIst?: string;
   deletedReadNotifications: number;
   purgedBreakdown?: {
     expired_rate_limits?: number;
     expired_login_attempts?: number;
     read_notifications_10d?: number;
+    expired_weekly_match_results?: number;
+    expired_weekly_tournaments?: number;
     unmatched_email_logs_30d?: number;
     clean_recon_reports_90d?: number;
     transient_admin_logs_90d?: number;
@@ -46,6 +51,104 @@ export interface RetentionRunSummary {
   revalidatedTags: string[];
   preservedFinancialLedgers: true;
   retentionDays: 10;
+}
+
+export async function purgeExpiredWeeklyMatchHistory(
+  admin: NonNullable<ReturnType<typeof createServiceRoleSupabaseClient>>,
+  cutoffIso: string
+): Promise<{ deletedMatchResults: number; deletedTournaments: number }> {
+  try {
+    const { data: rpcRes, error: rpcErr } = await admin.rpc('purge_expired_weekly_match_history', {
+      p_cutoff_iso: cutoffIso,
+    });
+    if (!rpcErr && rpcRes && typeof rpcRes === 'object') {
+      const parsed = rpcRes as {
+        deleted_match_results?: number;
+        deleted_tournaments?: number;
+      };
+      return {
+        deletedMatchResults: Number(parsed.deleted_match_results ?? 0),
+        deletedTournaments: Number(parsed.deleted_tournaments ?? 0),
+      };
+    }
+  } catch {
+    // Fallback to direct service-role queries if RPC migration is not yet applied
+  }
+
+  let deletedMatchResults = 0;
+  let deletedTournaments = 0;
+
+  const [{ data: openDisputes }, { data: openReports }] = await Promise.all([
+    admin
+      .from('result_disputes')
+      .select('match_result_id, tournament_id')
+      .in('status', ['submitted', 'under_review']),
+    admin
+      .from('player_reports')
+      .select('tournament_id')
+      .eq('status', 'open'),
+  ]);
+
+  const protectedResultIds = new Set(
+    (openDisputes ?? []).map((d) => String(d.match_result_id ?? '')).filter(Boolean)
+  );
+  const protectedTournamentIds = new Set(
+    [
+      ...(openDisputes ?? []).map((d) => String(d.tournament_id ?? '')),
+      ...(openReports ?? []).map((r) => String(r.tournament_id ?? '')),
+    ].filter(Boolean)
+  );
+
+  const { data: oldResults } = await admin
+    .from('match_results')
+    .select('id, verified_at, created_at')
+    .lt('created_at', cutoffIso)
+    .limit(500);
+
+  const deletableResultIds = (oldResults ?? [])
+    .filter((r) => {
+      const id = String(r.id ?? '');
+      if (!id || protectedResultIds.has(id)) return false;
+      const stamp = String(r.verified_at ?? r.created_at ?? '');
+      return Boolean(stamp) && stamp < cutoffIso;
+    })
+    .map((r) => String(r.id));
+
+  if (deletableResultIds.length > 0) {
+    const { data: deletedRes } = await admin
+      .from('match_results')
+      .delete()
+      .in('id', deletableResultIds)
+      .select('id');
+    deletedMatchResults = Array.isArray(deletedRes) ? deletedRes.length : 0;
+  }
+
+  const { data: oldTournaments } = await admin
+    .from('tournaments')
+    .select('id, updated_at, start_at, status')
+    .in('status', ['completed', 'cancelled'])
+    .lt('start_at', cutoffIso)
+    .limit(200);
+
+  const deletableTournamentIds = (oldTournaments ?? [])
+    .filter((t) => {
+      const id = String(t.id ?? '');
+      if (!id || protectedTournamentIds.has(id)) return false;
+      const settledAt = String(t.updated_at ?? t.start_at ?? '');
+      return Boolean(settledAt) && settledAt < cutoffIso;
+    })
+    .map((t) => String(t.id));
+
+  if (deletableTournamentIds.length > 0) {
+    const { data: deletedTr } = await admin
+      .from('tournaments')
+      .delete()
+      .in('id', deletableTournamentIds)
+      .select('id');
+    deletedTournaments = Array.isArray(deletedTr) ? deletedTr.length : 0;
+  }
+
+  return { deletedMatchResults, deletedTournaments };
 }
 
 export async function getDatabaseStorageTelemetry(): Promise<DatabaseStorageTelemetry | null> {
@@ -91,10 +194,12 @@ export async function getLastRetentionSummary(): Promise<RetentionRunSummary | n
 export async function runTenDayCacheCleanup(options?: { force?: boolean }): Promise<RetentionRunSummary> {
   const now = Date.now();
   const cutoffIso = new Date(now - TEN_DAYS_MS).toISOString();
+  const { startIso: weeklyCutoffIso, istDateKey: weeklyHistoryDateIst } = getIstWeeklyUtcRange(now);
 
   if (!options?.force && !process.env.VITEST) {
     const prev = await getLastRetentionSummary();
-    if (prev && now - new Date(prev.ranAt).getTime() < 12 * 60 * 60 * 1000) {
+    const sameIstDay = prev?.weeklyHistoryDateIst === weeklyHistoryDateIst;
+    if (prev && sameIstDay && now - new Date(prev.ranAt).getTime() < 12 * 60 * 60 * 1000) {
       return prev;
     }
   }
@@ -103,11 +208,13 @@ export async function runTenDayCacheCleanup(options?: { force?: boolean }): Prom
   let purgedBreakdown: RetentionRunSummary['purgedBreakdown'];
   let storageTelemetry: DatabaseStorageTelemetry | null = null;
   let reconciliation: WalletReconciliationSummary | null = null;
+  let weeklyPurged = { deletedMatchResults: 0, deletedTournaments: 0 };
 
   if (!process.env.VITEST) {
     try {
       const admin = createServiceRoleSupabaseClient();
       if (admin) {
+        weeklyPurged = await purgeExpiredWeeklyMatchHistory(admin, weeklyCutoffIso);
         const [{ data: maintRes, error: maintErr }, { data: reconRes }] = await Promise.all([
           admin.rpc('run_database_storage_maintenance'),
           admin.rpc('reconcile_wallets_with_ledger'),
@@ -118,7 +225,13 @@ export async function runTenDayCacheCleanup(options?: { force?: boolean }): Prom
             purged?: RetentionRunSummary['purgedBreakdown'];
             telemetry?: DatabaseStorageTelemetry;
           };
-          purgedBreakdown = parsedMaint.purged;
+          purgedBreakdown = {
+            ...parsedMaint.purged,
+            expired_weekly_match_results:
+              Number(parsedMaint.purged?.expired_weekly_match_results ?? 0) + weeklyPurged.deletedMatchResults,
+            expired_weekly_tournaments:
+              Number(parsedMaint.purged?.expired_weekly_tournaments ?? 0) + weeklyPurged.deletedTournaments,
+          };
           storageTelemetry = parsedMaint.telemetry ?? null;
           deletedReadNotifications = Number(parsedMaint.purged?.read_notifications_10d ?? 0);
         } else {
@@ -129,6 +242,11 @@ export async function runTenDayCacheCleanup(options?: { force?: boolean }): Prom
             .lt('created_at', cutoffIso)
             .select('id');
           deletedReadNotifications = Array.isArray(oldReadNotifs) ? oldReadNotifs.length : 0;
+          purgedBreakdown = {
+            read_notifications_10d: deletedReadNotifications,
+            expired_weekly_match_results: weeklyPurged.deletedMatchResults,
+            expired_weekly_tournaments: weeklyPurged.deletedTournaments,
+          };
         }
 
         if (reconRes && typeof reconRes === 'object') {
@@ -157,6 +275,8 @@ export async function runTenDayCacheCleanup(options?: { force?: boolean }): Prom
   const summary: RetentionRunSummary = {
     ranAt: new Date(now).toISOString(),
     cutoffIso,
+    weeklyCutoffIso,
+    weeklyHistoryDateIst,
     deletedReadNotifications,
     purgedBreakdown,
     storageTelemetry,

@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 import { Toaster } from 'sonner';
 import { routing } from '@/i18n/routing';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
-import { LocaleShellClient } from '@/components/layout/locale-shell-client';
+import { LocaleShellClient, type ShellSettingsSummary } from '@/components/layout/locale-shell-client';
 import { UmamiAnalyticsScript } from '@/components/analytics/umami-script';
 import { Ga4AnalyticsScript } from '@/components/analytics/ga4-script';
 
@@ -35,18 +35,23 @@ export default async function LocaleLayout({
     settings.homepage_config.maintenance?.enabled || process.env.MAINTENANCE_MODE === 'true'
   );
 
+  const appleBodyFont =
+    '-apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter), "Segoe UI", system-ui, sans-serif';
+  const appleDisplayFont =
+    '-apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), "Segoe UI", system-ui, sans-serif';
+
   const fontMap = {
     'inter-rajdhani': {
-      body: 'var(--font-jakarta), system-ui, -apple-system, sans-serif',
-      head: 'var(--font-space-grotesk), var(--font-jakarta), sans-serif',
+      body: appleBodyFont,
+      head: appleDisplayFont,
     },
     'space-grotesk': {
-      body: 'var(--font-jakarta), system-ui, -apple-system, sans-serif',
-      head: 'var(--font-space-grotesk), var(--font-jakarta), sans-serif',
+      body: appleBodyFont,
+      head: appleDisplayFont,
     },
     'system-esports': {
-      body: 'var(--font-jakarta), system-ui, -apple-system, Segoe UI, sans-serif',
-      head: 'var(--font-space-grotesk), var(--font-jakarta), system-ui, sans-serif',
+      body: appleBodyFont,
+      head: appleDisplayFont,
     },
   };
 
@@ -59,12 +64,23 @@ export default async function LocaleLayout({
   const selectedFont = fontMap[settings.theme_config.typography] ?? fontMap['inter-rajdhani'];
   const selectedScale = scaleMap[settings.theme_config.fontScale ?? 'standard'] ?? '16px';
 
+  const rawPrimary = settings.theme_config.primaryColor;
+  const rawSecondary = settings.theme_config.secondaryColor;
+  const rawAccent = settings.theme_config.accentColor;
+  const rawBg = settings.theme_config.backgroundColor;
+  const rawSurface = settings.theme_config.surfaceColor;
+
+  const isLegacyTheme =
+    rawPrimary.toUpperCase() === '#FF7A00' &&
+    rawSecondary.toUpperCase() === '#FFB800' &&
+    rawBg.toUpperCase() === '#08090F';
+
   const themeVars: Record<string, string> = {
-    '--ax-primary': settings.theme_config.primaryColor,
-    '--ax-secondary': settings.theme_config.secondaryColor,
-    '--ax-accent': settings.theme_config.accentColor,
-    '--ax-bg': settings.theme_config.backgroundColor,
-    '--ax-surface': settings.theme_config.surfaceColor,
+    '--ax-primary': isLegacyTheme ? '#0EA5E9' : rawPrimary,
+    '--ax-secondary': isLegacyTheme ? '#38BDF8' : rawSecondary,
+    '--ax-accent': isLegacyTheme ? '#10B981' : rawAccent,
+    '--ax-bg': isLegacyTheme ? '#07090D' : rawBg,
+    '--ax-surface': isLegacyTheme ? '#11151E' : rawSurface,
     '--ax-text': settings.theme_config.textColor ?? '#F8FAFC',
     '--ax-muted': settings.theme_config.mutedColor ?? '#94A3B8',
     '--ax-radius': settings.theme_config.borderRadius,
@@ -73,11 +89,20 @@ export default async function LocaleLayout({
     '--ax-root-size': selectedScale,
   };
 
+  const shellSettings: ShellSettingsSummary = {
+    siteName: settings.site_name,
+    logoUrl: settings.logo_url,
+    primaryColor: themeVars['--ax-primary'],
+    supportEmail: settings.contact_config.supportEmail,
+    discordUrl: settings.social_config.discord,
+    maintenance: settings.homepage_config.maintenance,
+  };
+
   return (
     <NextIntlClientProvider messages={messages} locale={locale}>
       <LocaleShellClient
         locale={locale}
-        settings={settings}
+        settings={shellSettings}
         maintenanceEnabled={maintenanceEnabled}
         themeVars={themeVars}
         fontBody={selectedFont.body}

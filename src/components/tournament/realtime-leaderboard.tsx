@@ -1,40 +1,55 @@
 'use client';
 
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
 
 export function RealtimeLeaderboardListener() {
   const router = useRouter();
   const instanceId = useId().replace(/:/g, '');
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     const { configured } = getSupabasePublicConfig();
     if (!configured) return;
 
-    const supabase = createBrowserSupabaseClient();
-    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+    let activeCleanup: (() => void) | null = null;
+    let startTimer: ReturnType<typeof setTimeout> | null = null;
 
-    try {
-      channel = supabase
-        .channel(`arenax-leaderboard-live-${instanceId}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'match_results' },
-          () => {
-            router.refresh();
-          }
-        )
-        .subscribe();
-    } catch {
-      // Ignore realtime client errors
-    }
+    const scheduleRefresh = () => {
+      if (cancelled) return;
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        if (!cancelled) router.refresh();
+      }, 450);
+    };
+
+    startTimer = setTimeout(() => {
+      void import('@/lib/supabase/client')
+        .then(({ createBrowserSupabaseClient }) => {
+          if (cancelled) return;
+          const supabase = createBrowserSupabaseClient();
+          const channel = supabase
+            .channel(`arenax-leaderboard-live-${instanceId}`)
+            .on(
+              'postgres_changes',
+              { event: '*', schema: 'public', table: 'match_results' },
+              scheduleRefresh
+            )
+            .subscribe();
+          activeCleanup = () => {
+            void supabase.removeChannel(channel).catch(() => {});
+          };
+        })
+        .catch(() => {});
+    }, 1500);
 
     return () => {
-      if (channel) {
-        void supabase.removeChannel(channel).catch(() => {});
-      }
+      cancelled = true;
+      if (startTimer) clearTimeout(startTimer);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      if (activeCleanup) activeCleanup();
     };
   }, [router, instanceId]);
 

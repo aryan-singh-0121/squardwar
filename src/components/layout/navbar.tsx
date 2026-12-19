@@ -102,6 +102,9 @@ export function Navbar({
       await supabase.auth.signOut();
     }
     router.push('/');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('arenax:session-changed'));
+    }
     router.refresh();
   };
 
@@ -120,11 +123,11 @@ export function Navbar({
   return (
     <header
       data-webview={isMobileWebView ? 'true' : undefined}
-      className="ax-safe-header-top sticky top-0 z-50 border-b border-white/[0.08] bg-[#060913]/82 shadow-[0_8px_32px_-16px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+      className="ax-safe-header-top sticky top-0 z-50 border-b border-white/[0.08] bg-[#06090F]/92 shadow-[0_8px_28px_-14px_rgba(0,0,0,0.85)] backdrop-blur-md"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/45 to-transparent"
       />
       <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-2.5 sm:h-16 sm:gap-3 sm:px-6 lg:px-6">
         <div className="flex min-w-0 shrink items-center gap-3 2xl:gap-6">
@@ -142,12 +145,12 @@ export function Navbar({
                   href={item.href}
                   className={`relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-[13px] font-medium transition-colors 2xl:px-3 2xl:text-sm ${
                     active
-                      ? 'border border-amber-400/35 bg-gradient-to-r from-amber-500/18 to-orange-500/12 text-amber-200'
+                      ? 'border border-sky-400/35 bg-gradient-to-r from-sky-500/18 to-blue-500/12 text-sky-200'
                       : 'text-slate-300 hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
                   <item.icon
-                    className={`hidden h-3.5 w-3.5 shrink-0 2xl:block ${active ? 'text-amber-300' : 'text-slate-400'}`}
+                    className={`hidden h-3.5 w-3.5 shrink-0 2xl:block ${active ? 'text-sky-300' : 'text-slate-400'}`}
                   />
                   <span className="2xl:hidden">{compactLabel}</span>
                   <span className="hidden 2xl:inline">{item.label}</span>
@@ -171,7 +174,7 @@ export function Navbar({
           {isLoggedIn && userId ? (
             <>
               <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />
-              <Button variant="outline" size="sm" asChild className="h-9 gap-2 px-2.5 border-amber-400/35 bg-slate-900/80 hover:border-amber-300">
+              <Button variant="outline" size="sm" asChild className="h-9 gap-2 px-2.5 border-sky-400/35 bg-slate-900/80 hover:border-sky-300">
                 <Link href="/dashboard/profile">
                   <img
                     src={avatarSrc}
@@ -179,7 +182,7 @@ export function Navbar({
                     width={24}
                     height={24}
                     decoding="async"
-                    className="h-6 w-6 shrink-0 rounded-full border border-amber-400/60 object-cover"
+                    className="h-6 w-6 shrink-0 rounded-full border border-sky-400/60 object-cover"
                   />
                   <span className="max-w-[96px] truncate 2xl:max-w-[130px]">
                     {username ? `@${username}` : 'Profile'}
@@ -240,7 +243,7 @@ export function Navbar({
             href={isLoggedIn ? '/dashboard/profile' : '/settings'}
             aria-label={isLoggedIn ? 'User Profile' : 'Settings & Sign In'}
             title={isLoggedIn && username ? `Profile (@${username})` : 'Settings & Account Sign In'}
-            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-amber-400/60 bg-slate-900 p-0.5 text-amber-300 shadow-[0_0_12px_rgba(255,184,0,0.25)] transition hover:scale-105 hover:border-amber-300"
+            className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-sky-400/60 bg-slate-900 p-0.5 text-sky-300 shadow-[0_0_12px_rgba(56,189,248,0.25)] transition hover:scale-105 hover:border-sky-300"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { useRouter } from '@/i18n/navigation';
-import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';
 
 export interface LiveSyncTarget {
@@ -11,10 +10,12 @@ export interface LiveSyncTarget {
   filter?: string;
 }
 
+const FOCUS_REFRESH_COOLDOWN_MS = 15_000;
+
 /**
  * Lightweight Supabase Realtime + foreground refresh listener.
- * Refreshes the active Next.js App Router payload immediately when watched
- * database tables change, on window focus recovery, or on a slow fallback interval.
+ * Dynamically loads the Supabase Realtime client after browser idle so public initial
+ * JS execution and LCP are never blocked by the auth/realtime SDK bundle.
  */
 export function LiveSyncListener({
   targets,
@@ -35,40 +36,68 @@ export function LiveSyncListener({
     const parsedTargets = JSON.parse(targetsKey) as LiveSyncTarget[];
     if (parsedTargets.length === 0) return;
 
+    let cancelled = false;
+    let activeChannel: { unsubscribe: () => Promise<unknown> } | null = null;
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    let idleCallbackId: number | null = null;
+
     const triggerRefresh = (force = false) => {
+      if (cancelled) return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
       const now = Date.now();
-      if (!force && now - lastRefreshRef.current < 1200) return;
+      if (!force && now - lastRefreshRef.current < FOCUS_REFRESH_COOLDOWN_MS) return;
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
+        if (cancelled) return;
         lastRefreshRef.current = Date.now();
         router.refresh();
       }, 280);
     };
 
-    const { configured } = getSupabasePublicConfig();
-    const supabase = configured ? createBrowserSupabaseClient() : null;
-    let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
+    const connectRealtimeAfterIdle = () => {
+      const { configured } = getSupabasePublicConfig();
+      if (!configured || cancelled) return;
 
-    if (supabase) {
-      try {
-        let ch = supabase.channel(`sqw-live-${instanceId}`);
-        for (const t of parsedTargets) {
-          ch = ch.on(
-            'postgres_changes',
-            {
-              event: '*',
-              schema: t.schema ?? 'public',
-              table: t.table,
-              ...(t.filter ? { filter: t.filter } : {}),
-            },
-            () => triggerRefresh(true)
-          );
-        }
-        channel = ch.subscribe();
-      } catch {
-        // Realtime socket errors never crash UI
-      }
+      void import('@/lib/supabase/client')
+        .then(({ createBrowserSupabaseClient }) => {
+          if (cancelled) return;
+          const supabase = createBrowserSupabaseClient();
+          let ch = supabase.channel(`sqw-live-${instanceId}`);
+          for (const t of parsedTargets) {
+            ch = ch.on(
+              'postgres_changes',
+              {
+                event: '*',
+                schema: t.schema ?? 'public',
+                table: t.table,
+                ...(t.filter ? { filter: t.filter } : {}),
+              },
+              () => triggerRefresh(true)
+            );
+          }
+          const subscribed = ch.subscribe();
+          activeChannel = {
+            unsubscribe: () => supabase.removeChannel(subscribed),
+          };
+        })
+        .catch(() => {
+          // Realtime socket errors never crash UI
+        });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      idleCallbackId = win.requestIdleCallback(
+        () => {
+          idleTimer = setTimeout(connectRealtimeAfterIdle, 600);
+        },
+        { timeout: 2200 }
+      );
+    } else {
+      idleTimer = setTimeout(connectRealtimeAfterIdle, 1800);
     }
 
     const onFocus = () => {
@@ -91,14 +120,19 @@ export function LiveSyncListener({
         : null;
 
     return () => {
+      cancelled = true;
+      if (idleCallbackId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleCallbackId);
+      }
+      if (idleTimer) clearTimeout(idleTimer);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       if (pollTimer) clearInterval(pollTimer);
       if (refreshOnFocus && typeof window !== 'undefined') {
         window.removeEventListener('focus', onFocus);
         document.removeEventListener('visibilitychange', onVisibility);
       }
-      if (supabase && channel) {
-        void supabase.removeChannel(channel).catch(() => {});
+      if (activeChannel) {
+        void activeChannel.unsubscribe().catch(() => {});
       }
     };
   }, [router, instanceId, targetsKey, pollIntervalMs, refreshOnFocus]);

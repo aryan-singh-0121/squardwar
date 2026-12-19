@@ -631,8 +631,8 @@ export function AuthPortal({
                           onChange={(e) => {
                             const val = e.target.value;
                             setFullName(val);
-                            if (!usernameEdited && val.trim().length >= 2) {
-                              setUsername(buildBaseUsernameFromName(val));
+                            if (!usernameEdited) {
+                              setUsername(val.trim().length >= 2 ? buildBaseUsernameFromName(val) : '');
                             }
                           }}
                           required

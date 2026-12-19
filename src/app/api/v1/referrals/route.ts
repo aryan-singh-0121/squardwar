@@ -8,6 +8,21 @@ export async function GET(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const isSummaryOnly = request.nextUrl.searchParams.get('summary') === '1';
+  if (isSummaryOnly) {
+    const { data: wallet } = await supabase
+      .from('token_wallets')
+      .select('balance, ar_balance, ar_total_earned, welcome_bonus_claimed')
+      .eq('user_id', auth.user.id)
+      .maybeSingle();
+    return NextResponse.json({
+      aBalance: Math.max(0, wallet?.balance ?? 0),
+      arBalance: wallet?.ar_balance ?? 0,
+      arTotalEarned: wallet?.ar_total_earned ?? 0,
+      welcomeBonusClaimed: wallet?.welcome_bonus_claimed ?? false,
+    });
+  }
+
   const refParam = request.nextUrl.searchParams.get('ref')?.trim() || null;
 
   // Idempotently ensure referral linkage on profile/referrals

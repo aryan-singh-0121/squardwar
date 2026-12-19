@@ -123,6 +123,29 @@ ${tournamentLines}
 `;
 }
 
+function isLegacyStaleFaq(questionEn?: string | null, answerEn?: string | null): boolean {
+  const text = `${questionEn ?? ''} ${answerEn ?? ''}`;
+  return /\+\s*9\s*free\s*ar\b|9\s*free\s*ar\s*play\s*tokens|remain\s+disabled\s+unless\s+licensed/i.test(text);
+}
+
+const AUTHORITATIVE_AIO_FAQS = [
+  {
+    questionEn: 'What is the difference between AR Tokens and A Tokens?',
+    answerEn:
+      'AR Tokens are play-only entry tokens added via Wallet Add Money (UPI QR) or earned by invite-link referrers (5% up to 100 AR on a referred friend’s first Add Money deposit). Direct signups start with 0 AR. Only verified match rewards grant withdrawable A Tokens.',
+  },
+  {
+    questionEn: 'When do joined players receive the Custom Room ID and Password?',
+    answerEn:
+      'Room credentials are encrypted until release time (scheduled before match start or sent immediately by tournament admins) and appear directly inside Match Tickets, the Tournament Detail page, and push notifications for confirmed seats.',
+  },
+  {
+    questionEn: 'How long do Winners & leaderboard history remain active?',
+    answerEn:
+      'Winners rankings track verified wins across a rolling 1-week (7-day IST) window and auto-purge expired 7-day history daily.',
+  },
+];
+
 export async function buildLlmsFullTxt(siteUrl: string): Promise<string> {
   const baseUrl = normalizeBaseUrl(siteUrl);
   const [{ tournaments, total, settings }, baseSummary] = await Promise.all([
@@ -130,19 +153,14 @@ export async function buildLlmsFullTxt(siteUrl: string): Promise<string> {
     buildLlmsTxt(baseUrl),
   ]);
 
-  const faqs = settings?.homepage_config?.faqs ?? [];
-  const faqBlock =
-    faqs.length > 0
-      ? faqs
-          .map((item) => `### ${item.questionEn}\n\n${item.answerEn}`)
-          .join('\n\n')
-      : [
-          '### What is the difference between AR Tokens and A Tokens?',
-          'AR Tokens are play-only entry tokens added via Wallet Add Money or earned by referrers (5% up to 100 AR on an invite-link user’s first deposit). Direct signups receive 0 AR. A Tokens are withdrawable winnings awarded directly when players win verified matches.',
-          '',
-          '### When do joined players receive the Custom Room ID and Password?',
-          'Room credentials are encrypted until release time (typically scheduled before match start or released immediately by tournament admins) and appear directly inside the Tournament Detail page & Match Notifications for confirmed seats.',
-        ].join('\n');
+  const rawFaqs = settings?.homepage_config?.faqs ?? [];
+  const activeFaqs = rawFaqs.filter(
+    (item) => item?.questionEn && item?.answerEn && !isLegacyStaleFaq(item.questionEn, item.answerEn)
+  );
+  const effectiveFaqs = activeFaqs.length > 0 ? activeFaqs : AUTHORITATIVE_AIO_FAQS;
+  const faqBlock = effectiveFaqs
+    .map((item) => `### ${item.questionEn}\n\n${item.answerEn}`)
+    .join('\n\n');
 
   const detailedMatches =
     tournaments.length > 0
@@ -251,6 +269,54 @@ export async function buildMarkdownForPublicPath(
     };
   }
 
+  if (normalized === '/winners') {
+    let summaryBlock =
+      'Verified weekly top match winners (rolling 7-day IST window, auto-clears after 7 days) and team champions updated after official admin result confirmation.';
+    try {
+      const { getWeeklyWinnersLeaderboard } = await import('@/features/results/service');
+      const weekly = await getWeeklyWinnersLeaderboard(15);
+      if (weekly.players.length > 0) {
+        const rows = weekly.players
+          .map(
+            (p, idx) =>
+              `- #${idx + 1} ${p.game_nickname || p.username} (@${p.username}) — ${p.wins} Wins • ${p.total_points} Pts • ${p.team_kills} Kills`
+          )
+          .join('\n');
+        summaryBlock = `Rolling 7-Day Window (${weekly.rangeLabelIst})\n\n## Verified Winners (${weekly.players.length})\n\n${rows}`;
+      }
+    } catch {
+      // Keep crisp fallback summary cleanly
+    }
+    return {
+      status: 200,
+      markdown: `# Tournament Winners & 7-Day Standings\n\nCanonical URL: ${baseUrl}/${locale}/winners\n\n${summaryBlock}\n\n## Related Links\n- [Squad War Home](${baseUrl}/${locale})\n- [Daily Rankings](${baseUrl}/${locale}/leaderboard)\n- [LLMs Context (/llms.txt)](${baseUrl}/llms.txt)\n`,
+    };
+  }
+
+  if (normalized === '/leaderboard') {
+    let summaryBlock =
+      'Verified daily Free Fire custom tournament player rankings and match wins across Squad War (resets 12 AM IST).';
+    try {
+      const { getDailyAllPlayersLeaderboard } = await import('@/features/results/service');
+      const daily = await getDailyAllPlayersLeaderboard(15);
+      if (daily.players.length > 0) {
+        const rows = daily.players
+          .map(
+            (p, idx) =>
+              `- #${idx + 1} ${p.game_nickname || p.username} (@${p.username}) — ${p.wins} Wins • ${p.matches_played} Matches • ${p.total_points} Pts`
+          )
+          .join('\n');
+        summaryBlock = `Date: ${daily.dateLabelIst}\n\n## Daily Rankings (${daily.players.length})\n\n${rows}`;
+      }
+    } catch {
+      // Keep crisp fallback summary cleanly
+    }
+    return {
+      status: 200,
+      markdown: `# Daily Player Rankings & Leaderboard\n\nCanonical URL: ${baseUrl}/${locale}/leaderboard\n\n${summaryBlock}\n\n## Related Links\n- [Squad War Home](${baseUrl}/${locale})\n- [Weekly Winners](${baseUrl}/${locale}/winners)\n- [LLMs Context (/llms.txt)](${baseUrl}/llms.txt)\n`,
+    };
+  }
+
   const staticRoutes: Record<string, { title: string; body: string }> = {
     '/solo-tournaments': {
       title: 'Free Fire Solo & 1v1 Lone Wolf Tournaments',
@@ -264,17 +330,9 @@ export async function buildMarkdownForPublicPath(
       title: 'Free Fire Squad & Clash Squad 4v4 Tournaments',
       body: '4v4 Clash Squad & Squad Battle Royale custom room lobbies featuring verified team rosters and transparent A Token prize distribution.',
     },
-    '/winners': {
-      title: 'Tournament Winners & Daily Standings',
-      body: 'Verified daily top match winners and leaderboard rankings updated after official admin result confirmation.',
-    },
-    '/leaderboard': {
-      title: 'Daily Player Rankings & Leaderboard',
-      body: 'Verified points and match wins across custom Free Fire tournaments on Squad War.',
-    },
     '/how-to-join': {
       title: 'How to Join a Free Fire Custom Tournament on Squad War',
-      body: '1. Create an account (Google, Email, or Mobile).\n2. Save your 6–15 digit Free Fire UID & IGN in your profile.\n3. Open an active tournament, pick an available seat, and confirm entry.\n4. View the encrypted Custom Room ID & Password inside the match page before start time.',
+      body: '1. Sign in with Google or Email.\n2. Verify & save your permanent 6–15 digit Free Fire UID & IGN.\n3. Open an active tournament, pick an available seat, and confirm entry.\n4. View the encrypted Custom Room ID & Password inside Tickets or the match page before drop time.',
     },
     '/rules': {
       title: 'Squad War Rules & Fair Play Policy',

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -158,7 +157,7 @@ export function QuickEnrollModal({
 
   useEffect(() => {
     if (!open || !isSignedIn) return;
-    fetch('/api/v1/referrals')
+    fetch('/api/v1/referrals?summary=1')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -397,21 +396,13 @@ export function QuickEnrollModal({
         <ArrowRight className="h-4 w-4" />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm transition-opacity duration-150"
+        >
+          <div
+            className="ax-ff-frame ax-ff-ember-glow max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-5 text-white sm:p-6"
           >
-            <motion.div
-              initial={{ scale: 0.94, opacity: 0, y: 18 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 12 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="ax-ff-frame ax-ff-ember-glow max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-5 text-white sm:p-6"
-            >
               <div className="mb-5 flex items-start justify-between gap-4 border-b border-amber-500/20 pb-4">
                 <div>
                   <Badge variant="warning" className="mb-2">
@@ -811,10 +802,9 @@ export function QuickEnrollModal({
                   </div>
                 </form>
               )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </div>
+      )}
     </>
   );
 }

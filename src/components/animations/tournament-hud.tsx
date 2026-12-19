@@ -153,7 +153,7 @@ export function LiveBroadcastTicker({
   if (items.length === 0) return null;
 
   return (
-    <div className="relative overflow-hidden border-b border-cyan-500/20 bg-[#040814]/95 px-4 py-2.5">
+    <div className="relative overflow-hidden border-b border-white/[0.08] bg-[#06090F]/95 px-4 py-2.5 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <div className="inline-flex shrink-0 items-center gap-2 rounded-md border border-rose-500/35 bg-rose-500/15 px-2.5 py-1 text-rose-300">

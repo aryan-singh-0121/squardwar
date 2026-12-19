@@ -15,13 +15,47 @@ const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
 const CACHE_EPOCH_KEY = 'squadwar_cache_epoch_v1';
 const POPUP_AUTO_DISMISS_MS = 15_000;
 
-export function PwaRegister() {
+export function hasClientAuthCookie(cookieString?: string): boolean {
+  const source =
+    typeof cookieString === 'string'
+      ? cookieString
+      : typeof document !== 'undefined'
+        ? document.cookie
+        : '';
+  return /(?:^|;\s*)(?:sb-[^=;\s]*=[^;\s]+|arenax_ffadmin_session=[^;\s]+)/.test(source);
+}
+
+export function shouldShowAppDownloadPopup({
+  isLoggedIn,
+  hasAuthCookie,
+  hasDeferredPrompt,
+  dismissed,
+  hideOnAuthOrAdmin,
+}: {
+  isLoggedIn: boolean;
+  hasAuthCookie: boolean;
+  hasDeferredPrompt: boolean;
+  dismissed: boolean;
+  hideOnAuthOrAdmin: boolean;
+}): boolean {
+  return !isLoggedIn && !hasAuthCookie && hasDeferredPrompt && !dismissed && !hideOnAuthOrAdmin;
+}
+
+export function PwaRegister({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
   const pathname = usePathname() ?? '';
   const t = useTranslations('pwa');
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [hasAuthCookie, setHasAuthCookie] = useState(false);
 
   const hideOnAuthOrAdmin = /\/(login|register|forgot-password|reset-password|ffadmin|mfa|admin)(\/|$)/.test(pathname);
+
+  useEffect(() => {
+    const syncTimer = setTimeout(() => {
+      setHasAuthCookie(hasClientAuthCookie());
+    }, 0);
+    return () => clearTimeout(syncTimer);
+  }, [pathname, isLoggedIn]);
 
   useEffect(() => {
     // Automatically clear non-auth browser caches & UI localStorage caches every 10 days
@@ -67,17 +101,26 @@ export function PwaRegister() {
     };
   }, []);
 
+  const showPopup = shouldShowAppDownloadPopup({
+    isLoggedIn,
+    hasAuthCookie,
+    hasDeferredPrompt: Boolean(deferredPrompt),
+    dismissed,
+    hideOnAuthOrAdmin,
+  });
+
   useEffect(() => {
-    if (!deferredPrompt || dismissed || hideOnAuthOrAdmin) return;
+    if (!showPopup) return;
     const autoDismissTimer = setTimeout(() => {
       setDismissed(true);
     }, POPUP_AUTO_DISMISS_MS);
     return () => clearTimeout(autoDismissTimer);
-  }, [deferredPrompt, dismissed, hideOnAuthOrAdmin]);
+  }, [showPopup]);
 
-  if (!deferredPrompt || dismissed || hideOnAuthOrAdmin) return null;
+  if (!deferredPrompt || !showPopup) return null;
 
   const handleInstall = async () => {
+    if (!deferredPrompt) return;
     await deferredPrompt.prompt();
     await deferredPrompt.userChoice;
     setDeferredPrompt(null);

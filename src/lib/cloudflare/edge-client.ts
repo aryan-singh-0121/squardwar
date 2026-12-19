@@ -193,6 +193,7 @@ export function resetCloudflareL1CacheForTests(): void {
 
 const PUBLIC_CACHE_SUMMARY_KEYS = new Set([
   'public_tournaments_v1',
+  'public_tournaments_v1_48',
   'public_tournament_snapshot_v1',
   'public_platform_telemetry_v1',
   'daily_leaderboard_v1',
@@ -200,9 +201,16 @@ const PUBLIC_CACHE_SUMMARY_KEYS = new Set([
   'public_site_settings_v1',
 ]);
 const TOURNAMENT_DETAIL_CACHE_RE = /^tournament_detail_[a-z0-9-]{1,120}$/;
+const DAILY_LEADERBOARD_DYNAMIC_KEY_RE = /^daily_leaderboard_v1_(?:50|100|200)$/;
+const WEEKLY_WINNERS_KEY_RE = /^weekly_winners_v1_\d{4}-\d{2}-\d{2}_(?:50|100|200)$/;
 
 function isAllowedPublicCacheKey(key: string): boolean {
-  return PUBLIC_CACHE_SUMMARY_KEYS.has(key) || TOURNAMENT_DETAIL_CACHE_RE.test(key);
+  return (
+    PUBLIC_CACHE_SUMMARY_KEYS.has(key) ||
+    TOURNAMENT_DETAIL_CACHE_RE.test(key) ||
+    DAILY_LEADERBOARD_DYNAMIC_KEY_RE.test(key) ||
+    WEEKLY_WINNERS_KEY_RE.test(key)
+  );
 }
 
 export async function readCloudflareEdgeCache<T>(
@@ -224,7 +232,7 @@ export async function readCloudflareEdgeCache<T>(
       headers: {
         'x-edge-secret': cfg.apiSecret,
       },
-      signal: AbortSignal.timeout(450),
+      signal: AbortSignal.timeout(320),
     });
     if (!res.ok) {
       return l1 && l1.staleUntil > now ? (l1.value as T) : null;

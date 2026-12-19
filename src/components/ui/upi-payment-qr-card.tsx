@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
   Copy,
@@ -90,54 +89,39 @@ export function UpiPaymentQrCard({
 
       <div className="flex flex-col items-center">
         <div className="relative flex h-[230px] w-[230px] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-3">
-          <AnimatePresence mode="wait">
-            {generating || !qrDataUrl ? (
-              <motion.div
-                key="qr-loading"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.16 }}
-                className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-slate-100 p-4 text-center"
-              >
-                <RefreshCw className="h-6 w-6 animate-spin text-slate-700" />
-                <div className="w-full space-y-1.5">
-                  <p className="text-xs font-bold text-slate-800">
-                    Generating QR for ₹{safeAmount}
-                  </p>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                    <motion.div
-                      initial={{ x: '-100%' }}
-                      animate={{ x: '100%' }}
-                      transition={{ duration: 0.75, repeat: Infinity, ease: 'easeInOut' }}
-                      className="h-full w-1/2 rounded-full bg-emerald-500"
-                    />
-                  </div>
+          {generating || !qrDataUrl ? (
+            <div
+              key="qr-loading"
+              className="flex h-full w-full flex-col items-center justify-center gap-3 rounded-xl bg-slate-100 p-4 text-center transition-opacity duration-150"
+            >
+              <RefreshCw className="h-6 w-6 animate-spin text-slate-700" />
+              <div className="w-full space-y-1.5">
+                <p className="text-xs font-bold text-slate-800">
+                  Generating QR for ₹{safeAmount}
+                </p>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full w-2/3 animate-pulse rounded-full bg-emerald-500" />
                 </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={`${safeAmount}-${cleanUpi}`}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.2, ease: 'easeOut' }}
-                className="relative flex h-full w-full items-center justify-center"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={qrDataUrl}
-                  alt={`UPI QR to pay ₹${safeAmount} to ${cleanUpi}`}
-                  className="h-full w-full rounded-lg object-contain"
-                />
-                <div className="pointer-events-none absolute flex h-9 w-9 items-center justify-center rounded-lg border-2 border-white bg-[#0B1120]">
-                  <span className="font-display text-xs font-black tracking-tight text-cyan-300">
-                    AR
-                  </span>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </div>
+            </div>
+          ) : (
+            <div
+              key={`${safeAmount}-${cleanUpi}`}
+              className="relative flex h-full w-full items-center justify-center transition-transform duration-150"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={qrDataUrl}
+                alt={`UPI QR to pay ₹${safeAmount} to ${cleanUpi}`}
+                className="h-full w-full rounded-lg object-contain"
+              />
+              <div className="pointer-events-none absolute flex h-9 w-9 items-center justify-center rounded-lg border-2 border-white bg-[#0B1120]">
+                <span className="font-display text-xs font-black tracking-tight text-cyan-300">
+                  AR
+                </span>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="mt-3.5 w-full space-y-2.5">

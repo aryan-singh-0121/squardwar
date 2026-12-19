@@ -9,9 +9,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-gradient-to-r from-[var(--ax-primary)] via-[#ff9800] to-[var(--ax-secondary)] text-slate-950 font-bold shadow-[0_8px_24px_-8px_rgba(255,122,0,0.65),inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-110 hover:-translate-y-[1px] active:scale-[0.98]',
+          'bg-gradient-to-r from-[var(--ax-primary)] to-[var(--ax-secondary)] text-slate-950 font-semibold shadow-[0_8px_24px_-8px_color-mix(in_srgb,var(--ax-primary)_60%,transparent),inset_0_1px_0_rgba(255,255,255,0.45)] hover:brightness-110 hover:-translate-y-[1px] active:scale-[0.98]',
         outline:
-          'border border-white/14 bg-white/[0.04] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md hover:border-amber-400/50 hover:bg-white/[0.08] hover:text-white active:scale-[0.99]',
+          'border border-white/14 bg-white/[0.04] text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md hover:border-sky-400/50 hover:bg-white/[0.08] hover:text-white active:scale-[0.99]',
         secondary:
           'bg-slate-800/85 text-slate-100 border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] hover:bg-slate-700/85 hover:border-white/20',
         ghost: 'text-slate-300 hover:bg-white/[0.07] hover:text-white',

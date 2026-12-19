@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  Copy,
   Eye,
   EyeOff,
   KeyRound,
@@ -59,10 +60,23 @@ export default function ForgotPasswordPage() {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
         const queryEmail = params.get('email')?.trim();
+        const queryCode = (params.get('code') ?? '').replace(/\D/g, '').slice(0, 8);
         const savedEmail =
           localStorage.getItem('arenax_saved_email')?.trim() || readClientCookie('ax_login_email') || '';
         const prefill = queryEmail || savedEmail;
         if (prefill) setEmail(prefill);
+        if (queryCode.length >= 6 && prefill) {
+          setOtpCode(queryCode);
+          setStep('verify_otp');
+          navigator.clipboard?.writeText(queryCode).catch(() => {});
+          params.delete('code');
+          const nextSearch = params.toString();
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`
+          );
+        }
       }
 
       fetch('/api/v1/auth/session-summary', { credentials: 'same-origin' })
@@ -305,7 +319,24 @@ export default function ForgotPasswordPage() {
             ) : step === 'verify_otp' ? (
               <form onSubmit={verifyOtpOnly} className="space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="resetOtp">6-Digit OTP Code *</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="resetOtp">6-Digit OTP Code *</Label>
+                    {otpCode.length >= 6 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(otpCode).then(
+                            () => toast.success('OTP copied!'),
+                            () => toast.info('Select the code box to copy.')
+                          );
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/20"
+                      >
+                        <Copy className="h-3 w-3" />
+                        <span>Copy Code</span>
+                      </button>
+                    )}
+                  </div>
                   <Input
                     id="resetOtp"
                     type="text"

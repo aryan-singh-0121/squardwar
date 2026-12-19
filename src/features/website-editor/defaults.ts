@@ -5,17 +5,17 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   logo_url: '/logo/arenax-logo.svg',
   favicon_url: '/icons/favicon.svg',
   theme_config: {
-    primaryColor: '#FF7A00',
-    secondaryColor: '#FFB800',
-    accentColor: '#FF2E4C',
-    backgroundColor: '#08090F',
-    surfaceColor: '#131622',
+    primaryColor: '#0EA5E9',
+    secondaryColor: '#38BDF8',
+    accentColor: '#10B981',
+    backgroundColor: '#07090D',
+    surfaceColor: '#11151E',
     textColor: '#F8FAFC',
     mutedColor: '#94A3B8',
     typography: 'inter-rajdhani',
     fontScale: 'standard',
     buttonStyle: 'sharp-glow',
-    borderRadius: '10px',
+    borderRadius: '12px',
     cardStyle: 'glass',
     glowIntensity: 'esports',
     showGridPattern: false,
@@ -37,14 +37,12 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
       etaText: 'Back online shortly',
     },
     hero: {
-      badgeEn: 'FREE FIRE CUSTOM TOURNAMENTS • SEASON 1',
-      badgeHi: 'फ्री फायर कस्टम टूर्नामेंट • सीज़न 1',
+      badgeEn: 'SEASON 1 • VERIFIED ARENA',
+      badgeHi: 'सीज़न 1 • सत्यापित अरीना',
       headingEn: 'Free Fire Custom Tournaments — Compete. Dominate.',
       headingHi: 'फ्री फायर कस्टम टूर्नामेंट — खेलें और जीतें',
-      descriptionEn:
-        'Squad War is your competitive Free Fire custom tournament arena. Form your squad, lock your slots atomically, receive encrypted room credentials before drop time, and climb verified leaderboards.',
-      descriptionHi:
-        'Squad War आपका प्रतिस्पर्धी फ्री फायर कस्टम टूर्नामेंट अरीना है। अपनी स्क्वाड बनाएं, स्लॉट बुक करें, सुरक्षित रूम विवरण पाएं और सत्यापित लीडरबोर्ड पर शीर्ष पर पहुंचें।',
+      descriptionEn: 'Pick a seat, unlock Room ID & win A Tokens.',
+      descriptionHi: 'सीट चुनें, रूम ID पाएं और A टोकन जीतें।',
       primaryCtaEn: 'Register Now',
       primaryCtaHi: 'अभी पंजीकरण करें',
       primaryCtaHref: '/register',
@@ -106,9 +104,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
         questionEn: 'What is the difference between A Tokens and AR Tokens?',
         questionHi: 'A टोकन और AR टोकन में क्या अंतर है?',
         answerEn:
-          'AR Tokens are play-only promotional & referral tokens usable for tournament entry (never withdrawable as cash). A Tokens are tournament reward & wallet balance tokens tracked in your ledger; real ₹ deposits and withdrawals remain disabled unless licensed payment gateways are activated.',
+          'AR Tokens are play-only entry tokens added via Wallet Add Money (UPI QR) or earned by invite-link referrers (5% up to 100 AR on an invited user’s first deposit). Only match winnings award withdrawable A Tokens.',
         answerHi:
-          'AR टोकन केवल खेलने के लिए बोनस व रेफरल टोकन हैं (निकासी योग्य नहीं)। A टोकन टूर्नामेंट पुरस्कार और वॉलेट बैलेंस टोकन हैं; वास्तविक ₹ जमा और निकासी लाइसेंस प्राप्त पेमेंट गेटवे सक्रिय होने तक बंद रहेंगे।',
+          'AR टोकन केवल मैच खेलने के लिए हैं (Wallet Add Money या रेफरल लिंक से पहले डिपॉजिट पर 5% अधिकतम 100 AR)। केवल मैच जीतने पर मिलने वाले A टोकन निकासी योग्य होते हैं।',
       },
       {
         questionEn: 'When and where do we receive Custom Room ID and Password?',
@@ -136,9 +134,9 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     disclaimerHi:
       'Squad War एक स्वतंत्र कम्युनिटी टूर्नामेंट प्लेटफॉर्म है और यह Garena या Free Fire से संबद्ध या प्रायोजित नहीं है।',
     freeNoticeEn:
-      'Squad War uses a Dual-Token Economy (A Tokens & play-only AR Tokens). Real ₹ deposits and INR withdrawals stay disabled until a licensed payment provider and refund/compliance rules are active.',
+      'Squad War uses a Dual-Token Economy (play-only AR Tokens for match entry and withdrawable A Tokens awarded strictly on verified tournament wins).',
     freeNoticeHi:
-      'Squad War ड्यूल-टोकन सिस्टम (A टोकन और केवल-खेलने योग्य AR टोकन) का उपयोग करता है। लाइसेंस प्राप्त पेमेंट प्रोवाइडर और रिफंड/अनुपालन नियम सक्रिय होने तक वास्तविक ₹ जमा और निकासी बंद रहेंगे।',
+      'Squad War ड्यूल-टोकन सिस्टम (मैच प्रवेश के लिए केवल-खेलने योग्य AR टोकन और सत्यापित जीत पर निकासी योग्य A टोकन) का उपयोग करता है।',
   },
   contact_config: {
     supportEmail: 'squardsupport@gmail.com',

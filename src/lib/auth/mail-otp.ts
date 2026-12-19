@@ -29,45 +29,102 @@ export function hasCustomMailTransportConfigured(): boolean {
   return Boolean(resendKey || (customHost && customUser && customPass) || gmailPass);
 }
 
+function escapeEmailHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function buildOtpHtml({
   otpCode,
   senderLabel,
   requestLocation,
+  actionUrl,
 }: {
   otpCode: string;
   senderLabel: string;
   requestLocation?: string;
+  actionUrl?: string;
 }) {
-  const safeLocation = requestLocation ? requestLocation.replace(/[<>&"']/g, '').trim() : '';
+  const safeOtp = escapeEmailHtml(otpCode.trim());
+  const safeSender = escapeEmailHtml(senderLabel);
+  const safeLocation = requestLocation ? escapeEmailHtml(requestLocation.trim()) : '';
   const locationClause = safeLocation ? ` from <strong>${safeLocation}</strong>` : '';
-  return `
-    <div style="background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;max-width:540px;margin:0 auto;padding:24px 20px;color:#111827;">
-      <p style="margin:0 0 18px;font-size:15px;line-height:1.6;color:#1f2937;">
-        We received a request${locationClause} to confirm the following action on your <strong>Squad War</strong> account:
-        <strong>reset your password</strong>. Use this code:
-      </p>
-      <div style="margin:20px 0 22px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.06em;color:#111827;">
-        ${otpCode}
-      </div>
-      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#374151;">
-        This code expires in 5 minutes. If you did not request it, you can safely ignore this email.
-      </p>
-      <p style="margin:0;padding-top:14px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280;">
-        Squad War &bull; ${senderLabel}
-      </p>
-    </div>
-  `;
+  const safeActionUrl =
+    actionUrl && /^https?:\/\//i.test(actionUrl) ? escapeEmailHtml(actionUrl) : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<body style="margin:0;padding:24px 12px;background-color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:16px;">
+    <tr>
+      <td style="padding:24px 24px 20px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:16px;">
+          <tr>
+            <td style="vertical-align:middle;">
+              <span style="display:inline-block;background-color:#0f172a;color:#38bdf8;font-size:11px;font-weight:700;letter-spacing:0.08em;padding:5px 10px;border-radius:9999px;text-transform:uppercase;">Squad War</span>
+            </td>
+            <td align="right" style="vertical-align:middle;font-size:12px;font-weight:600;color:#64748b;">
+              Security Code
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#1e293b;">
+          We received a request${locationClause} to reset your <strong>Squad War</strong> account password. Use this 6-digit code:
+        </p>
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#eff5fc;border:1px solid #d5e5f7;border-radius:14px;margin:16px 0 18px;">
+          <tr>
+            <td style="padding:18px 20px;">
+              <p style="margin:0 0 10px;font-size:12px;font-weight:600;color:#475569;">
+                Code Requested
+              </p>
+              <div style="margin:0 0 14px;">
+                <span style="display:inline-block;background-color:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:28px;font-weight:700;letter-spacing:0.16em;color:#0f172a;user-select:all;-webkit-user-select:all;">${safeOtp}</span>
+              </div>
+              ${
+                safeActionUrl
+                  ? `<div style="margin:0 0 10px;">
+                      <a href="${safeActionUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:#0b63d6;color:#ffffff;font-size:13px;font-weight:600;text-decoration:none;padding:10px 20px;border-radius:9999px;">Copy &amp; Verify Code &rarr;</a>
+                    </div>`
+                  : ''
+              }
+              <p style="margin:0;font-size:11px;color:#64748b;">
+                Tap the code above to select all digits${safeActionUrl ? ', or use the button to auto-fill' : ''}.
+              </p>
+            </td>
+          </tr>
+        </table>
+
+        <p style="margin:0 0 16px;font-size:13px;line-height:1.55;color:#475569;">
+          This code expires in <strong>5 minutes</strong>. If you did not request it, you can safely ignore this email.
+        </p>
+
+        <div style="border-top:1px solid #e2e8f0;padding-top:14px;font-size:12px;color:#64748b;">
+          Squad War &bull; ${safeSender}
+        </div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
 }
 
 export async function sendSquadWarOtpEmail({
   toEmail,
   otpCode,
   requestLocation,
+  actionUrl,
 }: {
   toEmail: string;
   otpCode: string;
   purpose?: 'recovery';
   requestLocation?: string;
+  actionUrl?: string;
 }): Promise<{ ok: true; provider: 'resend' | 'smtp' | 'gmail' } | { ok: false; error: string; authError?: boolean }> {
   const senderEmail = getOtpSenderEmail();
   const replyToEmail = getOtpReplyToEmail();
@@ -75,10 +132,11 @@ export async function sendSquadWarOtpEmail({
   const locationText = safeLocation ? ` from ${safeLocation}` : '';
   const subject = `Your Squad War security code: ${otpCode}`;
   const textBody = [
-    `We received a request${locationText} to confirm the following action on your Squad War account: reset your password. Use this code:`,
+    `We received a request${locationText} to reset your Squad War account password. Use this code:`,
     '',
     otpCode,
     '',
+    ...(actionUrl ? [`Verify & auto-fill code: ${actionUrl}`, ''] : []),
     'This code expires in 5 minutes. If you did not request it, you can safely ignore this email.',
     '',
     `Squad War (${senderEmail})`,
@@ -101,7 +159,7 @@ export async function sendSquadWarOtpEmail({
           reply_to: replyToEmail,
           subject,
           text: textBody,
-          html: buildOtpHtml({ otpCode, senderLabel: senderEmail, requestLocation: safeLocation }),
+          html: buildOtpHtml({ otpCode, senderLabel: senderEmail, requestLocation: safeLocation, actionUrl }),
         }),
         signal: AbortSignal.timeout(8000),
       });
@@ -135,7 +193,7 @@ export async function sendSquadWarOtpEmail({
         to: toEmail,
         subject,
         text: textBody,
-        html: buildOtpHtml({ otpCode, senderLabel: customFrom, requestLocation: safeLocation }),
+        html: buildOtpHtml({ otpCode, senderLabel: customFrom, requestLocation: safeLocation, actionUrl }),
       });
       return { ok: true, provider: 'smtp' };
     } catch {
@@ -160,7 +218,7 @@ export async function sendSquadWarOtpEmail({
     to: toEmail,
     subject,
     text: textBody,
-    html: buildOtpHtml({ otpCode, senderLabel: gmailUser, requestLocation: safeLocation }),
+    html: buildOtpHtml({ otpCode, senderLabel: gmailUser, requestLocation: safeLocation, actionUrl }),
   };
 
   let lastSmtpErr: unknown = null;
