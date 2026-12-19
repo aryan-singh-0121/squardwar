@@ -35,6 +35,87 @@ export function signWalletLedgerReceipt(payload: {
     .toUpperCase();
 }
 
+interface FreeFireVerificationPayload {
+  v: 1;
+  u: string;
+  uid: string;
+  r: string;
+  n: string;
+  l: number | null;
+  exp: number;
+}
+
+/**
+ * Issues a short-lived HMAC-signed token for a verified Free Fire UID lookup so immediate
+ * match join or profile lock requests can verify UID details without repeating an external API call.
+ */
+export function signFreeFireVerificationToken(params: {
+  userId: string;
+  uid: string;
+  region: string;
+  nickname: string;
+  level: number | null;
+  ttlMs?: number;
+}): string {
+  const payload: FreeFireVerificationPayload = {
+    v: 1,
+    u: params.userId,
+    uid: params.uid,
+    r: params.region.toUpperCase(),
+    n: params.nickname.trim().slice(0, 40),
+    l: typeof params.level === 'number' && Number.isFinite(params.level) ? Math.min(200, Math.max(1, Math.round(params.level))) : null,
+    exp: Date.now() + (params.ttlMs ?? 15 * 60 * 1000),
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  const sig = createHmac('sha256', getLedgerSigningSecret()).update(`ffuid:${encoded}`).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+/**
+ * Validates a short-lived Free Fire UID verification token against caller identity, UID, and region.
+ */
+export function verifyFreeFireVerificationToken(
+  token: string | null | undefined,
+  expected: { userId: string; uid: string; region: string }
+): { nickname: string; level: number | null } | null {
+  if (!token || typeof token !== 'string') return null;
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+  const encoded = token.slice(0, dotIdx);
+  const sig = token.slice(dotIdx + 1);
+  if (!encoded || !sig || encoded.length > 768 || sig.length > 128) return null;
+
+  try {
+    const expectedSig = createHmac('sha256', getLedgerSigningSecret())
+      .update(`ffuid:${encoded}`)
+      .digest('base64url');
+    const a = Buffer.from(sig, 'utf8');
+    const b = Buffer.from(expectedSig, 'utf8');
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as Partial<FreeFireVerificationPayload>;
+    if (
+      parsed.v !== 1 ||
+      parsed.u !== expected.userId ||
+      parsed.uid !== expected.uid ||
+      parsed.r !== expected.region.toUpperCase() ||
+      typeof parsed.n !== 'string' ||
+      parsed.n.trim().length < 1 ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp < Date.now()
+    ) {
+      return null;
+    }
+
+    return {
+      nickname: parsed.n.trim().slice(0, 40),
+      level: typeof parsed.l === 'number' && Number.isFinite(parsed.l) ? parsed.l : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function verifyWebhookSecret(provided: string | null | undefined, expected: string | undefined): boolean {
   if (!provided || !expected) return false;
   const a = Buffer.from(provided.trim());

@@ -11,6 +11,7 @@ import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
 import { syncRegistrationTicketAndImmediateRoom } from '@/features/tournaments/room-access';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import { lookupFreeFirePlayer, normalizeFreeFireRegion } from '@/lib/freefire/freefire-api';
+import { verifyFreeFireVerificationToken } from '@/lib/utilities/token-security';
 import {
   DIRECT_QR_MATCH_DISABLED_MESSAGE,
   isDirectQrMatchEntryAllowed,
@@ -21,58 +22,19 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
+  const [authRes, body] = await Promise.all([
+    supabase.auth.getUser(),
+    request.json().catch(() => null),
+  ]);
+  const { data: auth } = authRes;
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
 
-  const [{ data: profileRow }, userCtrl] = await Promise.all([
-    supabase
-      .from('profiles')
-      .select('account_status, freefire_uid, game_nickname, ff_level')
-      .eq('id', auth.user.id)
-      .maybeSingle(),
-    getUserAdminControl(auth.user.id),
-  ]);
-  if (profileRow && profileRow.account_status !== 'active') {
-    return NextResponse.json(
-      { error: `Account is ${profileRow.account_status}. Match joining is disabled.` },
-      { status: 403 }
-    );
-  }
-  if (userCtrl.is_frozen || userCtrl.is_paused) {
-    return NextResponse.json(
-      {
-        error: userCtrl.is_frozen
-          ? `Account is frozen by Admin${userCtrl.freeze_reason ? `: ${userCtrl.freeze_reason}` : ''}.`
-          : 'Your account is temporarily paused by Admin. Match entry is restricted.',
-      },
-      { status: 403 }
-    );
-  }
-
-  const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('quick_entry', `${auth.user.id}:${ip}`);
-  const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
-  if (!rl.allowed) {
-    return NextResponse.json(
-      { error: `Too many submission attempts. Retry in ${rl.retryAfterSeconds}s.` },
-      { status: 429 }
-    );
-  }
-
-  const body = await request.json().catch(() => null);
   const parsed = quickTournamentEntrySchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? 'Invalid entry submission' },
       { status: 400 }
     );
-  }
-
-  if (parsed.data.tokenCurrency) {
-    const aalCheck = await checkSensitiveOperationAal2(supabase, auth.user.id);
-    if (!aalCheck.allowed) {
-      return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
-    }
   }
 
   const cleanUtr = (parsed.data.paymentReference || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
@@ -91,11 +53,62 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: DIRECT_QR_MATCH_DISABLED_MESSAGE }, { status: 400 });
   }
 
-  const { data: tourney } = await supabase
-    .from('tournaments')
-    .select('id, mode, game_mode, custom_team_size, is_team_vs_team')
-    .eq('id', parsed.data.tournamentId)
-    .maybeSingle();
+  const ip = resolveClientIp(request.headers);
+  const rlKey = await hashRateLimitKey('quick_entry', `${auth.user.id}:${ip}`);
+
+  const [
+    { data: profileRow },
+    userCtrl,
+    rl,
+    { data: tourney },
+    aalCheck,
+    adminAssigned,
+  ] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('account_status, freefire_uid, game_nickname, ff_level')
+      .eq('id', auth.user.id)
+      .maybeSingle(),
+    getUserAdminControl(auth.user.id),
+    checkSharedRateLimit(rlKey, 8, 60_000),
+    supabase
+      .from('tournaments')
+      .select('id, mode, game_mode, custom_team_size, is_team_vs_team')
+      .eq('id', parsed.data.tournamentId)
+      .maybeSingle(),
+    parsed.data.tokenCurrency
+      ? checkSensitiveOperationAal2(supabase, auth.user.id)
+      : Promise.resolve({ allowed: true } as const),
+    parsed.data.seatNumber
+      ? getAdminAssignedRoomSeats(parsed.data.tournamentId)
+      : Promise.resolve([]),
+  ]);
+
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many submission attempts. Retry in ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+  if (profileRow && profileRow.account_status !== 'active') {
+    return NextResponse.json(
+      { error: `Account is ${profileRow.account_status}. Match joining is disabled.` },
+      { status: 403 }
+    );
+  }
+  if (userCtrl.is_frozen || userCtrl.is_paused) {
+    return NextResponse.json(
+      {
+        error: userCtrl.is_frozen
+          ? `Account is frozen by Admin${userCtrl.freeze_reason ? `: ${userCtrl.freeze_reason}` : ''}.`
+          : 'Your account is temporarily paused by Admin. Match entry is restricted.',
+      },
+      { status: 403 }
+    );
+  }
+  if (!aalCheck.allowed) {
+    return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
+  }
 
   const effectiveTeamSize = Math.max(1, Number(tourney?.custom_team_size ?? 1));
   const isBrTeamSlot =
@@ -111,29 +124,49 @@ export async function POST(request: NextRequest) {
   let resolvedLevel: number | null = savedLevel;
 
   if (!savedUid) {
-    if (!process.env.VITEST) {
-      const serviceDb = createServiceRoleSupabaseClient();
-      const uniquenessClient = serviceDb ?? supabase;
-      const { data: duplicateOwner } = await uniquenessClient
-        .from('profiles')
-        .select('id')
-        .eq('freefire_uid', resolvedUid)
-        .maybeSingle();
+    const region = normalizeFreeFireRegion(parsed.data.freefireRegion);
+    const verifiedToken = parsed.data.freefireVerificationToken
+      ? verifyFreeFireVerificationToken(parsed.data.freefireVerificationToken, {
+          userId: auth.user.id,
+          uid: resolvedUid,
+          region,
+        })
+      : null;
 
-      if (duplicateOwner && duplicateOwner.id !== auth.user.id) {
-        return NextResponse.json(
-          {
-            error: 'This Free Fire UID is already linked to another Squad War account.',
-            code: 'UID_ALREADY_IN_USE',
-          },
-          { status: 409 }
-        );
-      }
+    const serviceDb = !process.env.VITEST ? createServiceRoleSupabaseClient() : null;
+    const uniquenessClient = serviceDb ?? supabase;
+
+    const [duplicateCheck, lookupRes] = await Promise.all([
+      !process.env.VITEST
+        ? uniquenessClient
+            .from('profiles')
+            .select('id')
+            .eq('freefire_uid', resolvedUid)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      verifiedToken
+        ? Promise.resolve(null)
+        : lookupFreeFirePlayer(resolvedUid, region),
+    ]);
+
+    if (duplicateCheck.data && duplicateCheck.data.id !== auth.user.id) {
+      return NextResponse.json(
+        {
+          error: 'This Free Fire UID is already linked to another Squad War account.',
+          code: 'UID_ALREADY_IN_USE',
+        },
+        { status: 409 }
+      );
     }
 
-    const region = normalizeFreeFireRegion(parsed.data.freefireRegion);
-    const lookupRes = await lookupFreeFirePlayer(resolvedUid, region);
-    if (lookupRes.found) {
+    if (verifiedToken) {
+      if (verifiedToken.nickname.trim()) {
+        resolvedIgn = verifiedToken.nickname.trim().slice(0, 40);
+      }
+      if (typeof verifiedToken.level === 'number' && verifiedToken.level >= 1) {
+        resolvedLevel = Math.min(200, Math.round(verifiedToken.level));
+      }
+    } else if (lookupRes?.found) {
       if (lookupRes.nickname?.trim()) {
         resolvedIgn = lookupRes.nickname.trim().slice(0, 40);
       }
@@ -141,7 +174,7 @@ export async function POST(request: NextRequest) {
         resolvedLevel = Math.min(200, Math.round(lookupRes.level));
       }
     } else if (
-      lookupRes.apiConfigured &&
+      lookupRes?.apiConfigured &&
       lookupRes.source !== 'unconfigured' &&
       /not found|does not exist/i.test(lookupRes.message ?? '')
     ) {
@@ -175,14 +208,11 @@ export async function POST(request: NextRequest) {
     parsed.data.teamName?.trim() ||
     (requiresFullTeamRoster ? `${resolvedIgn.trim()}'s Team` : '');
 
-  if (parsed.data.seatNumber) {
-    const adminAssigned = await getAdminAssignedRoomSeats(parsed.data.tournamentId);
-    if (adminAssigned.some((s) => s.seat_number === parsed.data.seatNumber)) {
-      return NextResponse.json(
-        { error: `Seat #${parsed.data.seatNumber} is already filled in this match room. Choose an open seat.` },
-        { status: 400 }
-      );
-    }
+  if (parsed.data.seatNumber && adminAssigned.some((s) => s.seat_number === parsed.data.seatNumber)) {
+    return NextResponse.json(
+      { error: `Seat #${parsed.data.seatNumber} is already filled in this match room. Choose an open seat.` },
+      { status: 400 }
+    );
   }
 
   const { data, error } = await supabase.rpc('submit_quick_tournament_entry', {
@@ -203,12 +233,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  const regRow = data as { id?: string; team_id?: string } | null;
+  const regRow = data as { id?: string; team_id?: string; status?: string } | null;
   const syncRes = await syncRegistrationTicketAndImmediateRoom({
     tournamentId: parsed.data.tournamentId,
     userId: auth.user.id,
     registrationId: regRow?.id ?? null,
     teamId: regRow?.team_id ?? null,
+    registrationStatus: regRow?.status ?? null,
   });
 
   revalidatePublicTag(CACHE_TAGS.tournaments);

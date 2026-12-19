@@ -36,7 +36,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
+  const [authRes, body] = await Promise.all([
+    supabase.auth.getUser(),
+    request.json().catch(() => null),
+  ]);
+  const { data: auth } = authRes;
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   if (!isManualArTopupRequestEnabled()) {
@@ -46,9 +50,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const [{ data: profileRow }, userCtrl] = await Promise.all([
+  const ip = resolveClientIp(request.headers);
+  const rlKey = await hashRateLimitKey('wallet_topup', `${auth.user.id}:${ip}`);
+
+  const [{ data: profileRow }, userCtrl, rl] = await Promise.all([
     supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
     getUserAdminControl(auth.user.id),
+    checkSharedRateLimit(rlKey, 8, 60_000),
   ]);
   if ((profileRow && profileRow.account_status !== 'active') || userCtrl.is_frozen) {
     return NextResponse.json(
@@ -56,10 +64,6 @@ export async function POST(request: NextRequest) {
       { status: 403 }
     );
   }
-
-  const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('wallet_topup', `${auth.user.id}:${ip}`);
-  const rl = await checkSharedRateLimit(rlKey, 8, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many requests. Retry in ${rl.retryAfterSeconds}s.` },
@@ -67,7 +71,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const body = await request.json().catch(() => null);
   const parsed = walletTopupRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

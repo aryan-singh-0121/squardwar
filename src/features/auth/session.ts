@@ -10,6 +10,7 @@ type AuthSummaryUser = {
   id: string;
   email?: string;
   phone?: string;
+  aal?: 'aal1' | 'aal2' | null;
   email_confirmed_at?: string;
   phone_confirmed_at?: string;
   app_metadata?: { provider?: string; providers?: string[] };
@@ -104,6 +105,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
         id: claims.sub,
         email: typeof claims.email === 'string' ? claims.email : undefined,
         phone: typeof claims.phone === 'string' ? claims.phone : undefined,
+        aal: claims.aal === 'aal2' ? 'aal2' : claims.aal === 'aal1' ? 'aal1' : null,
         app_metadata:
           claims.app_metadata && typeof claims.app_metadata === 'object'
             ? (claims.app_metadata as { provider?: string; providers?: string[] })

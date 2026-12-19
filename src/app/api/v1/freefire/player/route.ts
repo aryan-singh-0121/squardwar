@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
+import { signFreeFireVerificationToken } from '@/lib/utilities/token-security';
 import {
   isValidFreeFireUid,
   lookupFreeFirePlayer,
@@ -53,18 +54,32 @@ export async function GET(request: NextRequest) {
       .maybeSingle();
 
     if (ownProfile) {
+      const nickname = ownProfile.game_nickname || ownProfile.username;
+      const level = typeof ownProfile.ff_level === 'number' ? ownProfile.ff_level : result.level;
+      const isBanned = ownProfile.account_status === 'banned';
+      const verificationToken =
+        !isBanned && nickname
+          ? signFreeFireVerificationToken({
+              userId: auth.user.id,
+              uid,
+              region,
+              nickname,
+              level: typeof level === 'number' ? level : null,
+            })
+          : undefined;
       return NextResponse.json(
         {
           ...result,
           found: true,
-          nickname: ownProfile.game_nickname || ownProfile.username,
-          level: typeof ownProfile.ff_level === 'number' ? ownProfile.ff_level : result.level,
+          nickname,
+          level,
           banStatus:
             ownProfile.account_status === 'banned'
               ? 'Banned on Squad War'
               : 'Verified in Your Squad War Profile',
-          isBanned: ownProfile.account_status === 'banned',
+          isBanned,
           source: 'squad_war_registry' as const,
+          verificationToken,
           message: 'Matched your saved Squad War player UID.',
         },
         { headers: { 'Cache-Control': 'private, max-age=60' } }
@@ -72,7 +87,19 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  return NextResponse.json(result, {
-    headers: { 'Cache-Control': 'private, max-age=60' },
-  });
+  const verificationToken =
+    result.found && !result.isBanned && result.nickname
+      ? signFreeFireVerificationToken({
+          userId: auth.user.id,
+          uid,
+          region,
+          nickname: result.nickname,
+          level: typeof result.level === 'number' ? result.level : null,
+        })
+      : undefined;
+
+  return NextResponse.json(
+    verificationToken ? { ...result, verificationToken } : result,
+    { headers: { 'Cache-Control': 'private, max-age=60' } }
+  );
 }

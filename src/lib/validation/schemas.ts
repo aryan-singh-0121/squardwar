@@ -98,6 +98,7 @@ export const quickTournamentEntrySchema = z.object({
     .transform(stripUnsafeHtml),
   freefireUid: freefireUidSchema,
   freefireRegion: z.string().trim().max(8).optional().default('IND'),
+  freefireVerificationToken: z.string().trim().max(1024).optional(),
   paymentReference: z.string().trim().max(80).optional().default(''),
   paymentProofPath: z.string().trim().max(300).optional(),
   teamName: z.string().trim().max(48).optional().transform((v) => (v ? stripUnsafeHtml(v) : '')),

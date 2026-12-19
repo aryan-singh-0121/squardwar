@@ -12,13 +12,31 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
+  const [authRes, body] = await Promise.all([
+    supabase.auth.getUser(),
+    request.json().catch(() => null),
+  ]);
+  const { data: auth } = authRes;
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized — please sign in first' }, { status: 401 });
 
-  const [{ data: profileRow }, userCtrl] = await Promise.all([
+  const parsed = switchRoomSeatSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Invalid seat selection' },
+      { status: 400 }
+    );
+  }
+
+  const ip = resolveClientIp(request.headers);
+  const rlKey = await hashRateLimitKey('switch_seat', `${auth.user.id}:${ip}`);
+
+  const [{ data: profileRow }, userCtrl, rl, adminAssigned] = await Promise.all([
     supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
     getUserAdminControl(auth.user.id),
+    checkSharedRateLimit(rlKey, 15, 60_000),
+    getAdminAssignedRoomSeats(parsed.data.tournamentId),
   ]);
+
   if (profileRow && profileRow.account_status !== 'active') {
     return NextResponse.json(
       { error: `Account is ${profileRow.account_status}. Seat changes are disabled.` },
@@ -35,27 +53,12 @@ export async function POST(request: NextRequest) {
       { status: 403 }
     );
   }
-
-  const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('switch_seat', `${auth.user.id}:${ip}`);
-  const rl = await checkSharedRateLimit(rlKey, 15, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many seat switch attempts. Retry in ${rl.retryAfterSeconds}s.` },
       { status: 429 }
     );
   }
-
-  const body = await request.json().catch(() => null);
-  const parsed = switchRoomSeatSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'Invalid seat selection' },
-      { status: 400 }
-    );
-  }
-
-  const adminAssigned = await getAdminAssignedRoomSeats(parsed.data.tournamentId);
   if (adminAssigned.some((s) => s.seat_number === parsed.data.seatNumber)) {
     return NextResponse.json(
       { error: `Seat #${parsed.data.seatNumber} is already filled. Choose an empty seat.` },

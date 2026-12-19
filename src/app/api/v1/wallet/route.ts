@@ -87,7 +87,11 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
-  const { data: auth } = await supabase.auth.getUser();
+  const [authRes, body] = await Promise.all([
+    supabase.auth.getUser(),
+    request.json().catch(() => null),
+  ]);
+  const { data: auth } = authRes;
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   if (!isWithdrawalRequestEnabled()) {
@@ -97,9 +101,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const [{ data: profileRow }, userCtrl] = await Promise.all([
+  const ip = resolveClientIp(request.headers);
+  const rlKey = await hashRateLimitKey('wallet_withdraw', `${auth.user.id}:${ip}`);
+
+  const [{ data: profileRow }, userCtrl, rl, aalCheck] = await Promise.all([
     supabase.from('profiles').select('account_status').eq('id', auth.user.id).maybeSingle(),
     getUserAdminControl(auth.user.id),
+    checkSharedRateLimit(rlKey, 5, 60_000),
+    checkSensitiveOperationAal2(supabase, auth.user.id),
   ]);
   if (profileRow && profileRow.account_status !== 'active') {
     return NextResponse.json(
@@ -119,23 +128,16 @@ export async function POST(request: NextRequest) {
       { status: 403 }
     );
   }
-
-  const ip = resolveClientIp(request.headers);
-  const rlKey = await hashRateLimitKey('wallet_withdraw', `${auth.user.id}:${ip}`);
-  const rl = await checkSharedRateLimit(rlKey, 5, 60_000);
   if (!rl.allowed) {
     return NextResponse.json(
       { error: `Too many withdrawal attempts. Retry in ${rl.retryAfterSeconds}s.` },
       { status: 429 }
     );
   }
-
-  const aalCheck = await checkSensitiveOperationAal2(supabase, auth.user.id);
   if (!aalCheck.allowed) {
     return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
   }
 
-  const body = await request.json().catch(() => null);
   const parsed = withdrawalRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(

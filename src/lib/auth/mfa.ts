@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import type { AdminRole } from '@/types/database';
@@ -21,7 +22,7 @@ export interface ServerMfaState {
   requiresOtpVerification: boolean;
 }
 
-export async function getServerMfaState(
+export const getServerMfaState = cache(async function getServerMfaState(
   supabase: SupabaseClient,
   isAdminAccount: boolean
 ): Promise<ServerMfaState> {
@@ -56,7 +57,7 @@ export async function getServerMfaState(
     requiresAdminEnrollment,
     requiresOtpVerification,
   };
-}
+});
 
 export async function checkSensitiveOperationAal2(
   supabase: SupabaseClient,

@@ -100,7 +100,34 @@ function getApiRatePolicy(
   const upperMethod = method.toUpperCase();
   const isReadMethod = upperMethod === 'GET' || upperMethod === 'HEAD';
 
-  if (pathname === '/api/v1/auth/session-summary' && isReadMethod) {
+  if (
+    (pathname === '/api/v1/auth/session-summary' || pathname === '/api/v1/auth/mfa-status') &&
+    isReadMethod
+  ) {
+    return null;
+  }
+
+  // Routes that enforce dedicated per-user + IP shared rate limits inside their handlers
+  // skip the duplicate remote rate-limit check in proxy.ts.
+  if (
+    upperMethod === 'POST' &&
+    (pathname === '/api/v1/registrations/quick-entry' ||
+      pathname === '/api/v1/registrations/switch-seat' ||
+      pathname === '/api/v1/wallet' ||
+      pathname === '/api/v1/wallet/topup' ||
+      pathname === '/api/v1/auth/register' ||
+      pathname === '/api/v1/auth/password-reset/otp' ||
+      pathname === '/api/v1/tournaments/report' ||
+      pathname === '/api/v1/disputes' ||
+      pathname === '/api/v1/uploads' ||
+      pathname === '/api/v1/security/turnstile/verify')
+  ) {
+    return null;
+  }
+  if (pathname === '/api/v1/security/turnstile/verify' && isReadMethod) {
+    return null;
+  }
+  if (pathname.startsWith('/api/v1/matches/') && pathname.endsWith('/room')) {
     return null;
   }
 

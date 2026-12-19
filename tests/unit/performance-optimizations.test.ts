@@ -44,38 +44,78 @@ describe('Squad War Performance Optimizations', () => {
     expect(pkgJson.dependencies?.['framer-motion']).toBeUndefined();
   });
 
-  it('skips blocking middleware rate-limit hops on session-summary & GET reads while protecting mutations', async () => {
+  it('skips blocking middleware rate-limit hops on reads & handler-limited mutations while protecting unguarded mutations', async () => {
     const { proxy } = await import('@/proxy');
 
-    const sessionRes = await proxy(
-      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/auth/session-summary', {
-        method: 'GET',
-      })
-    );
-    expect(sessionRes.status).toBe(200);
-    expect(rateLimitMock).not.toHaveBeenCalled();
+    const skipPaths: Array<{ url: string; method: 'GET' | 'POST' }> = [
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/auth/session-summary', method: 'GET' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/wallet', method: 'GET' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/auth/register', method: 'POST' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/auth/password-reset/otp', method: 'POST' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/wallet', method: 'POST' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/wallet/topup', method: 'POST' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/registrations/quick-entry', method: 'POST' },
+      { url: 'https://squad-war-wheat.vercel.app/api/v1/registrations/switch-seat', method: 'POST' },
+    ];
 
-    const walletGetRes = await proxy(
-      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/wallet', {
-        method: 'GET',
-      })
-    );
-    expect(walletGetRes.status).toBe(200);
+    for (const item of skipPaths) {
+      const res = await proxy(new NextRequest(item.url, { method: item.method }));
+      expect(res.status).toBe(200);
+    }
     expect(rateLimitMock).not.toHaveBeenCalled();
 
     await proxy(
-      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/auth/register', {
+      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/registrations', {
         method: 'POST',
       })
     );
     expect(rateLimitMock).toHaveBeenCalledTimes(1);
 
     await proxy(
-      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/wallet', {
+      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/payments/email-verify', {
         method: 'POST',
       })
     );
     expect(rateLimitMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('signs and verifies short-lived Free Fire UID tokens bound to user, UID, and region', async () => {
+    const {
+      signFreeFireVerificationToken,
+      verifyFreeFireVerificationToken,
+    } = await import('@/lib/utilities/token-security');
+
+    const token = signFreeFireVerificationToken({
+      userId: 'user-123',
+      uid: '2579249340',
+      region: 'ind',
+      nickname: 'PRO_PLAYER',
+      level: 72,
+    });
+
+    expect(
+      verifyFreeFireVerificationToken(token, {
+        userId: 'user-123',
+        uid: '2579249340',
+        region: 'IND',
+      })
+    ).toEqual({ nickname: 'PRO_PLAYER', level: 72 });
+
+    expect(
+      verifyFreeFireVerificationToken(token, {
+        userId: 'user-other',
+        uid: '2579249340',
+        region: 'IND',
+      })
+    ).toBeNull();
+
+    expect(
+      verifyFreeFireVerificationToken(token, {
+        userId: 'user-123',
+        uid: '9999999999',
+        region: 'IND',
+      })
+    ).toBeNull();
   });
 
   it('allows weekly_winners_v1, daily_leaderboard_v1_*, and public_tournaments_v1_48 in D1 edge cache & Worker', async () => {

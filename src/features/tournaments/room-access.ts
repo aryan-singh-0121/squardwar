@@ -1,5 +1,6 @@
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 import {
   getAdminRoomSecretsMap,
   upsertMatchRoomCredentials,
@@ -165,83 +166,8 @@ export async function notifyJoinedPlayersWithRoomCredentials(params: {
   return { notifiedCount: userIds.length, userIds };
 }
 
-async function ensureTicketForRegistration(params: {
-  tournamentId: string;
-  userId: string;
-  registrationId?: string | null;
-  teamId?: string | null;
-}): Promise<{ matchId: string | null; ticketCreated: boolean }> {
-  const admin = createServiceRoleSupabaseClient();
-  if (!admin) return { matchId: null, ticketCreated: false };
-
-  let registrationId = params.registrationId ?? null;
-  let teamId = params.teamId ?? null;
-
-  if (!registrationId || !teamId) {
-    const { data: regRows } = await admin
-      .from('registrations')
-      .select('id, team_id, status, teams!inner(captain_id)')
-      .eq('tournament_id', params.tournamentId)
-      .eq('status', 'approved');
-
-    for (const r of regRows ?? []) {
-      const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
-      if (tm?.captain_id === params.userId) {
-        registrationId = r.id;
-        teamId = r.team_id;
-        break;
-      }
-    }
-  }
-
-  if (!registrationId || !teamId) {
-    return { matchId: null, ticketCreated: false };
-  }
-
-  const { data: matchRows } = await admin
-    .from('matches')
-    .select('id, status')
-    .eq('tournament_id', params.tournamentId)
-    .in('status', ['scheduled', 'room_released', 'live'])
-    .order('match_number', { ascending: true })
-    .limit(1);
-
-  const primaryMatchId = matchRows?.[0]?.id ?? null;
-
-  if (primaryMatchId) {
-    await admin
-      .from('match_teams')
-      .upsert(
-        { match_id: primaryMatchId, team_id: teamId },
-        { onConflict: 'match_id,team_id', ignoreDuplicates: true }
-      );
-  }
-
-  let ticketQuery = admin
-    .from('match_tickets')
-    .select('id')
-    .eq('registration_id', registrationId)
-    .eq('user_id', params.userId);
-  if (primaryMatchId) {
-    ticketQuery = ticketQuery.eq('match_id', primaryMatchId);
-  }
-  const { data: existingTicket } = await ticketQuery.limit(1).maybeSingle();
-  if (existingTicket) {
-    return { matchId: primaryMatchId, ticketCreated: false };
-  }
-
-  const randomCode = `TKT-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Date.now().toString(36).slice(-4).toUpperCase()}`;
-  const { error: insErr } = await admin.from('match_tickets').insert({
-    ticket_code: randomCode,
-    tournament_id: params.tournamentId,
-    match_id: primaryMatchId,
-    team_id: teamId,
-    registration_id: registrationId,
-    user_id: params.userId,
-    status: 'active',
-  });
-
-  return { matchId: primaryMatchId, ticketCreated: !insErr };
+function createTicketCode(): string {
+  return `TKT-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Date.now().toString(36).slice(-4).toUpperCase()}`;
 }
 
 export async function syncRegistrationTicketAndImmediateRoom(params: {
@@ -249,6 +175,7 @@ export async function syncRegistrationTicketAndImmediateRoom(params: {
   userId: string;
   registrationId?: string | null;
   teamId?: string | null;
+  registrationStatus?: string | null;
 }): Promise<{
   matchId: string | null;
   roomReleasedImmediately: boolean;
@@ -257,35 +184,120 @@ export async function syncRegistrationTicketAndImmediateRoom(params: {
 }> {
   try {
     const admin = createServiceRoleSupabaseClient();
-    const ticketRes = await ensureTicketForRegistration(params);
     if (!admin) {
-      return { matchId: ticketRes.matchId, roomReleasedImmediately: false, roomId: null, roomPassword: null };
+      return { matchId: null, roomReleasedImmediately: false, roomId: null, roomPassword: null };
     }
 
-    const [{ data: tr }, { data: matches }] = await Promise.all([
+    let registrationId = params.registrationId ?? null;
+    let teamId = params.teamId ?? null;
+    const isPendingRegistration = params.registrationStatus === 'pending';
+
+    const [{ data: tr }, { data: matches }, resolvedReg] = await Promise.all([
       admin.from('tournaments').select('id, title_en, title_hi, slug, map').eq('id', params.tournamentId).maybeSingle(),
       admin
         .from('matches')
         .select('id, match_number, status, scheduled_at, room_release_at')
         .eq('tournament_id', params.tournamentId)
         .order('match_number', { ascending: true }),
+      !registrationId || !teamId
+        ? admin
+            .from('registrations')
+            .select('id, team_id, status, teams!inner(captain_id)')
+            .eq('tournament_id', params.tournamentId)
+            .eq('status', 'approved')
+        : Promise.resolve({ data: null }),
     ]);
 
-    const access = await getPlayerTournamentRoomAccess({
-      tournamentId: params.tournamentId,
-      userId: params.userId,
-      matches: (matches ?? []) as Array<{
-        id: string;
-        match_number: number;
-        status: string;
-        scheduled_at: string;
-        room_release_at: string;
-      }>,
-    });
+    if ((!registrationId || !teamId) && resolvedReg?.data) {
+      for (const r of resolvedReg.data) {
+        const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
+        if (tm?.captain_id === params.userId) {
+          registrationId = r.id;
+          teamId = r.team_id;
+          break;
+        }
+      }
+    }
 
-    if (access.roomVisible && access.roomId && access.roomPassword && access.matchId && tr) {
-      const startLabel = access.scheduledAt
-        ? new Date(access.scheduledAt).toLocaleString('en-IN', {
+    const typedMatches = (matches ?? []) as Array<{
+      id: string;
+      match_number: number;
+      status: string;
+      scheduled_at: string;
+      room_release_at: string;
+    }>;
+
+    const activeMatch =
+      typedMatches.find((m) => m.status === 'live') ??
+      typedMatches.find((m) => m.status === 'room_released') ??
+      typedMatches.find((m) => m.status === 'scheduled') ??
+      typedMatches[0] ??
+      null;
+
+    const primaryMatchId = activeMatch?.id ?? null;
+
+    if (!registrationId || !teamId || isPendingRegistration) {
+      return {
+        matchId: primaryMatchId,
+        roomReleasedImmediately: false,
+        roomId: null,
+        roomPassword: null,
+      };
+    }
+
+    const [secretResult, ticketInsertResult] = await Promise.all([
+      primaryMatchId
+        ? admin
+            .schema('internal')
+            .from('match_room_secrets')
+            .select('match_id, room_id, room_password, release_at, updated_at')
+            .eq('match_id', primaryMatchId)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      admin.from('match_tickets').insert({
+        ticket_code: createTicketCode(),
+        tournament_id: params.tournamentId,
+        match_id: primaryMatchId,
+        team_id: teamId,
+        registration_id: registrationId,
+        user_id: params.userId,
+        status: 'active',
+      }),
+      primaryMatchId
+        ? admin
+            .from('match_teams')
+            .upsert(
+              { match_id: primaryMatchId, team_id: teamId },
+              { onConflict: 'match_id,team_id', ignoreDuplicates: true }
+            )
+        : Promise.resolve({ error: null }),
+    ]);
+
+    if (ticketInsertResult.error && ticketInsertResult.error.code !== '23505') {
+      // Ignore benign duplicate ticket errors cleanly
+    }
+
+    let secret = (secretResult?.data ?? null) as AdminRoomSecretEntry | null;
+    if (!secret && primaryMatchId && activeMatch && activeMatch.status !== 'completed') {
+      const mirrorMap = await getAdminRoomSecretsMap();
+      secret = mirrorMap[primaryMatchId] ?? null;
+    }
+
+    const releaseAt = secret?.release_at || activeMatch?.room_release_at || null;
+    const releaseMs = releaseAt ? Date.parse(releaseAt) : Number.POSITIVE_INFINITY;
+    const isReleased =
+      Boolean(activeMatch && (activeMatch.status === 'room_released' || activeMatch.status === 'live')) ||
+      (Number.isFinite(releaseMs) && releaseMs <= Date.now());
+    const hasSecret = Boolean(secret?.room_id && secret?.room_password);
+    const roomVisible = Boolean(hasSecret && isReleased);
+
+    if (roomVisible && secret?.room_id && secret?.room_password && primaryMatchId && tr) {
+      const roomId = secret.room_id;
+      const roomPassword = secret.room_password;
+      const scheduledAt = activeMatch?.scheduled_at ?? null;
+      const matchNumber = activeMatch?.match_number ?? 1;
+      const startLabel = scheduledAt
+        ? new Date(scheduledAt).toLocaleString('en-IN', {
             timeZone: 'Asia/Kolkata',
             day: '2-digit',
             month: 'short',
@@ -294,39 +306,43 @@ export async function syncRegistrationTicketAndImmediateRoom(params: {
           }) + ' IST'
         : 'Scheduled time';
       const titleEn = `Room ID & Password — ${tr.title_en}`;
-      const bodyEn = `Match #${access.matchNumber ?? 1} (${tr.map}) • Room ID: ${access.roomId} • Password: ${access.roomPassword} • Starts: ${startLabel}`;
+      const bodyEn = `Match #${matchNumber} (${tr.map}) • Room ID: ${roomId} • Password: ${roomPassword} • Starts: ${startLabel}`;
 
-      await admin.from('notifications').upsert(
-        {
-          user_id: params.userId,
-          type: 'room_released',
-          title_en: titleEn,
-          title_hi: `रूम ID और पासवर्ड — ${tr.title_hi || tr.title_en}`,
-          message_en: bodyEn,
-          message_hi: bodyEn,
-          reference_id: access.matchId,
-          dedupe_key: `room_join_${access.matchId}_${params.userId}_${Date.now()}`,
-        },
-        { onConflict: 'dedupe_key', ignoreDuplicates: true }
-      );
-
-      await sendWebPushToUsers([params.userId], {
-        title: titleEn,
-        body: `Room ID: ${access.roomId} | Pass: ${access.roomPassword}`,
-        url: tr.slug ? `/en/tournaments/${tr.slug}` : '/en/dashboard/tickets',
-        tag: `room-join-${access.matchId}`,
+      // Defer notification insert + external WebPush delivery until after HTTP 201 returns
+      scheduleBackgroundTask(async () => {
+        await Promise.allSettled([
+          admin.from('notifications').upsert(
+            {
+              user_id: params.userId,
+              type: 'room_released',
+              title_en: titleEn,
+              title_hi: `रूम ID और पासवर्ड — ${tr.title_hi || tr.title_en}`,
+              message_en: bodyEn,
+              message_hi: bodyEn,
+              reference_id: primaryMatchId,
+              dedupe_key: `room_join_${primaryMatchId}_${params.userId}_${Date.now()}`,
+            },
+            { onConflict: 'dedupe_key', ignoreDuplicates: true }
+          ),
+          sendWebPushToUsers([params.userId], {
+            title: titleEn,
+            body: `Room ID: ${roomId} | Pass: ${roomPassword}`,
+            url: tr.slug ? `/en/tournaments/${tr.slug}` : '/en/dashboard/tickets',
+            tag: `room-join-${primaryMatchId}`,
+          }),
+        ]);
       });
 
       return {
-        matchId: access.matchId,
+        matchId: primaryMatchId,
         roomReleasedImmediately: true,
-        roomId: access.roomId,
-        roomPassword: access.roomPassword,
+        roomId,
+        roomPassword,
       };
     }
 
     return {
-      matchId: access.matchId ?? ticketRes.matchId,
+      matchId: primaryMatchId,
       roomReleasedImmediately: false,
       roomId: null,
       roomPassword: null,
@@ -626,11 +642,17 @@ export async function getPlayerMatchTicketsWithAccess(userId: string): Promise<P
   const admin = createServiceRoleSupabaseClient();
   if (!admin) return [];
 
-  // Ensure every approved registration owned by this user has an active ticket row synced
-  const [{ data: captainTeams }, { data: memberTeams }] = await Promise.all([
+  const ticketSelect =
+    'id, registration_id, status, tournament_id, match_id, tournaments(slug, title_en, title_hi, map, game_mode, status, start_at), matches(id, match_number, map, game_mode, scheduled_at, room_release_at, status)';
+
+  // Fetch team ownership, memberships, and existing tickets in parallel (zero N+1 queries)
+  const [{ data: captainTeams }, { data: memberTeams }, initialTicketsRes] = await Promise.all([
     admin.from('teams').select('id').eq('captain_id', userId),
     admin.from('team_members').select('team_id').eq('user_id', userId),
+    admin.from('match_tickets').select(ticketSelect).eq('user_id', userId).order('issued_at', { ascending: false }),
   ]);
+
+  let ticketRows = initialTicketsRes.data ?? [];
 
   const userTeamIds = Array.from(
     new Set([
@@ -640,32 +662,92 @@ export async function getPlayerMatchTicketsWithAccess(userId: string): Promise<P
   );
 
   if (userTeamIds.length > 0) {
+    const existingRegIds = new Set(
+      ticketRows.map((row) => String(row.registration_id ?? '')).filter(Boolean)
+    );
+
     const { data: approvedRegs } = await admin
       .from('registrations')
       .select('id, tournament_id, team_id')
       .in('team_id', userTeamIds)
       .eq('status', 'approved');
 
-    for (const reg of approvedRegs ?? []) {
-      await ensureTicketForRegistration({
-        tournamentId: reg.tournament_id,
-        userId,
-        registrationId: reg.id,
-        teamId: reg.team_id,
-      });
+    const missingRegs = (approvedRegs ?? []).filter(
+      (reg) => reg.id && reg.team_id && !existingRegIds.has(String(reg.id))
+    );
+
+    if (missingRegs.length > 0) {
+      const missingTournamentIds = Array.from(new Set(missingRegs.map((r) => r.tournament_id)));
+      const { data: matchRows } = await admin
+        .from('matches')
+        .select('id, tournament_id, status, match_number')
+        .in('tournament_id', missingTournamentIds)
+        .in('status', ['scheduled', 'room_released', 'live'])
+        .order('match_number', { ascending: true });
+
+      const primaryMatchByTournament = new Map<string, string>();
+      for (const m of matchRows ?? []) {
+        if (!primaryMatchByTournament.has(m.tournament_id)) {
+          primaryMatchByTournament.set(m.tournament_id, m.id);
+        }
+      }
+
+      const matchTeamsPayload: Array<{ match_id: string; team_id: string }> = [];
+      const seenMatchTeams = new Set<string>();
+      const ticketsPayload: Array<{
+        ticket_code: string;
+        tournament_id: string;
+        match_id: string | null;
+        team_id: string;
+        registration_id: string;
+        user_id: string;
+        status: 'active';
+      }> = [];
+
+      for (const reg of missingRegs) {
+        const primaryMatchId = primaryMatchByTournament.get(reg.tournament_id) ?? null;
+        if (primaryMatchId) {
+          const mtKey = `${primaryMatchId}:${reg.team_id}`;
+          if (!seenMatchTeams.has(mtKey)) {
+            seenMatchTeams.add(mtKey);
+            matchTeamsPayload.push({ match_id: primaryMatchId, team_id: reg.team_id });
+          }
+        }
+        ticketsPayload.push({
+          ticket_code: createTicketCode(),
+          tournament_id: reg.tournament_id,
+          match_id: primaryMatchId,
+          team_id: reg.team_id,
+          registration_id: reg.id,
+          user_id: userId,
+          status: 'active',
+        });
+      }
+
+      const [, batchInsertRes] = await Promise.all([
+        matchTeamsPayload.length > 0
+          ? admin
+              .from('match_teams')
+              .upsert(matchTeamsPayload, { onConflict: 'match_id,team_id', ignoreDuplicates: true })
+          : Promise.resolve({ error: null }),
+        admin.from('match_tickets').insert(ticketsPayload),
+      ]);
+
+      if (batchInsertRes.error?.code === '23505') {
+        await Promise.all(ticketsPayload.map((row) => admin.from('match_tickets').insert(row)));
+      }
+
+      const { data: refreshedTickets } = await admin
+        .from('match_tickets')
+        .select(ticketSelect)
+        .eq('user_id', userId)
+        .order('issued_at', { ascending: false });
+      ticketRows = refreshedTickets ?? ticketRows;
     }
   }
 
-  const { data: ticketRows } = await admin
-    .from('match_tickets')
-    .select(
-      'id, status, tournament_id, match_id, tournaments(slug, title_en, title_hi, map, game_mode, status, start_at), matches(id, match_number, map, game_mode, scheduled_at, room_release_at, status)'
-    )
-    .eq('user_id', userId)
-    .neq('status', 'cancelled')
-    .order('issued_at', { ascending: false });
-
-  const activeRows = (ticketRows ?? []).filter((r) => {
+  const activeRows = ticketRows.filter((r) => {
+    if (r.status === 'cancelled') return false;
     const tr = Array.isArray(r.tournaments) ? r.tournaments[0] : r.tournaments;
     const m = Array.isArray(r.matches) ? r.matches[0] : r.matches;
     return (

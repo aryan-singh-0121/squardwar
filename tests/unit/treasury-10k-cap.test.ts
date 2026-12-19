@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   assertTreasuryCanIssue,
@@ -87,5 +89,27 @@ describe('Fixed 10,000 A & 10,000 AR Token Treasury Cap', () => {
     } finally {
       process.env.VITEST = prevVitest;
     }
+  });
+
+  it('replaces unconditional global advisory lock on credits with 16-shard quota enforcement', () => {
+    const migrationSql = fs.readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/20261219_sharded_treasury_cap_no_global_lock.sql'),
+      'utf8'
+    );
+
+    expect(migrationSql).toContain('CREATE TABLE IF NOT EXISTS public.treasury_shard_caps');
+    expect(migrationSql).toContain('ENABLE ROW LEVEL SECURITY');
+    expect(migrationSql).toContain('REVOKE ALL ON TABLE public.treasury_shard_caps FROM PUBLIC, anon, authenticated');
+    expect(migrationSql).toContain('generate_series(0, 15)');
+    expect(migrationSql).toContain('AFTER INSERT OR UPDATE OF balance, reserved_balance, ar_balance OR DELETE');
+    expect(migrationSql).toContain('TREASURY_A_CAP_EXCEEDED');
+    expect(migrationSql).toContain('TREASURY_AR_CAP_EXCEEDED');
+
+    // Global lock only sits in the rare cross-shard rebalance branch AFTER fast-path UPDATE returns NOT FOUND
+    const fnBody = migrationSql.split('CREATE OR REPLACE FUNCTION public.enforce_treasury_10000_cap()')[1] ?? '';
+    const fastUpdateIdx = fnBody.indexOf('UPDATE public.treasury_shard_caps');
+    const globalLockIdx = fnBody.indexOf('PERFORM pg_advisory_xact_lock(720020)');
+    expect(fastUpdateIdx).toBeGreaterThan(-1);
+    expect(globalLockIdx).toBeGreaterThan(fastUpdateIdx);
   });
 });

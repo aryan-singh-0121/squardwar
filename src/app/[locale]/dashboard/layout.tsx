@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getServerMfaState } from '@/lib/auth/mfa';
 import { isAnyAdmin } from '@/lib/permissions/roles';
-import { getUserAdminControl } from '@/features/admin/user-controls';
-import { DashboardChrome } from '@/components/dashboard/dashboard-chrome';
+import {
+  computeDeterministic6DigitCode,
+  getUserAdminControl,
+  type UserAdminControlState,
+} from '@/features/admin/user-controls';
+import { DashboardChrome, DashboardStatusCard } from '@/components/dashboard/dashboard-chrome';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +19,28 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
+async function ResolvedDashboardStatusCard({
+  displayUserId,
+  isProfileVerified,
+  userControlPromise,
+}: {
+  displayUserId: string;
+  isProfileVerified: boolean;
+  userControlPromise: Promise<UserAdminControlState>;
+}) {
+  const userControl = await userControlPromise;
+  return (
+    <DashboardStatusCard
+      displayUserId={displayUserId}
+      userCode={userControl.user_code}
+      isProfileVerified={isProfileVerified}
+      isFrozen={Boolean(userControl.is_frozen)}
+      isPaused={Boolean(userControl.is_paused)}
+      withdrawPaused={Boolean(userControl.withdraw_paused)}
+    />
+  );
+}
+
 export default async function DashboardLayout({
   children,
   params,
@@ -22,8 +48,11 @@ export default async function DashboardLayout({
   children: ReactNode;
   params: Promise<{ locale: string }>;
 }) {
-  const { locale } = await params;
-  const session = await getAuthSessionContext();
+  const [{ locale }, session, supabase] = await Promise.all([
+    params,
+    getAuthSessionContext(),
+    createServerSupabaseClient(),
+  ]);
 
   if (!session.configured) {
     return (
@@ -40,30 +69,49 @@ export default async function DashboardLayout({
     redirect(`/${locale}/login`);
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (supabase) {
-    const isAdminAccount = isAnyAdmin(session.roles) && !session.ffadminUsername;
-    const isGoogleOAuth =
-      session.user.app_metadata?.provider === 'google' ||
-      (session.user.identities ?? []).some((i) => i.provider === 'google');
+  const userControlPromise = getUserAdminControl(session.user.id);
+  const isAdminAccount = isAnyAdmin(session.roles) && !session.ffadminUsername;
+  const isGoogleOAuth =
+    session.user.app_metadata?.provider === 'google' ||
+    Boolean(session.user.app_metadata?.providers?.includes('google')) ||
+    (session.user.identities ?? []).some((i) => i.provider === 'google');
+
+  // Skip GoTrue MFA HTTP calls completely when JWT is already AAL2 or non-admin Google OAuth.
+  const needsMfaCheck =
+    Boolean(supabase) &&
+    session.user.aal !== 'aal2' &&
+    (!isGoogleOAuth || isAdminAccount);
+
+  if (needsMfaCheck && supabase) {
     const mfa = await getServerMfaState(supabase, isAdminAccount);
     if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdminAccount)) {
       redirect(`/${locale}/mfa?mode=verify&next=/${locale}`);
     }
   }
 
-  const userControl = await getUserAdminControl(session.user.id);
   const displayUserId = session.profile?.username || session.user.id.slice(0, 8);
   const isProfileVerified = Boolean(session.profile?.identity_verified);
+  const fallbackUserCode = computeDeterministic6DigitCode(session.user.id);
 
   return (
     <DashboardChrome
-      displayUserId={displayUserId}
-      userCode={userControl.user_code}
-      isProfileVerified={isProfileVerified}
-      isFrozen={Boolean(userControl.is_frozen)}
-      isPaused={Boolean(userControl.is_paused)}
-      withdrawPaused={Boolean(userControl.withdraw_paused)}
+      statusCard={
+        <Suspense
+          fallback={
+            <DashboardStatusCard
+              displayUserId={displayUserId}
+              userCode={fallbackUserCode}
+              isProfileVerified={isProfileVerified}
+            />
+          }
+        >
+          <ResolvedDashboardStatusCard
+            displayUserId={displayUserId}
+            isProfileVerified={isProfileVerified}
+            userControlPromise={userControlPromise}
+          />
+        </Suspense>
+      }
     >
       {children}
     </DashboardChrome>

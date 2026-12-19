@@ -120,6 +120,11 @@ export function QuickEnrollModal({
   const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 15));
   const [ffRegion, setFfRegion] = useState('IND');
   const [checkingUid, setCheckingUid] = useState(false);
+  const [uidVerification, setUidVerification] = useState<{
+    uid: string;
+    region: string;
+    token: string;
+  } | null>(null);
   const [verifiedLevel, setVerifiedLevel] = useState<number | null>(
     typeof defaultFfLevel === 'number' ? defaultFfLevel : null
   );
@@ -190,7 +195,9 @@ export function QuickEnrollModal({
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
   const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teamNameValid && teammatesValid && tokenBalanceOk;
 
-  const lookupUidOnce = async (targetUid: string): Promise<{ ign: string; level: number | null } | null> => {
+  const lookupUidOnce = async (
+    targetUid: string
+  ): Promise<{ ign: string; level: number | null; verificationToken?: string } | null> => {
     setCheckingUid(true);
     try {
       const res = await fetch(
@@ -205,10 +212,18 @@ export function QuickEnrollModal({
       if (typeof data.level === 'number' && data.level >= 1) {
         setVerifiedLevel(data.level);
       }
+      const nextToken = typeof data.verificationToken === 'string' ? data.verificationToken : undefined;
+      if (nextToken) {
+        setUidVerification({ uid: targetUid, region: ffRegion, token: nextToken });
+      }
       if (data.found && data.nickname) {
         setFreefireIgn(data.nickname);
         toast.success(`Verified ${data.nickname}${data.level ? ` (Lv.${data.level})` : ''}`);
-        return { ign: String(data.nickname), level: typeof data.level === 'number' ? data.level : null };
+        return {
+          ign: String(data.nickname),
+          level: typeof data.level === 'number' ? data.level : null,
+          verificationToken: nextToken,
+        };
       }
       toast.info(data.message || 'Enter your Free Fire Name (IGN).');
       return null;
@@ -231,10 +246,17 @@ export function QuickEnrollModal({
       return false;
     }
     let resolvedSubmitIgn = effectiveIgn;
+    let activeVerificationToken =
+      uidVerification && uidVerification.uid === cleanUid && uidVerification.region === ffRegion
+        ? uidVerification.token
+        : undefined;
     if (!hasPermanentUid && resolvedSubmitIgn.length < 2) {
       const fetched = await lookupUidOnce(cleanUid);
       if (fetched?.ign && fetched.ign.trim().length >= 2) {
         resolvedSubmitIgn = fetched.ign.trim();
+        if (fetched.verificationToken) {
+          activeVerificationToken = fetched.verificationToken;
+        }
       } else {
         toast.error('Enter your Free Fire Name (IGN) or check UID first.');
         return false;
@@ -270,6 +292,7 @@ export function QuickEnrollModal({
           freefireIgn: resolvedSubmitIgn,
           freefireUid: cleanUid,
           freefireRegion: ffRegion,
+          freefireVerificationToken: activeVerificationToken,
           teamName: teamName.trim() || undefined,
           rosterPlayers,
           seatNumber: selectedSeat,
