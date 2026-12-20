@@ -78,5 +78,13 @@ describe('Match countdown display and admin schedule timezone integrity', () => 
     expect(managerSource).toContain('formatLocalInputFromIso(t.start_at)');
     expect(managerSource).not.toContain('.toISOString().slice(0, 16)');
     expect(managerSource).not.toContain('t.start_at.slice(0, 16)');
+
+    const hudSource = readFileSync(
+      resolve(process.cwd(), 'src/components/animations/tournament-hud.tsx'),
+      'utf8'
+    );
+    expect(hudSource).toContain('ax-countdown-digit');
+    expect(hudSource).toContain('ax-countdown-colon');
+    expect(hudSource).toContain('ax-countdown-shimmer');
   });
 });

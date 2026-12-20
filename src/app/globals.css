@@ -159,3 +159,79 @@ textarea {
 .ax-grid-bg {
   background-color: #07090d;
 }
+
+@keyframes ax-colon-beat {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.25;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes ax-digit-pop {
+  0% {
+    opacity: 0.45;
+    transform: translateY(4px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ax-bar-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes ax-hud-breathe {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.03);
+  }
+}
+
+.ax-countdown-colon {
+  animation: ax-colon-beat 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.ax-countdown-digit {
+  animation: ax-digit-pop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ax-countdown-shimmer {
+  animation: ax-bar-shimmer 2.2s linear infinite;
+}
+
+.ax-countdown-shimmer-fast {
+  animation: ax-bar-shimmer 1.15s linear infinite;
+}
+
+.ax-countdown-aura {
+  animation: ax-hud-breathe 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ax-countdown-colon,
+  .ax-countdown-digit,
+  .ax-countdown-shimmer,
+  .ax-countdown-shimmer-fast,
+  .ax-countdown-aura {
+    animation: none !important;
+  }
+}
