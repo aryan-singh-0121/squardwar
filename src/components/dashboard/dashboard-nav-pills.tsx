@@ -18,7 +18,7 @@ export function DashboardNavPills() {
   return (
     <nav
       aria-label="Dashboard Sections"
-      className="flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-1.5 sm:flex-wrap sm:overflow-visible"
+      className="ax-no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto rounded-2xl border border-white/10 bg-[#080C18]/90 p-1.5 sm:flex-wrap sm:overflow-visible"
     >
       {DASHBOARD_TABS.map((tab) => {
         const active = tab.exact ? pathname === tab.href : pathname.startsWith(tab.href);

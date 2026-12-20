@@ -256,7 +256,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
             <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
             <span>Active Lobbies Only ({filteredTotal} Open / Upcoming)</span>
           </div>
-          <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="ax-no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {MODE_QUICK_CHIPS.map((chip) => {
               const active = mode === chip.id;
               return (
@@ -324,7 +324,7 @@ export function TournamentExplorer({ items, pageSize = 9 }: ExplorerProps) {
             )}
           </div>
 
-          <div className="grid grid-cols-4 gap-1.5 sm:gap-2 lg:col-span-8">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:col-span-8">
             <EsportsSelect
               ariaLabel={t('filters.mode')}
               value={mode}

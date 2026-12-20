@@ -238,8 +238,8 @@ export function WalletLedgerClient({
         ]}
         pollIntervalMs={15_000}
       />
-      {/* Clean Wallet Tabs — Only Wallet Actions */}
-      <div className="flex flex-nowrap items-center gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-[#0D111A] p-2 sm:flex-wrap sm:overflow-visible">
+      {/* Clean Wallet Tabs — Full-Width 3-Tab Grid on Mobile */}
+      <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/10 bg-[#0D111A] p-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 sm:p-2">
         {(
           [
             { id: 'buy', label: 'Add Money', icon: PlusCircle },
@@ -253,23 +253,23 @@ export function WalletLedgerClient({
               key={tab.id}
               type="button"
               onClick={() => setSectionTab(tab.id)}
-              className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition ${
+              className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-bold transition sm:px-4 sm:py-2 sm:text-xs ${
                 active
                   ? 'border border-amber-400/55 bg-gradient-to-r from-amber-500/20 to-orange-500/15 text-amber-300 shadow-[0_0_16px_-6px_rgba(245,158,11,0.45)]'
                   : 'border border-transparent text-slate-300 hover:bg-white/[0.05] hover:text-white'
               }`}
             >
-              <tab.icon className={`h-3.5 w-3.5 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
-              <span>{tab.label}</span>
+              <tab.icon className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-amber-300' : 'text-slate-400'}`} />
+              <span className="truncate">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* Essential Token Balances Only (A Tokens + Withdraw & AR Tokens + Add Money) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
         <div
-          className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-[#121726] via-[#0D111A] to-[#1A150E] p-5 transition ${
+          className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-[#121726] via-[#0D111A] to-[#1A150E] p-4 transition sm:p-5 ${
             showWithdrawSection
               ? 'border-amber-400/65 shadow-[0_0_24px_-10px_rgba(245,158,11,0.45)]'
               : 'border-white/12'
@@ -287,9 +287,9 @@ export function WalletLedgerClient({
               Withdrawable
             </Badge>
           </div>
-          <div className="relative z-10 mt-3 flex items-center justify-between gap-3">
+          <div className="relative z-10 mt-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="font-display text-4xl font-black text-white tabular-nums">
+              <p className="font-display text-3xl font-black text-white tabular-nums sm:text-4xl">
                 {availableToWithdraw} A
               </p>
               <p className="mt-1 text-xs text-slate-300">
@@ -300,7 +300,7 @@ export function WalletLedgerClient({
               type="button"
               size="sm"
               onClick={() => openWalletSection('withdraw', 'withdraw-tokens')}
-              className={`h-10 shrink-0 rounded-xl px-4 text-xs font-bold ${
+              className={`h-10 shrink-0 rounded-xl px-3.5 text-xs font-bold sm:px-4 ${
                 showWithdrawSection
                   ? 'border-0 bg-amber-400 text-slate-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.5)] hover:bg-amber-300'
                   : 'border border-white/15 bg-white/[0.06] text-white hover:bg-white/[0.12]'
@@ -313,7 +313,7 @@ export function WalletLedgerClient({
         </div>
 
         <div
-          className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-[#111728] via-[#0D111A] to-[#0F172A] p-5 transition ${
+          className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br from-[#111728] via-[#0D111A] to-[#0F172A] p-4 transition sm:p-5 ${
             showBuySection
               ? 'border-cyan-400/60 shadow-[0_0_24px_-10px_rgba(34,211,238,0.4)]'
               : 'border-white/12'
@@ -331,9 +331,9 @@ export function WalletLedgerClient({
               Play &amp; Bonus
             </Badge>
           </div>
-          <div className="relative z-10 mt-3 flex items-center justify-between gap-3">
+          <div className="relative z-10 mt-3 flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <p className="font-display text-4xl font-black text-white tabular-nums">
+              <p className="font-display text-3xl font-black text-white tabular-nums sm:text-4xl">
                 {wallet.ar_balance ?? 0} AR
               </p>
               <p className="mt-1 text-xs text-slate-300">
@@ -344,7 +344,7 @@ export function WalletLedgerClient({
               type="button"
               size="sm"
               onClick={() => openWalletSection('buy', 'buy-tokens')}
-              className="h-10 shrink-0 rounded-xl border-0 bg-amber-400 px-4 text-xs font-bold text-slate-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.5)] hover:bg-amber-300"
+              className="h-10 shrink-0 rounded-xl border-0 bg-amber-400 px-3.5 text-xs font-bold text-slate-950 shadow-[0_6px_18px_-6px_rgba(245,158,11,0.5)] hover:bg-amber-300 sm:px-4"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span>Add Money</span>
@@ -377,13 +377,13 @@ export function WalletLedgerClient({
         <CardContent>
           {qrStep === 'amount' && (
             <div className="max-w-lg space-y-4">
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
                 {TOPUP_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setAddAmount(String(preset))}
-                    className={`cursor-pointer rounded-lg border px-3 py-1.5 font-mono text-xs font-bold transition ${
+                    className={`cursor-pointer rounded-lg border px-2.5 py-2 font-mono text-xs font-bold transition sm:px-3 sm:py-1.5 ${
                       addAmountNum === preset
                         ? 'border-emerald-400 bg-emerald-400 text-slate-950 shadow-md'
                         : 'border-slate-700 bg-slate-950/80 text-slate-200 hover:border-emerald-400/50'
@@ -559,13 +559,13 @@ export function WalletLedgerClient({
           <form onSubmit={handleWithdraw} className="space-y-4">
             <div className="space-y-2">
               <Label>Quick Select Amount (&ge; 50 &bull; Multiple of 50)</Label>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
                 {WITHDRAW_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     onClick={() => setAmount(String(preset))}
-                    className={`cursor-pointer rounded-lg border px-3.5 py-1.5 font-mono text-xs font-bold transition ${
+                    className={`cursor-pointer rounded-lg border px-2.5 py-2 font-mono text-xs font-bold transition sm:px-3.5 sm:py-1.5 ${
                       Number(amount) === preset
                         ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-md'
                         : 'border-slate-700 bg-slate-950/80 text-slate-200 hover:border-amber-400/50'
@@ -644,7 +644,7 @@ export function WalletLedgerClient({
               <Button
                 type="submit"
                 disabled={!withdrawalEnabled || busy || availableToWithdraw < 50 || !amountRuleOk}
-                className="ax-ff-btn-gold border-0 px-6"
+                className="ax-ff-btn-gold h-11 w-full border-0 px-6 sm:w-auto"
               >
                 {!withdrawalEnabled
                   ? 'Withdrawals Disabled'

@@ -260,7 +260,24 @@ describe('UI updates, split layout, and passcode 922915 result edit lock', () =>
     );
     expect(managerSrc).toContain('id="create-tournament-panel"');
     expect(managerSrc).toContain('id="created-tournaments-panel"');
-    expect(managerSrc).toContain('xl:grid-cols-12');
+    expect(managerSrc).toContain("activeSection === 'create'");
+    expect(managerSrc).toContain("activeSection === 'list'");
+
+    const pickerSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/admin/quick-datetime-picker.tsx'),
+      'utf8'
+    );
+    expect(pickerSrc).toContain('Today');
+    expect(pickerSrc).toContain('Tomorrow');
+    expect(pickerSrc).toContain('{hr} HR');
+    expect(pickerSrc).toContain('{pad(m)} MIN');
+
+    const inspectRouteSrc = readFileSync(
+      resolve(process.cwd(), 'src/app/api/v1/admin/tournaments/[id]/inspect/route.ts'),
+      'utf8'
+    );
+    expect(inspectRouteSrc).toContain("if (r.status !== 'approved') return false");
+    expect(inspectRouteSrc).toContain("r.payment_status === 'verified'");
   });
 
   it('preserves 100% of admin routes across rearranged sidebar and overview workspace', () => {
@@ -293,6 +310,8 @@ describe('UI updates, split layout, and passcode 922915 result edit lock', () =>
       '/admin/cms',
       '/admin/logs',
     ];
+    expect(sidebarSrc).toContain('shortLabel:');
+    expect(sidebarSrc).toContain('toggleGroupCollapsed');
     for (const route of requiredRoutes) {
       expect(sidebarSrc).toContain(`'${route}'`);
     }
@@ -307,5 +326,78 @@ describe('UI updates, split layout, and passcode 922915 result edit lock', () =>
     ]) {
       expect(overviewSrc).toContain(route);
     }
+  });
+
+  it('keeps mobile-first layout primitives across explorer, modal bottom sheet, shell, and wallet', () => {
+    const explorerSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/tournament/tournament-explorer.tsx'),
+      'utf8'
+    );
+    expect(explorerSrc).toContain('grid-cols-2 gap-2 sm:grid-cols-4');
+
+    const enrollSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/tournament/quick-enroll-modal.tsx'),
+      'utf8'
+    );
+    expect(enrollSrc).toContain('fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0');
+    expect(enrollSrc).toContain('rounded-t-2xl');
+    expect(enrollSrc).not.toContain('Squad / Duo Name');
+    expect(enrollSrc).not.toContain('quick-team-name');
+    expect(enrollSrc).not.toContain('Booyah Kings');
+    expect(enrollSrc).not.toContain('Free Fire Region');
+    expect(enrollSrc).toContain("const ffRegion = 'IND'");
+
+    const profileSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/dashboard/profile-form.tsx'),
+      'utf8'
+    );
+    expect(profileSrc).not.toContain('Free Fire Region');
+    expect(profileSrc).toContain("const ffRegion = 'IND'");
+
+    const linkingSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/dashboard/account-linking.tsx'),
+      'utf8'
+    );
+    expect(linkingSrc).not.toContain('Free Fire Region');
+    expect(linkingSrc).toContain("const ffRegion = 'IND'");
+
+    const shellSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/layout/locale-shell-client.tsx'),
+      'utf8'
+    );
+    expect(shellSrc).toContain('pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]');
+
+    const walletSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/dashboard/wallet-ledger-client.tsx'),
+      'utf8'
+    );
+    expect(walletSrc).toContain('grid grid-cols-3 gap-1.5');
+  });
+
+  it('includes unified match workspace, financial KPI strips, and Win/Loss split controls in admin match & declare consoles', () => {
+    const matchMgrSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/admin/match-manager.tsx'),
+      'utf8'
+    );
+    expect(matchMgrSrc).toContain('TournamentInspectConsole');
+    expect(matchMgrSrc).toContain('Manage &amp; Analyze');
+    expect(matchMgrSrc).toContain('Declare Win &amp; Release Tokens');
+    expect(matchMgrSrc).toContain('Joined Slots');
+    expect(matchMgrSrc).toContain('Entry Collected');
+
+    const inspectSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/admin/tournament-inspect-console.tsx'),
+      'utf8'
+    );
+    expect(inspectSrc).toContain('Split Pool Among Win');
+    expect(inspectSrc).toContain('All Loss (0)');
+
+    const declareSrc = readFileSync(
+      resolve(process.cwd(), 'src/components/admin/declare-winners-panel.tsx'),
+      'utf8'
+    );
+    expect(declareSrc).toContain('Split Pool Among Win');
+    expect(declareSrc).toContain('All Loss (0)');
+    expect(declareSrc).toContain('quick-declare-passcode');
   });
 });

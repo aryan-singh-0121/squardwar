@@ -239,69 +239,75 @@ export function HomeTournamentFilter({
   }, [activeCategory, draftEntryType, draftGameMode, draftMode, draftSort, draftStatus, t]);
 
   return (
-    <section id="home-lobby-filter" className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
-      <div className="space-y-4 rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.09),transparent_52%),linear-gradient(180deg,rgba(15,20,30,0.94)_0%,rgba(8,10,16,0.98)_100%)] p-3.5 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:p-5">
-        {/* Single Compact Flipkart-style Search + Filter Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-200">
-            <Trophy className="h-3.5 w-3.5 text-sky-300" />
-            <span>
-              {filtered.length}/{tournaments.length} Live
-            </span>
-          </div>
-
-          <div className="relative min-w-[160px] flex-1">
-            <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search tournament or map..."
-              aria-label="Search tournaments"
-              className="h-9 rounded-xl border-white/10 bg-[#070B14] pl-9 text-xs text-white placeholder:text-slate-500"
-            />
-          </div>
-
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={openFilterDrawer}
-            className="h-9 shrink-0 gap-1.5 rounded-xl border-sky-400/35 bg-sky-500/12 px-3 text-xs font-semibold text-sky-100 hover:border-sky-400/65 hover:bg-sky-500/20"
-          >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
-            <span>Filter</span>
-            {activeFilterCount > 0 && (
-              <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-400 px-1 text-[10px] font-bold text-slate-950">
-                {activeFilterCount}
+    <section id="home-lobby-filter" className="mx-auto max-w-7xl px-3 pb-6 pt-3 sm:px-6 lg:px-8">
+      <div className="space-y-3.5 rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(56,189,248,0.12),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(16,185,129,0.09),transparent_52%),linear-gradient(180deg,rgba(15,20,30,0.94)_0%,rgba(8,10,16,0.98)_100%)] p-3 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] backdrop-blur-xl sm:space-y-4 sm:p-5">
+        {/* Mobile-friendly Search + Filter Toolbar */}
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex items-center justify-between gap-2 sm:contents">
+            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-200 sm:order-1">
+              <Trophy className="h-3.5 w-3.5 text-sky-300" />
+              <span>
+                {filtered.length}/{tournaments.length} Live
               </span>
-            )}
-          </Button>
+            </div>
 
-          {hasActiveFilters && (
+            <div className="flex items-center gap-1.5 sm:order-4">
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={resetFilters}
+                  className="h-9 shrink-0 px-2.5 text-xs text-rose-300 hover:bg-rose-500/10"
+                  aria-label="Reset filters"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-9 shrink-0 rounded-xl border-sky-400/35 bg-gradient-to-b from-sky-500/20 to-blue-600/20 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400/65 hover:text-white"
+                asChild
+              >
+                <Link href="/tournaments">
+                  <span>All</span>
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-1 items-center gap-2 sm:order-2">
+            <div className="relative min-w-0 flex-1">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search tournament or map..."
+                aria-label="Search tournaments"
+                className="h-9 rounded-xl border-white/10 bg-[#070B14] pl-9 text-xs text-white placeholder:text-slate-500"
+              />
+            </div>
+
             <Button
               type="button"
               size="sm"
-              variant="ghost"
-              onClick={resetFilters}
-              className="h-9 shrink-0 px-2.5 text-xs text-rose-300 hover:bg-rose-500/10"
-              aria-label="Reset filters"
+              variant="outline"
+              onClick={openFilterDrawer}
+              className="h-9 shrink-0 gap-1.5 rounded-xl border-sky-400/35 bg-sky-500/12 px-3 text-xs font-semibold text-sky-100 hover:border-sky-400/65 hover:bg-sky-500/20"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-sky-400 px-1 text-[10px] font-bold text-slate-950">
+                  {activeFilterCount}
+                </span>
+              )}
             </Button>
-          )}
-
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="h-9 shrink-0 rounded-xl border-sky-400/35 bg-gradient-to-b from-sky-500/20 to-blue-600/20 px-3 text-xs font-semibold text-sky-200 hover:border-sky-400/65 hover:text-white"
-            asChild
-          >
-            <Link href="/tournaments">
-              <span>All</span>
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </Button>
+          </div>
         </div>
 
         {/* Filtered Results Grid */}
@@ -420,7 +426,7 @@ export function HomeTournamentFilter({
               </div>
             </div>
 
-            <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#070B14] px-4 py-3">
+            <div className="flex items-center justify-between gap-3 border-t border-white/10 bg-[#070B14] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
               <Button
                 type="button"
                 size="sm"

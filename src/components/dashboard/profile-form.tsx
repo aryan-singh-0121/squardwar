@@ -67,7 +67,7 @@ export function ProfileForm({
   const [saving, setSaving] = useState(false);
   const [generatingUsername, setGeneratingUsername] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
-  const [ffRegion, setFfRegion] = useState('IND');
+  const ffRegion = 'IND';
   const [lookingUpUid, setLookingUpUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
   const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
@@ -499,70 +499,56 @@ export function ProfileForm({
 
           {/* 3. Free Fire UID */}
           <div className="rounded-xl border border-white/10 bg-[#0D1322]/90 px-3.5 py-2.5 transition focus-within:border-amber-400/50">
-            <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-orange-400">
-                <Flame className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <Label htmlFor="ffUid" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Free Fire UID
-                </Label>
-                <Input
-                  id="ffUid"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={15}
-                  value={freefireUid}
-                  onChange={(e) => {
-                    const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
-                    setFreefireUid(nextUid);
-                    setUidPreview(null);
-                    setUidVerificationToken(null);
-                    if (!lockFfNick && !apiLookupFallback) {
-                      setGameNickname('');
-                      setFfLevel(null);
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#090D16] text-orange-400">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <Label htmlFor="ffUid" className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Free Fire UID
+                  </Label>
+                  <Input
+                    id="ffUid"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={15}
+                    value={freefireUid}
+                    onChange={(e) => {
+                      const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
+                      setFreefireUid(nextUid);
+                      setUidPreview(null);
+                      setUidVerificationToken(null);
+                      if (!lockFfNick && !apiLookupFallback) {
+                        setGameNickname('');
+                        setFfLevel(null);
+                      }
+                    }}
+                    disabled={!isEditing || lockFfUid}
+                    required
+                    placeholder="Not set"
+                    className={
+                      !isEditing || lockFfUid
+                        ? 'h-7 border-0 bg-transparent px-0 font-mono text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
+                        : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 font-mono text-sm text-white'
                     }
-                  }}
-                  disabled={!isEditing || lockFfUid}
-                  required
-                  placeholder="Not set"
-                  className={
-                    !isEditing || lockFfUid
-                      ? 'h-7 border-0 bg-transparent px-0 font-mono text-sm font-medium text-white shadow-none focus-visible:ring-0 disabled:cursor-default disabled:opacity-100'
-                      : 'mt-1 h-9 rounded-lg border-white/15 bg-[#070B14] px-2.5 font-mono text-sm text-white'
-                  }
-                />
+                  />
+                </div>
               </div>
               {lockFfUid ? (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300">
+                <span className="inline-flex shrink-0 self-end items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-bold text-emerald-300 sm:self-center">
                   <Lock className="h-3 w-3" /> Fixed
                 </span>
               ) : (
                 isEditing && (
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <select
-                      aria-label="Free Fire Region"
-                      value={ffRegion}
-                      onChange={(e) => {
-                        setFfRegion(e.target.value);
-                        setUidPreview(null);
-                        setUidVerificationToken(null);
-                      }}
-                      className="h-8 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-[11px] text-slate-200"
-                    >
-                      <option value="IND">IND</option>
-                      <option value="BD">BD</option>
-                      <option value="SG">SG</option>
-                      <option value="BR">BR</option>
-                      <option value="ID">ID</option>
-                    </select>
+                  <div className="flex shrink-0 self-end items-center gap-1.5 sm:self-center">
                     <button
                       type="button"
                       onClick={handleVerifyFreeFireUid}
                       disabled={lookingUpUid}
-                      className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
                     >
-                      <SearchCheck className="h-3 w-3" />
+                      <SearchCheck className="h-3.5 w-3.5" />
                       {lookingUpUid ? 'Checking...' : 'Check UID'}
                     </button>
                   </div>

@@ -307,10 +307,10 @@ export function MatchRoomSeatGrid({
         {/* Right Side-by-Side Free Fire Custom Room Seat Table (Side A / Ally vs Side B / Enemy) */}
         <div className={showSidebar ? 'flex flex-col justify-between p-3 lg:col-span-8' : 'p-2.5'}>
           {!isBrSeatOnly && (
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="grid flex-1 grid-cols-2 gap-1.5 text-[10px] font-extrabold uppercase tracking-wider">
               <div
-                className={`flex items-center justify-center gap-1 rounded border px-2 py-1 ${
+                className={`flex items-center justify-center gap-1 rounded border px-2 py-1.5 ${
                   mySeat?.side === 'ally'
                     ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
                     : 'border-cyan-400/40 bg-cyan-500/15 text-cyan-200'
@@ -320,7 +320,7 @@ export function MatchRoomSeatGrid({
                 <span className="truncate">{leftSideLabel}</span>
               </div>
               <div
-                className={`flex items-center justify-center gap-1 rounded border px-2 py-1 ${
+                className={`flex items-center justify-center gap-1 rounded border px-2 py-1.5 ${
                   mySeat?.side === 'enemy'
                     ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200'
                     : 'border-rose-400/40 bg-rose-500/15 text-rose-200'
@@ -332,13 +332,13 @@ export function MatchRoomSeatGrid({
             </div>
 
             {!compact && slotCount > 2 && (
-              <div className="flex items-center gap-1 text-[10px] font-bold">
+              <div className="grid grid-cols-3 gap-1.5 text-[10px] font-bold sm:flex sm:items-center sm:gap-1">
                 {(['all', 'ally', 'enemy'] as const).map((tab) => (
                   <button
                     key={tab}
                     type="button"
                     onClick={() => setSideFilter(tab)}
-                    className={`cursor-pointer rounded border px-2 py-1 uppercase transition ${
+                    className={`cursor-pointer rounded border px-2.5 py-1.5 uppercase transition ${
                       sideFilter === tab
                         ? 'border-amber-400 bg-amber-400 text-slate-950'
                         : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'

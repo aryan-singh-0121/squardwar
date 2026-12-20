@@ -214,7 +214,15 @@ export function LocaleShellClient({
               roles={session.roles}
             />
           )}
-          <main className={`flex-1 ${isAdminRoute ? 'pb-4' : 'pb-16 lg:pb-0'}`}>{children}</main>
+          <main
+            className={`flex-1 ${
+              isAdminRoute
+                ? 'pb-4'
+                : 'pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] lg:pb-0'
+            }`}
+          >
+            {children}
+          </main>
           {!isAdminRoute && <MobileBottomNav isLoggedIn={session.isLoggedIn} />}
         </MaintenanceClientGuard>
       </div>

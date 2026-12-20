@@ -168,6 +168,7 @@ export function AdminTournamentManager({
   tournaments,
   roomCredentialsByTournament = {},
   pauseStatesMap = {},
+  confirmedStatsByTournament = {},
 }: {
   tournaments: Tournament[];
   roomCredentialsByTournament?: Record<
@@ -181,8 +182,10 @@ export function AdminTournamentManager({
     }
   >;
   pauseStatesMap?: Record<string, PauseStateEntry>;
+  confirmedStatsByTournament?: Record<string, { joinedCount: number; totalCollected: number }>;
 }) {
   const router = useRouter();
+  const [activeSection, setActiveSection] = useState<'create' | 'list'>('create');
   const [winnerTarget, setWinnerTarget] = useState<Tournament | null>(null);
   const [inspectTargetId, setInspectTargetId] = useState<string | null>(null);
   const [pauseTarget, setPauseTarget] = useState<Tournament | null>(null);
@@ -273,7 +276,7 @@ export function AdminTournamentManager({
   const [highlightsEn, setHighlightsEn] = useState('');
   const [registrationStart, setRegistrationStart] = useState(() => formatLocalInput(Date.now()));
   const [startAt, setStartAt] = useState(() =>
-    formatLocalInput(Date.now() + 86400_000 * 4)
+    formatLocalInput(Math.ceil((Date.now() + 60 * 60_000) / 900_000) * 900_000)
   );
   const [rulesEn, setRulesEn] = useState('');
   const [rewardEn, setRewardEn] = useState('');
@@ -361,9 +364,9 @@ export function AdminTournamentManager({
     setRoomReleaseMinutesBefore(savedCreds?.minutesBefore ?? 20);
     setShowDescriptionBox(Boolean(t.description_en?.trim()));
     setShowRulesBox(Boolean(t.rules_en?.trim()));
-    if (typeof window !== 'undefined') {
-      document.getElementById('create-tournament-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setInspectTargetId(null);
+    setWinnerTarget(null);
+    setActiveSection('create');
   };
 
   const uploadToBucket = async (
@@ -455,6 +458,7 @@ export function AdminTournamentManager({
       setEditingId(undefined);
       setCustomRoomId('');
       setCustomRoomPassword('');
+      setActiveSection('list');
       router.refresh();
     } finally {
       setBusy(false);
@@ -591,27 +595,41 @@ export function AdminTournamentManager({
         targets={[{ table: 'tournaments' }, { table: 'matches' }, { table: 'registrations' }]}
         pollIntervalMs={20_000}
       />
-      {/* 2-Part Workspace Header */}
+      {/* 2-Section Separated Workspace Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/75 p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href="#create-tournament-panel"
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
-              editingId
-                ? 'border-amber-400 bg-amber-500/20 text-amber-200'
-                : 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25'
+          <button
+            type="button"
+            onClick={() => {
+              setInspectTargetId(null);
+              setWinnerTarget(null);
+              setActiveSection('create');
+            }}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+              activeSection === 'create' && !inspectTargetId && !winnerTarget
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                : 'border-slate-700 bg-slate-900/75 text-slate-300 hover:border-cyan-400/50 hover:text-white'
             }`}
           >
             <Plus className="h-4 w-4" />
             <span>{editingId ? 'Editing Tournament' : 'Create Tournament'}</span>
-          </a>
-          <a
-            href="#created-tournaments-panel"
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/75 px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:border-cyan-400/60 hover:text-white"
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setInspectTargetId(null);
+              setWinnerTarget(null);
+              setActiveSection('list');
+            }}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+              activeSection === 'list' && !inspectTargetId && !winnerTarget
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                : 'border-slate-700 bg-slate-900/75 text-slate-300 hover:border-cyan-400/50 hover:text-white'
+            }`}
           >
             <ListChecks className="h-4 w-4 text-cyan-300" />
             <span>Created Tournaments ({tournaments.length})</span>
-          </a>
+          </button>
         </div>
         <p className="text-xs text-slate-400">
           Declare Winners &bull; Release Tokens &bull; Pause with Reason &bull; Custom Room ID/Pass
@@ -619,7 +637,7 @@ export function AdminTournamentManager({
       </div>
 
       {(inspectTargetId || winnerTarget) && (
-        <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2.5">
           <Button
             type="button"
             size="sm"
@@ -627,12 +645,13 @@ export function AdminTournamentManager({
             onClick={() => {
               setInspectTargetId(null);
               setWinnerTarget(null);
+              setActiveSection('list');
             }}
           >
-            &larr; Back to All Tournaments
+            &larr; Back to Created Tournaments
           </Button>
           <span className="text-xs text-slate-400">
-            Focused Match Management View
+            Confirmed Players &amp; Tournament Match Console
           </span>
         </div>
       )}
@@ -664,11 +683,11 @@ export function AdminTournamentManager({
         />
       )}
 
-      {!inspectTargetId && !winnerTarget && (
-      <div className="grid items-start gap-6 xl:grid-cols-12">
+      {!inspectTargetId && !winnerTarget && activeSection === 'create' && (
+      <div className="mx-auto w-full max-w-4xl">
       <Card
         id="create-tournament-panel"
-        className={`xl:col-span-6 ${editingId ? 'border-amber-400/60 ring-1 ring-amber-400/30' : ''}`}
+        className={editingId ? 'border-amber-400/60 ring-1 ring-amber-400/30' : ''}
       >
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
           <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
@@ -676,7 +695,15 @@ export function AdminTournamentManager({
             <span>{editingId ? 'Edit Tournament' : 'Create Tournament'}</span>
           </CardTitle>
           {editingId && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEditingId(undefined)}>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                setEditingId(undefined);
+                setActiveSection('list');
+              }}
+            >
               Cancel Edit
             </Button>
           )}
@@ -1451,7 +1478,14 @@ export function AdminTournamentManager({
             </div>
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800/80 pt-4 sm:col-span-2">
               {editingId && (
-                <Button type="button" variant="ghost" onClick={() => setEditingId(undefined)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => {
+                    setEditingId(undefined);
+                    setActiveSection('list');
+                  }}
+                >
                   Cancel Edit
                 </Button>
               )}
@@ -1470,11 +1504,14 @@ export function AdminTournamentManager({
           </form>
         </CardContent>
       </Card>
+      </div>
+      )}
 
-      <Card id="created-tournaments-panel" className="xl:col-span-6">
-        <CardHeader className="flex flex-row items-center justify-between border-b border-slate-800/80 pb-4">
+      {!inspectTargetId && !winnerTarget && activeSection === 'list' && (
+      <Card id="created-tournaments-panel" className="w-full">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
           <CardTitle className="text-lg sm:text-xl">Created Tournaments ({tournaments.length})</CardTitle>
-          <span className="text-xs text-slate-400">Click any title to manage players</span>
+          <span className="text-xs text-slate-400">Click any tournament to enter &amp; manage confirmed players</span>
         </CardHeader>
         <CardContent className="space-y-3.5 pt-4">
           {pauseTarget && (
@@ -1532,12 +1569,13 @@ export function AdminTournamentManager({
             const isStartedOrLive =
               !isFinished &&
               (effectiveStatus === 'live' || (nowMs > 0 && Date.parse(t.start_at) <= nowMs));
+            const tStats = confirmedStatsByTournament[t.id] ?? { joinedCount: 0, totalCollected: 0 };
             return (
             <div
               key={t.id}
               className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/65 p-4 transition hover:border-amber-500/40"
             >
-              {/* Band 1: Title + Status Pills */}
+              {/* Band 1: Title + Confirmed Stats + Status Pills */}
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <button
                   type="button"
@@ -1548,13 +1586,17 @@ export function AdminTournamentManager({
                     {t.title_en}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    {t.game_mode.toUpperCase()} &bull; {t.mode.toUpperCase()} &bull; {t.map} &bull; {t.maximum_slots} slots &bull; Entry:{' '}
+                    {t.game_mode.toUpperCase()} &bull; {t.mode.toUpperCase()} &bull; {t.map} &bull;{' '}
+                    <strong className="text-cyan-200">{tStats.joinedCount} / {t.maximum_slots}</strong> confirmed slots &bull; Entry:{' '}
                     {t.entry_fee ? `${t.entry_fee} Tokens` : 'FREE'} &bull; Prize: {t.winning_prize_tokens ?? 0} Tokens
+                    {tStats.totalCollected > 0 ? (
+                      <> &bull; Collected: <strong className="text-emerald-300">{tStats.totalCollected} Tokens</strong></>
+                    ) : null}
                   </p>
                   <p className="mt-1 text-[11px] font-medium text-cyan-300/80 group-hover:text-cyan-200">
                     {isPostStartLocked
-                      ? 'Match Live (8m+ Elapsed) — Open Match Console to mark Win/Loss, Kills & Token Awards'
-                      : 'Click to open Players & Match Console'}
+                      ? 'Match Live (8m+ Elapsed) — Enter to manage confirmed players, Win/Loss & Awards'
+                      : 'Click to enter Tournament & view token-confirmed players'}
                   </p>
                   {isPaused && pState?.reason && (
                     <p className="mt-1 text-xs font-semibold text-amber-300">
@@ -1722,7 +1764,6 @@ export function AdminTournamentManager({
           })}
         </CardContent>
       </Card>
-      </div>
       )}
 
       <ConfirmActionDialog

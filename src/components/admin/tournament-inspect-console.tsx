@@ -37,6 +37,7 @@ import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { parseBrPayoutJson } from '@/lib/tournaments/br-json-payout';
 import {
   computeSideWinnerSplits,
+  distributePoolAcrossWinners,
   type WinnerSplitPreset,
 } from '@/lib/tournaments/prize-calculator';
 import type { Tournament, TournamentStatus } from '@/types/database';
@@ -642,12 +643,16 @@ export function TournamentInspectConsole({
             data.tournament.game_mode === 'battle_royale' ||
             (data.tournament.maximum_slots ?? 0) >= 12 ||
             killRate > 0;
+          const targetDistributablePool =
+            marginSummary.distributable > 0
+              ? marginSummary.distributable
+              : Math.max(0, data.tournament.winning_prize_tokens ?? 0);
           const defaultSingleWin = Math.max(
             1,
             Math.round(
-              marginSummary.distributable > 0
-                ? marginSummary.distributable / Math.max(1, data.participants.length <= 2 ? 1 : 2)
-                : data.tournament.winning_prize_tokens || 50
+              targetDistributablePool > 0
+                ? targetDistributablePool / Math.max(1, data.participants.length <= 2 ? 1 : 2)
+                : 50
             )
           );
 
@@ -875,6 +880,64 @@ export function TournamentInspectConsole({
               </div>
             </div>
 
+            {/* Live Tournament Financial & Lobby Analysis Cards */}
+            <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Lobby Slots
+                </p>
+                <p className="mt-1 font-mono text-base font-bold text-white">
+                  {data.collection.joinedCount} / {data.tournament.maximum_slots}
+                </p>
+                <p className="mt-0.5 text-[11px] text-slate-400">
+                  Side A: {data.collection.sideACount} &bull; Side B: {data.collection.sideBCount}
+                </p>
+              </div>
+              <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                  Entry Collected
+                </p>
+                <p className="mt-1 font-mono text-base font-bold text-cyan-100">
+                  {effectiveCollected} Tokens
+                </p>
+                <p className="mt-0.5 text-[11px] text-cyan-200/80">
+                  A: {data.collection.aCollected} &bull; AR: {data.collection.arCollected}
+                </p>
+              </div>
+              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+                  Target Pool ({marginSummary.margin}% Margin)
+                </p>
+                <p className="mt-1 font-mono text-base font-bold text-amber-200">
+                  {targetDistributablePool} Tokens
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-200/80">
+                  Owner Cut: +{marginSummary.ownerTokens} &bull; Fee {data.tournament.entry_fee}
+                </p>
+              </div>
+              <div
+                className={`rounded-xl border p-3 ${
+                  marginSummary.adminDelta >= 0
+                    ? 'border-emerald-500/30 bg-emerald-950/20'
+                    : 'border-rose-500/45 bg-rose-950/25'
+                }`}
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+                  Win / Loss &amp; Net
+                </p>
+                <p className="mt-1 font-mono text-base font-bold text-white">
+                  {creditingCandidates.length}W / {losingCandidates.length}L &bull; {marginSummary.assignedTotal} {rewardCurrency}
+                </p>
+                <p
+                  className={`mt-0.5 text-[11px] font-semibold ${
+                    marginSummary.adminDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  Net: {marginSummary.adminDelta >= 0 ? `+${marginSummary.adminDelta}` : marginSummary.adminDelta} Tokens
+                </p>
+              </div>
+            </div>
+
             {/* Quick Side / Rank Auto-Fill Pills */}
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 p-2.5">
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300">
@@ -949,6 +1012,53 @@ export function TournamentInspectConsole({
                 }}
               >
                 Kills &times; Rate
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={creditingCandidates.length === 0 || targetDistributablePool <= 0}
+                className="h-8 whitespace-nowrap border-emerald-500/40 bg-emerald-500/10 px-3 text-xs text-emerald-200 hover:bg-emerald-500/20"
+                onClick={() => {
+                  if (isEditingLocked) {
+                    requestPasscodeUnlock();
+                    return;
+                  }
+                  const markedIds = data.participants
+                    .filter((p) => Number(editedRewards[p.registrationId] ?? 0) > 0)
+                    .map((p) => p.registrationId);
+                  if (markedIds.length === 0) return;
+                  const split = distributePoolAcrossWinners(targetDistributablePool, markedIds);
+                  setEditedRewards((prev) => {
+                    const next = { ...prev };
+                    for (const p of data.participants) {
+                      next[p.registrationId] =
+                        p.registrationId in split ? String(split[p.registrationId]) : '0';
+                    }
+                    return next;
+                  });
+                  toast.success(`Split ${targetDistributablePool} Tokens across ${markedIds.length} winner(s).`);
+                }}
+              >
+                Split Pool Among Win ({creditingCandidates.length})
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={data.participants.length === 0}
+                className="h-8 whitespace-nowrap px-3 text-xs text-rose-200 hover:text-rose-100"
+                onClick={() => {
+                  if (isEditingLocked) {
+                    requestPasscodeUnlock();
+                    return;
+                  }
+                  const zeroMap: Record<string, string> = {};
+                  for (const p of data.participants) zeroMap[p.registrationId] = '0';
+                  setEditedRewards(zeroMap);
+                }}
+              >
+                All Loss (0)
               </Button>
             </div>
 
@@ -1030,37 +1140,31 @@ export function TournamentInspectConsole({
               </div>
             )}
 
-            {/* Fixed 2-Column Numbered Free Fire Room Slots: [1] | [2], [3] | [4], ... strictly for joined players */}
+            {/* Confirmed Joined Players with Fixed Room Seat # (Token-Confirmed Entries Only) */}
             {data.participants.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-sm text-slate-400">
                 <Users className="mx-auto mb-2 h-6 w-6 text-slate-600" />
-                No players have joined this tournament yet.
+                {Number(data.tournament.entry_fee ?? 0) > 0
+                  ? 'No token-confirmed players have joined this tournament yet.'
+                  : 'No confirmed players have joined this tournament yet.'}
               </div>
             ) : (
-              <div className="grid max-h-[440px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
-                {Array.from({ length: Math.max(2, data.tournament.maximum_slots ?? data.participants.length) }, (_, idx) => {
-                  const seatNo = idx + 1;
-                  const p = data.participants.find((item) => item.seatNumber === seatNo) ?? null;
-                  if (!p) {
-                    return (
-                      <div
-                        key={`inspect-empty-${seatNo}`}
-                        className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-slate-950/50 px-3 py-2.5 opacity-55"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="inline-flex h-7 w-7 items-center justify-center rounded border border-slate-700 bg-slate-900 font-mono text-xs font-bold text-slate-400">
-                            {seatNo}
-                          </span>
-                          <span className="text-xs text-slate-500">Empty Slot</span>
-                        </div>
-                        {!isBr46Or48 && (
-                          <span className="font-mono text-[10px] text-slate-600">
-                            Side {seatNo % 2 === 1 ? 'A' : 'B'}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  }
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">
+                  <span>
+                    Confirmed Players With Seats ({data.participants.length} / {data.tournament.maximum_slots})
+                  </span>
+                  <span className="font-normal normal-case text-slate-400">
+                    {Number(data.tournament.entry_fee ?? 0) > 0
+                      ? 'Showing only users who confirmed entry by paying tokens'
+                      : 'Showing only confirmed joined players'}
+                  </span>
+                </div>
+                <div className="grid max-h-[440px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
+                  {[...data.participants]
+                    .sort((a, b) => a.seatNumber - b.seatNumber)
+                    .map((p) => {
+                      const seatNo = p.seatNumber;
 
                   const currKills = Math.max(0, Math.round(Number(editedKills[p.registrationId] ?? 0)));
                   const currTokens = Math.max(0, Math.round(Number(editedRewards[p.registrationId] ?? 0)));
@@ -1157,7 +1261,15 @@ export function TournamentInspectConsole({
                                   return;
                                 }
                                 const killBase = killRate > 0 ? currKills * killRate : 0;
-                                const nextWinAmt = currTokens > 0 ? currTokens : Math.max(killBase, defaultSingleWin);
+                                const assignedElsewhere = Math.max(0, marginSummary.assignedTotal - currTokens);
+                                const remainingPool = targetDistributablePool - assignedElsewhere;
+                                const nextWinAmt =
+                                  currTokens > 0
+                                    ? currTokens
+                                    : Math.max(
+                                        killBase,
+                                        remainingPool > 0 ? remainingPool : defaultSingleWin
+                                      );
                                 setEditedRewards((prev) => ({ ...prev, [p.registrationId]: String(nextWinAmt) }));
                               }}
                               className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition ${
@@ -1362,6 +1474,7 @@ export function TournamentInspectConsole({
                     </div>
                   );
                 })}
+                </div>
               </div>
             )}
 

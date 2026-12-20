@@ -197,8 +197,8 @@ export function TournamentDetailActionSlot({
 
   if (!canRegister) {
     return (
-      <div className="space-y-1.5">
-        <Button size="lg" variant="secondary" disabled>
+      <div className="w-full space-y-1.5 sm:w-auto">
+        <Button size="lg" variant="secondary" disabled className="w-full sm:w-auto">
           {disabledLabel}
         </Button>
         {isPaused && pauseReason && (

@@ -114,9 +114,20 @@ export function QuickDateTimePicker({
     minute: '2-digit',
   });
   const remainingLabel = formatHoursMinutesRemaining(value);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const todayStr = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  })();
+  const tomorrowStr = (() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  })();
+  const minuteOptions = Array.from({ length: 60 }, (_, idx) => idx);
 
   return (
-    <div className={`space-y-2.5 rounded-xl border ${borderCls} bg-slate-950/85 p-3.5`}>
+    <div className={`space-y-3 rounded-xl border ${borderCls} bg-slate-950/85 p-3.5`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label className={`flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide ${labelCls}`}>
           <Clock className="h-3.5 w-3.5" />
@@ -132,68 +143,95 @@ export function QuickDateTimePicker({
         </div>
       </div>
 
-      {presets.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {presets.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => onChange(p.getValue())}
-              className={`cursor-pointer rounded-md border px-2 py-1 font-mono text-[10px] font-bold transition ${pillCls}`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Row 1: One-Tap Schedule & Day Shortcuts */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        {presets.map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => onChange(p.getValue())}
+            className={`cursor-pointer rounded-md border px-2.5 py-1 font-mono text-[11px] font-bold transition ${pillCls}`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
 
-      {/* Direct Entry: Date + Hour (1-12) + Minute (00-59) + AM/PM */}
+      {/* Row 2: Simple Tap Selectors — Day (Today / Tomorrow / Date) + Hour Dropdown + Minute Dropdown + AM/PM */}
       <div className="grid grid-cols-12 items-center gap-2">
-        <div className="relative col-span-12 sm:col-span-4">
-          <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-          <input
-            type="date"
-            aria-label={`${label} Date`}
-            value={parts.dateStr}
-            onChange={(e) => {
-              if (e.target.value) {
-                onChange(combineParts(e.target.value, parts.h12, parts.min, parts.period));
-              }
-            }}
-            className="h-9 w-full rounded-lg border border-slate-700 bg-slate-900 pl-8 pr-2 font-mono text-xs text-white [color-scheme:dark]"
-          />
+        <div className="col-span-12 flex flex-wrap items-center gap-1.5 sm:col-span-5">
+          <button
+            type="button"
+            onClick={() => onChange(combineParts(todayStr, parts.h12, parts.min, parts.period))}
+            className={`h-9 cursor-pointer rounded-lg border px-2.5 text-xs font-bold transition ${
+              parts.dateStr === todayStr
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                : 'border-slate-700 bg-slate-900 text-slate-300 hover:text-white'
+            }`}
+          >
+            Today
+          </button>
+          <button
+            type="button"
+            onClick={() => onChange(combineParts(tomorrowStr, parts.h12, parts.min, parts.period))}
+            className={`h-9 cursor-pointer rounded-lg border px-2.5 text-xs font-bold transition ${
+              parts.dateStr === tomorrowStr
+                ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                : 'border-slate-700 bg-slate-900 text-slate-300 hover:text-white'
+            }`}
+          >
+            Tomorrow
+          </button>
+          <div className="relative min-w-[125px] flex-1">
+            <Calendar className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="date"
+              aria-label={`${label} Date`}
+              value={parts.dateStr}
+              onChange={(e) => {
+                if (e.target.value) {
+                  onChange(combineParts(e.target.value, parts.h12, parts.min, parts.period));
+                }
+              }}
+              className="h-9 w-full rounded-lg border border-slate-700 bg-slate-900 pl-8 pr-2 font-mono text-xs text-white [color-scheme:dark]"
+            />
+          </div>
         </div>
 
-        <div className="col-span-4 sm:col-span-3 flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2">
-          <input
-            type="number"
+        <div className="col-span-4 sm:col-span-2">
+          <select
             aria-label={`${label} Hour`}
-            min={1}
-            max={12}
-            value={parts.h12}
+            value={String(parts.h12)}
             onChange={(e) => {
-              const raw = Math.min(12, Math.max(1, Math.round(Number(e.target.value) || 1)));
+              const raw = Math.min(12, Math.max(1, Number(e.target.value) || 12));
               onChange(combineParts(parts.dateStr, raw, parts.min, parts.period));
             }}
-            className="h-9 w-full bg-transparent text-center font-mono text-sm font-bold text-white focus:outline-none"
-          />
-          <span className="font-mono text-[10px] font-semibold text-slate-400">HR</span>
+            className="h-9 w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs font-bold text-white"
+          >
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((hr) => (
+              <option key={hr} value={String(hr)}>
+                {hr} HR
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="col-span-4 sm:col-span-3 flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2">
-          <input
-            type="number"
+        <div className="col-span-4 sm:col-span-3">
+          <select
             aria-label={`${label} Minute`}
-            min={0}
-            max={59}
-            value={String(parts.min).padStart(2, '0')}
+            value={String(parts.min)}
             onChange={(e) => {
-              const raw = Math.min(59, Math.max(0, Math.round(Number(e.target.value) || 0)));
+              const raw = Math.min(59, Math.max(0, Number(e.target.value) || 0));
               onChange(combineParts(parts.dateStr, parts.h12, raw, parts.period));
             }}
-            className="h-9 w-full bg-transparent text-center font-mono text-sm font-bold text-white focus:outline-none"
-          />
-          <span className="font-mono text-[10px] font-semibold text-slate-400">MIN</span>
+            className="h-9 w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs font-bold text-white"
+          >
+            {minuteOptions.map((m) => (
+              <option key={m} value={String(m)}>
+                {pad(m)} MIN
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="col-span-4 sm:col-span-2 grid grid-cols-2 overflow-hidden rounded-lg border border-slate-700 bg-slate-900">

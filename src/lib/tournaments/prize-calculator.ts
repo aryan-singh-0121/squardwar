@@ -305,3 +305,26 @@ export function computeSideWinnerSplits(params: {
     payouts,
   };
 }
+
+/**
+ * Evenly distributes an integer token pool across the selected winning IDs,
+ * placing any rounding remainder on the first winner.
+ */
+export function distributePoolAcrossWinners(
+  poolTokens: number,
+  winnerIds: string[]
+): Record<string, number> {
+  const safePool = Math.max(0, Math.round(Number(poolTokens || 0)));
+  const uniqueIds = Array.from(new Set(winnerIds.filter(Boolean)));
+  const result: Record<string, number> = {};
+  if (uniqueIds.length === 0 || safePool <= 0) {
+    for (const id of uniqueIds) result[id] = 0;
+    return result;
+  }
+  const base = Math.floor(safePool / uniqueIds.length);
+  const remainder = safePool - base * uniqueIds.length;
+  uniqueIds.forEach((id, idx) => {
+    result[id] = base + (idx === 0 ? remainder : 0);
+  });
+  return result;
+}

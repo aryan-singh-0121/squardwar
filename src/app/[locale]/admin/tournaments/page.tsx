@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminTournamentsPage() {
   const db = createServiceRoleSupabaseClient() ?? (await createServerSupabaseClient());
 
-  const [{ data: tournamentRows }, { data: matchRows }, secretsMap, pauseStatesMap] = db
+  const [{ data: tournamentRows }, { data: matchRows }, { data: regRows }, secretsMap, pauseStatesMap] = db
     ? await Promise.all([
         db.from('tournaments').select('*').order('created_at', { ascending: false }).limit(40),
         db
@@ -18,15 +18,40 @@ export default async function AdminTournamentsPage() {
           .select('id, tournament_id, match_number, status, scheduled_at, room_release_at')
           .order('match_number', { ascending: true })
           .limit(100),
+        db
+          .from('registrations')
+          .select('tournament_id, status, payment_amount, payment_status')
+          .eq('status', 'approved')
+          .limit(500),
         getAdminRoomSecretsMap(),
         getAllPauseStates(),
       ])
     : [
         { data: [] },
         { data: [] },
+        { data: [] },
         {} as Awaited<ReturnType<typeof getAdminRoomSecretsMap>>,
         {} as Awaited<ReturnType<typeof getAllPauseStates>>,
       ];
+
+  const feeByTournamentId = new Map<string, number>();
+  for (const t of tournamentRows ?? []) {
+    feeByTournamentId.set(String(t.id), Number(t.entry_fee ?? 0));
+  }
+
+  const confirmedStatsByTournament: Record<string, { joinedCount: number; totalCollected: number }> = {};
+  for (const r of regRows ?? []) {
+    const tid = String(r.tournament_id ?? '');
+    if (!tid || r.payment_status === 'refunded') continue;
+    const fee = feeByTournamentId.get(tid) ?? 0;
+    const amt = Math.max(0, Number(r.payment_amount ?? 0));
+    if (fee > 0 && (r.payment_status !== 'verified' || amt <= 0)) continue;
+    if (!confirmedStatsByTournament[tid]) {
+      confirmedStatsByTournament[tid] = { joinedCount: 0, totalCollected: 0 };
+    }
+    confirmedStatsByTournament[tid].joinedCount += 1;
+    confirmedStatsByTournament[tid].totalCollected += amt;
+  }
 
   const roomCredentialsByTournament: Record<
     string,
@@ -71,6 +96,7 @@ export default async function AdminTournamentsPage() {
       tournaments={(tournamentRows ?? []) as Tournament[]}
       roomCredentialsByTournament={roomCredentialsByTournament}
       pauseStatesMap={pauseStatesMap}
+      confirmedStatsByTournament={confirmedStatsByTournament}
     />
   );
 }

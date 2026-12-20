@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
         'id, seat_number, submitted_ff_ign, submitted_ff_uid, roster_players, payment_amount, payment_status, status, team_id, teams(captain_id, team_name)'
       )
       .eq('tournament_id', tournamentId)
-      .in('status', ['approved', 'pending'])
+      .eq('status', 'approved')
       .order('seat_number', { ascending: true, nullsFirst: false })
       .order('submitted_at', { ascending: true }),
     db
@@ -166,7 +166,17 @@ export async function GET(request: NextRequest) {
     declaredLocked: boolean;
   }> = [];
 
-  for (const r of registrations ?? []) {
+  const isPaidTournament = Number(tournament.entry_fee ?? 0) > 0;
+  const confirmedRegistrations = (registrations ?? []).filter((r) => {
+    if (r.status !== 'approved') return false;
+    if (r.payment_status === 'refunded') return false;
+    if (isPaidTournament) {
+      return r.payment_status === 'verified' && Number(r.payment_amount ?? 0) > 0;
+    }
+    return true;
+  });
+
+  for (const r of confirmedRegistrations) {
     const tm = Array.isArray(r.teams) ? r.teams[0] : r.teams;
     const captainId = tm?.captain_id ? String(tm.captain_id) : null;
     const prof = captainId ? profileMap.get(captainId) : undefined;
@@ -227,6 +237,8 @@ export async function GET(request: NextRequest) {
   }
 
   for (const ticket of tickets ?? []) {
+    if (ticket.status === 'cancelled') continue;
+    if (isPaidTournament) continue;
     const uid = String(ticket.user_id);
     if (!participants.some((p) => p.userId === uid)) {
       const prof = profileMap.get(uid);

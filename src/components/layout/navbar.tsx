@@ -225,16 +225,16 @@ export function Navbar({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 lg:hidden">
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <a
             href={SQUADWAR_APK_DOWNLOAD_URL}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Download Squad War Android APK"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-cyan-400/35 bg-cyan-500/12 text-[10px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20 sm:w-auto sm:px-2"
+            className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-xl border border-cyan-400/35 bg-cyan-500/12 px-2 text-[11px] font-bold text-cyan-200 transition hover:border-cyan-300/60 hover:bg-cyan-500/20"
           >
             <Download className="h-3.5 w-3.5 text-cyan-300" />
-            <span className="hidden sm:inline">APK</span>
+            <span className="hidden xs:inline sm:inline">APK</span>
           </a>
           {isLoggedIn && userId && (
             <LiveNotificationBell userId={userId} initialUnread={unreadNotifications} />

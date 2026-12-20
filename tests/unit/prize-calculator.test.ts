@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calculatePrizeRecommendation,
+  distributePoolAcrossWinners,
   getEstimatedPlayersCount,
   getRecommendedRoomSlots,
   sanitizeMatchSlotCount,
@@ -79,5 +80,21 @@ describe('Free Fire Room Slots & 3-5% Owner Margin Recommender', () => {
     });
     expect(fifteenPct.ownerProfitTokens).toBe(120);
     expect(fifteenPct.recommendedPrizePool).toBe(680);
+  });
+
+  it('evenly distributes a token pool across selected winning IDs with remainder on first winner', () => {
+    expect(distributePoolAcrossWinners(768, ['p1', 'p2', 'p3', 'p4'])).toEqual({
+      p1: 192,
+      p2: 192,
+      p3: 192,
+      p4: 192,
+    });
+    expect(distributePoolAcrossWinners(100, ['a', 'b', 'c', 'a'])).toEqual({
+      a: 34,
+      b: 33,
+      c: 33,
+    });
+    expect(distributePoolAcrossWinners(0, ['p1'])).toEqual({ p1: 0 });
+    expect(distributePoolAcrossWinners(500, [])).toEqual({});
   });
 });

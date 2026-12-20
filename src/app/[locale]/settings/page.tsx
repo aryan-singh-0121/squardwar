@@ -31,7 +31,7 @@ export default async function SettingsPage() {
       (session.user.identities ?? []).some((i) => i.provider === 'google');
 
     return (
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl px-3 py-5 sm:px-6 sm:py-8 lg:px-8">
         <ProfileSettingsHub
           initialSection="settings"
           profile={session.profile}
@@ -48,7 +48,7 @@ export default async function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-3xl space-y-4 px-3 py-5 sm:space-y-5 sm:px-6 sm:py-8 lg:px-8">
       <div className="flex items-center gap-2.5">
         <Settings className="h-6 w-6 text-amber-400" />
         <h1 className="font-display text-2xl font-bold text-white sm:text-3xl">Settings</h1>
@@ -65,7 +65,7 @@ export default async function SettingsPage() {
             Sign in for profile, tickets &amp; wallet.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-3">
+        <CardContent className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
           <Button asChild>
             <Link href="/login">
               <LogIn className="h-4 w-4" />

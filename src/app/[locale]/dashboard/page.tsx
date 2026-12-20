@@ -151,10 +151,10 @@ export default async function DashboardOverviewPage({
       </div>
 
       {/* Essential Function Directory */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
         <Link
           href="/tournaments"
-          className="ax-glass-card flex items-center gap-3 rounded-2xl border border-slate-800/90 p-4 transition hover:border-cyan-400/50"
+          className="ax-glass-card flex items-center gap-2.5 rounded-2xl border border-slate-800/90 p-3.5 transition hover:border-cyan-400/50 sm:gap-3 sm:p-4"
         >
           <Trophy className="h-5 w-5 shrink-0 text-cyan-400" />
           <div>
@@ -164,7 +164,7 @@ export default async function DashboardOverviewPage({
         </Link>
         <Link
           href="/dashboard/history"
-          className="ax-glass-card flex items-center gap-3 rounded-2xl border border-slate-800/90 p-4 transition hover:border-amber-400/50"
+          className="ax-glass-card flex items-center gap-2.5 rounded-2xl border border-slate-800/90 p-3.5 transition hover:border-amber-400/50 sm:gap-3 sm:p-4"
         >
           <History className="h-5 w-5 shrink-0 text-amber-400" />
           <div>
@@ -174,7 +174,7 @@ export default async function DashboardOverviewPage({
         </Link>
         <Link
           href="/dashboard/profile"
-          className="ax-glass-card flex items-center gap-3 rounded-2xl border border-slate-800/90 p-4 transition hover:border-emerald-400/50"
+          className="ax-glass-card flex items-center gap-2.5 rounded-2xl border border-slate-800/90 p-3.5 transition hover:border-emerald-400/50 sm:gap-3 sm:p-4"
         >
           <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-400" />
           <div>
@@ -184,7 +184,7 @@ export default async function DashboardOverviewPage({
         </Link>
         <Link
           href="/dashboard/settings"
-          className="ax-glass-card flex items-center gap-3 rounded-2xl border border-slate-800/90 p-4 transition hover:border-violet-400/50"
+          className="ax-glass-card flex items-center gap-2.5 rounded-2xl border border-slate-800/90 p-3.5 transition hover:border-violet-400/50 sm:gap-3 sm:p-4"
         >
           <Settings className="h-5 w-5 shrink-0 text-violet-400" />
           <div>
@@ -195,15 +195,15 @@ export default async function DashboardOverviewPage({
       </div>
 
       {/* Player Stats Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map((s) => (
-          <Card key={s.label}>
-            <CardContent className="p-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-5">
+        {stats.map((s, idx) => (
+          <Card key={s.label} className={idx === 4 ? 'col-span-2 sm:col-span-1' : ''}>
+            <CardContent className="p-3.5 sm:p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-400">{s.label}</span>
                 <s.icon className={`h-4 w-4 ${s.color}`} />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-white">{s.value}</p>
+              <p className="mt-1.5 font-display text-2xl font-bold text-white sm:mt-2">{s.value}</p>
             </CardContent>
           </Card>
         ))}

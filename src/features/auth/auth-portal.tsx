@@ -407,8 +407,8 @@ export function AuthPortal({
       : '/login';
 
   return (
-    <div className="relative min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#090D16] py-5 sm:py-10 lg:flex lg:items-center">
-      <div className="relative mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+    <div className="relative min-h-[calc(100vh-4rem)] overflow-x-hidden bg-[#090D16] py-4 sm:py-10 lg:flex lg:items-center">
+      <div className="relative mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-4 px-3 sm:gap-6 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
         {/* Compact Mobile Intro Strip */}
         <div className="mx-auto flex w-full max-w-[432px] items-center justify-between gap-3 px-1 lg:hidden">
           <div>
@@ -500,7 +500,7 @@ export function AuthPortal({
 
         {/* Right Clean Grounded Auth Card */}
         <div className="flex min-w-0 justify-center lg:col-span-6 lg:justify-end">
-          <div className="w-full max-w-[432px] min-w-0 rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] p-5 shadow-2xl sm:p-7">
+          <div className="w-full max-w-[432px] min-w-0 rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] p-4 shadow-2xl sm:p-7">
             {/* Solid Segmented Switch */}
             <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-[#090D16] p-1">
               <Link

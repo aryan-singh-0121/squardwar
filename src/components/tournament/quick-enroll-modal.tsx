@@ -12,7 +12,6 @@ import {
   Wallet,
   X,
   ArrowRight,
-  Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -122,7 +121,7 @@ export function QuickEnrollModal({
 
   const [freefireIgn, setFreefireIgn] = useState(defaultIgn ?? '');
   const [freefireUid, setFreefireUid] = useState(() => (defaultUid ?? '').replace(/\D/g, '').slice(0, 15));
-  const [ffRegion, setFfRegion] = useState('IND');
+  const ffRegion = 'IND';
   const [checkingUid, setCheckingUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
   const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
@@ -135,7 +134,6 @@ export function QuickEnrollModal({
   const [verifiedLevel, setVerifiedLevel] = useState<number | null>(
     typeof defaultFfLevel === 'number' ? defaultFfLevel : null
   );
-  const [teamName, setTeamName] = useState('');
   const [teammates, setTeammates] = useState<Array<{ ign: string; uid: string }>>(() =>
     requiresTeamRoster ? Array.from({ length: Math.max(0, teamSize - 1) }, () => ({ ign: '', uid: '' })) : []
   );
@@ -194,14 +192,13 @@ export function QuickEnrollModal({
   const cleanUid = effectiveUid;
   const ignValid = hasPermanentUid || effectiveIgn.length >= 2 || /^[0-9]{8,15}$/.test(cleanUid);
   const uidValid = /^[0-9]{8,15}$/.test(cleanUid);
-  const teamNameValid = !isTeamVsTeam || teamName.trim().length >= 2;
   const teammatesValid =
     !requiresTeamRoster ||
     resolvedTeammates.every((p) => p.ign.trim().length >= 2 && /^[0-9]{8,15}$/.test(p.uid.replace(/\D/g, '')));
   const tokenBalanceOk =
     entryFee <= 0 || (payMethod === 'AR' ? arBalance >= entryFee : aBalance >= entryFee);
   const seatValid = Boolean(selectedSeat && selectedSeat >= 1 && selectedSeat <= maximumSlots);
-  const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teamNameValid && teammatesValid && tokenBalanceOk;
+  const canSubmit = !myLockedSeat && seatValid && ignValid && uidValid && teammatesValid && tokenBalanceOk;
 
   const lookupUidOnce = async (
     targetUid: string
@@ -328,10 +325,6 @@ export function QuickEnrollModal({
         return false;
       }
     }
-    if (!teamNameValid) {
-      toast.error('Enter your Team Name to lock the full Team vs Team slot.');
-      return false;
-    }
     if (!teammatesValid) {
       toast.error(`Enter valid IGN & 8–15 digit UID for all ${Math.max(0, teamSize - 1)} teammates.`);
       return false;
@@ -359,7 +352,6 @@ export function QuickEnrollModal({
           freefireUid: cleanUid,
           freefireRegion: ffRegion,
           freefireVerificationToken: activeVerificationToken,
-          teamName: teamName.trim() || undefined,
           rosterPlayers,
           seatNumber: selectedSeat,
           paymentReference: entryFee > 0 ? `${payMethod}-TOKENS` : 'FREE-ENTRY',
@@ -443,7 +435,7 @@ export function QuickEnrollModal({
     return (
       <Link
         href={`/login?next=/${locale}/tournaments/${tournamentSlug}`}
-        className="ax-ff-btn-gold inline-flex items-center gap-2.5 px-6 py-3.5 text-sm uppercase"
+        className="ax-ff-btn-gold inline-flex w-full items-center justify-center gap-2.5 px-5 py-3 text-sm uppercase sm:w-auto sm:px-6 sm:py-3.5"
       >
         <img
           src={ARENAX_CHARACTERS.queen}
@@ -467,7 +459,7 @@ export function QuickEnrollModal({
           setSelectedSeat(pickAutoBalancedSeat());
           setOpen(true);
         }}
-        className={`inline-flex cursor-pointer items-center gap-2.5 px-6 py-3.5 text-sm uppercase ${
+        className={`inline-flex w-full cursor-pointer items-center justify-center gap-2.5 px-5 py-3 text-sm uppercase sm:w-auto sm:px-6 sm:py-3.5 ${
           myLockedSeat
             ? 'rounded-xl border border-emerald-400/60 bg-emerald-500/15 font-display font-bold text-emerald-200'
             : 'ax-ff-btn-gold'
@@ -495,14 +487,14 @@ export function QuickEnrollModal({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm transition-opacity duration-150"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-0 backdrop-blur-sm transition-opacity duration-150 sm:items-center sm:p-4"
         >
           <div
-            className="ax-ff-frame ax-ff-ember-glow max-h-[92vh] w-full max-w-4xl overflow-y-auto rounded-2xl p-5 text-white sm:p-6"
+            className="ax-ff-frame ax-ff-ember-glow max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-t-2xl p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] text-white sm:rounded-2xl sm:p-6"
           >
-              <div className="mb-5 flex items-start justify-between gap-4 border-b border-amber-500/20 pb-4">
-                <div>
-                  <Badge variant="warning" className="mb-2">
+              <div className="sticky top-0 z-10 -mx-4 -mt-4 mb-4 flex items-start justify-between gap-3 border-b border-amber-500/20 bg-[#0d121c]/95 px-4 py-3.5 backdrop-blur-md sm:static sm:mx-0 sm:mt-0 sm:mb-5 sm:bg-transparent sm:px-0 sm:pt-0 sm:pb-4">
+                <div className="min-w-0">
+                  <Badge variant="warning" className="mb-1.5 text-[10px] sm:mb-2 sm:text-xs">
                     {isTeamVsTeam
                       ? `TEAM VS TEAM (${teamSize}v${teamSize})`
                       : isBrTeamSlot
@@ -512,7 +504,7 @@ export function QuickEnrollModal({
                     {winningPrizeTokens} A PRIZE POOL
                     {perKillTokens > 0 ? ` • ${perKillTokens} A / KILL` : ''}
                   </Badge>
-                  <h2 className="ax-booyah-text font-display text-2xl font-black uppercase sm:text-3xl">
+                  <h2 className="ax-booyah-text font-display text-lg font-black uppercase leading-tight sm:text-3xl">
                     {tournamentTitle}
                   </h2>
                 </div>
@@ -520,7 +512,7 @@ export function QuickEnrollModal({
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close join window"
-                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-amber-400 hover:text-white"
+                  className="shrink-0 cursor-pointer rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-300 hover:border-amber-400 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -563,7 +555,7 @@ export function QuickEnrollModal({
                               player_ign: effectiveIgn || freefireIgn.trim(),
                               player_uid: cleanUid,
                               player_level: effectiveLevel,
-                              team_name: teamName.trim() || effectiveIgn || freefireIgn.trim(),
+                              team_name: effectiveIgn || freefireIgn.trim(),
                               team_side: ((lockedSeatResult ?? selectedSeat) % 2 === 1 ? 'ally' : 'enemy'),
                             } as RoomSeatEntry,
                           ]
@@ -702,7 +694,7 @@ export function QuickEnrollModal({
 
                         <div className="space-y-1.5">
                           <Label htmlFor="quick-ff-uid">Free Fire UID *</Label>
-                          <div className="flex gap-1.5">
+                          <div className="flex items-center gap-1.5">
                             <Input
                               id="quick-ff-uid"
                               inputMode="numeric"
@@ -720,29 +712,13 @@ export function QuickEnrollModal({
                               }}
                               required
                               placeholder="Enter 8–15 digit UID"
-                              className="flex-1 font-mono tracking-wider"
+                              className="min-w-0 flex-1 font-mono tracking-wider"
                             />
-                            <select
-                              aria-label="Free Fire Region"
-                              value={ffRegion}
-                              onChange={(e) => {
-                                setFfRegion(e.target.value);
-                                setCachedFailedUidMsg(null);
-                                setUidVerification(null);
-                              }}
-                              className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-2 font-mono text-xs text-slate-200"
-                            >
-                              <option value="IND">IND</option>
-                              <option value="BD">BD</option>
-                              <option value="SG">SG</option>
-                              <option value="BR">BR</option>
-                              <option value="ID">ID</option>
-                            </select>
                             <button
                               type="button"
                               disabled={!uidValid || checkingUid}
                               onClick={() => void lookupUidOnce(cleanUid)}
-                              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-2.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                              className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/40 bg-cyan-500/15 px-3 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
                             >
                               <SearchCheck className="h-3.5 w-3.5" />
                               {checkingUid ? '...' : 'Verify'}
@@ -779,22 +755,6 @@ export function QuickEnrollModal({
                             />
                           </div>
                         )}
-                      </div>
-                    )}
-
-                    {(mode !== 'solo' || requiresTeamRoster) && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="quick-team-name">
-                          <Users className="mr-1 inline h-3.5 w-3.5 text-amber-400" />
-                          {isTeamVsTeam ? 'Team Name *' : `${teamSize}P Squad / Duo Name (Optional)`}
-                        </Label>
-                        <Input
-                          id="quick-team-name"
-                          value={teamName}
-                          onChange={(e) => setTeamName(e.target.value)}
-                          required={isTeamVsTeam}
-                          placeholder="e.g. Booyah Kings"
-                        />
                       </div>
                     )}
 
@@ -921,8 +881,8 @@ export function QuickEnrollModal({
                               ? apiLookupFallback
                                 ? 'Enter Free Fire Name & 8–15 digit UID'
                                 : 'Enter valid 8–15 digit Free Fire UID'
-                              : !teamNameValid || !teammatesValid
-                                ? 'Complete Team details & 8–15 digit teammate UIDs'
+                              : !teammatesValid
+                                ? 'Complete 8–15 digit teammate UIDs & IGNs'
                                 : `Need ${entryFee} A or AR Tokens in Wallet`}
                         </p>
                       )}

@@ -1,15 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
-import { Gamepad2, KeyRound, Users, BellRing, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus } from 'lucide-react';
+import { ArrowLeft, BarChart3, Gamepad2, KeyRound, Users, BellRing, Upload, Coins, XCircle, ShieldCheck, Trash2, Pencil, Trophy, PauseCircle, PlayCircle, ListChecks, CheckCircle2, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import { ARENAX_POSTER_PRESETS } from '@/lib/utilities/posters';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import type { AdminRoomSecretEntry } from '@/features/tournaments/room-secrets';
 import type { PauseStateEntry } from '@/features/tournaments/pause-state';
+import type { TournamentMatchAnalytics } from '@/app/[locale]/admin/matches/page';
 import { QuickDateTimePicker, buildClockPreset } from '@/components/admin/quick-datetime-picker';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
 
@@ -19,6 +20,10 @@ const MatchRoomSeatGrid = dynamic(
 );
 const DeclareWinnersPanel = dynamic(
   () => import('@/components/admin/declare-winners-panel').then((m) => m.DeclareWinnersPanel),
+  { ssr: false }
+);
+const TournamentInspectConsole = dynamic(
+  () => import('@/components/admin/tournament-inspect-console').then((m) => m.TournamentInspectConsole),
   { ssr: false }
 );
 import type { GameMode, Match, Tournament, TournamentMode } from '@/types/database';
@@ -65,18 +70,37 @@ export function AdminMatchManager({
   approvedTeams,
   roomSecretsMap = {},
   pauseStatesMap = {},
+  tournamentAnalyticsMap = {},
 }: {
   tournaments: Tournament[];
-  matches: Array<Match & { tournaments: { title_en: string; winning_prize_tokens?: number | null } | null; match_teams: Array<{ team_id: string }> }>;
+  matches: Array<
+    Match & {
+      tournaments: {
+        title_en: string;
+        winning_prize_tokens?: number | null;
+        entry_fee?: number | null;
+        maximum_slots?: number | null;
+        per_kill_tokens?: number | null;
+        mode?: string | null;
+        game_mode?: string | null;
+        status?: string | null;
+      } | null;
+      match_teams: Array<{ team_id: string }>;
+    }
+  >;
   approvedTeams: ApprovedTeamOption[];
   players?: RegisteredPlayerOption[];
   roomSecretsMap?: Record<string, AdminRoomSecretEntry>;
   pauseStatesMap?: Record<string, PauseStateEntry>;
+  tournamentAnalyticsMap?: Record<string, TournamentMatchAnalytics>;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'matches' | 'create' | 'seats' | 'vault'>(
     matches.length > 0 ? 'matches' : 'create'
   );
+  const [workspaceTournamentId, setWorkspaceTournamentId] = useState<string | null>(null);
+  const [matchStatusFilter, setMatchStatusFilter] = useState<'all' | 'active' | 'completed' | 'cancelled'>('all');
+  const [matchQuery, setMatchQuery] = useState('');
   const [winnerTarget, setWinnerTarget] = useState<(typeof matches)[number] | null>(null);
   const [pauseMatchTarget, setPauseMatchTarget] = useState<(typeof matches)[number] | null>(null);
   const [pauseMatchReason, setPauseMatchReason] = useState('');
@@ -348,6 +372,60 @@ export function AdminMatchManager({
   const selectedSeatTournament = tournaments.find((t) => t.id === seatTournamentId);
   const adminAssignedSeats = roomSeatsList.filter((s) => s.is_admin_assigned);
 
+  const tournamentById = useMemo(() => {
+    const map = new Map<string, Tournament>();
+    for (const t of tournaments) map.set(t.id, t);
+    return map;
+  }, [tournaments]);
+
+  const fallbackJoinedCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of approvedTeams) {
+      map.set(r.tournament_id, (map.get(r.tournament_id) ?? 0) + 1);
+    }
+    return map;
+  }, [approvedTeams]);
+
+  const overallSummary = useMemo(() => {
+    const seenTournaments = new Set<string>();
+    let totalCollected = 0;
+    let totalReleased = 0;
+    let activeCount = 0;
+    for (const m of matches) {
+      if (m.status !== 'completed' && m.status !== 'cancelled') activeCount += 1;
+      if (!seenTournaments.has(m.tournament_id)) {
+        seenTournaments.add(m.tournament_id);
+        const a = tournamentAnalyticsMap[m.tournament_id];
+        if (a) {
+          totalCollected += a.totalCollected;
+          totalReleased += a.totalReleased;
+        }
+      }
+    }
+    return {
+      totalMatches: matches.length,
+      activeCount,
+      totalCollected,
+      totalReleased,
+      netMargin: totalCollected - totalReleased,
+    };
+  }, [matches, tournamentAnalyticsMap]);
+
+  const filteredMatches = useMemo(() => {
+    const q = matchQuery.trim().toLowerCase();
+    return matches.filter((m) => {
+      if (matchStatusFilter === 'active' && (m.status === 'completed' || m.status === 'cancelled')) {
+        return false;
+      }
+      if (matchStatusFilter === 'completed' && m.status !== 'completed') return false;
+      if (matchStatusFilter === 'cancelled' && m.status !== 'cancelled') return false;
+      if (!q) return true;
+      const linked = tournamentById.get(m.tournament_id);
+      const hay = `${m.title ?? ''} ${m.tournaments?.title_en ?? ''} ${linked?.title_en ?? ''} ${m.map} ${m.game_mode ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [matchQuery, matchStatusFilter, matches, tournamentById]);
+
   const togglePauseMatch = async (matchRow: (typeof matches)[number], shouldPause: boolean) => {
     if (shouldPause && pauseMatchReason.trim().length < 3) {
       toast.error('Please enter a pause reason (at least 3 characters).');
@@ -425,9 +503,12 @@ export function AdminMatchManager({
               <button
                 key={key}
                 type="button"
-                onClick={() => setActiveTab(key)}
+                onClick={() => {
+                  setWorkspaceTournamentId(null);
+                  setActiveTab(key);
+                }}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition cursor-pointer ${
-                  activeTab === key
+                  activeTab === key && !workspaceTournamentId
                     ? activeCls
                     : 'border-slate-800 bg-slate-900/70 text-slate-300 hover:text-white'
                 }`}
@@ -440,21 +521,69 @@ export function AdminMatchManager({
         </div>
       </div>
 
-      {winnerTarget && (
-        <DeclareWinnersPanel
-          tournamentId={winnerTarget.tournament_id}
-          matchId={winnerTarget.id}
-          title={winnerTarget.title || winnerTarget.tournaments?.title_en || `Match #${winnerTarget.match_number}`}
-          prizePool={winnerTarget.winning_prize_tokens ?? winnerTarget.tournaments?.winning_prize_tokens ?? 0}
-          onClose={() => setWinnerTarget(null)}
-          onCompleted={() => {
-            setWinnerTarget(null);
-            router.refresh();
-          }}
-        />
+      {workspaceTournamentId && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/35 bg-slate-950/85 px-4 py-2.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setWorkspaceTournamentId(null)}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Created Matches</span>
+            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-400">Switch Tournament:</span>
+              <select
+                aria-label="Switch active tournament workspace"
+                value={workspaceTournamentId}
+                onChange={(e) => setWorkspaceTournamentId(e.target.value)}
+                className="h-8 max-w-[260px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-white"
+              >
+                {tournaments.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title_en} ({t.status})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <TournamentInspectConsole
+            tournamentId={workspaceTournamentId}
+            onClose={() => setWorkspaceTournamentId(null)}
+            onChanged={() => router.refresh()}
+          />
+        </div>
       )}
 
-      {activeTab === 'seats' && (
+      {!workspaceTournamentId && winnerTarget && (() => {
+        const linked = tournamentById.get(winnerTarget.tournament_id);
+        const resolvedPrize =
+          winnerTarget.winning_prize_tokens && winnerTarget.winning_prize_tokens > 0
+            ? winnerTarget.winning_prize_tokens
+            : linked?.winning_prize_tokens ?? winnerTarget.tournaments?.winning_prize_tokens ?? 0;
+        return (
+          <DeclareWinnersPanel
+            tournamentId={winnerTarget.tournament_id}
+            matchId={winnerTarget.id}
+            title={winnerTarget.title || linked?.title_en || winnerTarget.tournaments?.title_en || `Match #${winnerTarget.match_number}`}
+            prizePool={resolvedPrize}
+            perKillTokens={linked?.per_kill_tokens ?? winnerTarget.tournaments?.per_kill_tokens ?? 0}
+            maximumSlots={linked?.maximum_slots ?? winnerTarget.tournaments?.maximum_slots ?? 48}
+            gameMode={linked?.game_mode ?? winnerTarget.game_mode ?? 'custom'}
+            customTeamSize={linked?.custom_team_size ?? winnerTarget.custom_team_size ?? 1}
+            isTeamVsTeam={Boolean(linked?.is_team_vs_team ?? winnerTarget.is_team_vs_team)}
+            onClose={() => setWinnerTarget(null)}
+            onCompleted={() => {
+              setWinnerTarget(null);
+              router.refresh();
+            }}
+          />
+        );
+      })()}
+
+      {!workspaceTournamentId && activeTab === 'seats' && (
       <Card id="room-seat-uid-editor" className="ax-ff-frame ax-ff-ember-glow border-amber-400/40">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl text-amber-300">
@@ -527,7 +656,7 @@ export function AdminMatchManager({
       </Card>
       )}
 
-      {activeTab === 'create' && (
+      {!workspaceTournamentId && activeTab === 'create' && (
       <Card id="create-edit-match-card" className="ax-glow-border">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-2xl">
@@ -845,7 +974,7 @@ export function AdminMatchManager({
       </Card>
       )}
 
-      {activeTab === 'vault' && (
+      {!workspaceTournamentId && activeTab === 'vault' && (
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="ax-glow-border">
           <CardHeader>
@@ -1043,13 +1172,84 @@ export function AdminMatchManager({
       </div>
       )}
 
-      {activeTab === 'matches' && (
+      {!workspaceTournamentId && activeTab === 'matches' && (
       <Card>
-        <CardHeader>
-          <CardTitle>Created &amp; Scheduled Matches ({matches.length})</CardTitle>
-          <CardDescription>
-            Declare match winners &amp; confirm token release, pause with reason, edit Room ID/Password, or fill Seat UIDs.
-          </CardDescription>
+        <CardHeader className="space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <BarChart3 className="h-5 w-5 text-cyan-400" />
+                <span>Created &amp; Scheduled Matches ({filteredMatches.length})</span>
+              </CardTitle>
+              <CardDescription className="mt-1">
+                Click <strong>Manage &amp; Analyze</strong> on any match to inspect joined UIDs, entry collected, Room ID/Pass, Win/Loss &amp; token payout in one place.
+              </CardDescription>
+            </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={matchQuery}
+                onChange={(e) => setMatchQuery(e.target.value)}
+                placeholder="Search match or map..."
+                className="h-9 pl-8 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Per-Section Overall Analysis Strip */}
+          <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-5">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Matches</p>
+              <p className="mt-0.5 font-mono text-base font-bold text-white">{overallSummary.totalMatches}</p>
+            </div>
+            <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">Open / Live</p>
+              <p className="mt-0.5 font-mono text-base font-bold text-amber-200">{overallSummary.activeCount}</p>
+            </div>
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">Collected</p>
+              <p className="mt-0.5 font-mono text-base font-bold text-cyan-100">{overallSummary.totalCollected}</p>
+            </div>
+            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-2.5">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">Paid Out</p>
+              <p className="mt-0.5 font-mono text-base font-bold text-emerald-200">{overallSummary.totalReleased}</p>
+            </div>
+            <div className="col-span-2 rounded-xl border border-slate-800 bg-slate-950/75 p-2.5 sm:col-span-1">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Net Margin</p>
+              <p
+                className={`mt-0.5 font-mono text-base font-bold ${
+                  overallSummary.netMargin >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                }`}
+              >
+                {overallSummary.netMargin >= 0 ? `+${overallSummary.netMargin}` : overallSummary.netMargin}
+              </p>
+            </div>
+          </div>
+
+          {/* Filter Pills */}
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ['all', `All (${matches.length})`],
+                ['active', `Active / Live (${overallSummary.activeCount})`],
+                ['completed', `Completed (${matches.filter((m) => m.status === 'completed').length})`],
+                ['cancelled', `Cancelled (${matches.filter((m) => m.status === 'cancelled').length})`],
+              ] as const
+            ).map(([k, lbl]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setMatchStatusFilter(k)}
+                className={`cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                  matchStatusFilter === k
+                    ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
+                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                }`}
+              >
+                {lbl}
+              </button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           {pauseMatchTarget && (
@@ -1166,23 +1366,47 @@ export function AdminMatchManager({
             </div>
           )}
 
-          {matches.map((m) => {
+          {filteredMatches.length === 0 && (
+            <div className="rounded-xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
+              No matches match the current filter.
+            </div>
+          )}
+
+          {filteredMatches.map((m) => {
             const pState = pauseStatesMap[`match:${m.id}`] ?? pauseStatesMap[`tournament:${m.tournament_id}`];
             const isPaused = Boolean(pState?.isPaused);
+            const linked = tournamentById.get(m.tournament_id);
+            const analytics = tournamentAnalyticsMap[m.tournament_id];
+            const joinedCount = analytics?.joinedCount ?? fallbackJoinedCounts.get(m.tournament_id) ?? 0;
+            const maxSlots = Number(linked?.maximum_slots ?? m.tournaments?.maximum_slots ?? 8);
+            const displayEntryFee =
+              m.entry_fee && m.entry_fee > 0
+                ? m.entry_fee
+                : Number(linked?.entry_fee ?? m.tournaments?.entry_fee ?? 0);
+            const displayPrize =
+              m.winning_prize_tokens && m.winning_prize_tokens > 0
+                ? m.winning_prize_tokens
+                : Number(linked?.winning_prize_tokens ?? m.tournaments?.winning_prize_tokens ?? 0);
+            const collectedTotal = analytics?.totalCollected ?? 0;
+            const releasedTotal = analytics?.totalReleased ?? 0;
+            const netMargin = collectedTotal - releasedTotal;
+            const modeLabel = (linked?.game_mode || m.game_mode || '').toUpperCase();
+
             return (
             <div
               key={m.id}
-              className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/65 p-4 text-sm"
+              className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/75 p-4 text-sm transition hover:border-slate-700"
             >
               {/* Band 1: Match Title + Status Badges */}
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold text-white">
-                    {m.title || m.tournaments?.title_en} &mdash; Match #{m.match_number} ({m.map})
+                    {m.title || linked?.title_en || m.tournaments?.title_en} &mdash; Match #{m.match_number} ({m.map})
                   </p>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    {m.game_mode ? `${m.game_mode.toUpperCase()} • ` : ''}
-                    Entry: {m.entry_fee ? `${m.entry_fee} Tokens` : 'FREE'} &bull; Prize: {m.winning_prize_tokens ?? 0} Tokens &bull;{' '}
+                    {modeLabel ? `${modeLabel} • ` : ''}
+                    Entry: <strong className="text-slate-200">{displayEntryFee > 0 ? `${displayEntryFee} Tokens` : 'FREE'}</strong> &bull; Prize Pool:{' '}
+                    <strong className="text-amber-300">{displayPrize} Tokens</strong> &bull;{' '}
                     {new Date(m.scheduled_at).toLocaleString()}
                   </p>
                   {isPaused && pState?.reason && (
@@ -1192,10 +1416,12 @@ export function AdminMatchManager({
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                  {roomSecretsMap[m.id] && (
+                  {roomSecretsMap[m.id] ? (
                     <Badge variant="purple">
                       Room ID: {roomSecretsMap[m.id].room_id}
                     </Badge>
+                  ) : (
+                    <Badge variant="muted">No Room ID Yet</Badge>
                   )}
                   {isPaused && <Badge variant="warning">PAUSED</Badge>}
                   <Badge variant={m.status === 'cancelled' ? 'danger' : m.status === 'completed' ? 'success' : 'warning'}>
@@ -1204,9 +1430,49 @@ export function AdminMatchManager({
                 </div>
               </div>
 
-              {/* Band 2: Cleanly Split Primary vs Lifecycle Actions */}
+              {/* Band 1.5: Per-Tournament Live Financial & Lobby Analysis Strip */}
+              <div className="grid grid-cols-2 gap-2 rounded-xl border border-slate-800/80 bg-slate-900/55 p-2.5 text-xs sm:grid-cols-4">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-slate-400">Joined Slots</span>
+                  <p className="font-mono font-bold text-white">
+                    {joinedCount} / {maxSlots}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-cyan-300">Entry Collected</span>
+                  <p className="font-mono font-bold text-cyan-200">
+                    {collectedTotal} Tokens
+                    {analytics && (analytics.aCollected > 0 || analytics.arCollected > 0) ? (
+                      <span className="ml-1 text-[10px] font-normal text-slate-400">
+                        ({analytics.aCollected}A / {analytics.arCollected}AR)
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-emerald-300">Paid Out</span>
+                  <p className="font-mono font-bold text-emerald-200">{releasedTotal} Tokens</p>
+                </div>
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-amber-300">Net Margin</span>
+                  <p className={`font-mono font-bold ${netMargin >= 0 ? 'text-amber-200' : 'text-rose-300'}`}>
+                    {netMargin >= 0 ? `+${netMargin}` : netMargin} Tokens
+                  </p>
+                </div>
+              </div>
+
+              {/* Band 2: Cleanly Split Primary Workspace + Quick Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
                 <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setWorkspaceTournamentId(m.tournament_id)}
+                    className="h-8 bg-gradient-to-r from-amber-400 to-cyan-400 font-bold text-slate-950 hover:brightness-110"
+                  >
+                    <SlidersHorizontal className="h-3.5 w-3.5" />
+                    <span>Manage &amp; Analyze</span>
+                  </Button>
                   <Button
                     type="button"
                     size="sm"
@@ -1227,16 +1493,16 @@ export function AdminMatchManager({
                       setTournamentId(m.tournament_id);
                       setMatchNumber(m.match_number);
                       setTitle(m.title ?? '');
-                      setGameMode((m.game_mode ?? 'custom') as GameMode);
-                      setMode((m.mode ?? 'squad') as TournamentMode);
-                      setCustomTeamSize(m.custom_team_size ?? 4);
-                      setIsTeamVsTeam(Boolean(m.is_team_vs_team));
-                      setEntryFee(m.entry_fee ?? 0);
-                      setWinningPrizeTokens(m.winning_prize_tokens ?? 0);
-                      setPosterUrl(m.poster_url ?? '/images/posters/bermuda-royale.svg');
-                      setIconUrl(m.icon_url ?? '/icons/favicon.svg');
-                      setRulesEn(m.rules_en ?? '');
-                      setHighlightsEn(m.highlights_en ?? '');
+                      setGameMode((m.game_mode ?? linked?.game_mode ?? 'custom') as GameMode);
+                      setMode((m.mode ?? linked?.mode ?? 'squad') as TournamentMode);
+                      setCustomTeamSize(m.custom_team_size ?? linked?.custom_team_size ?? 4);
+                      setIsTeamVsTeam(Boolean(m.is_team_vs_team ?? linked?.is_team_vs_team));
+                      setEntryFee(displayEntryFee);
+                      setWinningPrizeTokens(displayPrize);
+                      setPosterUrl(m.poster_url ?? linked?.banner_url ?? '/images/posters/bermuda-royale.svg');
+                      setIconUrl(m.icon_url ?? linked?.icon_url ?? '/icons/favicon.svg');
+                      setRulesEn(m.rules_en ?? linked?.rules_en ?? '');
+                      setHighlightsEn(m.highlights_en ?? linked?.highlights_en ?? '');
                       setMap(m.map);
                       setScheduledAt(toLocalInputValue(new Date(m.scheduled_at).getTime()));
                       setRoomReleaseAt(

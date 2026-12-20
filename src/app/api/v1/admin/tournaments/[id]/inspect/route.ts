@@ -112,7 +112,15 @@ export async function GET(
     }
   }
 
-  const activeRegs = (regs ?? []).filter((r) => r.status === 'approved' || r.status === 'pending');
+  const isPaidTournament = Number(tournament.entry_fee ?? 0) > 0;
+  const activeRegs = (regs ?? []).filter((r) => {
+    if (r.status !== 'approved') return false;
+    if (r.payment_status === 'refunded') return false;
+    if (isPaidTournament) {
+      return r.payment_status === 'verified' && Number(r.payment_amount ?? 0) > 0;
+    }
+    return true;
+  });
 
   const primaryMatch =
     (matches ?? []).find((m) => m.status === 'live') ??

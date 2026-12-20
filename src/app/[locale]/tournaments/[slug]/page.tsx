@@ -144,7 +144,7 @@ export default async function TournamentDetailPage({
 
   return (
     <TournamentDetailAccessProvider tournamentId={tournament.id}>
-      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
         <LiveSyncListener
           targets={[
             { table: 'tournaments', filter: `id=eq.${tournament.id}` },
@@ -208,11 +208,11 @@ export default async function TournamentDetailPage({
           height={560}
           fetchPriority="high"
           decoding="async"
-          className="h-44 w-full object-cover opacity-55 sm:h-56"
+          className="h-40 w-full object-cover opacity-55 sm:h-56"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#060913] via-[#060913]/75 to-transparent" />
-        <div className="relative -mt-28 p-5 sm:p-7">
-          <div className="flex flex-wrap gap-2">
+        <div className="relative -mt-20 p-4 sm:-mt-28 sm:p-7">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             <Badge
               variant={
                 effectiveStatus === 'live'
@@ -231,12 +231,12 @@ export default async function TournamentDetailPage({
             <Badge variant="purple">{formatLabel}</Badge>
             <Badge variant="muted">{tournament.map}</Badge>
           </div>
-          <h1 className="mt-2.5 font-display text-2xl font-bold text-white sm:text-4xl">{title}</h1>
-          <p className="mt-1.5 text-xs text-slate-300 sm:text-sm">
+          <h1 className="mt-2 font-display text-xl font-bold leading-snug text-white sm:mt-2.5 sm:text-4xl">{title}</h1>
+          <p className="mt-1 text-xs text-slate-300 sm:mt-1.5 sm:text-sm">
             {t(`gameModes.${tournament.game_mode}`)} &bull; {formatDateTime(tournament.start_at, locale, tournament.timezone)}
           </p>
 
-          <div className="mt-5 flex flex-wrap items-center gap-4">
+          <div className="mt-4 flex flex-col items-stretch gap-3 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
             <TournamentDetailActionSlot
               canRegister={canRegister}
               isPaused={isPaused}
@@ -275,38 +275,38 @@ export default async function TournamentDetailPage({
       </div>
 
       {/* Concise 3-Metric Match Strip */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="ax-glass-card rounded-2xl border border-emerald-400/25 p-3.5 sm:p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-slate-400">
-            <span>Entry Fee</span>
-            <Coins className="h-3.5 w-3.5 text-emerald-300" />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="ax-glass-card rounded-2xl border border-emerald-400/25 p-2.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase text-slate-400 sm:text-[11px]">
+            <span className="truncate">Entry Fee</span>
+            <Coins className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
           </div>
-          <p className="mt-1 font-display text-lg font-bold text-emerald-300 sm:text-2xl">
+          <p className="mt-1 font-display text-base font-bold text-emerald-300 sm:text-2xl">
             {(tournament.entry_fee ?? 0) > 0 ? `${tournament.entry_fee} Tokens` : tCommon('freeEntry')}
           </p>
         </div>
 
-        <div className="ax-glass-card rounded-2xl border border-amber-400/30 p-3.5 sm:p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-slate-400">
-            <span>{(tournament.per_kill_tokens ?? 0) > 0 ? 'Prize Pool & Per Kill' : 'Prize Pool'}</span>
-            <Trophy className="h-3.5 w-3.5 text-amber-300" />
+        <div className="ax-glass-card rounded-2xl border border-amber-400/30 p-2.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase text-slate-400 sm:text-[11px]">
+            <span className="truncate">Prize Pool</span>
+            <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-300" />
           </div>
-          <p className="mt-1 font-display text-lg font-bold text-amber-300 sm:text-2xl">
+          <p className="mt-1 font-display text-base font-bold text-amber-300 sm:text-2xl">
             {(tournament.winning_prize_tokens ?? 0) > 0 ? `${tournament.winning_prize_tokens} A` : 'Standard'}
           </p>
           {(tournament.per_kill_tokens ?? 0) > 0 && (
-            <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">
+            <p className="mt-0.5 text-[10px] font-semibold text-emerald-300 sm:text-[11px]">
               +{tournament.per_kill_tokens} A / Kill
             </p>
           )}
         </div>
 
-        <div className="ax-glass-card rounded-2xl border border-cyan-400/25 p-3.5 sm:p-4">
-          <div className="flex items-center justify-between text-[11px] font-semibold uppercase text-slate-400">
-            <span>Seats</span>
-            <Users className="h-3.5 w-3.5 text-cyan-300" />
+        <div className="ax-glass-card rounded-2xl border border-cyan-400/25 p-2.5 sm:p-4">
+          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase text-slate-400 sm:text-[11px]">
+            <span className="truncate">Seats</span>
+            <Users className="h-3.5 w-3.5 shrink-0 text-cyan-300" />
           </div>
-          <p className="mt-1 font-display text-lg font-bold text-white tabular-nums sm:text-2xl">
+          <p className="mt-1 font-display text-base font-bold text-white tabular-nums sm:text-2xl">
             {roomSeats.length} / {tournament.maximum_slots}
           </p>
         </div>

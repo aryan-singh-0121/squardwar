@@ -89,7 +89,7 @@ export function AccountLinkingPanel({
     typeof currentFfLevel === 'number' ? currentFfLevel : null
   );
   const [savedFullName, setSavedFullName] = useState(currentFullName.trim());
-  const [ffRegion, setFfRegion] = useState('IND');
+  const ffRegion = 'IND';
   const [checkingUid, setCheckingUid] = useState(false);
   const [apiLookupFallback, setApiLookupFallback] = useState(false);
   const [failedUidChecks, setFailedUidChecks] = useState<Record<string, string>>({});
@@ -499,7 +499,7 @@ export function AccountLinkingPanel({
                   <span>Free Fire UID</span>
                   {lockFfUid && <Lock className="h-3 w-3 text-emerald-400" />}
                 </Label>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
                   <Input
                     id="settingsUid"
                     value={freefireUid}
@@ -515,40 +515,25 @@ export function AccountLinkingPanel({
                     }}
                     disabled={lockFfUid}
                     placeholder="8–15 digit UID"
-                    className="font-mono"
+                    className="min-w-[145px] flex-1 font-mono"
                   />
-                  {!lockFfUid && (
-                    <>
-                      <select
-                        aria-label="Free Fire Region"
-                        value={ffRegion}
-                        onChange={(e) => {
-                          setFfRegion(e.target.value);
-                          setUidVerificationToken(null);
-                        }}
-                        className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-1.5 font-mono text-[11px] text-slate-200"
-                      >
-                        <option value="IND">IND</option>
-                        <option value="BD">BD</option>
-                        <option value="SG">SG</option>
-                        <option value="BR">BR</option>
-                        <option value="ID">ID</option>
-                      </select>
+                  <div className="ml-auto flex shrink-0 items-center justify-end gap-1.5">
+                    {!lockFfUid && (
                       <Button
                         type="button"
                         variant="outline"
                         disabled={checkingUid}
                         onClick={() => void handleVerifyUidInSettings()}
-                        className="shrink-0 px-2.5 text-xs"
+                        className="h-10 shrink-0 px-3 text-xs"
                       >
                         <SearchCheck className="h-3.5 w-3.5" />
                         {checkingUid ? '...' : 'Verify'}
                       </Button>
-                    </>
-                  )}
-                  <Button type="submit" disabled={busy || allGameFieldsLocked} className="ax-ff-btn-gold shrink-0 border-0">
-                    {allGameFieldsLocked ? 'Locked' : 'Save'}
-                  </Button>
+                    )}
+                    <Button type="submit" disabled={busy || allGameFieldsLocked} className="ax-ff-btn-gold h-10 shrink-0 border-0 px-4">
+                      {allGameFieldsLocked ? 'Locked' : 'Save'}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </form>

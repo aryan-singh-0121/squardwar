@@ -23,7 +23,7 @@ export function HeroDashboardCta({ locale }: { locale: string }) {
     <Button
       size="lg"
       variant="outline"
-      className="h-11 gap-2 rounded-full border-white/18 bg-white/[0.08] px-5 text-sm font-medium text-white backdrop-blur-xl hover:border-sky-300/45 hover:bg-white/[0.14]"
+      className="h-11 w-full gap-2 rounded-full border-white/18 bg-white/[0.08] px-5 text-sm font-medium text-white backdrop-blur-xl hover:border-sky-300/45 hover:bg-white/[0.14] sm:w-auto"
       asChild
     >
       <Link href="/dashboard">

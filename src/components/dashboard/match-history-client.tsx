@@ -104,7 +104,7 @@ export function MatchHistoryClient({
             </div>
           </div>
 
-          <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap">
+          <div className="ax-no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap">
             {(
               [
                 { id: 'all', label: `All (${counts.all})` },

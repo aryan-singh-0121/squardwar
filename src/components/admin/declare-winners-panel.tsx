@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   computeSideWinnerSplits,
+  distributePoolAcrossWinners,
   resolveSeatSide,
   type WinnerSplitPreset,
 } from '@/lib/tournaments/prize-calculator';
@@ -123,6 +124,11 @@ export function DeclareWinnersPanel({
 
   const [entryFee, setEntryFee] = useState(0);
   const [totalCollected, setTotalCollected] = useState(0);
+  const [collectionBreakdown, setCollectionBreakdown] = useState<{
+    joinedCount: number;
+    aCollected: number;
+    arCollected: number;
+  }>({ joinedCount: 0, aCollected: 0, arCollected: 0 });
   const [ownerMarginPercent, setOwnerMarginPercent] = useState(4);
   const [killRate, setKillRate] = useState(Math.max(0, perKillTokens));
   const [splitPreset, setSplitPreset] = useState<WinnerSplitPreset>('side_a');
@@ -132,6 +138,8 @@ export function DeclareWinnersPanel({
   const [hasDeclaredLock, setHasDeclaredLock] = useState(false);
   const [editPasscodeUnlocked, setEditPasscodeUnlocked] = useState('');
   const [passcodeInput, setPasscodeInput] = useState('');
+  const [passcodeModalOpen, setPasscodeModalOpen] = useState(false);
+  const [passcodeModalError, setPasscodeModalError] = useState('');
 
   const assignDefaultPayouts = useCallback(
     (
@@ -210,6 +218,9 @@ export function DeclareWinnersPanel({
       let mergedParts: MatchParticipant[] = [];
       let fee = 0;
       let collected = 0;
+      let aColl = 0;
+      let arColl = 0;
+      let joinedCnt = 0;
       let alreadyDeclared = false;
       let loadedMeta: TournamentMeta = {
         id: tournamentId,
@@ -240,6 +251,9 @@ export function DeclareWinnersPanel({
           fee = Number(idata.tournament.entry_fee ?? fee);
         }
         collected = Number(idata.collection?.totalCollected ?? 0);
+        aColl = Number(idata.collection?.aCollected ?? 0);
+        arColl = Number(idata.collection?.arCollected ?? 0);
+        joinedCnt = Number(idata.collection?.joinedCount ?? 0);
         const inspectParts = (idata.participants ?? []) as Array<{
           registrationId: string;
           seatNumber: number;
@@ -294,6 +308,11 @@ export function DeclareWinnersPanel({
       setParticipants(mergedParts);
       setEntryFee(fee);
       setTotalCollected(collected);
+      setCollectionBreakdown({
+        joinedCount: joinedCnt || mergedParts.length,
+        aCollected: aColl,
+        arCollected: arColl,
+      });
 
       const defaultPreset: WinnerSplitPreset = isBrMode ? 'top_3_br' : 'side_a';
       assignDefaultPayouts(
@@ -414,10 +433,8 @@ export function DeclareWinnersPanel({
   const isLocked = hasDeclaredLock && !isValidResultEditPasscode(editPasscodeUnlocked);
 
   const promptPasscodeBox = () => {
-    toast.info('Result already declared once — enter passcode 922915 above to unlock editing.');
-    if (typeof document !== 'undefined') {
-      document.getElementById('declare-panel-passcode')?.focus();
-    }
+    setPasscodeModalError('');
+    setPasscodeModalOpen(true);
   };
 
   const activePayoutRows = useMemo(
@@ -428,10 +445,21 @@ export function DeclareWinnersPanel({
     () => draftList.filter((r) => Boolean(r.userId) && r.tokens > 0),
     [draftList]
   );
+  const losingRows = useMemo(
+    () => draftList.filter((r) => Boolean(r.userId) && r.tokens === 0),
+    [draftList]
+  );
 
   const totalTokensToCredit = creditingRows.reduce((sum, r) => sum + r.tokens, 0);
   const totalEnteredKills = draftList.reduce((sum, r) => sum + r.kills, 0);
   const effectiveCollected = totalCollected > 0 ? totalCollected : participants.length * entryFee;
+  const ownerMarginTokens = Math.round(
+    (effectiveCollected * Math.min(30, Math.max(0, ownerMarginPercent))) / 100
+  );
+  const distributablePool =
+    effectiveCollected > 0
+      ? Math.max(0, effectiveCollected - ownerMarginTokens)
+      : Math.max(0, Number(meta.winning_prize_tokens ?? prizePool ?? 0));
   const ownerProfitDelta = effectiveCollected - totalTokensToCredit;
 
   const submitRelease = async () => {
@@ -510,6 +538,64 @@ export function DeclareWinnersPanel({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-4">
+        {/* Per-Match Financial & Slot Analysis Strip */}
+        <div className="grid grid-cols-2 gap-2.5 text-xs sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/75 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              Lobby Slots
+            </p>
+            <p className="mt-1 font-mono text-base font-bold text-white">
+              {collectionBreakdown.joinedCount || participants.length} / {resolvedSlotCount}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Side A: {sideACount} &bull; Side B: {sideBCount}
+            </p>
+          </div>
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+              Entry Collected
+            </p>
+            <p className="mt-1 font-mono text-base font-bold text-cyan-100">
+              {effectiveCollected} Tokens
+            </p>
+            <p className="mt-0.5 text-[11px] text-cyan-200/80">
+              A: {collectionBreakdown.aCollected} &bull; AR: {collectionBreakdown.arCollected}
+            </p>
+          </div>
+          <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-3">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+              Player Pool ({ownerMarginPercent}% Margin)
+            </p>
+            <p className="mt-1 font-mono text-base font-bold text-amber-200">
+              {distributablePool} Tokens
+            </p>
+            <p className="mt-0.5 text-[11px] text-amber-200/80">
+              Owner Cut: +{ownerMarginTokens} &bull; Fee {entryFee}
+            </p>
+          </div>
+          <div
+            className={`rounded-xl border p-3 ${
+              ownerProfitDelta >= 0
+                ? 'border-emerald-500/30 bg-emerald-950/20'
+                : 'border-rose-500/45 bg-rose-950/25'
+            }`}
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-300">
+              Win / Loss &amp; Net
+            </p>
+            <p className="mt-1 font-mono text-base font-bold text-white">
+              {creditingRows.length}W / {losingRows.length}L &bull; {totalTokensToCredit} Tokens
+            </p>
+            <p
+              className={`mt-0.5 text-[11px] font-semibold ${
+                ownerProfitDelta >= 0 ? 'text-emerald-300' : 'text-rose-300'
+              }`}
+            >
+              Net: {ownerProfitDelta >= 0 ? `+${ownerProfitDelta}` : ownerProfitDelta} Tokens
+            </p>
+          </div>
+        </div>
+
         {hasDeclaredLock && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/40 bg-amber-950/20 px-3.5 py-2.5 text-xs">
             <div className="flex items-center gap-2 text-amber-200">
@@ -634,6 +720,57 @@ export function DeclareWinnersPanel({
               <RotateCcw className="h-3 w-3" />
               Kills &times; Rate Only
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={creditingRows.length === 0 || distributablePool <= 0}
+              className="border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20"
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                const split = distributePoolAcrossWinners(
+                  distributablePool,
+                  creditingRows.map((r) => r.key)
+                );
+                setDraftsByKey((prev) => {
+                  const next = { ...prev };
+                  for (const [k, d] of Object.entries(next)) {
+                    next[k] = { ...d, tokens: k in split ? split[k] : 0 };
+                  }
+                  return next;
+                });
+                setReleaseConfirmed(false);
+                toast.success(`Split ${distributablePool} Tokens across ${creditingRows.length} winner(s).`);
+              }}
+            >
+              Split Pool Among Win ({creditingRows.length})
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={participants.length === 0}
+              className="text-rose-200 hover:text-rose-100"
+              onClick={() => {
+                if (isLocked) {
+                  promptPasscodeBox();
+                  return;
+                }
+                setDraftsByKey((prev) => {
+                  const next = { ...prev };
+                  for (const [k, d] of Object.entries(next)) {
+                    next[k] = { ...d, tokens: 0 };
+                  }
+                  return next;
+                });
+                setReleaseConfirmed(false);
+              }}
+            >
+              All Loss (0)
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -685,29 +822,17 @@ export function DeclareWinnersPanel({
           <div className="space-y-2 rounded-2xl border border-slate-800 bg-[#0b101b] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-300">
               <span>
-                ROOM FIXED SLOTS ({participants.length}/{resolvedSlotCount} JOINED)
+                CONFIRMED PLAYERS WITH SEATS ({participants.length}/{resolvedSlotCount})
               </span>
-              <span className="text-slate-400">Odd Seats = Left (Side A) • Even Seats = Right (Side B)</span>
+              <span className="text-slate-400">
+                {entryFee > 0 ? 'Token-Confirmed Players Only' : 'Confirmed Players Only'} &bull; Odd = Side A / Even = Side B
+              </span>
             </div>
 
             <div className="grid max-h-[520px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 md:grid-cols-2">
-              {fixedRoomSlots.map(({ seatNumber, side, occupant }) => {
-                if (!occupant) {
-                  return (
-                    <div
-                      key={`empty-seat-${seatNumber}`}
-                      className="flex items-center justify-between rounded-lg border border-white/[0.06] bg-slate-900/40 px-3 py-2.5 opacity-55"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <span className="inline-flex h-7 w-8 items-center justify-center rounded border border-slate-700 bg-slate-950 font-mono text-xs font-bold text-slate-400">
-                          {seatNumber}
-                        </span>
-                        <span className="text-xs text-slate-500">Empty Slot</span>
-                      </div>
-                      <span className="font-mono text-[10px] text-slate-600">Side {side}</span>
-                    </div>
-                  );
-                }
+              {fixedRoomSlots
+                .filter((slot): slot is { seatNumber: number; side: 'A' | 'B'; occupant: ParticipantPayoutDraft } => Boolean(slot.occupant))
+                .map(({ seatNumber, side, occupant }) => {
 
                 const roster = occupant.rosterPlayers ?? [];
                 const teamSummary =
@@ -770,12 +895,16 @@ export function DeclareWinnersPanel({
                                 return;
                               }
                               const killAmt = Math.max(0, occupant.kills * Math.max(0, killRate));
+                              const assignedElsewhere = Math.max(0, totalTokensToCredit - occupant.tokens);
+                              const remainingPool = distributablePool - assignedElsewhere;
                               const nextAmt =
                                 occupant.tokens > 0
                                   ? occupant.tokens
                                   : Math.max(
                                       killAmt,
-                                      Math.round((prizePool || effectiveCollected || 50) / Math.max(1, participants.length <= 2 ? 1 : 2))
+                                      remainingPool > 0
+                                        ? remainingPool
+                                        : Math.round((prizePool || effectiveCollected || 50) / Math.max(1, participants.length <= 2 ? 1 : 2))
                                     );
                               setDraftsByKey((prev) => ({
                                 ...prev,
@@ -956,6 +1085,80 @@ export function DeclareWinnersPanel({
           </Button>
         </div>
       </CardContent>
+
+      {passcodeModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!isValidResultEditPasscode(passcodeInput)) {
+                setPasscodeModalError('Incorrect passcode. Enter valid 6-digit admin passcode.');
+                return;
+              }
+              setEditPasscodeUnlocked(passcodeInput.trim());
+              setPasscodeModalError('');
+              setPasscodeModalOpen(false);
+              toast.success('Passcode verified — Win/Loss & Awards unlocked.');
+            }}
+            className="w-full max-w-sm space-y-4 rounded-2xl border border-amber-400/50 bg-[#0b1122] p-5 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300">
+                  <KeyRound className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="font-display text-base font-bold text-white">
+                    Unlock Declared Win/Loss Edit
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-300">
+                    Results have already been assigned once. Enter admin passcode 922915 to edit.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPasscodeModalOpen(false)}
+                className="cursor-pointer rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="quick-declare-passcode" className="text-xs text-amber-200">
+                Admin Edit Passcode *
+              </Label>
+              <Input
+                id="quick-declare-passcode"
+                type="password"
+                inputMode="numeric"
+                value={passcodeInput}
+                onChange={(e) => {
+                  setPasscodeInput(e.target.value);
+                  if (passcodeModalError) setPasscodeModalError('');
+                }}
+                placeholder="Passcode 922915"
+                className="h-10 font-mono text-sm tracking-widest"
+                autoFocus
+              />
+              {passcodeModalError && <p className="text-xs text-rose-400">{passcodeModalError}</p>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
+              <Button type="button" size="sm" variant="outline" onClick={() => setPasscodeModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" className="bg-amber-400 font-bold text-slate-950 hover:bg-amber-300">
+                Verify &amp; Unlock
+              </Button>
+            </div>
+          </form>
+        </div>
+      )}
     </Card>
   );
 }

@@ -289,26 +289,26 @@ export default async function HomePage({
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#060A13]/80 via-[#070B14]/70 to-[#06090F]" />
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(56,189,248,0.16),transparent_62%)]" />
 
-            <div className="relative mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-11 lg:px-8">
+            <div className="relative mx-auto max-w-4xl px-3.5 py-6 sm:px-6 sm:py-11 lg:px-8">
               <div className="mx-auto max-w-2xl text-center">
                 <HeroReveal>
-                  <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/12 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-200 backdrop-blur-md">
+                  <p className="mb-2.5 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/12 px-3 py-1 text-[11px] font-semibold tracking-wide text-sky-200 backdrop-blur-md">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     <span>{conciseBadge}</span>
                   </p>
 
-                  <h1 className="font-display text-2xl font-semibold leading-[1.15] tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
+                  <h1 className="font-display text-[1.65rem] font-semibold leading-[1.16] tracking-tight text-white sm:text-4xl lg:text-[2.6rem]">
                     {pickLocalized(locale, hero.headingEn, hero.headingHi)}
                   </h1>
 
-                  <p className="mx-auto mt-2.5 max-w-xl text-xs font-medium text-slate-300/95 sm:text-sm">
+                  <p className="mx-auto mt-2 max-w-xl text-xs font-medium text-slate-300/95 sm:text-sm">
                     {conciseDesc}
                   </p>
 
-                  <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                  <div className="mt-4 flex flex-col items-stretch justify-center gap-2.5 sm:mt-5 sm:flex-row sm:items-center">
                     <Button
                       size="lg"
-                      className="h-11 gap-2 rounded-full border-0 bg-gradient-to-b from-sky-500 to-blue-600 px-6 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(14,165,233,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110"
+                      className="h-11 w-full gap-2 rounded-full border-0 bg-gradient-to-b from-sky-500 to-blue-600 px-6 text-sm font-semibold text-white shadow-[0_12px_28px_-8px_rgba(14,165,233,0.65),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110 sm:w-auto"
                       asChild
                     >
                       <Link href={hero.secondaryCtaHref || '/tournaments'}>
