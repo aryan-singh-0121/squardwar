@@ -24,7 +24,7 @@ function subscribeSharedClock(cb: (nowMs: number) => void): () => void {
   };
 }
 
-function useLiveNowMs(initialNowMs?: number): number {
+export function useLiveNowMs(initialNowMs?: number): number {
   const [nowMs, setNowMs] = useState<number>(() => initialNowMs ?? Date.now());
 
   useEffect(() => {
@@ -85,7 +85,7 @@ function CountdownDigitPair({
   const digitSizeCls =
     size === 'hero'
       ? 'text-2xl sm:text-[1.85rem] font-black tracking-wider'
-      : 'text-xl sm:text-[1.4rem] font-black tracking-wider';
+      : 'text-base sm:text-[1.35rem] font-black tracking-wider';
 
   const blocks = [
     { val: hoursStr, unit: 'HR' },
@@ -93,12 +93,20 @@ function CountdownDigitPair({
   ];
 
   return (
-    <div className="flex w-full items-center justify-between gap-2" suppressHydrationWarning>
+    <div
+      className={`flex w-full items-center justify-between ${size === 'hero' ? 'gap-2' : 'gap-1.5 sm:gap-2'}`}
+      suppressHydrationWarning
+    >
       {blocks.map((seg, idx) => (
-        <div key={seg.unit} className="flex min-w-0 flex-1 items-center gap-2">
+        <div
+          key={seg.unit}
+          className={`flex min-w-0 flex-1 items-center ${size === 'hero' ? 'gap-2' : 'gap-1.5 sm:gap-2'}`}
+        >
           <div
-            className={`relative flex w-full items-baseline justify-center gap-1.5 overflow-hidden rounded-xl border px-2.5 ${
-              size === 'hero' ? 'py-2.5' : 'py-2'
+            className={`relative flex w-full items-baseline justify-center overflow-hidden border ${
+              size === 'hero'
+                ? 'gap-1.5 rounded-xl px-2.5 py-2.5'
+                : 'gap-1 rounded-lg px-1.5 py-1 sm:gap-1.5 sm:rounded-xl sm:px-2.5 sm:py-2'
             } font-mono tabular-nums transition-colors ${tileTheme}`}
             suppressHydrationWarning
           >
@@ -114,17 +122,29 @@ function CountdownDigitPair({
             >
               {seg.val}
             </span>
-            <span className={`relative z-10 text-[10px] font-extrabold uppercase tracking-[0.16em] ${unitTone}`}>
+            <span
+              className={`relative z-10 font-extrabold uppercase ${
+                size === 'hero'
+                  ? 'text-[10px] tracking-[0.16em]'
+                  : 'text-[8px] tracking-[0.12em] sm:text-[10px] sm:tracking-[0.16em]'
+              } ${unitTone}`}
+            >
               {seg.unit}
             </span>
           </div>
           {idx === 0 && (
             <span
               aria-hidden="true"
-              className="ax-countdown-colon flex shrink-0 flex-col items-center justify-center gap-1.5 px-0.5"
+              className={`ax-countdown-colon flex shrink-0 flex-col items-center justify-center ${
+                size === 'hero' ? 'gap-1.5 px-0.5' : 'gap-1 px-0 sm:gap-1.5 sm:px-0.5'
+              }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-[2px] ${colonDotCls}`} />
-              <span className={`h-1.5 w-1.5 rounded-[2px] ${colonDotCls}`} />
+              <span
+                className={`${size === 'hero' ? 'h-1.5 w-1.5' : 'h-1 w-1 sm:h-1.5 sm:w-1.5'} rounded-[2px] ${colonDotCls}`}
+              />
+              <span
+                className={`${size === 'hero' ? 'h-1.5 w-1.5' : 'h-1 w-1 sm:h-1.5 sm:w-1.5'} rounded-[2px] ${colonDotCls}`}
+              />
             </span>
           )}
         </div>
@@ -154,7 +174,7 @@ function CountdownEnergyBar({
 
   return (
     <div
-      className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08] ring-1 ring-white/[0.05]"
+      className="relative h-1 w-full overflow-hidden rounded-full bg-white/[0.08] ring-1 ring-white/[0.05] sm:h-1.5"
       title={humanRemaining}
     >
       <div
@@ -221,12 +241,16 @@ export function TournamentCountdown({
     computeHourMinuteCountdown(targetIso, nowMs, createdAtIso);
 
   const isStarted = diff === 0;
+  if (isStarted) {
+    return null;
+  }
+
   const tone = resolveCountdownTone(isStarted, isUrgent, isCritical);
   const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
     <div
-      className={`relative flex w-full flex-col gap-2.5 overflow-hidden rounded-xl border p-3 text-xs transition-colors ${
+      className={`relative flex w-full flex-col gap-1.5 overflow-hidden rounded-lg border p-2 text-[11px] transition-colors sm:gap-2.5 sm:rounded-xl sm:p-3 sm:text-xs ${
         isStarted
           ? 'border-emerald-400/35 bg-gradient-to-br from-emerald-950/40 via-[#091522] to-[#06090f] shadow-[0_12px_28px_-18px_rgba(16,185,129,0.55)]'
           : isUrgent
@@ -243,28 +267,28 @@ export function TournamentCountdown({
         }`}
       />
 
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="relative z-10 flex items-center justify-between gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           {isStarted ? (
             <>
               <LivePulseBeacon color="bg-emerald-400" />
-              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-200">
+              <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-emerald-200 sm:px-2 sm:text-[10px]">
                 STARTED / LIVE
               </span>
             </>
           ) : (
             <>
               <span
-                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
                   isUrgent
                     ? 'border-rose-400/45 bg-rose-500/15 text-rose-300'
                     : 'border-sky-400/40 bg-sky-500/15 text-sky-300'
                 }`}
               >
-                <Timer className={`h-3 w-3 ${isUrgent ? 'motion-safe:animate-pulse' : ''}`} />
+                <Timer className={`h-2.5 w-2.5 sm:h-3 sm:w-3 ${isUrgent ? 'motion-safe:animate-pulse' : ''}`} />
               </span>
               <span
-                className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                className={`text-[9px] font-extrabold uppercase tracking-wider sm:text-[10px] ${
                   isUrgent ? 'text-rose-300' : 'text-sky-300'
                 }`}
               >
@@ -274,7 +298,7 @@ export function TournamentCountdown({
           )}
         </div>
         <span
-          className={`rounded-md border px-2 py-0.5 font-mono text-[11px] font-bold ${
+          className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold sm:px-2 sm:text-[11px] ${
             isStarted
               ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
               : isUrgent
@@ -355,6 +379,9 @@ export function SegmentedHudCountdown({
   const nowMs = useLiveNowMs(initialNowMs);
   const { diff, hours, minutes, isCritical, isUrgent, remainingPct, humanRemaining } =
     computeHourMinuteCountdown(targetIso, nowMs, createdAtIso);
+  if (diff === 0) {
+    return null;
+  }
   const pad = (n: number) => String(n).padStart(2, '0');
   const tone = resolveCountdownTone(diff === 0, isUrgent, isCritical);
 

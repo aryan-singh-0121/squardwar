@@ -156,11 +156,12 @@ const PAID_MATCH_TEMPLATES: Array<{
 
 function buildPresetSchedule() {
   const now = Date.now();
+  const cleanMatchStartMs = Math.ceil((now + 60 * 60_000) / 300_000) * 300_000;
   return {
     suffix: String(now).slice(-4),
     regStartIso: formatLocalInput(now),
-    regEndIso: formatLocalInput(now + 2 * 3_600_000),
-    matchStartIso: formatLocalInput(now + 2.25 * 3_600_000),
+    regEndIso: formatLocalInput(cleanMatchStartMs),
+    matchStartIso: formatLocalInput(cleanMatchStartMs),
   };
 }
 

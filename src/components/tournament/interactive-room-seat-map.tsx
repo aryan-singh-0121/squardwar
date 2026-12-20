@@ -186,6 +186,7 @@ export function InteractiveRoomSeatMap({
         roomInfo={roomInfo}
         tournamentId={tournamentId}
         startAtIso={startAtIso}
+        registrationOpen={canRegister}
         isJoined={Boolean(myJoinedSeat)}
         reportedUserIds={reportedUserIds}
         onReportSubmitted={(uid) => setReportedUserIds((prev) => [...prev, uid])}

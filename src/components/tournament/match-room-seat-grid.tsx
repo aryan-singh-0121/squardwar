@@ -40,6 +40,7 @@ export function MatchRoomSeatGrid({
   showRoomSidebar = false,
   tournamentId,
   startAtIso,
+  registrationOpen = true,
   isJoined = false,
   reportedUserIds = [],
   onReportSubmitted,
@@ -59,6 +60,7 @@ export function MatchRoomSeatGrid({
   showRoomSidebar?: boolean;
   tournamentId?: string;
   startAtIso?: string | null;
+  registrationOpen?: boolean;
   isJoined?: boolean;
   reportedUserIds?: string[];
   onReportSubmitted?: (reportedUserId: string) => void;
@@ -203,8 +205,8 @@ export function MatchRoomSeatGrid({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider">
-          <span className="text-amber-300">
-            OPEN SEATS ({openCount}/{slotCount})
+          <span className={registrationOpen ? 'text-amber-300' : 'text-slate-300'}>
+            {registrationOpen ? `OPEN SEATS (${openCount}/${slotCount})` : `SEATS (${occupiedCount}/${slotCount})`}
           </span>
           {interactive && selectedSeat ? (
             <span className="rounded border border-amber-400 bg-amber-400/20 px-2 py-0.5 font-mono text-amber-200">
@@ -602,11 +604,19 @@ export function MatchRoomSeatGrid({
                   </div>
                   <div className="flex flex-1 items-center justify-between px-2.5 py-1.5">
                     <span className="text-xs text-slate-400">
-                      {isBrSeatOnly ? `Open Seat #${seatNum}` : `Empty (${seatSide === 'enemy' ? 'Side B' : 'Side A'})`}
+                      {registrationOpen
+                        ? isBrSeatOnly
+                          ? `Open Seat #${seatNum}`
+                          : `Empty (${seatSide === 'enemy' ? 'Side B' : 'Side A'})`
+                        : isBrSeatOnly
+                          ? `Seat #${seatNum}`
+                          : `${seatSide === 'enemy' ? 'Side B' : 'Side A'} — Empty`}
                     </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-300/80">
-                      <ShieldCheck className="h-3 w-3" /> OPEN
-                    </span>
+                    {registrationOpen && (
+                      <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-300/80">
+                        <ShieldCheck className="h-3 w-3" /> OPEN
+                      </span>
+                    )}
                   </div>
                 </div>
               );
@@ -621,10 +631,12 @@ export function MatchRoomSeatGrid({
                 FILLED: <strong className="text-white">{occupiedCount}</strong> / {slotCount}
               </span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="h-3.5 w-3.5 text-cyan-400" />
-              <span>{mySeat ? 'Tap any OPEN seat to switch instantly' : 'Choose your seat & verify FF UID'}</span>
-            </span>
+            {registrationOpen && (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="h-3.5 w-3.5 text-cyan-400" />
+                <span>{mySeat ? 'Tap any OPEN seat to switch instantly' : 'Choose your seat & verify FF UID'}</span>
+              </span>
+            )}
           </div>
         </div>
       </div>

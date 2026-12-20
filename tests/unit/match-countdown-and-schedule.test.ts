@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { formatLocalInputFromIso } from '@/components/admin/quick-datetime-picker';
 import { computeHourMinuteCountdown } from '@/components/animations/tournament-hud';
+import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
 
 describe('Match countdown display and admin schedule timezone integrity', () => {
   it('computes upcoming hour/minute countdown values before match start', () => {
@@ -86,5 +87,79 @@ describe('Match countdown display and admin schedule timezone integrity', () => 
     expect(hudSource).toContain('ax-countdown-digit');
     expect(hudSource).toContain('ax-countdown-colon');
     expect(hudSource).toContain('ax-countdown-shimmer');
+
+    const pickerSource = readFileSync(
+      resolve(process.cwd(), 'src/components/admin/quick-datetime-picker.tsx'),
+      'utf8'
+    );
+    expect(pickerSource).toContain('computeHourMinuteCountdown');
+    expect(pickerSource).toContain('Starts: {friendlyTime}');
+    expect(pickerSource).toContain('Users see:');
+
+    const exNow = Date.parse('2026-12-20T09:02:00.000Z');
+    const ex38 = computeHourMinuteCountdown('2026-12-20T09:40:00.000Z', exNow);
+    expect(ex38.hours).toBe(0);
+    expect(ex38.minutes).toBe(38);
+    expect(ex38.humanRemaining).toBe('Starts in 38m');
+
+    const ex88 = computeHourMinuteCountdown('2026-12-20T10:30:00.000Z', exNow);
+    expect(ex88.hours).toBe(1);
+    expect(ex88.minutes).toBe(28);
+    expect(ex88.humanRemaining).toBe('Starts in 1h 28m');
+  });
+
+  it('hides countdown time and join options once a tournament has started and blocks late joins', () => {
+    const nowMs = Date.parse('2026-12-20T10:00:00.000Z');
+    expect(
+      evaluateTournamentJoinEligibility(
+        {
+          status: 'registration_open',
+          start_at: '2026-12-20T10:30:00.000Z',
+          registration_end: '2026-12-20T10:25:00.000Z',
+        },
+        nowMs
+      )
+    ).toEqual({ allowed: true });
+
+    const startedByClock = evaluateTournamentJoinEligibility(
+      {
+        status: 'registration_open',
+        start_at: '2026-12-20T09:59:00.000Z',
+        registration_end: '2026-12-20T09:55:00.000Z',
+      },
+      nowMs
+    );
+    expect(startedByClock).toMatchObject({ allowed: false, code: 'TOURNAMENT_JOIN_CLOSED' });
+
+    const startedByStatus = evaluateTournamentJoinEligibility(
+      {
+        status: 'live',
+        start_at: '2026-12-20T09:30:00.000Z',
+        registration_end: '2026-12-20T09:25:00.000Z',
+      },
+      nowMs
+    );
+    expect(startedByStatus).toMatchObject({ allowed: false, code: 'TOURNAMENT_JOIN_CLOSED' });
+
+    const cardSource = readFileSync(
+      resolve(process.cwd(), 'src/components/tournament/tournament-card.tsx'),
+      'utf8'
+    );
+    expect(cardSource).toContain('!hasStarted && (');
+    expect(cardSource).toContain("['live', 'completed', 'cancelled'].includes(effectiveStatus)");
+
+    const detailPageSource = readFileSync(
+      resolve(process.cwd(), 'src/app/[locale]/tournaments/[slug]/page.tsx'),
+      'utf8'
+    );
+    expect(detailPageSource).toContain('{!hasStarted && (');
+    expect(detailPageSource).toContain('hasStarted ? undefined :');
+
+    const seatGridSource = readFileSync(
+      resolve(process.cwd(), 'src/components/tournament/match-room-seat-grid.tsx'),
+      'utf8'
+    );
+    expect(seatGridSource).toContain('registrationOpen ? `OPEN SEATS');
+    expect(seatGridSource).toContain('{registrationOpen && (');
   });
 });

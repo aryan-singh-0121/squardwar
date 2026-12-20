@@ -60,7 +60,7 @@ function GmailQuickChip({
     <button
       type="button"
       onClick={() => onApply(`${trimmed}@gmail.com`)}
-      className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-amber-300 hover:text-amber-200 hover:underline"
+      className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-sky-300 hover:text-sky-200 hover:underline"
     >
       <span>Use</span>
       <span className="font-mono">{trimmed}@gmail.com</span>
@@ -412,7 +412,7 @@ export function AuthPortal({
         {/* Compact Mobile Intro Strip */}
         <div className="mx-auto flex w-full max-w-[432px] items-center justify-between gap-3 px-1 lg:hidden">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
               Squad War Arena
             </p>
             <h1 className="font-display text-xl font-bold text-white">
@@ -435,7 +435,7 @@ export function AuthPortal({
         {/* Left Clean Editorial Intro */}
         <div className="hidden min-w-0 space-y-6 pr-2 lg:col-span-6 lg:block">
           <div className="space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-amber-400/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/25 bg-sky-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-sky-300">
               <ShieldCheck className="h-3.5 w-3.5" />
               Squad War India
             </span>
@@ -469,7 +469,7 @@ export function AuthPortal({
                 key={item.title}
                 className="flex items-start gap-3 rounded-xl border border-slate-800/80 bg-[#0E1422] px-3.5 py-3"
               >
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-700/80 bg-[#151D2F] text-amber-300">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-400/20 bg-[#151D2F] text-sky-300">
                   <item.icon className="h-4 w-4" />
                 </span>
                 <div>
@@ -500,15 +500,15 @@ export function AuthPortal({
 
         {/* Right Clean Grounded Auth Card */}
         <div className="flex min-w-0 justify-center lg:col-span-6 lg:justify-end">
-          <div className="w-full max-w-[432px] min-w-0 rounded-2xl border border-slate-800 border-t-2 border-t-amber-400/70 bg-[#111622] p-4 shadow-2xl sm:p-7">
+          <div className="w-full max-w-[432px] min-w-0 rounded-2xl border border-slate-800 border-t-2 border-t-sky-400/80 bg-[#111622] p-4 shadow-[0_24px_60px_-28px_rgba(14,165,233,0.3)] sm:p-7">
             {/* Solid Segmented Switch */}
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-[#090D16] p-1">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-800 bg-[#090D16] p-1">
               <Link
                 href={mode === 'login' ? (nextUrl ? `/login?next=${encodeURIComponent(nextUrl)}` : '/login') : switchTargetHref}
                 className={`rounded-lg py-2 text-center text-xs font-bold transition ${
                   mode === 'login'
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-gradient-to-r from-sky-500 to-blue-600 text-white shadow-[0_6px_18px_-6px_rgba(14,165,233,0.75)]'
+                    : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
                 {tNav('login')}
@@ -517,8 +517,8 @@ export function AuthPortal({
                 href={mode === 'register' ? (nextUrl ? `/register?next=${encodeURIComponent(nextUrl)}` : '/register') : switchTargetHref}
                 className={`rounded-lg py-2 text-center text-xs font-bold transition ${
                   mode === 'register'
-                    ? 'bg-amber-400 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-[0_6px_18px_-6px_rgba(16,185,129,0.75)]'
+                    : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
                 }`}
               >
                 {tNav('register')}
@@ -552,13 +552,13 @@ export function AuthPortal({
                         type="button"
                         onClick={() => handleOAuthLogin()}
                         disabled={loading}
-                        className="cursor-pointer rounded-md border border-slate-600 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:border-slate-400"
+                        className="cursor-pointer rounded-md border border-sky-400/35 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-200 hover:bg-sky-500/25"
                       >
                         Try Google Sign In
                       </button>
                       <Link
                         href={forgotPasswordHref}
-                        className="rounded-md border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-400/20"
+                        className="rounded-md border border-cyan-400/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
                       >
                         Reset via Email OTP
                       </Link>
@@ -572,36 +572,38 @@ export function AuthPortal({
                 variant="outline"
                 onClick={() => handleOAuthLogin()}
                 disabled={loading}
-                className="h-11 w-full justify-between rounded-xl border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 shadow-none hover:bg-slate-100 hover:text-slate-950"
+                className="h-11 w-full justify-between rounded-xl border border-sky-400/30 bg-gradient-to-r from-[#162136] to-[#111A2C] px-3.5 text-sm font-semibold text-white shadow-[0_10px_24px_-12px_rgba(14,165,233,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] hover:border-sky-400/65 hover:from-[#1A2842] hover:to-[#142038] hover:text-white"
               >
                 <span className="flex items-center gap-2.5">
-                  {loadingProvider === 'google' ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-slate-700" />
-                  ) : (
-                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                      <path
-                        fill="#EA4335"
-                        d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3.01l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.47 0-.72-.06-1.42-.19-2.08H12Z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.3-2.56c-.9.6-2.05.96-3.33.96-2.56 0-4.73-1.73-5.5-4.05H3.1v2.64A10 10 0 0 0 12 22Z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M6.5 13.92A5.97 5.97 0 0 1 6.18 12c0-.67.11-1.32.32-1.92V7.44H3.1A10 10 0 0 0 2 12c0 1.61.38 3.13 1.1 4.56l3.4-2.64Z"
-                      />
-                      <path
-                        fill="#4285F4"
-                        d="M12 6.03c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.98 14.7 2 12 2A10 10 0 0 0 3.1 7.44l3.4 2.64C7.27 7.76 9.44 6.03 12 6.03Z"
-                      />
-                    </svg>
-                  )}
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
+                    {loadingProvider === 'google' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-slate-800" />
+                    ) : (
+                      <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                        <path
+                          fill="#EA4335"
+                          d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.3-2.04 3.01l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.47 0-.72-.06-1.42-.19-2.08H12Z"
+                        />
+                        <path
+                          fill="#34A853"
+                          d="M12 22c2.7 0 4.97-.9 6.63-2.43l-3.3-2.56c-.9.6-2.05.96-3.33.96-2.56 0-4.73-1.73-5.5-4.05H3.1v2.64A10 10 0 0 0 12 22Z"
+                        />
+                        <path
+                          fill="#FBBC05"
+                          d="M6.5 13.92A5.97 5.97 0 0 1 6.18 12c0-.67.11-1.32.32-1.92V7.44H3.1A10 10 0 0 0 2 12c0 1.61.38 3.13 1.1 4.56l3.4-2.64Z"
+                        />
+                        <path
+                          fill="#4285F4"
+                          d="M12 6.03c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.96 2.98 14.7 2 12 2A10 10 0 0 0 3.1 7.44l3.4 2.64C7.27 7.76 9.44 6.03 12 6.03Z"
+                        />
+                      </svg>
+                    )}
+                  </span>
                   <span>
                     {loadingProvider === 'google' ? 'Connecting Google...' : 'Continue with Google'}
                   </span>
                 </span>
-                <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <span className="rounded-md border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
                   Instant
                 </span>
               </Button>
@@ -624,7 +626,7 @@ export function AuthPortal({
                         <Input
                           id="fullName"
                           autoComplete="name"
-                          className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-amber-400"
+                          className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-sky-400"
                           value={fullName}
                           onChange={(e) => {
                             const val = e.target.value;
@@ -647,7 +649,7 @@ export function AuthPortal({
                         <Input
                           id="username"
                           autoComplete="username"
-                          className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-amber-400"
+                          className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-sky-400"
                           value={username}
                           onChange={(e) => {
                             setUsernameEdited(true);
@@ -673,7 +675,7 @@ export function AuthPortal({
                       type="text"
                       inputMode="email"
                       autoComplete="email"
-                      className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-amber-400"
+                      className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-sky-400"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       onBlur={() => {
@@ -699,7 +701,7 @@ export function AuthPortal({
                         id="optionalPhone"
                         type="tel"
                         autoComplete="tel"
-                        className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-amber-400"
+                        className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 text-sm text-white focus-visible:border-sky-400"
                         value={optionalPhone}
                         onChange={(e) => setOptionalPhone(e.target.value.replace(/[^0-9+]/g, '').slice(0, 15))}
                         placeholder="+91 9876543210 (optional)"
@@ -714,7 +716,7 @@ export function AuthPortal({
                       {t('password')}
                     </Label>
                     {mode === 'login' && (
-                      <Link href={forgotPasswordHref} className="text-xs font-medium text-amber-300 hover:underline">
+                      <Link href={forgotPasswordHref} className="text-xs font-medium text-sky-300 hover:text-sky-200 hover:underline">
                         {t('forgotPassword')}
                       </Link>
                     )}
@@ -725,7 +727,7 @@ export function AuthPortal({
                       id="password"
                       type={showPassword ? 'text' : 'password'}
                       autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 pr-10 text-sm text-white focus-visible:border-amber-400"
+                      className="h-11 rounded-xl border-slate-700/80 bg-[#090D16] pl-9 pr-10 text-sm text-white focus-visible:border-sky-400"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -748,7 +750,7 @@ export function AuthPortal({
                         type="checkbox"
                         checked={rememberHandle}
                         onChange={(e) => setRememberHandle(e.target.checked)}
-                        className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 accent-amber-400"
+                        className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-950 accent-sky-400"
                       />
                       <span>Remember email</span>
                     </label>
@@ -765,7 +767,7 @@ export function AuthPortal({
                                 passwordScore >= tier
                                   ? passwordScore >= 3
                                     ? 'bg-emerald-400'
-                                    : 'bg-amber-400'
+                                    : 'bg-sky-400'
                                   : 'bg-slate-800'
                               }`}
                             />
@@ -807,7 +809,11 @@ export function AuthPortal({
                 <Button
                   type="submit"
                   size="lg"
-                  className="h-11 w-full gap-2 rounded-xl border-0 bg-amber-400 text-sm font-bold text-slate-950 shadow-none hover:bg-amber-300 active:scale-[0.99]"
+                  className={`h-11 w-full gap-2 rounded-xl border-0 text-sm font-bold active:scale-[0.99] ${
+                    mode === 'login'
+                      ? 'bg-gradient-to-r from-sky-500 via-cyan-500 to-blue-600 text-white shadow-[0_12px_28px_-10px_rgba(14,165,233,0.75),inset_0_1px_0_rgba(255,255,255,0.28)] hover:brightness-110'
+                      : 'bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 text-slate-950 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.65),inset_0_1px_0_rgba(255,255,255,0.3)] hover:brightness-110'
+                  }`}
                   disabled={loading}
                 >
                   {loadingProvider === 'email' && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -831,7 +837,7 @@ export function AuthPortal({
                 <span>{mode === 'login' ? 'New to Squad War?' : 'Already have an account?'}</span>
                 <Link
                   href={switchTargetHref}
-                  className="rounded-lg border border-slate-700/80 bg-[#090D16] px-3 py-1.5 font-semibold text-amber-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                  className="rounded-lg border border-sky-400/35 bg-sky-500/10 px-3 py-1.5 font-semibold text-sky-300 transition hover:border-sky-400/70 hover:bg-sky-500/20 hover:text-sky-200"
                 >
                   {mode === 'login' ? 'Create account' : 'Sign in'}
                 </Link>
@@ -839,9 +845,9 @@ export function AuthPortal({
               <Link
                 href="/tournaments"
                 onClick={() => writeClientCookie('ax_browse', '1', 30)}
-                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-slate-700/80 bg-[#090D16] text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white"
+                className="flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/30 bg-gradient-to-r from-emerald-500/12 via-sky-500/12 to-blue-500/12 text-xs font-semibold text-emerald-200 transition hover:border-emerald-400/60 hover:from-emerald-500/20 hover:to-sky-500/20 hover:text-white"
               >
-                <Trophy className="h-3.5 w-3.5 text-amber-400" />
+                <Trophy className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Explore Live Tournaments</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>

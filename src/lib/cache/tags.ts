@@ -1,4 +1,4 @@
-import { revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { purgeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 
 export const CACHE_TAGS = {
@@ -55,6 +55,12 @@ export async function revalidateAndPurgeTournaments(): Promise<void> {
   try {
     revalidateTag(CACHE_TAGS.tournaments, 'default');
     revalidateTag(CACHE_TAGS.leaderboards, 'default');
+    revalidatePath('/[locale]', 'page');
+    revalidatePath('/[locale]/tournaments', 'page');
+    revalidatePath('/en');
+    revalidatePath('/hi');
+    revalidatePath('/en/tournaments');
+    revalidatePath('/hi/tournaments');
   } catch {
     // Ignore when executed outside a Next.js request context
   }

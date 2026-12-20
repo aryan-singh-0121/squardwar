@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { Label } from '@/components/ui/label';
+import { computeHourMinuteCountdown } from '@/components/animations/tournament-hud';
 
 export interface DateTimePreset {
   label: string;
@@ -54,17 +56,6 @@ function combineParts(dateStr: string, h12: number, min: number, period: 'AM' | 
   return formatLocalInput(dt.getTime());
 }
 
-function formatHoursMinutesRemaining(targetIso: string): string {
-  const ms = Date.parse(targetIso);
-  if (!Number.isFinite(ms)) return 'Not set';
-  const diff = ms - Date.now();
-  if (diff <= 0) return 'Starts Now (0h 0m)';
-  const totalMins = Math.max(1, Math.ceil(diff / 60_000));
-  const hrs = Math.floor(totalMins / 60);
-  const mins = totalMins % 60;
-  return hrs > 0 ? `Starts in ${hrs}h ${mins}m` : `Starts in ${mins}m`;
-}
-
 export function QuickDateTimePicker({
   label,
   value,
@@ -87,6 +78,12 @@ export function QuickDateTimePicker({
   accent?: 'amber' | 'cyan' | 'violet';
   helperText?: string;
 }) {
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 10_000);
+    return () => clearInterval(id);
+  }, []);
+
   const parts = parseParts(value);
   const borderCls =
     accent === 'cyan'
@@ -107,24 +104,34 @@ export function QuickDateTimePicker({
         ? 'border-violet-400/35 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
         : 'border-amber-400/35 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25';
 
-  const friendlyTime = new Date(value).toLocaleString([], {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  const remainingLabel = formatHoursMinutesRemaining(value);
   const pad = (n: number) => String(n).padStart(2, '0');
   const todayStr = (() => {
-    const d = new Date();
+    const d = new Date(nowMs);
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   })();
   const tomorrowStr = (() => {
-    const d = new Date();
+    const d = new Date(nowMs);
     d.setDate(d.getDate() + 1);
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   })();
+
+  const dayPrefix =
+    parts.dateStr === todayStr
+      ? 'Today'
+      : parts.dateStr === tomorrowStr
+        ? 'Tomorrow'
+        : new Date(value).toLocaleDateString([], { day: '2-digit', month: 'short' });
+  const clock12 = `${pad(parts.h12)}:${pad(parts.min)} ${parts.period}`;
+  const friendlyTime = `${dayPrefix}, ${clock12}`;
+
+  const countdownPreview = computeHourMinuteCountdown(value, nowMs);
+  const isPastTarget = countdownPreview.diff === 0;
+  const userTimerText = isPastTarget
+    ? 'Past / Starts Immediately (00 HR : 00 MIN)'
+    : `Users see: ${pad(countdownPreview.hours)} HR : ${pad(countdownPreview.minutes)} MIN left (${countdownPreview.humanRemaining})`;
+
   const minuteOptions = Array.from({ length: 60 }, (_, idx) => idx);
+  const quickMinutes = [0, 10, 15, 20, 30, 45];
 
   return (
     <div className={`space-y-3 rounded-xl border ${borderCls} bg-slate-950/85 p-3.5`}>
@@ -134,16 +141,22 @@ export function QuickDateTimePicker({
           <span>{label}</span>
         </Label>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-300">
-            {remainingLabel}
+          <span className="rounded border border-cyan-400/35 bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-cyan-200">
+            Starts: {friendlyTime}
           </span>
-          <span className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
-            {friendlyTime}
+          <span
+            className={`rounded border px-2 py-0.5 font-mono text-[11px] font-bold ${
+              isPastTarget
+                ? 'border-rose-400/40 bg-rose-500/15 text-rose-200'
+                : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200'
+            }`}
+          >
+            {userTimerText}
           </span>
         </div>
       </div>
 
-      {/* Row 1: One-Tap Schedule & Day Shortcuts */}
+      {/* Row 1: One-Tap Offset & Popular Slot Shortcuts */}
       <div className="flex flex-wrap items-center gap-1.5">
         {presets.map((p) => (
           <button
@@ -157,7 +170,7 @@ export function QuickDateTimePicker({
         ))}
       </div>
 
-      {/* Row 2: Simple Tap Selectors — Day (Today / Tomorrow / Date) + Hour Dropdown + Minute Dropdown + AM/PM */}
+      {/* Row 2: Exact Clock Selector — Day (Today / Tomorrow / Date) + Hour (1-12) + Minute (00-59) + AM/PM */}
       <div className="grid grid-cols-12 items-center gap-2">
         <div className="col-span-12 flex flex-wrap items-center gap-1.5 sm:col-span-5">
           <button
@@ -250,6 +263,25 @@ export function QuickDateTimePicker({
             </button>
           ))}
         </div>
+      </div>
+
+      {/* Row 3: Quick Exact Minute Taps (:00, :10, :15, :20, :30, :45) */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+        <span className="font-semibold text-slate-400">Quick Min:</span>
+        {quickMinutes.map((qm) => (
+          <button
+            key={qm}
+            type="button"
+            onClick={() => onChange(combineParts(parts.dateStr, parts.h12, qm, parts.period))}
+            className={`cursor-pointer rounded border px-2 py-0.5 font-mono font-bold transition ${
+              parts.min === qm
+                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                : 'border-slate-700 bg-slate-900/80 text-slate-300 hover:border-slate-500 hover:text-white'
+            }`}
+          >
+            :{pad(qm)}
+          </button>
+        ))}
       </div>
 
       {helperText && <p className="text-[11px] text-slate-400">{helperText}</p>}

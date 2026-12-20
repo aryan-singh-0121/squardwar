@@ -4,6 +4,7 @@ import { submitRegistrationSchema } from '@/lib/validation/schemas';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
+import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
 
 export async function POST(request: NextRequest) {
@@ -17,6 +18,17 @@ export async function POST(request: NextRequest) {
   const parsed = submitRegistrationSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? 'Invalid input' }, { status: 400 });
+  }
+
+  const { data: tourney } = await supabase
+    .from('tournaments')
+    .select('id, status, start_at, registration_end')
+    .eq('id', parsed.data.tournamentId)
+    .maybeSingle();
+
+  const joinCheck = evaluateTournamentJoinEligibility(tourney);
+  if (!joinCheck.allowed) {
+    return NextResponse.json({ error: joinCheck.reason, code: joinCheck.code }, { status: 400 });
   }
 
   // Atomic RPC with row lock, size validation, duplicate check, and slot reservation

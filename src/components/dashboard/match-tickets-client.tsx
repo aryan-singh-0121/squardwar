@@ -8,6 +8,7 @@ import { formatDateTime, pickLocalized } from '@/lib/utilities/cn';
 import { Link } from '@/i18n/navigation';
 import { useMatchRoomReveal } from '@/features/tournaments/room-reveal-client';
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
+import { useLiveNowMs } from '@/components/animations/tournament-hud';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 
@@ -36,6 +37,7 @@ export function MatchTicketsClient({
   tickets: TicketViewItem[];
 }) {
   const locale = useLocale();
+  const nowMs = useLiveNowMs();
   const { secrets, loadingId, revealRoom } = useMatchRoomReveal('Room details not released yet.');
   const autoCheckedRef = useRef<Set<string>>(new Set());
 
@@ -100,6 +102,8 @@ export function MatchTicketsClient({
                 ? { roomId: tkt.roomId, roomPassword: tkt.roomPassword }
                 : undefined);
 
+            const scheduledMs = tkt.scheduledAt ? Date.parse(tkt.scheduledAt) : NaN;
+            const hasStarted = Number.isFinite(scheduledMs) && nowMs >= scheduledMs;
             return (
               <Card key={tkt.id} className="ax-ff-frame rounded-2xl">
                 <CardContent className="space-y-3 p-4">
@@ -113,7 +117,7 @@ export function MatchTicketsClient({
                         {tkt.map} &bull; {tkt.gameMode.replace('_', ' ').toUpperCase()}
                       </p>
                     </div>
-                    {tkt.scheduledAt && (
+                    {tkt.scheduledAt && !hasStarted && (
                       <span className="inline-flex items-center gap-1 text-xs text-slate-300">
                         <Clock className="h-3.5 w-3.5 text-amber-400" />
                         {formatDateTime(tkt.scheduledAt, locale)}

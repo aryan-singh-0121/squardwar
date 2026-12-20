@@ -152,6 +152,7 @@ export function TournamentDetailAccessProvider({
 
 export function TournamentDetailActionSlot({
   canRegister,
+  hasStarted = false,
   isPaused,
   pauseReason,
   disabledLabel,
@@ -173,6 +174,7 @@ export function TournamentDetailActionSlot({
   locale,
 }: {
   canRegister: boolean;
+  hasStarted?: boolean;
   isPaused: boolean;
   pauseReason?: string | null;
   disabledLabel: string;
@@ -196,6 +198,7 @@ export function TournamentDetailActionSlot({
   const player = useContext(TournamentAccessContext);
 
   if (!canRegister) {
+    if (hasStarted) return null;
     return (
       <div className="w-full space-y-1.5 sm:w-auto">
         <Button size="lg" variant="secondary" disabled className="w-full sm:w-auto">
@@ -256,8 +259,15 @@ export function TournamentRoomAccessSlot({
   );
 }
 
-export function TournamentSeatsHint({ roomSeats }: { roomSeats: RoomSeatEntry[] }) {
+export function TournamentSeatsHint({
+  roomSeats,
+  canRegister = true,
+}: {
+  roomSeats: RoomSeatEntry[];
+  canRegister?: boolean;
+}) {
   const player = useContext(TournamentAccessContext);
+  if (!canRegister) return null;
   const joined = Boolean(player.userId && roomSeats.some((s) => s.captain_id === player.userId));
   return (
     <span className="font-mono text-xs text-cyan-300">

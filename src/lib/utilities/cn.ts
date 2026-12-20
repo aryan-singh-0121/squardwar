@@ -201,3 +201,42 @@ export function isTournamentDeleteRefundEligible(
 export function isActiveUserTournamentStatus(status: string | null | undefined): boolean {
   return status === 'registration_open' || status === 'live' || status === 'published';
 }
+
+/**
+ * Checks whether a tournament row is currently open for joining (before start_at
+ * and registration_end, and while status is registration_open).
+ */
+export function evaluateTournamentJoinEligibility(
+  tournament: {
+    status?: string | null;
+    start_at?: string | null;
+    registration_end?: string | null;
+  } | null | undefined,
+  nowMs = Date.now()
+): { allowed: true } | { allowed: false; reason: string; code: 'TOURNAMENT_JOIN_CLOSED' } {
+  if (!tournament) {
+    return { allowed: true };
+  }
+
+  const startMs =
+    typeof tournament.start_at === 'string' ? Date.parse(tournament.start_at) : NaN;
+  const regEndMs =
+    typeof tournament.registration_end === 'string' ? Date.parse(tournament.registration_end) : NaN;
+  const hasStartedByClock = Number.isFinite(startMs) && nowMs >= startMs;
+  const hasClosedByRegEnd = Number.isFinite(regEndMs) && nowMs >= regEndMs;
+  const statusBlocked =
+    typeof tournament.status === 'string' && tournament.status !== 'registration_open';
+
+  if (hasStartedByClock || statusBlocked || hasClosedByRegEnd) {
+    return {
+      allowed: false,
+      code: 'TOURNAMENT_JOIN_CLOSED',
+      reason:
+        hasStartedByClock || tournament.status === 'live'
+          ? 'Tournament has already started. Joining is closed.'
+          : 'Tournament registration is closed.',
+    };
+  }
+
+  return { allowed: true };
+}

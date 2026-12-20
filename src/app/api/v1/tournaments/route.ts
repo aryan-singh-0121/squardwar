@@ -201,6 +201,20 @@ export async function POST(request: NextRequest) {
       }
       roomSaved = roomResult.roomSaved;
       roomNotifiedCount = roomResult.notifiedCount;
+    } else if (beforeUpdate && beforeUpdate.start_at !== data.start_at) {
+      const releasePlan = computeRoomReleaseIso({
+        scheduledAtIso: data.start_at,
+        mode: roomReleaseMode,
+        minutesBefore: roomReleaseMinutesBefore,
+      });
+      await ctx.client
+        .from('matches')
+        .update({
+          scheduled_at: data.start_at,
+          room_release_at: releasePlan.releaseAtIso,
+        })
+        .eq('tournament_id', data.id)
+        .eq('status', 'scheduled');
     }
 
     await revalidateAndPurgeTournaments();

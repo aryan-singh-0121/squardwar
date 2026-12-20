@@ -1,3 +1,4 @@
+import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
     checkSharedRateLimit(rlKey, 8, 60_000),
     supabase
       .from('tournaments')
-      .select('id, mode, game_mode, custom_team_size, is_team_vs_team')
+      .select('id, mode, game_mode, custom_team_size, is_team_vs_team, status, start_at, registration_end')
       .eq('id', parsed.data.tournamentId)
       .maybeSingle(),
     parsed.data.tokenCurrency
@@ -114,6 +115,11 @@ export async function POST(request: NextRequest) {
   }
   if (!aalCheck.allowed) {
     return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
+  }
+
+  const joinCheck = evaluateTournamentJoinEligibility(tourney);
+  if (!joinCheck.allowed) {
+    return NextResponse.json({ error: joinCheck.reason, code: joinCheck.code }, { status: 400 });
   }
 
   const effectiveTeamSize = Math.max(1, Number(tourney?.custom_team_size ?? 1));

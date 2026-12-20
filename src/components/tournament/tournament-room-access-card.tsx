@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';
 import type { PlayerRoomAccessView } from '@/features/tournaments/room-access';
 import { Badge } from '@/components/ui/badge';
+import { useLiveNowMs } from '@/components/animations/tournament-hud';
 
 function formatIst(iso: string | null, locale: string, timeZone: string): string {
   if (!iso) return 'TBA';
@@ -35,6 +36,13 @@ export function TournamentRoomAccessCard({
   const router = useRouter();
   const [copiedKey, setCopiedKey] = useState<'id' | 'pass' | null>(null);
   const [remainingSec, setRemainingSec] = useState<number | null>(null);
+  const nowMs = useLiveNowMs();
+  const scheduledMs = access.scheduledAt ? Date.parse(access.scheduledAt) : NaN;
+  const matchStarted =
+    access.matchStatus === 'live' ||
+    access.matchStatus === 'completed' ||
+    access.matchStatus === 'cancelled' ||
+    (Number.isFinite(scheduledMs) && nowMs >= scheduledMs);
 
   useEffect(() => {
     if (!access.isJoined || access.roomVisible || !access.releaseAt) return;
@@ -92,10 +100,12 @@ export function TournamentRoomAccessCard({
           )}
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-amber-200">
-          <CalendarClock className="h-3.5 w-3.5 text-amber-400" />
-          Starts: {formatIst(access.scheduledAt, locale, timezone)}
-        </span>
+        {!matchStarted && (
+          <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 py-1 text-xs font-medium text-amber-200">
+            <CalendarClock className="h-3.5 w-3.5 text-amber-400" />
+            Starts: {formatIst(access.scheduledAt, locale, timezone)}
+          </span>
+        )}
       </div>
 
       {access.roomVisible && access.roomId && access.roomPassword ? (

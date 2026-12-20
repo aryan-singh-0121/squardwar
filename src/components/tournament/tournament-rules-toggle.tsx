@@ -16,7 +16,7 @@ export function TournamentRulesToggle({
   summaryLine: string;
   rules: string[];
   mapName: string;
-  regEndLabel: string;
+  regEndLabel?: string;
   modeLabel: string;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -62,9 +62,11 @@ export function TournamentRulesToggle({
           <span className="inline-flex items-center gap-1">
             <MapPin className="h-3 w-3 text-cyan-400" /> {mapName}
           </span>
-          <span className="inline-flex items-center gap-1">
-            <Clock className="h-3 w-3 text-amber-400" /> Reg closes {regEndLabel}
-          </span>
+          {regEndLabel && (
+            <span className="inline-flex items-center gap-1">
+              <Clock className="h-3 w-3 text-amber-400" /> Reg closes {regEndLabel}
+            </span>
+          )}
           <span className="inline-flex items-center gap-1">
             <Gamepad2 className="h-3 w-3 text-emerald-400" /> {modeLabel}
           </span>

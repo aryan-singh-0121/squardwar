@@ -111,11 +111,14 @@ export default async function TournamentDetailPage({
   const effectiveStatus = resolveEffectiveTournamentStatus(tournament);
   const nowMs = Date.parse(new Date().toISOString());
   const startMs = Date.parse(tournament.start_at);
+  const hasStarted =
+    ['live', 'completed', 'cancelled'].includes(effectiveStatus) ||
+    (Number.isFinite(startMs) && nowMs >= startMs);
   const canRegister =
     !isPaused &&
+    !hasStarted &&
     effectiveStatus === 'registration_open' &&
-    tournament.remaining_slots > 0 &&
-    (!Number.isFinite(startMs) || nowMs < startMs);
+    tournament.remaining_slots > 0;
 
   const isBrMode = tournament.game_mode === 'br_rank' || tournament.game_mode === 'battle_royale';
   const brTeamSize = Math.max(1, Number(tournament.custom_team_size ?? 1));
@@ -233,44 +236,48 @@ export default async function TournamentDetailPage({
           </div>
           <h1 className="mt-2 font-display text-xl font-bold leading-snug text-white sm:mt-2.5 sm:text-4xl">{title}</h1>
           <p className="mt-1 text-xs text-slate-300 sm:mt-1.5 sm:text-sm">
-            {t(`gameModes.${tournament.game_mode}`)} &bull; {formatDateTime(tournament.start_at, locale, tournament.timezone)}
+            {t(`gameModes.${tournament.game_mode}`)}
+            {!hasStarted && ` • ${formatDateTime(tournament.start_at, locale, tournament.timezone)}`}
           </p>
 
-          <div className="mt-4 flex flex-col items-stretch gap-3 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-            <TournamentDetailActionSlot
-              canRegister={canRegister}
-              isPaused={isPaused}
-              pauseReason={pauseState?.reason}
-              disabledLabel={
-                isPaused
-                  ? 'PAUSED BY ADMIN'
-                  : effectiveStatus === 'registration_closed' && tournament.remaining_slots <= 0
-                    ? 'Slots Full — Registration Closed'
-                    : t(`statuses.${effectiveStatus}`)
-              }
-              tournamentId={tournament.id}
-              tournamentSlug={tournament.slug}
-              tournamentTitle={title}
-              mode={tournament.mode}
-              gameMode={tournament.game_mode}
-              mapName={tournament.map}
-              bannerUrl={banner}
-              killPoints={scoringRules?.kill_point_value ?? 1}
-              isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
-              teamSize={teamSizeForMode(tournament.mode, tournament.custom_team_size ?? 4)}
-              maximumSlots={tournament.maximum_slots}
-              perKillTokens={tournament.per_kill_tokens ?? 0}
-              roomSeats={roomSeats}
-              entryFee={tournament.entry_fee ?? 0}
-              winningPrizeTokens={tournament.winning_prize_tokens ?? 0}
-              locale={locale}
-            />
-            <SegmentedHudCountdown
-              targetIso={tournament.start_at}
-              createdAtIso={tournament.created_at}
-              label="STARTS IN"
-            />
-          </div>
+          {!hasStarted && (
+            <div className="mt-4 flex flex-col items-stretch gap-3 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+              <TournamentDetailActionSlot
+                canRegister={canRegister}
+                hasStarted={hasStarted}
+                isPaused={isPaused}
+                pauseReason={pauseState?.reason}
+                disabledLabel={
+                  isPaused
+                    ? 'PAUSED BY ADMIN'
+                    : effectiveStatus === 'registration_closed' && tournament.remaining_slots <= 0
+                      ? 'Slots Full — Registration Closed'
+                      : t(`statuses.${effectiveStatus}`)
+                }
+                tournamentId={tournament.id}
+                tournamentSlug={tournament.slug}
+                tournamentTitle={title}
+                mode={tournament.mode}
+                gameMode={tournament.game_mode}
+                mapName={tournament.map}
+                bannerUrl={banner}
+                killPoints={scoringRules?.kill_point_value ?? 1}
+                isTeamVsTeam={Boolean(tournament.is_team_vs_team)}
+                teamSize={teamSizeForMode(tournament.mode, tournament.custom_team_size ?? 4)}
+                maximumSlots={tournament.maximum_slots}
+                perKillTokens={tournament.per_kill_tokens ?? 0}
+                roomSeats={roomSeats}
+                entryFee={tournament.entry_fee ?? 0}
+                winningPrizeTokens={tournament.winning_prize_tokens ?? 0}
+                locale={locale}
+              />
+              <SegmentedHudCountdown
+                targetIso={tournament.start_at}
+                createdAtIso={tournament.created_at}
+                label="STARTS IN"
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -331,7 +338,7 @@ export default async function TournamentDetailPage({
           <CardTitle className="font-display text-lg uppercase text-white sm:text-xl">
             Players &amp; Room Seats ({roomSeats.length} / {tournament.maximum_slots})
           </CardTitle>
-          <TournamentSeatsHint roomSeats={roomSeats} />
+          <TournamentSeatsHint roomSeats={roomSeats} canRegister={canRegister} />
         </CardHeader>
         <CardContent>
           <TournamentSeatMapSlot
@@ -364,7 +371,7 @@ export default async function TournamentDetailPage({
           summaryLine={shortRuleTeaser}
           rules={parsedRules}
           mapName={tournament.map}
-          regEndLabel={formatDateTime(tournament.registration_end, locale, tournament.timezone)}
+          regEndLabel={hasStarted ? undefined : formatDateTime(tournament.registration_end, locale, tournament.timezone)}
           modeLabel={`${tournament.mode} • ${tournament.game_mode}`}
         />
 
