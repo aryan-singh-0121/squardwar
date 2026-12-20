@@ -4,6 +4,7 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getTreasuryStatus } from '@/features/wallet/treasury';
 import { FinanceSubnav } from '@/components/admin/finance/finance-subnav';
+import { AdminTokenPoolOverview } from '@/components/admin/finance/admin-token-pool-overview';
 import { TokenAdjustPanel } from '@/components/admin/finance/token-adjust-panel';
 import type {
   MatchEntrySummary,
@@ -60,6 +61,7 @@ export default async function AdminTokensPage({
   return (
     <div className="space-y-5">
       <FinanceSubnav treasury={treasuryStatus} />
+      <AdminTokenPoolOverview treasuryStatus={treasuryStatus} />
       <TokenAdjustPanel
         players={(players ?? []) as SimplePlayerOption[]}
         tournaments={(tournaments ?? []) as SimpleTournamentOption[]}

@@ -122,4 +122,51 @@ describe('Fixed 10,000 A & 10,000 AR Token Treasury Cap', () => {
     expect(wdMigrationSql).toContain('DROP CONSTRAINT IF EXISTS withdrawal_requests_amount_multiple_check');
     expect(wdMigrationSql).toContain('CHECK (amount >= 50 AND (amount % 50) = 0)');
   });
+
+  it('tracks Budget-Pool 10,000 accounting: Remaining + In Users + Withdrawn = 10,000', async () => {
+    const budgetSql = fs.readFileSync(
+      path.resolve(process.cwd(), 'supabase/migrations/20261220_budget_10k_pool_and_withdrawn_accounting.sql'),
+      'utf8'
+    );
+    expect(budgetSql).toContain('COALESCE(OLD.total_withdrawn, 0)');
+    expect(budgetSql).toContain('COALESCE(NEW.total_withdrawn, 0)');
+    expect(budgetSql).toContain('withdrawn_a');
+    expect(budgetSql).toContain('in_users_a');
+
+    const prevVitest = process.env.VITEST;
+    delete process.env.VITEST;
+    try {
+      const mockClient = {
+        rpc: async () => ({
+          data: {
+            circulating_a: 1200,
+            reserved_a: 300,
+            in_users_a: 1500,
+            withdrawn_a: 2500,
+            issued_a: 4000,
+            issued_ar: 600,
+            pending_topup_a: 0,
+            pending_topup_ar: 200,
+            pending_withdrawals_count: 2,
+            paid_withdrawals_count: 5,
+            wallet_count: 4,
+          },
+          error: null,
+        }),
+      } as never;
+
+      const checkOk = await assertTreasuryCanIssue(mockClient, 'A', 6000);
+      expect(checkOk.allowed).toBe(true);
+      expect(checkOk.status.inUsersA).toBe(1500);
+      expect(checkOk.status.withdrawnA).toBe(2500);
+      expect(checkOk.status.availableVaultA).toBe(6000);
+      expect(checkOk.status.availableVaultA + checkOk.status.inUsersA + checkOk.status.withdrawnA).toBe(10000);
+
+      const checkBlocked = await assertTreasuryCanIssue(mockClient, 'A', 6001);
+      expect(checkBlocked.allowed).toBe(false);
+      expect(checkBlocked.code).toBe(TREASURY_CAP_EXCEEDED_CODE);
+    } finally {
+      process.env.VITEST = prevVitest;
+    }
+  });
 });

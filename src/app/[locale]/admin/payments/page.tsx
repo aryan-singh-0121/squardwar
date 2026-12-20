@@ -4,6 +4,7 @@ import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';
+import { getTreasuryStatus } from '@/features/wallet/treasury';
 import { FinanceSubnav } from '@/components/admin/finance/finance-subnav';
 import { UpiPaymentsPanel } from '@/components/admin/finance/upi-payments-panel';
 import type { EnrichedTopup } from '@/components/admin/finance/types';
@@ -29,7 +30,7 @@ export default async function AdminPaymentsPage({
 
   const db = createServiceRoleSupabaseClient() ?? ctx.client ?? (await createServerSupabaseClient());
 
-  const [{ data: topups }, siteSettings] = await Promise.all([
+  const [{ data: topups }, siteSettings, treasuryStatus] = await Promise.all([
     db
       ? db
           .from('wallet_topup_requests')
@@ -40,13 +41,14 @@ export default async function AdminPaymentsPage({
           .limit(200)
       : Promise.resolve({ data: [] }),
     getPublishedSiteSettings(false),
+    db ? getTreasuryStatus(db) : Promise.resolve(undefined),
   ]);
 
   const liveUpiId = siteSettings.contact_config?.merchantUpiId?.trim() || SQUAD_WAR_UPI_ID;
 
   return (
     <div className="space-y-5">
-      <FinanceSubnav />
+      <FinanceSubnav treasury={treasuryStatus} />
       <UpiPaymentsPanel
         topups={(topups ?? []) as unknown as EnrichedTopup[]}
         merchantUpiId={liveUpiId}

@@ -8,12 +8,20 @@ export interface TreasuryPoolStatus {
   totalCapA: number;
   circulatingA: number;
   reservedA: number;
+  inUsersA: number;
+  withdrawnA: number;
   issuedA: number;
   availableVaultA: number;
   totalCapAR: number;
   issuedAR: number;
   availableVaultAR: number;
   pendingTopupA: number;
+  pendingTopupAR: number;
+  totalCreditedA: number;
+  totalSpentTokens: number;
+  totalPaidInr: number;
+  pendingWithdrawalsCount: number;
+  paidWithdrawalsCount: number;
   walletCount: number;
 }
 
@@ -23,12 +31,20 @@ export async function getTreasuryStatus(client: SupabaseClient | null | undefine
       totalCapA: FIXED_A_TOKEN_SUPPLY,
       circulatingA: 0,
       reservedA: 0,
+      inUsersA: 0,
+      withdrawnA: 0,
       issuedA: 0,
       availableVaultA: FIXED_A_TOKEN_SUPPLY,
       totalCapAR: FIXED_AR_TOKEN_SUPPLY,
       issuedAR: 0,
       availableVaultAR: FIXED_AR_TOKEN_SUPPLY,
       pendingTopupA: 0,
+      pendingTopupAR: 0,
+      totalCreditedA: 0,
+      totalSpentTokens: 0,
+      totalPaidInr: 0,
+      pendingWithdrawalsCount: 0,
+      paidWithdrawalsCount: 0,
       walletCount: 0,
     };
   }
@@ -39,43 +55,66 @@ export async function getTreasuryStatus(client: SupabaseClient | null | undefine
       const t = rpcTotals as Record<string, unknown>;
       const circulatingA = Math.max(0, Number(t.circulating_a ?? 0));
       const reservedA = Math.max(0, Number(t.reserved_a ?? 0));
-      const issuedA = circulatingA + reservedA;
+      const inUsersA = Math.max(0, Number(t.in_users_a ?? circulatingA + reservedA));
+      const withdrawnA = Math.max(0, Number(t.withdrawn_a ?? 0));
+      const issuedA = inUsersA + withdrawnA;
       const issuedAR = Math.max(0, Number(t.issued_ar ?? 0));
+      const pendingTopupAR = Math.max(0, Number(t.pending_topup_ar ?? 0));
       return {
         totalCapA: FIXED_A_TOKEN_SUPPLY,
         circulatingA,
         reservedA,
+        inUsersA,
+        withdrawnA,
         issuedA,
         availableVaultA: Math.max(0, FIXED_A_TOKEN_SUPPLY - issuedA),
         totalCapAR: FIXED_AR_TOKEN_SUPPLY,
         issuedAR,
         availableVaultAR: Math.max(0, FIXED_AR_TOKEN_SUPPLY - issuedAR),
         pendingTopupA: Math.max(0, Number(t.pending_topup_a ?? 0)),
+        pendingTopupAR,
+        totalCreditedA: Math.max(0, Number(t.total_credited_a ?? 0)),
+        totalSpentTokens: Math.max(0, Number(t.total_spent_tokens ?? 0)),
+        totalPaidInr: Math.max(0, Number(t.total_paid_inr ?? 0)),
+        pendingWithdrawalsCount: Math.max(0, Number(t.pending_withdrawals_count ?? 0)),
+        paidWithdrawalsCount: Math.max(0, Number(t.paid_withdrawals_count ?? 0)),
         walletCount: Math.max(0, Number(t.wallet_count ?? 0)),
       };
     }
   }
 
   const [{ data: walletRows }, { data: pendingTopups }] = await Promise.all([
-    client.from('token_wallets').select('balance, reserved_balance, ar_balance').limit(2000),
+    client
+      .from('token_wallets')
+      .select('balance, reserved_balance, total_withdrawn, ar_balance, total_earned, total_spent, total_paid_inr')
+      .limit(2000),
     client.from('wallet_topup_requests').select('amount_inr').eq('status', 'pending').limit(500),
   ]);
 
   let circulatingA = 0;
   let reservedA = 0;
+  let withdrawnA = 0;
   let issuedAR = 0;
+  let totalCreditedA = 0;
+  let totalSpentTokens = 0;
+  let totalPaidInr = 0;
 
   for (const row of walletRows ?? []) {
     circulatingA += Math.max(0, Number(row.balance ?? 0));
     reservedA += Math.max(0, Number(row.reserved_balance ?? 0));
+    withdrawnA += Math.max(0, Number(row.total_withdrawn ?? 0));
     issuedAR += Math.max(0, Number(row.ar_balance ?? 0));
+    totalCreditedA += Math.max(0, Number(row.total_earned ?? 0));
+    totalSpentTokens += Math.max(0, Number(row.total_spent ?? 0));
+    totalPaidInr += Math.max(0, Number(row.total_paid_inr ?? 0));
   }
 
-  const issuedA = circulatingA + reservedA;
+  const inUsersA = circulatingA + reservedA;
+  const issuedA = inUsersA + withdrawnA;
   const availableVaultA = Math.max(0, FIXED_A_TOKEN_SUPPLY - issuedA);
   const availableVaultAR = Math.max(0, FIXED_AR_TOKEN_SUPPLY - issuedAR);
 
-  const pendingTopupA = (pendingTopups ?? []).reduce(
+  const pendingTopupAR = (pendingTopups ?? []).reduce(
     (sum, r) => sum + Math.max(0, Number(r.amount_inr ?? 0)),
     0
   );
@@ -84,12 +123,20 @@ export async function getTreasuryStatus(client: SupabaseClient | null | undefine
     totalCapA: FIXED_A_TOKEN_SUPPLY,
     circulatingA,
     reservedA,
+    inUsersA,
+    withdrawnA,
     issuedA,
     availableVaultA,
     totalCapAR: FIXED_AR_TOKEN_SUPPLY,
     issuedAR,
     availableVaultAR,
-    pendingTopupA,
+    pendingTopupA: 0,
+    pendingTopupAR,
+    totalCreditedA,
+    totalSpentTokens,
+    totalPaidInr,
+    pendingWithdrawalsCount: 0,
+    paidWithdrawalsCount: 0,
     walletCount: (walletRows ?? []).length,
   };
 }

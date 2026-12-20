@@ -40,14 +40,20 @@ export function FinanceSubnav({ treasury }: { treasury?: TreasuryPoolStatus | nu
         {treasury && (
           <div className="flex flex-wrap items-center gap-3 px-2 font-mono text-[11px] text-slate-300">
             <span>
-              A Free: <strong className="text-amber-300">{treasury.availableVaultA.toLocaleString()}</strong>/10k
+              Pool Left: <strong className="text-emerald-300">{treasury.availableVaultA.toLocaleString()}</strong>/10k
             </span>
             <span>
-              AR Free: <strong className="text-cyan-300">{treasury.availableVaultAR.toLocaleString()}</strong>/10k
+              In Users: <strong className="text-amber-300">{treasury.inUsersA.toLocaleString()} A</strong>
             </span>
-            {treasury.pendingTopupA > 0 && (
+            <span>
+              Withdrawn: <strong className="text-violet-300">{treasury.withdrawnA.toLocaleString()} A</strong>
+            </span>
+            <span>
+              AR Left: <strong className="text-cyan-300">{treasury.availableVaultAR.toLocaleString()}</strong>/10k
+            </span>
+            {(treasury.pendingTopupAR > 0 || treasury.pendingTopupA > 0) && (
               <span>
-                Pending UTR: <strong className="text-emerald-300">{treasury.pendingTopupA}</strong>
+                Pending UTR: <strong className="text-emerald-300">₹{treasury.pendingTopupAR || treasury.pendingTopupA}</strong>
               </span>
             )}
           </div>

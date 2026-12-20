@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Coins } from 'lucide-react';
 import type { TreasuryPoolStatus } from '@/features/wallet/treasury';
 import type { TokenTransaction, TokenWallet, WalletAuditLog } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { AdminTokenPoolOverview, buildEmptyTreasuryStatus } from './admin-token-pool-overview';
 import type { SimplePlayerOption } from './types';
 
 export function TreasuryLedgerPanel({
@@ -25,72 +25,11 @@ export function TreasuryLedgerPanel({
   const [selectedTx, setSelectedTx] = useState<TokenTransaction | null>(null);
   const playerLookup = new Map(players.map((p) => [p.id, p]));
 
-  const resolvedTreasury: TreasuryPoolStatus = treasuryStatus ?? {
-    totalCapA: 10000,
-    circulatingA: 0,
-    reservedA: 0,
-    issuedA: 0,
-    availableVaultA: 10000,
-    totalCapAR: 10000,
-    issuedAR: 0,
-    availableVaultAR: 10000,
-    pendingTopupA: 0,
-    walletCount: wallets.length,
-  };
-
-  const pctUsedA = Math.min(100, Math.round((resolvedTreasury.issuedA / 10000) * 100));
-  const pctUsedAR = Math.min(100, Math.round((resolvedTreasury.issuedAR / 10000) * 100));
+  const resolvedTreasury: TreasuryPoolStatus = treasuryStatus ?? buildEmptyTreasuryStatus(wallets.length);
 
   return (
     <div className="space-y-5">
-      <Card className="border-amber-400/45 bg-slate-950/90 shadow-lg">
-        <CardHeader className="pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="flex items-center gap-2 text-lg text-amber-300">
-              <Coins className="h-5 w-5" />
-              <span>Fixed 10,000 A &amp; 10,000 AR Treasury Pool</span>
-            </CardTitle>
-            <Badge variant="success">SERVER + DB CAP ACTIVE</Badge>
-          </div>
-          <CardDescription className="text-xs text-slate-300">
-            Circulating supply is hard-capped at 10,000 A and 10,000 AR across all player wallets.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2 rounded-xl border border-amber-400/30 bg-slate-900/60 p-3.5 text-xs">
-            <div className="flex items-center justify-between font-bold">
-              <span className="text-amber-300">A Token Pool (Withdrawable)</span>
-              <span className="font-mono text-white">
-                {resolvedTreasury.availableVaultA.toLocaleString()} / 10,000 Free
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full bg-gradient-to-r from-amber-400 to-emerald-400" style={{ width: `${pctUsedA}%` }} />
-            </div>
-            <p className="text-slate-400">
-              Wallets: <strong className="text-white">{resolvedTreasury.circulatingA} A</strong> &bull; Reserved:{' '}
-              <strong className="text-amber-200">{resolvedTreasury.reservedA} A</strong> &bull; Pending UTR:{' '}
-              <strong className="text-cyan-300">{resolvedTreasury.pendingTopupA} A</strong>
-            </p>
-          </div>
-
-          <div className="space-y-2 rounded-xl border border-cyan-400/30 bg-slate-900/60 p-3.5 text-xs">
-            <div className="flex items-center justify-between font-bold">
-              <span className="text-cyan-300">AR Token Pool (Play-Only)</span>
-              <span className="font-mono text-white">
-                {resolvedTreasury.availableVaultAR.toLocaleString()} / 10,000 Free
-              </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-              <div className="h-full bg-gradient-to-r from-cyan-400 to-violet-400" style={{ width: `${pctUsedAR}%` }} />
-            </div>
-            <p className="text-slate-400">
-              In Wallets: <strong className="text-white">{resolvedTreasury.issuedAR} AR</strong> &bull; Total Wallets:{' '}
-              <strong className="text-cyan-200">{resolvedTreasury.walletCount}</strong>
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <AdminTokenPoolOverview treasuryStatus={resolvedTreasury} />
 
       <Card>
         <CardHeader>
