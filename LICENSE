@@ -1,0 +1,23 @@
+Squad War Platform Software License & Intellectual Property Notice
+Copyright (c) 2026 Squad War (Aryan Singh). All rights reserved.
+
+1. Proprietary Platform Code
+The Squad War application source code, custom UI components, database migrations,
+security middleware, tournament workflows, and brand assets are the proprietary
+property of Squad War unless explicitly noted otherwise.
+
+2. Third-Party Open-Source Components
+Squad War incorporates open-source libraries distributed under permissive and
+weak-copyleft licenses (MIT, Apache-2.0, ISC, MIT-0, and MPL-2.0). Full package
+attributions and license identifiers are maintained in THIRD_PARTY_LICENSES.md
+and published on /en/licenses.
+
+3. Brand & Game Non-Affiliation Disclaimer
+Squad War is an independent tournament organization platform and is NOT
+affiliated with, endorsed by, or sponsored by Garena International I Private
+Limited or Free Fire.
+
+4. Compliance & Payment Gate Notice
+Real-INR deposits and cashable withdrawals remain disabled by default behind
+NEXT_PUBLIC_REAL_INR_ENABLED=false until applicable legal clearance and written
+payment-provider merchant approvals are configured.
