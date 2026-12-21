@@ -10,7 +10,7 @@ Squad War is an installable bilingual (**English & Hindi**) Progressive Web App 
 
 ## Architecture & Tech Stack
 
-- **Frontend & SSR/ISR**: Next.js `16.5.0` (App Router, Turbopack), React `19.3.1`, TypeScript strict mode, Tailwind CSS v4, `next-intl` (`en` default + `hi` Hindi)
+- **Frontend & SSR/ISR**: Next.js `16.5.3` (App Router, Turbopack), React `19.3.1`, TypeScript strict mode, Tailwind CSS v4, `next-intl` (`en` default + `hi` Hindi)
 - **Primary Database & Auth**: Supabase PostgreSQL with Row-Level Security (RLS), private `internal` schema (`internal.match_room_secrets`), atomic PL/pgSQL RPCs, Storage buckets, and Realtime listeners (`supabase/migrations/`)
 - **Edge Layer (Cloudflare Worker + D1 + R2)**: Distributed rate limiting (`edge_rate_limits`), low-latency public catalog/leaderboard/UID cache (`edge_cache`), security event logs (`edge_security_events`), and sanitized image media storage (`workers/squadwar-edge/`)
 - **UID Verification & Game API**: Multi-key round-robin Free Fire player lookup with local + D1 cache, permanent one-time account UID lock, auto-filled FF nickname & level (`src/lib/freefire/`)
@@ -45,6 +45,8 @@ squad-war/
 ├── deploy/oracle/            # Optional Ubuntu/Docker + Nginx self-hosting deployment templates
 ├── scripts/                  # GitHub/Vercel live deploy & DB security audit scripts
 ├── vercel.json               # Vercel region (bom1), crons & CDN Edge header rules
+├── wrangler.jsonc            # Cloudflare Workers + OpenNext runtime config (`squardwar`)
+├── open-next.config.ts       # @opennextjs/cloudflare adapter configuration
 ├── docs/REPO_FILE_MAP.md     # Complete file-by-file directory & feature reference index
 └── next.config.ts            # Next.js configuration, image settings & static cache policies
 ```
@@ -95,6 +97,9 @@ npm run test:e2e
 
 # Deploy Cloudflare Worker + D1 schema updates
 bash workers/squadwar-edge/setup-d1.sh
+
+# Build & deploy the full Next.js app to Cloudflare Workers (`squardwar`)
+npm run build:cf && npx wrangler deploy --dry-run
 
 # Full local check + git push + Vercel production deploy + live HTTP smoke test
 npm run deploy -- "your commit message"

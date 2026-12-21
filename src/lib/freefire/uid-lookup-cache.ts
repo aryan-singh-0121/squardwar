@@ -56,14 +56,14 @@ function hydrateFromDiskIfNeeded(filePath: string): void {
   }
 
   try {
-    if (!fs.existsSync(filePath)) {
+    if (!fs.existsSync(/*turbopackIgnore: true*/ filePath)) {
       return;
     }
-    const stat = fs.statSync(filePath);
+    const stat = fs.statSync(/*turbopackIgnore: true*/ filePath);
     if (stat.mtimeMs === cachedFileMtimeMs) {
       return;
     }
-    const raw = fs.readFileSync(filePath, 'utf8');
+    const raw = fs.readFileSync(/*turbopackIgnore: true*/ filePath, 'utf8');
     if (!raw.trim()) {
       cachedFileMtimeMs = stat.mtimeMs;
       return;
@@ -162,7 +162,7 @@ export function writePersistentUidCache<T>(
       await fs.promises.writeFile(tmpPath, JSON.stringify(payloadObj), 'utf8');
       await fs.promises.rename(tmpPath, filePath);
       try {
-        cachedFileMtimeMs = fs.statSync(filePath).mtimeMs;
+        cachedFileMtimeMs = fs.statSync(/*turbopackIgnore: true*/ filePath).mtimeMs;
       } catch {
         // Ignore stat error after rename
       }
@@ -188,8 +188,8 @@ export function clearPersistentUidCacheForTests(): void {
   const target = cachedFilePath || getFreeFireUidCacheFilePath();
   cachedFilePath = '';
   try {
-    if (target && fs.existsSync(target)) {
-      fs.unlinkSync(target);
+    if (target && fs.existsSync(/*turbopackIgnore: true*/ target)) {
+      fs.unlinkSync(/*turbopackIgnore: true*/ target);
     }
   } catch {
     // Ignore cleanup errors during tests

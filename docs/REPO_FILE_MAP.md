@@ -1,6 +1,6 @@
 # Squad War — Complete Git Repository File & Feature Map
 
-Total Tracked & Indexed Files: **544** | Inline-Commented Source/SQL/Script/Config Files: **418**
+Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Config Files: **420**
 
 > Every code, SQL migration, workflow, script, stylesheet, Java, and Android XML file includes a dedicated header comment at the top explaining what work it performs and which Squad War features it controls. Strict JSON (`*.json`, `wrangler.jsonc`), binary images, icons, and the verbatim Google verification HTML token cannot hold inline comments safely, so their complete roles and controlled features are indexed right here alongside every code file.
 
@@ -110,10 +110,11 @@ Total Tracked & Indexed Files: **544** | Inline-Commented Source/SQL/Script/Conf
 | --- | --- | --- |
 | `docs/REPO_FILE_MAP.md` | Complete file-by-file Git repository feature directory | Documents every tracked file (code, SQL, scripts, configs, JSON & static media). |
 
-## `public` (7)
+## `public` (8)
 
 | File | Kya Kam Hai (Job) | Features Controlled |
 | --- | --- | --- |
+| `public/_headers` | Cloudflare Workers Assets cache rules | Enforces 1-year immutable Cache-Control headers on `/_next/static/*`. |
 | `public/file.svg` | Static vector icon/logo graphic | Lightweight inline or public SVG asset. |
 | `public/globe.svg` | Static vector icon/logo graphic | Lightweight inline or public SVG asset. |
 | `public/google8008b6226c39aa3d.html` | Google Search Console verification file | Exact token verified by Google Search Console property ownership check. |
@@ -189,7 +190,7 @@ Total Tracked & Indexed Files: **544** | Inline-Commented Source/SQL/Script/Conf
 | --- | --- | --- |
 | `public/logo/arenax-logo.svg` | PWA / Brand / Android launcher icon asset | Favicons, manifest icons (`192px`/`512px`), brand SVG & Android mipmap drawables. |
 
-## `Root Configs & Guides` (22)
+## `Root Configs & Guides` (24)
 
 | File | Kya Kam Hai (Job) | Features Controlled |
 | --- | --- | --- |
@@ -208,6 +209,7 @@ Total Tracked & Indexed Files: **544** | Inline-Commented Source/SQL/Script/Conf
 | `eslint.config.mjs` | Framework/tooling config (eslint.config.mjs) controlling build, lint, or test setup. |  |
 | `knip.json` | Dead-code analyzer configuration | Configures public/sw.js and Worker entrypoints for `npx knip` static audit. |
 | `next.config.ts` | Framework/tooling config (next.config.ts) controlling build, lint, or test setup. |  |
+| `open-next.config.ts` | Cloudflare OpenNext adapter configuration | Configures `@opennextjs/cloudflare` server/edge adapter behavior for Workers builds. |
 | `package-lock.json` | Locked dependency resolution tree | Guarantees reproducible deterministic npm ci / Vercel / Docker builds. |
 | `package.json` | NPM workspace manifest & scripts | Declares Next 16, React 19, Supabase, Zod, next-intl & verify/deploy scripts. |
 | `playwright.config.ts` | Framework/tooling config (playwright.config.ts) controlling build, lint, or test setup. |  |
@@ -215,6 +217,7 @@ Total Tracked & Indexed Files: **544** | Inline-Commented Source/SQL/Script/Conf
 | `tsconfig.json` | Strict TypeScript compiler config | Sets `@/*` path alias, bundler module resolution, strict mode & Next TS plugin. |
 | `vercel.json` | Vercel edge & cron config | Pins Mumbai `bom1` region, sets CDN Cache-Control on robots/sitemap/manifest & 2 crons. |
 | `vitest.config.mjs` | Framework/tooling config (vitest.config.mjs) controlling build, lint, or test setup. |  |
+| `wrangler.jsonc` | Cloudflare Workers deployment config (`squardwar`) | Configures `.open-next/worker.js`, `ASSETS`, `IMAGES`, `WORKER_SELF_REFERENCE` (`squardwar`), logs & traces. |
 
 ## `scripts` (3)
 

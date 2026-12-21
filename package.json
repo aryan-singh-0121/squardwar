@@ -1,10 +1,14 @@
 {
-  "name": "arenax",
+  "name": "squardwar",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:cf": "opennextjs-cloudflare build",
+    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -30,7 +34,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
-    "next": "16.5.0",
+    "next": "16.5.3",
     "next-intl": "^4.16.3",
     "nodemailer": "^10.6.5",
     "qrcode": "^1.5.4",
@@ -42,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@playwright/test": "^1.59.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
@@ -49,11 +54,12 @@
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
     "eslint": "^10",
-    "eslint-config-next": "16.5.0",
+    "eslint-config-next": "16.5.3",
     "react-scan": "^0.5.7",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "wrangler": "^4.176.1"
   },
   "browserslist": [
     "chrome >= 100",

@@ -52,10 +52,13 @@ yarn-error.log*
 .vercel
 supabase/.temp/
 .wrangler/
+/.open-next/
+.dev.vars*
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+cloudflare-env.d.ts
 
 # android apk binaries & signing keys
 *.apk
