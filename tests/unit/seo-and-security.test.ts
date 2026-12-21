@@ -183,6 +183,10 @@ describe('Technical SEO & Production Credential Guards', () => {
     expect(resolveRequestSiteUrl('squadwar.vercel.app', 'https')).toBe('https://squadwar.vercel.app');
     expect(resolveRequestSiteUrl('squadwar-india.vercel.app', 'https')).toBe('https://squadwar-india.vercel.app');
     expect(resolveRequestSiteUrl('playsquadwar.vercel.app', 'https')).toBe('https://playsquadwar.vercel.app');
+    expect(resolveRequestSiteUrl('squardwar-production.up.railway.app', 'https')).toBe(
+      'https://squardwar-production.up.railway.app'
+    );
+    expect(resolveRequestSiteUrl('squardwar.onrender.com', 'https')).toBe('https://squardwar.onrender.com');
     expect(resolveRequestSiteUrl('squad-war-wheat.vercel.app', 'https')).toBe('https://squad-war-wheat.vercel.app');
     expect(resolveRequestSiteUrl('evil-phish.example.com', 'https')).toBe('https://squad-war-wheat.vercel.app');
     expect(resolveRequestSiteUrl('evil-phish.vercel.app', 'https')).toBe('https://squad-war-wheat.vercel.app');

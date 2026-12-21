@@ -152,6 +152,24 @@ describe('Cloudflare security & rate limiting', () => {
     );
     const workerHost = await verifyTurnstileDetailed('cf-turnstile-token-worker-003', '203.0.113.3', 'squadwar_auth');
     expect(workerHost.success).toBe(true);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, action: 'squadwar_auth', hostname: 'squardwar-production.up.railway.app' }),
+        { status: 200 }
+      )
+    );
+    const railwayHost = await verifyTurnstileDetailed('cf-turnstile-token-railway-004', '203.0.113.4', 'squadwar_auth');
+    expect(railwayHost.success).toBe(true);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, action: 'squadwar_auth', hostname: 'squardwar.onrender.com' }),
+        { status: 200 }
+      )
+    );
+    const renderHost = await verifyTurnstileDetailed('cf-turnstile-token-render-005', '203.0.113.5', 'squadwar_auth');
+    expect(renderHost.success).toBe(true);
   });
 
   it('enforces sliding-window API rate limits cleanly', () => {

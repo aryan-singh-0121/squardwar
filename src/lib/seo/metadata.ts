@@ -41,7 +41,11 @@ function isTrustedSquadWarAliasHost(hostname: string): boolean {
       hostname.includes('squad-war')
     );
   }
-  if (hostname.endsWith('.workers.dev')) {
+  if (
+    hostname.endsWith('.workers.dev') ||
+    hostname.endsWith('.up.railway.app') ||
+    hostname.endsWith('.onrender.com')
+  ) {
     return hostname.includes('squadwar') || hostname.includes('squardwar');
   }
   return false;

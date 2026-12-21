@@ -30,6 +30,7 @@ ARG NEXT_PUBLIC_SITE_URL
 ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 ARG NEXT_PUBLIC_VAPID_PUBLIC_KEY
 ARG NEXT_PUBLIC_REAL_INR_ENABLED=false
+ARG NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED=false
 ARG NEXT_PUBLIC_ALLOW_DIRECT_QR_MATCH_ENTRY=false
 ARG NEXT_PUBLIC_GSC_VERIFICATION_TOKEN
 
@@ -58,6 +59,6 @@ USER nextjs
 EXPOSE 3000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
-  CMD wget -qO- http://127.0.0.1:3000/api/v1/freefire/player?uid=123456 >/dev/null 2>&1 || exit 1
+  CMD sh -c 'wget -qO- "http://127.0.0.1:${PORT:-3000}/api/health" >/dev/null 2>&1 || exit 1'
 
 CMD ["npm", "run", "start"]

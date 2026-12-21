@@ -335,6 +335,13 @@ function applySecurityMetadataHeaders(
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  if (pathname === '/api/health') {
+    const response = NextResponse.next();
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    return response;
+  }
+
   const cf = resolveCloudflareContext(request.headers);
   const originCheck = verifyCloudflareOriginRequest(request.headers, request.headers.get('host'));
   if (!originCheck.allowed) {
@@ -396,6 +403,7 @@ export async function proxy(request: NextRequest) {
   ) {
     const response = NextResponse.next();
     const isStatelessPublicEndpoint =
+      pathname === '/api/health' ||
       (pathname === '/api/v1/tournaments' && request.method === 'GET') ||
       pathname === '/llms.txt' ||
       pathname === '/llms-full.txt' ||

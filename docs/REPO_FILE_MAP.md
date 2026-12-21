@@ -1,6 +1,6 @@
 # Squad War — Complete Git Repository File & Feature Map
 
-Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Config Files: **420**
+Total Tracked & Indexed Files: **550** | Inline-Commented Source/SQL/Script/Config Files: **423**
 
 > Every code, SQL migration, workflow, script, stylesheet, Java, and Android XML file includes a dedicated header comment at the top explaining what work it performs and which Squad War features it controls. Strict JSON (`*.json`, `wrangler.jsonc`), binary images, icons, and the verbatim Google verification HTML token cannot hold inline comments safely, so their complete roles and controlled features are indexed right here alongside every code file.
 
@@ -190,7 +190,7 @@ Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Conf
 | --- | --- | --- |
 | `public/logo/arenax-logo.svg` | PWA / Brand / Android launcher icon asset | Favicons, manifest icons (`192px`/`512px`), brand SVG & Android mipmap drawables. |
 
-## `Root Configs & Guides` (24)
+## `Root Configs & Guides` (26)
 
 | File | Kya Kam Hai (Job) | Features Controlled |
 | --- | --- | --- |
@@ -213,6 +213,8 @@ Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Conf
 | `package-lock.json` | Locked dependency resolution tree | Guarantees reproducible deterministic npm ci / Vercel / Docker builds. |
 | `package.json` | NPM workspace manifest & scripts | Declares Next 16, React 19, Supabase, Zod, next-intl & verify/deploy scripts. |
 | `playwright.config.ts` | Framework/tooling config (playwright.config.ts) controlling build, lint, or test setup. |  |
+| `railway.toml` | Railway Railpack build, memory-bounded runtime & `/api/health` deploy configuration. | Configures Railway `RAILPACK` build, `NODE_OPTIONS` heap cap, healthcheckPath & restart policy. |
+| `render.yaml` | Render free-tier Blueprint spec for one-click Squad War Node web service hosting. | Configures Singapore `plan: free` web service, `/api/health` check, proxy flags & secret prompts. |
 | `skills-lock.json` | Installed agent skills lockfile | Records versions/hashes of workspace `.agents/` assistant skills. |
 | `tsconfig.json` | Strict TypeScript compiler config | Sets `@/*` path alias, bundler module resolution, strict mode & Next TS plugin. |
 | `vercel.json` | Vercel edge & cron config | Pins Mumbai `bom1` region, sets CDN Cache-Control on robots/sitemap/manifest & 2 crons. |
@@ -233,7 +235,7 @@ Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Conf
 | --- | --- | --- |
 | `src/proxy.ts` | Edge request proxy enforcing CSP, Cloudflare origin guard, API rate limits, X-Robots-Tag & auth. | Room seat booking, Team A/B selection & seat switching, Fixed-email 6-digit OTP emails (SMTP/Resend), Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control (+2 more) |
 
-## `src/app` (142)
+## `src/app` (143)
 
 | File | Kya Kam Hai (Job) | Features Controlled |
 | --- | --- | --- |
@@ -311,6 +313,7 @@ Total Tracked & Indexed Files: **547** | Inline-Commented Source/SQL/Script/Conf
 | `src/app/[locale]/tournaments/page.tsx` | Next.js Server page rendering view & SEO metadata for /[locale]/tournaments. | SEO/SXO canonical metadata, JSON-LD & AI crawler headers |
 | `src/app/[locale]/winners/loading.tsx` | App Router metadata/PWA/auth route handler (loading). |  |
 | `src/app/[locale]/winners/page.tsx` | Next.js Server page rendering view & SEO metadata for /[locale]/winners. | SEO/SXO canonical metadata, JSON-LD & AI crawler headers, Rolling 7-day winners & daily IST leaderboard standings |
+| `src/app/api/health/route.ts` | Lightweight unauthenticated runtime health check endpoint (`GET`/`HEAD` `/api/health`). | Railway/Render/Docker readiness probes with zero DB overhead and `Cache-Control: no-store`. |
 | `src/app/api/v1/admin/announcements/route.ts` | Backend API route (POST) handling /api/v1/admin/announcements requests. | Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control |
 | `src/app/api/v1/admin/cms/route.ts` | Backend API route (POST) handling /api/v1/admin/cms requests. | Super-Admin & Staff-Admin RBAC access control |
 | `src/app/api/v1/admin/matches/pause/route.ts` | Backend API route (POST) handling /api/v1/admin/matches/pause requests. | Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control |

@@ -1,0 +1,18 @@
+# Purpose: Railway deployment and Railpack build configuration for Squad War Next.js production hosting.
+# Features & Responsibilities:
+# - Selects the official Railpack builder with Node `npm run build` compilation.
+# - Sets `NODE_ENV=production` and bounds Node heap (`--max-old-space-size=384`) at runtime only so devDependencies install cleanly.
+# - Configures `/api/health` readiness probes (`healthcheckPath`, `healthcheckTimeout = 120`) without touching Supabase.
+# - Enables automatic restart recovery (`ON_FAILURE`, max 5 retries) for resilient public serving on `*.up.railway.app`.
+# - Leaves Next.js SSR, API routes, proxy middleware, and Turnstile verification fully operational outside Vercel.
+
+[build]
+builder = "RAILPACK"
+buildCommand = "npm run build"
+
+[deploy]
+startCommand = "NODE_ENV=production NODE_OPTIONS='--max-old-space-size=384' npm run start"
+healthcheckPath = "/api/health"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

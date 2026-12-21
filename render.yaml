@@ -1,0 +1,87 @@
+# Purpose: Render Blueprint specification for one-click Squad War Node web service free-tier deployment.
+# Features & Responsibilities:
+# - Provisions a free Node web service (`squardwar`) in Singapore (`plan: free`, closest free Render region to India).
+# - Runs `npm ci --include=dev && npm run build` so TypeScript and Tailwind compile cleanly even with `NODE_ENV=production`.
+# - Bounds Node heap (`--max-old-space-size=384`) inside `startCommand` to fit comfortably inside Render's 512MB RAM cap.
+# - Points Render HTTP readiness checks to `/api/health` for fast container warm-up without database or Supabase overhead.
+# - Configures non-Vercel proxy/HTTPS/Turnstile flags safely while marking all credentials and keys `sync: false`.
+
+services:
+  - type: web
+    name: squardwar
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: NODE_OPTIONS="--max-old-space-size=384" npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: ENFORCE_HTTPS
+        value: "true"
+      - key: CLOUDFLARE_ORIGIN_GUARD
+        value: "false"
+      - key: REQUIRE_CLOUDFLARE_TURNSTILE
+        value: "true"
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://squardwar.onrender.com
+      - key: NEXT_PUBLIC_REAL_INR_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_MANUAL_AR_TOPUP_ENABLED
+        value: "false"
+      - key: NEXT_PUBLIC_ALLOW_DIRECT_QR_MATCH_ENTRY
+        value: "false"
+      - key: FREEFIRE_API_BASE_URL
+        value: https://siambhau69.eu.cc
+      - key: GMAIL_SMTP_USER
+        value: aryanrajppm@gmail.com
+      - key: GMAIL_REPLY_TO
+        value: aryanrajppm@gmail.com
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: NEXT_PUBLIC_VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: RATE_LIMIT_SALT
+        sync: false
+      - key: FFADMIN_USERNAME
+        sync: false
+      - key: FFADMIN_PASSWORD
+        sync: false
+      - key: FFADMIN_PASSCODE
+        sync: false
+      - key: FFADMIN_SESSION_SECRET
+        sync: false
+      - key: CRON_SECRET
+        sync: false
+      - key: EMAIL_READER_WEBHOOK_SECRET
+        sync: false
+      - key: BANK_ALERT_GMAIL
+        sync: false
+      - key: GMAIL_APP_PASSWORD
+        sync: false
+      - key: FREEFIRE_API_KEY
+        sync: false
+      - key: FREEFIRE_API_KEYS
+        sync: false
+      - key: NEXT_PUBLIC_GSC_VERIFICATION_TOKEN
+        sync: false
