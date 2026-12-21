@@ -1,8 +1,11 @@
 /**
- * Centralized payment & token economy policy flags.
- *
- * Real INR movement (UPI/PG top-ups and INR withdrawals) stays disabled by default
- * until a licensed payment gateway, KYC/age checks, and tax/refund rules are configured.
+ * File: src/lib/utilities/payment-policy.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: REAL_INR_DISABLED_CODE, TOKEN_ENTRY_REQUIRED_CODE, REAL_INR_DISABLED_MESSAGE, DIRECT_QR_MATC...
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Existing note: Centralized payment & token economy policy flags. Real INR movement (UPI PG to...
  */
 
 export const REAL_INR_DISABLED_CODE = 'REAL_INR_DISABLED';

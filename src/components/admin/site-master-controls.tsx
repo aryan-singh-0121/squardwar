@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/site-master-controls.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: SiteMasterControls.
+ * APIs: /api/v1/admin/cms, /api/v1/tournaments, /api/v1/admin/notifications/push, /api/v1/cron/cache-cl...
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {

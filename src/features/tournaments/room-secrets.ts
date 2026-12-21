@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/room-secrets.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: AdminRoomSecretEntry, upsertMatchRoomCredentials, getAdminRoomSecretsMap.
+ * DB tables: match_room_secrets | RPCs: upsert_match_room_secret.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';

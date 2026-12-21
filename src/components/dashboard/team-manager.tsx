@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/team-manager.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: TeamManager.
+ * APIs: /api/v1/teams, /api/v1/teams/members, /api/v1/registrations.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

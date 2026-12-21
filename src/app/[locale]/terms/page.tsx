@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/terms/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/terms.
+ * Exports: generateMetadata, TermsPage.
+ * Key internal imports: @/lib/seo/metadata, @/components/seo/public-landing-shell.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { PublicSeoLandingShell } from '@/components/seo/public-landing-shell';

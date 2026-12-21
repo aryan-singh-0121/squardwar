@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/ui-and-admin-declaration-rules.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating UI updates, split layout, and passcode 92291...
+ * Declarations: TOURNAMENT_ID, MATCH_ID, PLAYER_ID, TEAM_ID, mockDbState, makeMockQuery | Suites: UI up...
+ * Key internal imports: @/lib/tournaments/result-declaration, @/app/api/v1/admin/matches/winners/route.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { NextRequest } from 'next/server';

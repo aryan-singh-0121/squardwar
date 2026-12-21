@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/profile/generate-username/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/profile/generate-username.
+ * Exports: POST.
+ * DB tables: profiles.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/profile/ge...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

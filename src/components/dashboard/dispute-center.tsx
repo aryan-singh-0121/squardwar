@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/dispute-center.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: DisputeCenter.
+ * APIs: /api/v1/disputes.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { LifeBuoy, Upload } from 'lucide-react';

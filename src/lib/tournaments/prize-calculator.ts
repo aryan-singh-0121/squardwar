@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/tournaments/prize-calculator.ts
+ * Purpose: Core library utility (tournaments) providing security, caching, external API, or validation primitives.
+ * Exports: PrizeRecommendation, getRecommendedRoomSlots, sanitizeMatchSlotCount, getEstimatedPlayersCou...
+ * Key internal imports: @/types/database.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { GameMode, TournamentMode } from '@/types/database';
 
 export interface PrizeRecommendation {

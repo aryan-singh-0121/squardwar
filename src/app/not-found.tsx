@@ -1,3 +1,13 @@
+/**
+ * File: src/app/not-found.tsx
+ * Purpose: Next.js special App Router route/metadata handler (not-found.tsx).
+ * Exports: metadata, RootNotFoundPage.
+ * Imports: next, next/link, lucide-react.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShieldAlert, Home, Trophy, BookOpen } from 'lucide-react';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/matches/route.ts
+ * Purpose: Next.js App Router API handler serving POST/PUT/PATCH requests at /api/v1/admin/matches.
+ * Exports: POST, PUT, PATCH.
+ * DB tables: match_teams, matches | RPCs: admin_cancel_match.
+ * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/matc...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { adminCancelMatchSchema, matchUpsertSchema, roomCredentialsSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

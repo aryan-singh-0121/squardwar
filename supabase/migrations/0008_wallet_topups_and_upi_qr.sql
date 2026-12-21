@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0008_wallet_topups_and_upi_qr.sql
+-- Purpose: Squad War Migration 0008: 1. Wallet Add Cash -> A Tokens Top-Up Requests (amarmgr229-2@okhdfc...
+-- Creates tables: public.wallet_topup_requests.
+-- Defines functions/RPCs: public.request_wallet_topup, public.process_wallet_topup_request, pub...
+-- RLS policies configured: wallet_topups_select_own_or_admin.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0008:
 -- 1. Wallet Add Cash -> A Tokens Top-Up Requests (amarmgr229-2@okhdfcbank UPI QR + UTR)
 -- 2. Strict UTR enforcement (min 8 alphanumeric chars) on direct match entry & add-cash for Email Payment Reader

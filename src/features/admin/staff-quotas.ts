@@ -1,3 +1,13 @@
+/**
+ * File: src/features/admin/staff-quotas.ts
+ * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Exports: StaffQuotaRecord, DEFAULT_STAFF_QUOTA, getAllStaffQuotaMap, getStaffQuota, setStaffQuotaLimi...
+ * DB tables: staff_admins | RPCs: consume_staff_admin_quota.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';

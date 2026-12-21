@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0036_match_tickets_and_immediate_room.sql
+-- Purpose: Ensure every approved quick-entry registration receives an active Match Ticket and backfill t...
+-- Operates on Squad War database schema objects.
+-- Executes transactional schema & data constraints.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Ensure every approved quick-entry registration receives an active Match Ticket
 -- and backfill tickets for existing approved registrations.
 

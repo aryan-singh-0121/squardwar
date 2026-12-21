@@ -1,3 +1,13 @@
+/**
+ * File: src/features/results/service.ts
+ * Purpose: Backend domain service module for results business logic and data orchestration.
+ * Exports: DailyLeaderboardPlayerRow, GlobalLeaderboardTeamRow, filterWeeklyWinnersPlayers, getDailyAll...
+ * DB tables: profiles, match_results, token_transactions, team_members, leaderboard_player_view (+3 mor...
+ * Caching: unstable_cache, readCloudflareEdgeCache, writeCloudflareEdgeCache (+1 more).
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

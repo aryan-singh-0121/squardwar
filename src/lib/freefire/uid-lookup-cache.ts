@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/freefire/uid-lookup-cache.ts
+ * Purpose: Core library utility (freefire) providing security, caching, external API, or validation primitives.
+ * Exports: PersistentUidCacheRecord, getFreeFireUidCacheFilePath, readPersistentUidCache, writePersiste...
+ * Imports: node:fs, node:os, node:path.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

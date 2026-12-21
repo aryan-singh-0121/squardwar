@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/tournaments/loading.tsx
+ * Purpose: Next.js special App Router route/metadata handler (loading.tsx).
+ * Exports: TournamentsLoadingSkeleton.
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 export default function TournamentsLoadingSkeleton() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-10 sm:px-6 lg:px-8 animate-pulse">

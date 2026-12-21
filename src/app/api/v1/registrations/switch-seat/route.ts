@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/registrations/switch-seat/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/registrations/switch-seat.
+ * Exports: POST.
+ * DB tables: profiles | RPCs: switch_tournament_room_seat.
+ * Security: getFastAuthUser, checkSharedRateLimit, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/registrati...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

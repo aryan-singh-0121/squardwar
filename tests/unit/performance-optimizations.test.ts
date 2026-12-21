@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/performance-optimizations.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Squad War Performance Optimizations.
+ * Declarations: rateLimitMock, origEnv | Suites: Squad War Performance Optimizations.
+ * Key internal imports: @/lib/cloudflare/edge-client.
+ * Security: getAuthSessionContext, getFastAuthUser, checkSharedRateLimit (+1 more) | Caching: readCloud...
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';

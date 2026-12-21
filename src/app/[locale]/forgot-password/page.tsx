@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/app/[locale]/forgot-password/page.tsx
+ * Purpose: Next.js Client Page component rendering route /[locale]/forgot-password.
+ * Exports: ForgotPasswordPage.
+ * APIs: /api/v1/auth/session-summary, /api/v1/auth/password-reset/otp, /api/v1/profile/verify-lock.
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter, useTranslations.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {

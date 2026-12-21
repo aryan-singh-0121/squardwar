@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/ffadmin/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/ffadmin.
+ * Exports: dynamic, generateMetadata, FfadminPage.
+ * Key internal imports: @/lib/auth/ffadmin, @/components/admin/ffadmin-login-form, @/lib/seo/metadata.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { createCaptchaChallenge, getFfadminSessionFromCookies } from '@/lib/auth/ffadmin';

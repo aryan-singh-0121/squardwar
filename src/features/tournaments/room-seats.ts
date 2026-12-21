@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/room-seats.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: AdminAssignedSeatRecord, resolveEffectiveSeatSide, getAdminAssignedRoomSeats, removeAdminAss...
+ * DB tables: match_room_seat_overrides, announcements.
+ * Caching: unstable_cache, revalidatePublicTag.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import type { RoomSeatEntry } from '@/features/tournaments/service';

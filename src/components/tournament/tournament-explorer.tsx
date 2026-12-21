@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-explorer.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentExplorer.
+ * Key internal imports: @/components/ui/esports-select, @/types/database, @/components/ui/input, @/comp...
+ * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useTranslations.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';

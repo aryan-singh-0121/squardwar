@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0023_database_hardening_and_performance.sql
+-- Purpose: Squad War Migration 0023: Database Hardening, Indexing & Query Optimization 1. SQL-side Treas...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.get_treasury_pool_totals, public.verify_staff_admin_login, pub...
+-- Indexes created: idx_token_transactions_recon.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0023: Database Hardening, Indexing & Query Optimization
 -- 1. SQL-side Treasury aggregate RPC (replaces 2000-row JS transfer loop)
 -- 2. Covering index on token_transactions for fast wallet reconciliation

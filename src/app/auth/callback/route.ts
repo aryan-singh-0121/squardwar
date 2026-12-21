@@ -1,3 +1,13 @@
+/**
+ * File: src/app/auth/callback/route.ts
+ * Purpose: Next.js special App Router route/metadata handler (route.ts).
+ * Exports: GET.
+ * DB tables: profiles, user_roles | RPCs: claim_welcome_and_referral.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

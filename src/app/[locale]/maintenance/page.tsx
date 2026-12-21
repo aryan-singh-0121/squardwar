@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/maintenance/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/maintenance.
+ * Exports: dynamic, generateMetadata, MaintenancePage.
+ * Key internal imports: @/features/website-editor/service, @/components/layout/maintenance-screen, @/li...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { MaintenanceScreen } from '@/components/layout/maintenance-screen';

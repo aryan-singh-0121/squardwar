@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/ffadmin-login-form.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: FfadminLoginForm.
+ * APIs: /api/v1/ffadmin/login.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { ShieldAlert, Lock, KeyRound, RefreshCw, Eye, EyeOff, Flame, UserCheck } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

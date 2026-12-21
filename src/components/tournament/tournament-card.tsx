@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-card.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentCard.
+ * Key internal imports: @/i18n/navigation, @/types/database, @/lib/utilities/cn, @/lib/utilities/poster...
+ * Client Component ('use client') | Hooks: useTranslations.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useLocale, useTranslations } from 'next-intl';
 import { MapPin, Trophy, Users, ChevronRight, Coins } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

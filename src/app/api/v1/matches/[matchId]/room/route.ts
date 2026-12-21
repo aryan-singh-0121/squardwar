@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/matches/[matchId]/room/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/matches/[matchId]/room.
+ * Exports: POST.
+ * DB tables: matches | RPCs: get_match_room_credentials.
+ * Security: getFastAuthUser, checkSharedRateLimit.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/matches/[m...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

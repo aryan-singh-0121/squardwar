@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/players/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/players.
+ * Exports: dynamic, AdminPlayersPage.
+ * DB tables: profiles, user_roles, token_wallets, result_disputes.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

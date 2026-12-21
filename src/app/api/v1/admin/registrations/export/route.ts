@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/registrations/export/route.ts
+ * Purpose: Next.js App Router API handler serving GET requests at /api/v1/admin/registrations/export.
+ * Exports: GET.
+ * DB tables: registrations.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/regi...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { escapeCsvCell, isUuid } from '@/lib/utilities/upload-security';

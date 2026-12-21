@@ -1,3 +1,12 @@
+# =============================================================================
+# File: .gitignore
+# Purpose: Git ignore rules protecting local secrets, dependencies, build artifacts & APK keys.
+# Operations: Cloudflare Wrangler D1/Worker deploy.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
@@ -13,9 +22,14 @@
 # testing
 /coverage
 
-# next.js
+# next.js & static analysis
 /.next/
+/.next-analyze/
 /out/
+
+# playwright artifacts
+/playwright-report/
+/test-results/
 
 # production
 /build

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/referral-rewards-panel.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: ReferralRewardsPanel.
+ * APIs: /api/v1/referrals.
+ * Client Component ('use client') | Hooks: useState, useEffect, useCallback.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

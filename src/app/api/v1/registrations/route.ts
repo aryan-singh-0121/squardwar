@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/registrations/route.ts
+ * Purpose: Next.js App Router API handler serving POST/PATCH requests at /api/v1/registrations.
+ * Exports: POST, PATCH.
+ * DB tables: tournaments, registrations, notifications, admin_activity_logs | RPCs: register_team_for_t...
+ * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/registrati...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { submitRegistrationSchema } from '@/lib/validation/schemas';

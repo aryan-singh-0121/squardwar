@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/cms/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/cms.
+ * Exports: POST.
+ * DB tables: site_settings, admin_activity_logs.
+ * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/cms.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { cmsSettingsSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

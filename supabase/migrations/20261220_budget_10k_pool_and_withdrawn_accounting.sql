@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/20261220_budget_10k_pool_and_withdrawn_accounting.sql
+-- Purpose: Squad War Migration 20261220: Budget-Pool 10,000 Accounting Remaining out of 10,000 = 10,000...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.enforce_treasury_10000_cap, public.get_treasury_pool_totals.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 20261220: Budget-Pool 10,000 Accounting
 -- Remaining out of 10,000 = 10,000 - (Available A + Reserved A) - Total Withdrawn
 -- so Remaining + In User Accounts + Total Withdrawn = 10,000 strictly reconciles.

@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0033_referral_first_deposit_8pct_and_staff_quotas.sql
+-- Purpose: 0033_referral_first_deposit_8pct_and_staff_quotas.sql 1. Remove +9 AR signup / welcome bonus...
+-- Alters tables: public.referrals, public.staff_admins.
+-- Defines functions/RPCs: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- 0033_referral_first_deposit_8pct_and_staff_quotas.sql
 -- 1. Remove +9 AR signup / welcome bonus and signup referral bonus.
 -- 2. Award referrer 8% AR Tokens (capped at max 100 AR) ONLY on referred user's

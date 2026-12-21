@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/wallet/topup/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST/PATCH requests at /api/v1/wallet/topup.
+ * Exports: GET, POST, PATCH.
+ * DB tables: wallet_topup_requests, profiles | RPCs: request_wallet_topup, process_wallet_topup_request.
+ * Security: getAuthorizedAdminContext, getFastAuthUser, checkSharedRateLimit (+1 more).
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/wallet/topup.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/announcements/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/announcements.
+ * Exports: POST.
+ * DB tables: announcements, team_members, profiles, notifications.
+ * Security: getAuthorizedAdminContext, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/anno...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { announcementSchema } from '@/lib/validation/schemas';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';

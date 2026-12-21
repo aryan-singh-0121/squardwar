@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/matches/seats/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST/DELETE requests at /api/v1/admin/matches/seats.
+ * Exports: GET, POST, DELETE.
+ * RPCs: get_tournament_room_seats.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/matc...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

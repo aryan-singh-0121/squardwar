@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: workers/squadwar-edge/setup-d1.sh
+# Purpose: Executable automation shell script (setup-d1.sh) for build, setup, or deployment.
+# Operations: Cloudflare Wrangler D1/Worker deploy.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 cd "$(dirname "$0")"

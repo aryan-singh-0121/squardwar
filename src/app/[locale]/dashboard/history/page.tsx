@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/history/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/history.
+ * Exports: dynamic, DashboardHistoryPage.
+ * DB tables: token_transactions, withdrawal_requests.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { getUserMatchHistory } from '@/features/results/history';

@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: scripts/deploy-oracle.sh
+# Purpose: Executable automation shell script (deploy-oracle.sh) for build, setup, or deployment.
+# Operations: Vitest verification.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 # One-command updater from your Mac to Oracle Cloud VM:

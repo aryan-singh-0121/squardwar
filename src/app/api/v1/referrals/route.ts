@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/referrals/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/referrals.
+ * Exports: GET, POST.
+ * DB tables: token_wallets, profiles, referrals | RPCs: claim_welcome_and_referral.
+ * Security: getFastAuthUser.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/referrals.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

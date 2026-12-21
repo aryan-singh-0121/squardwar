@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/turnstile-client.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: TurnstileAction, checkTrustedTurnstileDevice, verifyClientTurnstile.
+ * APIs: /api/v1/security/turnstile/verify.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 export type TurnstileAction =
   | 'squadwar_auth'
   | 'player_login'

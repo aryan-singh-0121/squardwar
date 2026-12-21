@@ -1,3 +1,13 @@
+/**
+ * File: src/features/auth/admin-access.ts
+ * Purpose: Backend domain service module for auth business logic and data orchestration.
+ * Exports: getAuthorizedAdminContext.
+ * DB tables: staff_admins, user_roles.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

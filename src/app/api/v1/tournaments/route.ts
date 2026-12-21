@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/tournaments/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST/PATCH/DELETE requests at /api/v1/tournaments.
+ * Exports: GET, POST, PATCH, DELETE.
+ * DB tables: tournaments, matches, scoring_rules, admin_activity_logs | RPCs: admin_delete_tournament_s...
+ * Security: getAuthorizedAdminContext, safeParse | Caching: readCloudflareEdgeCache, writeCloudflareEdg...
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/tournaments.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { listPublicTournaments } from '@/features/tournaments/service';
 import { tournamentUpsertSchema } from '@/lib/validation/schemas';

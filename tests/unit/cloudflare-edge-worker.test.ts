@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/cloudflare-edge-worker.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Cloudflare Worker + D1 + R2 configuration an...
+ * Declarations: WORKER_ROOT, createMockD1 | Suites: Cloudflare Worker + D1 + R2 configuration and edge...
+ * APIs: /api/v1/ffadmin/login.
+ * Caching: readCloudflareEdgeCache, writeCloudflareEdgeCache, purgeCloudflareEdgeCache (+2 more).
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/uploads/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/uploads.
+ * Exports: POST.
+ * DB tables: profiles, media_assets.
+ * Security: getAuthorizedAdminContext, checkSharedRateLimit.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/uploads.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

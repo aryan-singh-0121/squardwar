@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0039_security_and_economy_fixes.sql
+-- Purpose: Migration 0039: Withdrawal stage-1 enforcement + ledger-consistent refunds, distributed admin...
+-- Creates tables: internal.revoked_admin_sessions.
+-- Defines functions/RPCs: public.process_withdrawal_request, public.reconcile_wallets_with_ledg...
+-- Indexes created: idx_revoked_admin_sessions_expires_at, idx_match_results_verified_at_created...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Migration 0039: Withdrawal stage-1 enforcement + ledger-consistent refunds,
 -- distributed admin session revocation, and fast SQL daily leaderboard RPC
 

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/navbar.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: Navbar.
+ * Key internal imports: @/lib/constants/app-download, @/i18n/navigation, @/components/ui/button, @/type...
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter, usePathname (+1 more).
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';

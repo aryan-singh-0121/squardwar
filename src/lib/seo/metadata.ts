@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/seo/metadata.ts
+ * Purpose: Core library utility (seo) providing security, caching, external API, or validation primitives.
+ * Exports: getSiteUrl, resolveRequestSiteUrl, buildLanguageAlternates, PageSeoOptions, buildPageMetadata.
+ * Key internal imports: @/i18n/routing.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { routing } from '@/i18n/routing';
 

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/layout.tsx
+ * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Exports: dynamic, metadata, DashboardLayout.
+ * Key internal imports: @/features/auth/session, @/lib/supabase/server, @/lib/auth/mfa, @/lib/permissio...
+ * Security: getAuthSessionContext.
+ * Scope: Wraps descendant pages and nested layouts under /[locale]/dashboard.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { redirect } from 'next/navigation';

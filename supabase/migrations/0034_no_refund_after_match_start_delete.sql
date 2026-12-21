@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0034_no_refund_after_match_start_delete.sql
+-- Purpose: Squad War Migration 0034: Restrict admin_delete_tournament_safe() token refunds strictly to t...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.admin_delete_tournament_safe.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0034:
 -- Restrict admin_delete_tournament_safe() token refunds strictly to tournaments
 -- that have NOT been played yet, are deleted strictly BEFORE their scheduled

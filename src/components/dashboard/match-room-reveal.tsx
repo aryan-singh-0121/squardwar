@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/match-room-reveal.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: MatchRoomRevealList.
+ * Key internal imports: @/features/tournaments/room-reveal-client, @/lib/utilities/cn, @/i18n/navigatio...
+ * Client Component ('use client') | Hooks: useTranslations.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Key, Lock, ShieldAlert, Copy } from 'lucide-react';

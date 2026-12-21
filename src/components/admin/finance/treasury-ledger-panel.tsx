@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/finance/treasury-ledger-panel.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: TreasuryLedgerPanel.
+ * Key internal imports: @/features/wallet/treasury, @/types/database, @/components/ui/card, @/component...
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import type { TreasuryPoolStatus } from '@/features/wallet/treasury';
 import type { TokenTransaction, TokenWallet, WalletAuditLog } from '@/types/database';

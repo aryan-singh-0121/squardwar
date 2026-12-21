@@ -1,3 +1,12 @@
+# =============================================================================
+# File: docker-compose.yml
+# Purpose: Docker Compose orchestration configuring the Squad War web service container.
+# Lines/rules structured for deterministic tooling execution in ..
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 services:
   squadwar:
     build:

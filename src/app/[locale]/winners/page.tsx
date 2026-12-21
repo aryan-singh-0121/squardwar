@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/winners/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/winners.
+ * Exports: revalidate, generateMetadata, WinnersPage.
+ * JSON-LD: CollectionPage, BreadcrumbList, ListItem, ItemList.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with ISR revalidation.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Crown, Radio } from 'lucide-react';

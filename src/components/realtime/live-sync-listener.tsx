@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/realtime/live-sync-listener.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/realtime.
+ * Exports: LiveSyncTarget, LiveSyncListener.
+ * Key internal imports: @/i18n/navigation, @/lib/supabase/env.
+ * Client Component ('use client') | Hooks: useEffect, useRouter.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useId, useRef } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { getSupabasePublicConfig } from '@/lib/supabase/env';

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/cache/retention.ts
+ * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
+ * Exports: TEN_DAYS_MS, DatabaseStorageTelemetry, RetentionRunSummary, purgeExpiredWeeklyMatchHistory,...
+ * DB tables: result_disputes, player_reports, match_results, tournaments, announcements (+1 more) | RPC...
+ * Caching: revalidatePublicTag.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { getIstWeeklyUtcRange } from '@/features/tournaments/service';

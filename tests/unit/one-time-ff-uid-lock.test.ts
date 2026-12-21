@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/one-time-ff-uid-lock.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating One-Time Free Fire UID Lock, Level Persisten...
+ * Declarations: state | Suites: One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enfo...
+ * Key internal imports: @/app/api/v1/freefire/player/route, @/app/api/v1/profile/route, @/app/api/v1/re...
+ * Security: checkSensitiveOperationAal2 | Caching: revalidatePublicTag.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 

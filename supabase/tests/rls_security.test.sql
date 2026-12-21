@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/tests/rls_security.test.sql
+-- Purpose: ArenaX pgTAP Security & RPC Verification Suite Run with: supabase test db (requires pgTAP ext...
+-- Operates on Squad War database schema objects.
+-- Executes transactional schema & data constraints.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX pgTAP Security & RPC Verification Suite
 -- Run with: supabase test db (requires pgTAP extension enabled in test DB)
 

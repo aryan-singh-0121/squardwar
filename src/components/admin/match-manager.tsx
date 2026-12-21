@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/match-manager.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminMatchManager.
+ * APIs: /api/v1/admin/matches/seats, /api/v1/admin/matches, /api/v1/admin/notifications/push, /api/v1/a...
+ * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useCallback (+1 more).
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';

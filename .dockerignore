@@ -1,3 +1,12 @@
+# =============================================================================
+# File: .dockerignore
+# Purpose: Docker build context exclusions keeping secrets and heavy artifacts out of images.
+# Lines/rules structured for deterministic tooling execution in ..
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 node_modules
 .next
 .git

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/features/tournaments/room-reveal-client.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: useMatchRoomReveal.
+ * APIs: /api/v1/matches/.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 

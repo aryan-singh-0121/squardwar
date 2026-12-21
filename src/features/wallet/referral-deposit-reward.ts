@@ -1,3 +1,13 @@
+/**
+ * File: src/features/wallet/referral-deposit-reward.ts
+ * Purpose: Backend domain service module for wallet business logic and data orchestration.
+ * Exports: calculateReferralFirstDepositReward, ensureFirstDepositReferralReward.
+ * DB tables: wallet_topup_requests, referrals, profiles, token_transactions, notifications | RPCs: admi...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';

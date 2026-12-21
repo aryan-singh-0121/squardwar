@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/matches/pause/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/matches/pause.
+ * Exports: POST.
+ * DB tables: tournaments, matches, match_tickets, notifications, admin_activity_logs.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag | Hooks: useState.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/matc...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

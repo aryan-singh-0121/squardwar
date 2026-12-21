@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0030_player_reports_and_ledger_fix.sql
+-- Purpose: 0030_player_reports_and_ledger_fix.sql Adds player_reports table (post-start 10m participant...
+-- Creates tables: public.player_reports.
+-- Executes transactional schema & data constraints.
+-- RLS policies configured: player_reports_select_own_or_admin, player_reports_insert_self.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- 0030_player_reports_and_ledger_fix.sql
 -- Adds player_reports table (post-start 10m participant reporting),
 -- ensures admin_cancel_tournament_and_refund always sets before_balance,

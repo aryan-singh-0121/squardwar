@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0038_security_audit_hardening.sql
+-- Purpose: Migration 0038: Security Audit Hardening 1) Restrict global match room auto-release RPC exclu...
+-- Creates tables: internal.consumed_captcha_nonces.
+-- Defines functions/RPCs: public.consume_captcha_nonce_once.
+-- Indexes created: idx_consumed_captcha_nonces_expires_at.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Migration 0038: Security Audit Hardening
 -- 1) Restrict global match room auto-release RPC exclusively to service_role
 -- 2) Add Postgres-backed atomic single-use CAPTCHA nonce consumption across serverless instances

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/pwa-register.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: hasClientAuthCookie, shouldShowAppDownloadPopup, PwaRegister.
+ * Key internal imports: @/components/ui/button.
+ * Client Component ('use client') | Hooks: useState, useEffect, usePathname, useTranslations.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';

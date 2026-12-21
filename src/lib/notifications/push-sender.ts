@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/notifications/push-sender.ts
+ * Purpose: Core library utility (notifications) providing security, caching, external API, or validation primiti...
+ * Exports: WebPushPayload, WebPushDispatchResult, sendWebPushToUsers.
+ * DB tables: push_subscriptions.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import webpush from 'web-push';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 

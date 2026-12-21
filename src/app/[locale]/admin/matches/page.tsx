@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/matches/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/matches.
+ * Exports: dynamic, TournamentMatchAnalytics, AdminMatchesPage.
+ * DB tables: tournaments, matches, registrations, profiles, token_transactions.
+ * Hooks: useState.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { getAdminRoomSecretsMap } from '@/features/tournaments/room-secrets';

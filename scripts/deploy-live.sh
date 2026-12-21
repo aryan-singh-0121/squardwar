@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: scripts/deploy-live.sh
+# Purpose: Executable automation shell script (deploy-live.sh) for build, setup, or deployment.
+# Operations: Vercel production deploy, Next.js production build, Vitest verification.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/security/cloudflare.ts
+ * Purpose: Core library utility (security) providing security, caching, external API, or validation primitives.
+ * Exports: CloudflareRequestContext, isValidIpAddress, isVerifiedCloudflareProxyRequest, resolveEdgeCli...
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 export interface CloudflareRequestContext {
   ip: string;
   cfRay: string | null;

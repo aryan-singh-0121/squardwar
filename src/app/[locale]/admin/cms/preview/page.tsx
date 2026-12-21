@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/cms/preview/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/cms/preview.
+ * Exports: dynamic, AdminCmsPreviewPage.
+ * Key internal imports: @/features/auth/session, @/lib/permissions/roles, @/features/website-editor/ser...
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Zap } from 'lucide-react';

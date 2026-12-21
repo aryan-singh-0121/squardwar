@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/animations/tournament-hud.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/animations.
+ * Exports: useLiveNowMs, computeHourMinuteCountdown, TournamentCountdown, LiveBroadcastTicker, Segmente...
+ * Imports: react, lucide-react, ./motion-primitives.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { Radio, Timer } from 'lucide-react';
 import { LivePulseBeacon } from './motion-primitives';

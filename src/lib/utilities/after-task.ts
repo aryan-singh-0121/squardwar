@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/after-task.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: scheduleBackgroundTask.
+ * Imports: next/server.
+ * Caching: scheduleBackgroundTask.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { after } from 'next/server';
 
 /**

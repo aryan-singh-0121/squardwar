@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/ai-crawlers-and-otp.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating AI Crawler Permissions & Agentic Markdown Ne...
+ * Directives: module entrypoint | Suites: AI Crawler Permissions & Agentic Markdown Negotiation, OTP &...
+ * APIs: /api/v1/tournaments, /api/v1/public-markdown.
+ * Security: safeParse.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import {

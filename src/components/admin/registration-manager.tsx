@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/registration-manager.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminRegistrationManager.
+ * Buckets: payment-proofs | APIs: /api/v1/registrations, /api/v1/payments/email-verify, /api/v1/admin/r...
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {

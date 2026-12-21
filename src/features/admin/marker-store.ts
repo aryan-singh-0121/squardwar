@@ -1,3 +1,13 @@
+/**
+ * File: src/features/admin/marker-store.ts
+ * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Exports: readAnnouncementMarker, writeAnnouncementMarker.
+ * DB tables: announcements.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 

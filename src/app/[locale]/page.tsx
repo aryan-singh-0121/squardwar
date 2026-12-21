@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale].
+ * Exports: revalidate, generateMetadata, HomePage.
+ * JSON-LD: Organization, ContactPoint, PostalAddress, WebSite (+5 more).
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with ISR revalidation.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';

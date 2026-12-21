@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/validation/schemas.ts
+ * Purpose: Core library utility (validation) providing security, caching, external API, or validation primitives.
+ * Exports: freefireUidSchema, emailRegisterSchema, profileUpdateSchema, createTeamSchema, addTeamMember...
+ * Key internal imports: @/lib/utilities/sanitize.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { z } from 'zod';
 import { stripUnsafeHtml, sanitizeHexColor, sanitizeSafeUrl } from '@/lib/utilities/sanitize';
 

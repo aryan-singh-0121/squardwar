@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0042_weekly_winners_and_7d_history_purge.sql
+-- Purpose: 0042_weekly_winners_and_7d_history_purge.sql Retains strictly 1 week (7 calendar IST days) of...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.purge_expired_weekly_match_history, public.run_database_storag...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- 0042_weekly_winners_and_7d_history_purge.sql
 -- Retains strictly 1 week (7 calendar IST days) of settled user match & winner history
 -- and purges expired 7th-day records daily without touching token_transactions or wallets.

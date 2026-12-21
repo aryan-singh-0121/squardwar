@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/notification-popup.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: NotificationPopupManager.
+ * APIs: /api/v1/push/subscribe.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useId, useState } from 'react';
 import { BellRing, X, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';

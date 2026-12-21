@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/logs/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/logs.
+ * Exports: dynamic, AdminLogsPage.
+ * DB tables: admin_activity_logs.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

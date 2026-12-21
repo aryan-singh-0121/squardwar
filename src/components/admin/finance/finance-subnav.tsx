@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/finance/finance-subnav.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: FinanceSubnav.
+ * Key internal imports: @/i18n/navigation, @/features/wallet/treasury.
+ * Client Component ('use client') | Hooks: usePathname.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { BookOpen, Coins, CreditCard, Sparkles } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 import type { TreasuryPoolStatus } from '@/features/wallet/treasury';

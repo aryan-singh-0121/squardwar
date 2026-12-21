@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/tournaments/[slug]/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/tournaments/[slug].
+ * Exports: revalidate, dynamicParams, generateStaticParams, generateMetadata, TournamentDetailPage.
+ * JSON-LD: SportsEvent, VirtualLocation, Organization, Offer (+2 more).
+ * Hooks: useState.
+ * Scope: Rendered inside [locale] layout with ISR revalidation.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/profile/route.ts
+ * Purpose: Next.js App Router API handler serving GET/PATCH requests at /api/v1/profile.
+ * Exports: GET, PATCH.
+ * DB tables: profiles.
+ * Security: getFastAuthUser, checkSensitiveOperationAal2, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/profile.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

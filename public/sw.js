@@ -1,3 +1,13 @@
+/**
+ * File: public/sw.js
+ * Purpose: Progressive Web App Service Worker handling static asset caching, 10-day cleanup & private route bypass.
+ * Declarations: CACHE_NAME, CACHE_TTL_MS, CACHE_META_PATH, SAFE_STATIC_ASSETS, NEVER_CACHE_PREFIXES, en...
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Registered in browser by PwaRegister; excludes /api, /auth, /dashboard & /admin from cache.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 const CACHE_NAME = 'arenax-public-v7';
 const CACHE_TTL_MS = 10 * 24 * 60 * 60 * 1000; // Auto-clear cached assets every 10 days
 const CACHE_META_PATH = '/__sw_cache_epoch__';

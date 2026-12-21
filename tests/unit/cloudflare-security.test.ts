@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/cloudflare-security.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Cloudflare security & rate limiting.
+ * Directives: module entrypoint | Suites: Cloudflare security & rate limiting.
+ * Key internal imports: @/lib/security/cloudflare, @/lib/utilities/rate-limit, @/lib/utilities/turnstile.
+ * Security: checkSharedRateLimit.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   isValidIpAddress,

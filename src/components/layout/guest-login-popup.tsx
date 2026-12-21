@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/guest-login-popup.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: GuestLoginPopup.
+ * Key internal imports: @/i18n/navigation, @/components/ui/button.
+ * Client Component ('use client') | Hooks: useState, useEffect, usePathname.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { LogIn, Sparkles, UserPlus, X } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';

@@ -1,3 +1,13 @@
+/**
+ * File: src/components/seo/public-landing-shell.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/seo.
+ * Exports: SeoBreadcrumbItem, SeoSectionBlock, PublicSeoLandingShell.
+ * JSON-LD: BreadcrumbList, ListItem.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

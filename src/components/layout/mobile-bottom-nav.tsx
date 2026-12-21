@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/mobile-bottom-nav.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: MobileNavItem, getMobileNavItems, MobileBottomNav.
+ * Key internal imports: @/i18n/navigation.
+ * Client Component ('use client') | Hooks: usePathname.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { Home, Trophy, Ticket, Wallet, History, Crown } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 

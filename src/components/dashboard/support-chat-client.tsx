@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/support-chat-client.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: SupportChatClient.
+ * APIs: /api/v1/support/chat.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { MessageSquare, Send, ShieldCheck, RefreshCw, Plus } from 'lucide-react';

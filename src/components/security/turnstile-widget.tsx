@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/security/turnstile-widget.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/security.
+ * Exports: TurnstileWidget.
+ * Imports: react, lucide-react.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useId, useRef, useState } from 'react';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 

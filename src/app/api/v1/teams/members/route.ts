@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/teams/members/route.ts
+ * Purpose: Next.js App Router API handler serving POST/DELETE requests at /api/v1/teams/members.
+ * Exports: POST, DELETE.
+ * DB tables: teams, tournaments, team_members, profiles.
+ * Security: safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/teams/memb...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { addTeamMemberSchema } from '@/lib/validation/schemas';

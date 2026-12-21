@@ -1,4 +1,14 @@
 # syntax=docker/dockerfile:1
+
+# =============================================================================
+# File: Dockerfile
+# Purpose: Multi-stage Node 22 Alpine Docker build image for Next.js production server.
+# Operations: Next.js production build.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 FROM node:22-alpine AS base
 WORKDIR /app
 

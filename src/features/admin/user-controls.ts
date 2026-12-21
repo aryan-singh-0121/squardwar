@@ -1,3 +1,13 @@
+/**
+ * File: src/features/admin/user-controls.ts
+ * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Exports: UserAdminControlState, computeDeterministic6DigitCode, resolveUniqueCodesForUsers, getAllUse...
+ * DB tables: user_admin_controls.
+ * Caching: unstable_cache, revalidatePublicTag.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';

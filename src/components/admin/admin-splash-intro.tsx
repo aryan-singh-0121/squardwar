@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/admin-splash-intro.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminSplashIntro.
+ * Imports: react, lucide-react.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { Code2, ShieldCheck, Terminal, X } from 'lucide-react';
 

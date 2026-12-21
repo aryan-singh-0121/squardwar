@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/freefire/player/route.ts
+ * Purpose: Next.js App Router API handler serving GET requests at /api/v1/freefire/player.
+ * Exports: GET.
+ * DB tables: profiles.
+ * Security: getFastAuthUser, checkSharedRateLimit.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/freefire/p...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/app/[locale]/reset-password/page.tsx
+ * Purpose: Next.js Client Page component rendering route /[locale]/reset-password.
+ * Exports: ResetPasswordPage.
+ * Key internal imports: @/i18n/navigation, @/lib/supabase/client, @/lib/supabase/env, @/components/ui/c...
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter, useTranslations.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';

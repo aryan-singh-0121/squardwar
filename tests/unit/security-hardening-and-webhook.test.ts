@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/security-hardening-and-webhook.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Trusted Client IP & Shared Rate Key Hashing,...
+ * Declarations: origEnv | Suites: Trusted Client IP & Shared Rate Key Hashing, Strict Payment Webhook S...
+ * Key internal imports: @/app/api/v1/auth/register/route, @/app/api/v1/auth/password-reset/otp/route, @...
+ * Security: verifyFfadminCredentials.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { afterEach, describe, expect, it } from 'vitest';
 import { NextRequest } from 'next/server';
 import { POST as registerPost } from '@/app/api/v1/auth/register/route';

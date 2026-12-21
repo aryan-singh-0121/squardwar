@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/support/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/support.
+ * Exports: dynamic, AdminSupportPage.
+ * DB tables: support_conversations, support_messages.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

@@ -1,3 +1,13 @@
+/*
+ * File: src/app/globals.css
+ * Purpose: Global Tailwind CSS v4 entry stylesheet, theme tokens & esports utility classes.
+ * Theme CSS custom properties: --ax-primary, --ax-secondary, --ax-accent, --ax-bg, --ax-surface, --ax-text (+4 more).
+ * Utility primitives defined: .ax-no-scrollbar, .ax-safe-header-top, .ax-glass-card, .ax-ff-frame, .ax-ff-ember-glow (+10 more).
+ * Configures dark color scheme, Apple/SF Pro fallback fonts, scrollbar hiding & safe areas.
+ * Handles mobile/WebView notch & standalone PWA top/bottom padding via env(safe-area-inset-*).
+ * Imported once by src/app/layout.tsx across all App Router pages and layouts.
+ */
+
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));

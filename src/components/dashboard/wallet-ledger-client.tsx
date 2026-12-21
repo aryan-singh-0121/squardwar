@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/wallet-ledger-client.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: WalletLedgerClient.
+ * APIs: /api/v1/wallet/topup, /api/v1/wallet.
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

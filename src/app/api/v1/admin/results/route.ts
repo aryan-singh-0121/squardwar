@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/results/route.ts
+ * Purpose: Next.js App Router API handler serving POST/PUT requests at /api/v1/admin/results.
+ * Exports: POST, PUT.
+ * DB tables: scoring_rules | RPCs: submit_or_correct_match_result.
+ * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/resu...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { matchResultSchema, scoringRuleSchema } from '@/lib/validation/schemas';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

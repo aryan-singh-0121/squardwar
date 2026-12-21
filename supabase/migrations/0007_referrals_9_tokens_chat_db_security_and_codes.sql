@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0007_referrals_9_tokens_chat_db_security_and_codes.sql
+-- Purpose: ArenaX Migration 0007: 1. 9 Free A Tokens Welcome Bonus + Two-Token Economy (A Tokens = withd...
+-- Creates tables: public.referrals, public.user_access_codes, public.support_conversations, pub...
+-- Defines functions/RPCs: public.generate_referral_code_str, public.grant_new_user_wallet_bonus...
+-- RLS policies configured: referrals_select_own_or_admin, user_access_codes_select_own, support...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX Migration 0007:
 -- 1. 9 Free A Tokens Welcome Bonus + Two-Token Economy (A Tokens = withdrawable, AR Tokens = 5% referral win reward, play-only)
 -- 2. Free Zero-Cost Postgres Verification Code Generator (user_access_codes)

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/match-tickets-client.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: TicketViewItem, MatchTicketsClient.
+ * Key internal imports: @/lib/utilities/cn, @/i18n/navigation, @/features/tournaments/room-reveal-clien...
+ * Client Component ('use client') | Hooks: useEffect, useMemo.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useMemo, useRef } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

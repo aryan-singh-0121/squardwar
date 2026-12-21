@@ -1,0 +1,32 @@
+# ==============================================================================
+# File: .gitattributes
+# Purpose: Cross-platform Git line-ending normalization and diff classification rules
+# Forces Unix LF line endings across all source, shell, SQL, YAML, and XML files
+# Prevents Windows CRLF corruption in bash scripts, deploy helpers, and migrations
+# Marks compiled Android APK, keystore, and binary image formats cleanly as binary
+# Collapses noisy lockfile diffs in pull requests via linguist-generated hints
+# Safe to apply across macOS, Linux GitHub Actions CI runners, and Windows hosts
+# ==============================================================================
+
+* text=auto eol=lf
+
+*.sh text eol=lf
+*.command text eol=lf
+*.sql text eol=lf
+*.yml text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.mjs text eol=lf
+*.js text eol=lf
+*.css text eol=lf
+*.java text eol=lf
+*.xml text eol=lf
+
+package-lock.json linguist-generated=true -diff
+
+*.png binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.apk binary
+*.keystore binary

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/auth/ffadmin.ts
+ * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Exports: FFADMIN_COOKIE_NAME, FFADMIN_STEPUP_COOKIE, verifyFfadminCredentials, getFfadminLockStatus,...
+ * RPCs: consume_captcha_nonce_once, revoke_admin_session_jti, is_admin_session_revoked, get_login_lock_...
+ * Security: verifyFfadminCredentials.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import { cookies, headers } from 'next/headers';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

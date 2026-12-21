@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/turnstile.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: TURNSTILE_DEVICE_COOKIE, createTurnstileDeviceCookieValue, hasTrustedTurnstileDeviceCookie,...
+ * Key internal imports: @/lib/security/cloudflare.
+ * Security: verifyTurnstileToken.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import {
   resolveCloudflareContext,

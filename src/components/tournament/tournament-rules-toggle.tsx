@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-rules-toggle.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentRulesToggle.
+ * Key internal imports: @/components/ui/card.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Clock, Flame, Gamepad2, MapPin } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';

@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: deploy/oracle/bootstrap-oracle-ubuntu.sh
+# Purpose: Executable automation shell script (bootstrap-oracle-ubuntu.sh) for build, setup, or deployment.
+# Defines keys including: DOMAIN, APP_DIR, SCRIPT_DIR.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 # One-time bootstrap script for Oracle Cloud Infrastructure (OCI) Ubuntu 22.04/24.04 (ARM64 or AMD64)

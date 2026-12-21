@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/ui/esports-select.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Exports: EsportsSelectOption, EsportsSelect.
+ * Imports: react, lucide-react.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 

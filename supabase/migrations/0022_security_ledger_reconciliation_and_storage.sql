@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0022_security_ledger_reconciliation_and_storage.sql
+-- Purpose: Squad War Migration 0022: 1. Shared Distributed Rate Limiter (UNLOGGED table + atomic consume...
+-- Creates tables: public.wallet_reconciliation_reports, public.token_action_approvals.
+-- Defines functions/RPCs: public.consume_rate_limit, public.get_login_lock_status, public.recor...
+-- Indexes created: idx_shared_rate_limits_reset_at, idx_email_payment_logs_webhook_event_id, id...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0022:
 -- 1. Shared Distributed Rate Limiter (UNLOGGED table + atomic consume_rate_limit RPC)
 -- 2. Webhook Event Idempotency on email_payment_logs

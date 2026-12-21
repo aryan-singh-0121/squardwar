@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/tournament-manager.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminTournamentManager.
+ * APIs: /api/v1/tournaments, /api/v1/admin/matches/pause.
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';

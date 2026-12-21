@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/auth/password-reset/otp/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/auth/password-reset/otp.
+ * Exports: POST.
+ * Key internal imports: @/lib/supabase/server, @/lib/supabase/admin, @/lib/utilities/rate-limit, @/lib/...
+ * Security: checkSharedRateLimit, verifyTurnstileToken, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/passw...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

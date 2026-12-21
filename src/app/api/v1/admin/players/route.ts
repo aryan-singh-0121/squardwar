@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/players/route.ts
+ * Purpose: Next.js App Router API handler serving GET/PATCH/POST/DELETE requests at /api/v1/admin/players.
+ * Exports: GET, PATCH, POST, DELETE.
+ * DB tables: profiles, admin_activity_logs, notifications, user_roles | RPCs: admin_adjust_wallet.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/play...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

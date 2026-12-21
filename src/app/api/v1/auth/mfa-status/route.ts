@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/auth/mfa-status/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/auth/mfa-status.
+ * Exports: GET, POST.
+ * DB tables: user_roles.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/mfa-s...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

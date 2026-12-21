@@ -1,3 +1,13 @@
+/**
+ * File: src/app/sitemap.ts
+ * Purpose: Next.js special App Router route/metadata handler (sitemap.ts).
+ * Exports: dynamic, sitemap.
+ * DB tables: tournaments.
+ * Caching: unstable_cache.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { MetadataRoute } from 'next';
 import { unstable_cache } from 'next/cache';
 import { headers } from 'next/headers';

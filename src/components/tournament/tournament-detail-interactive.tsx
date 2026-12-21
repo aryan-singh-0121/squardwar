@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-detail-interactive.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentDetailAccessProvider, TournamentDetailActionSlot, TournamentRoomAccessSlot, Tourna...
+ * APIs: /api/v1/tournaments/my-access.
+ * Client Component ('use client') | Hooks: useState, useEffect, useCallback.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import {
   createContext,
   useCallback,

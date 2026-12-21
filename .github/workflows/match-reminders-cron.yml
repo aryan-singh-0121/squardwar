@@ -1,3 +1,12 @@
+# =============================================================================
+# File: .github/workflows/match-reminders-cron.yml
+# Purpose: GitHub Actions scheduled workflow pinging /api/v1/cron/match-reminders every 5 minutes.
+# Operations: Match reminder cron trigger.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 name: Match Reminders Cron
 
 on:

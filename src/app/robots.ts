@@ -1,3 +1,13 @@
+/**
+ * File: src/app/robots.ts
+ * Purpose: Next.js special App Router route/metadata handler (robots.ts).
+ * Exports: dynamic, robots.
+ * APIs: /api/v1/tournaments, /api/v1/public-markdown.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 import { getSiteUrl, resolveRequestSiteUrl } from '@/lib/seo/metadata';

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/supabase/auth-fast.ts
+ * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Exports: FastAuthUser, getFastAuthUser.
+ * Imports: @supabase/supabase-js.
+ * Security: getFastAuthUser.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface FastAuthUser {

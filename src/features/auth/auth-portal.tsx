@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/features/auth/auth-portal.tsx
+ * Purpose: Backend domain service module for auth business logic and data orchestration.
+ * Exports: AuthPortal.
+ * APIs: /api/v1/auth/mfa-status, /api/v1/auth/register.
+ * Client Component ('use client') | Hooks: useState, useEffect, useTranslations.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import {

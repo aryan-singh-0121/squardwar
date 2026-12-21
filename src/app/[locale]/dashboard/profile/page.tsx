@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/profile/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/profile.
+ * Exports: dynamic, DashboardProfilePage.
+ * Key internal imports: @/features/auth/session, @/lib/permissions/roles, @/features/admin/user-control...
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { getAuthSessionContext } from '@/features/auth/session';
 import { isAnyAdmin } from '@/lib/permissions/roles';
 import { ensureUniqueUserCode } from '@/features/admin/user-controls';

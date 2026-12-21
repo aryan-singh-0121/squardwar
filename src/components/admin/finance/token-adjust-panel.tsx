@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/finance/token-adjust-panel.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: TokenAdjustPanel.
+ * APIs: /api/v1/admin/tokens.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Coins, ShieldAlert } from 'lucide-react';

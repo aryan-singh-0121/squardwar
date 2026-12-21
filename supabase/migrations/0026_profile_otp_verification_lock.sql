@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0026_profile_otp_verification_lock.sql
+-- Purpose: Squad War Migration 0026: 1. Track server-verified OTP identity lock on public.profiles
+-- Alters tables: public.profiles.
+-- Defines functions/RPCs: public.prevent_locked_profile_mutation, public.issue_server_withdrawa...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0026:
 -- 1. Track server-verified OTP identity lock on public.profiles
 --    (identity_verified, identity_locked, identity_verified_via, identity_verified_at)

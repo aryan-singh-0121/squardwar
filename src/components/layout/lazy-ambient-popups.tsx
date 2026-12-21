@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/lazy-ambient-popups.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: LazyAmbientPopups.
+ * Imports: react, next/dynamic.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 

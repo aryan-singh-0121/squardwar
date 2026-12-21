@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: android-app/build-apk.sh
+# Purpose: Executable automation shell script (build-apk.sh) for build, setup, or deployment.
+# Operations: Android SDK APK compilation & signing.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 cd "$(dirname "$0")"

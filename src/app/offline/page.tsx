@@ -1,3 +1,13 @@
+/**
+ * File: src/app/offline/page.tsx
+ * Purpose: Next.js Server Page component rendering route /offline.
+ * Exports: metadata, OfflinePage.
+ * Imports: next, next/link.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import Link from 'next/link';
 

@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/username-clean-generation.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Clean & Easy Username Assignment.
+ * Directives: module entrypoint | Suites: Clean & Easy Username Assignment.
+ * Key internal imports: @/lib/utilities/username.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it } from 'vitest';
 import {
   allocateUniqueUsername,

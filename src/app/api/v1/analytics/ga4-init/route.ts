@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/analytics/ga4-init/route.ts
+ * Purpose: Next.js App Router API handler serving GET requests at /api/v1/analytics/ga4-init.
+ * Exports: GET.
+ * Imports: next/server.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/analytics/...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 
 const GA4_ID_RE = /^G-[A-Z0-9]{4,20}$/;

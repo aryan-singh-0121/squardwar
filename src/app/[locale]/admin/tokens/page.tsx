@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/tokens/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/tokens.
+ * Exports: dynamic, AdminTokensPage.
+ * DB tables: profiles, tournaments, registrations.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

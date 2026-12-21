@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/tournaments/my-access/route.ts
+ * Purpose: Next.js App Router API handler serving GET requests at /api/v1/tournaments/my-access.
+ * Exports: dynamic, GET.
+ * DB tables: profiles, token_wallets.
+ * Security: getFastAuthUser.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/tournament...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

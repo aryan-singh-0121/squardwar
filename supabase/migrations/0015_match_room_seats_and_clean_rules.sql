@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0015_match_room_seats_and_clean_rules.sql
+-- Purpose: Squad War Migration 0015: 1. Fix literal \n escapes in seeded tournament rules
+-- Alters tables: public.registrations.
+-- Defines functions/RPCs: public.get_tournament_room_seats, public.submit_quick_tournament_entry.
+-- Indexes created: idx_registrations_unique_seat.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0015:
 -- 1. Fix literal \n escapes in seeded tournament rules
 -- 2. Fixed 1-time Match Room Seat selection (seat_number) + atomic concurrency lock

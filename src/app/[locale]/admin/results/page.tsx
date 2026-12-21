@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/results/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/results.
+ * Exports: dynamic, AdminResultsPage.
+ * DB tables: tournaments, matches, teams, match_results, match_result_history.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

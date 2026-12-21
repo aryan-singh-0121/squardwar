@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/confirm-action-dialog.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: ConfirmActionDialog.
+ * Key internal imports: @/components/ui/button, @/components/ui/input, @/components/ui/label.
+ * Client Component ('use client').
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { ShieldAlert, AlertTriangle, CheckCircle2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';

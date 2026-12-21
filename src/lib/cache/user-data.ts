@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/cache/user-data.ts
+ * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
+ * Exports: CachedUserIdentityBundle, getCachedUserIdentityBundle.
+ * DB tables: profiles, user_roles, notifications.
+ * Caching: unstable_cache.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { unstable_cache } from 'next/cache';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

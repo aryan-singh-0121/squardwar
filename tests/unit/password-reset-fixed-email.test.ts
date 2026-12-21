@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/password-reset-fixed-email.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating POST /api/v1/auth/password-reset/otp fixed e...
+ * Declarations: state, generateLinkMock, sendSquadWarOtpEmailMock, getOtpSenderEmailMock | Suites: POST...
+ * Imports: vitest, next/server.
+ * Security: checkSharedRateLimit, verifyTurnstileToken.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 

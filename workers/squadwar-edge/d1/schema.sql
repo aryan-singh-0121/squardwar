@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: workers/squadwar-edge/d1/schema.sql
+-- Purpose: Squad War Cloudflare D1 Edge Database Schema (Free Tier: 5 GB storage, 5M row reads/day) Hold...
+-- Creates tables: edge_rate_limits, edge_cache, edge_security_events, edge_temp_sessions.
+-- Executes transactional schema & data constraints.
+-- Indexes created: idx_edge_rate_limits_reset, idx_edge_cache_expires, idx_edge_cache_category,...
+-- Engine: Cloudflare D1 (SQLite)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Cloudflare D1 Edge Database Schema (Free Tier: 5 GB storage, 5M row reads/day)
 -- Holds fast, temporary & derived edge data while Supabase remains the primary DB for permanent records:
 -- 1) edge_rate_limits      -> distributed API & auth throttling

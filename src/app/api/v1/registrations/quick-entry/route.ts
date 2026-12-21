@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/registrations/quick-entry/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/registrations/quick-entry.
+ * Exports: POST.
+ * DB tables: profiles, tournaments | RPCs: submit_quick_tournament_entry.
+ * Security: getFastAuthUser, checkSharedRateLimit, checkSensitiveOperationAal2 (+1 more) | Caching: rev...
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/registrati...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

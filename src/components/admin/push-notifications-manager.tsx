@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/push-notifications-manager.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: PushNotificationsManager.
+ * APIs: /api/v1/admin/notifications/push, /api/v1/cron/match-reminders.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { BellRing, Send, Clock, Sparkles, Users } from 'lucide-react';

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/token-security.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: signWalletLedgerReceipt, signFreeFireVerificationToken, verifyFreeFireVerificationToken, ver...
+ * Imports: node:crypto.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 function getLedgerSigningSecret(): string {

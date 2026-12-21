@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/cloudflare/edge-client.ts
+ * Purpose: Core library utility (cloudflare) providing security, caching, external API, or validation primitives.
+ * Exports: CloudflareCacheCategory, CloudflareEdgeConfig, CloudflareSecurityEventItem, getCloudflareEdg...
+ * Key internal imports: @/lib/utilities/after-task.
+ * Caching: readCloudflareEdgeCache, writeCloudflareEdgeCache, purgeCloudflareEdgeCache (+1 more).
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { scheduleBackgroundTask } from '@/lib/utilities/after-task';
 
 /**

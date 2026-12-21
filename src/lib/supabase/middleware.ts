@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/supabase/middleware.ts
+ * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Exports: updateSupabaseSession.
+ * Imports: @supabase/ssr, next/server, ./env.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getSupabasePublicConfig } from './env';

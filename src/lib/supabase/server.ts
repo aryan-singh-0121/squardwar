@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/supabase/server.ts
+ * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Exports: createServerSupabaseClient.
+ * Imports: react, @supabase/ssr, next/headers, ./env.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';

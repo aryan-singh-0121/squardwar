@@ -1,3 +1,13 @@
+/**
+ * File: src/features/website-editor/defaults.ts
+ * Purpose: Backend domain service module for website-editor business logic and data orchestration.
+ * Exports: DEFAULT_SITE_SETTINGS.
+ * Key internal imports: @/types/database.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SiteSettings } from '@/types/database';
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {

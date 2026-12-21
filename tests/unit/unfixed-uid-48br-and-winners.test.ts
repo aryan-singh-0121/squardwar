@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/unfixed-uid-48br-and-winners.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating 48-Player 1/2/4 Team Join, Per-Kill Pool & M...
+ * Declarations: TOURNAMENT_ID, MATCH_ID, JOINED_USER_ID, NON_PARTICIPANT_ID, TEAM_ID, mockState (+1 mor...
+ * Key internal imports: @/lib/tournaments/prize-calculator, @/lib/utilities/cn, @/lib/validation/schema...
+ * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {

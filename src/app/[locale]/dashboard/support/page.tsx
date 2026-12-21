@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/support/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/support.
+ * Exports: dynamic, DashboardSupportPage.
+ * DB tables: team_members, match_teams, result_disputes, support_conversations, support_messages.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { DisputeCenter } from '@/components/dashboard/dispute-center';

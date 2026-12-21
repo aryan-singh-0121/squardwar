@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/wallet/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/wallet.
+ * Exports: dynamic, DashboardWalletPage.
+ * DB tables: token_wallets, withdrawal_requests, wallet_topup_requests, profiles | RPCs: claim_welcome_...
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';

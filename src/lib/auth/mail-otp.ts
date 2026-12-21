@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/auth/mail-otp.ts
+ * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Exports: getOtpSenderEmail, OTP_SENDER_EMAIL, hasCustomMailTransportConfigured, sendSquadWarOtpEmail,...
+ * Key internal imports: @/lib/utilities/turnstile.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import nodemailer from 'nodemailer';
 import type { NextResponse } from 'next/server';
 import {

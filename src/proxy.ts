@@ -1,3 +1,13 @@
+/**
+ * File: src/proxy.ts
+ * Purpose: Next.js Edge/Proxy middleware enforcing Cloudflare origin verification, CSP headers, API rate limits...
+ * Exports: proxy, config.
+ * APIs: /api/v1/auth/session-summary, /api/v1/auth/mfa-status, /api/v1/registrations/quick-entry, /api/...
+ * Security: checkSharedRateLimit, verifyFfadminCookieEdge, buildContentSecurityPolicy.
+ * Scope: Executes on matched page and API requests before hitting App Router handlers.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import createMiddleware from 'next-intl/middleware';
 import { NextResponse, type NextRequest } from 'next/server';
 import { routing } from './i18n/routing';

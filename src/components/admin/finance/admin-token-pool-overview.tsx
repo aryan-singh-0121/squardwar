@@ -1,3 +1,13 @@
+/**
+ * File: src/components/admin/finance/admin-token-pool-overview.tsx
+ * Purpose: Admin Console server UI module for tournament, player, or treasury operations.
+ * Exports: buildEmptyTreasuryStatus, AdminTokenPoolOverview.
+ * Key internal imports: @/features/wallet/treasury, @/components/ui/card, @/components/ui/badge.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { Coins } from 'lucide-react';
 import { FIXED_A_TOKEN_SUPPLY, FIXED_AR_TOKEN_SUPPLY, type TreasuryPoolStatus } from '@/features/wallet/treasury';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';

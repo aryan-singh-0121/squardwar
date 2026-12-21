@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/staff-manager.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: StaffAdminManager.
+ * APIs: /api/v1/admin/staff.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { useRouter } from '@/i18n/navigation';
 import { toast } from 'sonner';

@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0011_dual_token_economy_and_refund_rules.sql
+-- Purpose: Squad War Migration 0011: 1. Idempotent Win Reward Crediting (A Tokens for Winner + 5% AR Tok...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.approve_win_reward_tokens, public.cancel_own_registration, pub...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0011:
 -- 1. Idempotent Win Reward Crediting (A Tokens for Winner + 5% AR Tokens for Referrer)
 -- 2. Atomic Player Self-Cancellation with Cutoff & Automatic Token Refund (cancel_own_registration)

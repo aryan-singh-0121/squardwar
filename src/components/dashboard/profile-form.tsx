@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/profile-form.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: ProfileForm.
+ * DB tables: profiles | APIs: /api/v1/profile/generate-username, /api/v1/freefire/player, /api/v1/profi...
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import {

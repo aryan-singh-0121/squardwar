@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/admin-sidebar-nav.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminSidebarNav.
+ * Key internal imports: @/i18n/navigation.
+ * Client Component ('use client') | Hooks: useState, usePathname.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import {
   LayoutDashboard,

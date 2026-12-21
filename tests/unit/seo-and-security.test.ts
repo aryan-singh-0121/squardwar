@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/seo-and-security.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Technical SEO & Production Credential Guards.
+ * Directives: module entrypoint | Suites: Technical SEO & Production Credential Guards.
+ * Key internal imports: @/lib/seo/metadata, @/app/robots, @/app/sitemap, @/lib/auth/ffadmin (+5 more).
+ * Security: verifyFfadminCredentials.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildLanguageAlternates, buildPageMetadata, getSiteUrl, resolveRequestSiteUrl } from '@/lib/seo/metadata';
 import robots from '@/app/robots';

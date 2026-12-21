@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/animations/motion-primitives.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/animations.
+ * Exports: HeroReveal, EsportsCardMotion, LivePulseBeacon.
+ * Imports: react.
+ * Client Component ('use client').
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { HTMLAttributes, ReactNode } from 'react';
 
 export function HeroReveal({

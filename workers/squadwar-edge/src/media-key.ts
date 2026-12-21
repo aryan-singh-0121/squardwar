@@ -1,3 +1,13 @@
+/**
+ * File: workers/squadwar-edge/src/media-key.ts
+ * Purpose: Cloudflare Edge Worker module interfacing with D1 SQLite rate limits/cache and R2 public media.
+ * Exports: sanitizeMediaKey.
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Deployed at Cloudflare edge for low-latency Squad War caching, WAF events, and cron pings.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 const ALLOWED_MEDIA_PREFIXES = new Set([
   'avatars',
   'team-logos',

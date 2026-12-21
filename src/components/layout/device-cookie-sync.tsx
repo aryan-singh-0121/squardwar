@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/device-cookie-sync.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: DeviceCookieSync.
+ * Key internal imports: @/i18n/navigation, @/lib/utilities/client-cookies.
+ * Client Component ('use client') | Hooks: useEffect, useRouter, usePathname.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { writeJsonCookie } from '@/lib/utilities/client-cookies';

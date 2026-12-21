@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/use-admin-gate-form.ts
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: useAdminGateForm.
+ * APIs: /api/v1/ffadmin/captcha.
+ * Client Component ('use client') | Hooks: useState, useEffect, useCallback.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

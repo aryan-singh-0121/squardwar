@@ -1,3 +1,13 @@
+/**
+ * File: src/types/database.ts
+ * Purpose: Strict TypeScript domain & Supabase database schema type definitions for Squad War.
+ * Exports: Locale, AccountStatus, AdminRole, StaffAdminAccount, TournamentMode, GameMode (+17 more).
+ * Imports: standard Node/Next/React primitives.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Imported across API handlers, Server/Client Components, services, and unit tests.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 export type Locale = 'en' | 'hi';
 
 export type AccountStatus = 'active' | 'suspended' | 'banned';

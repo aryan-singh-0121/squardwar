@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0005_match_economy_tickets_and_reminders.sql
+-- Purpose: ArenaX Migration 0005: Extended Match Modes, Entry Fee QR, Match Tickets, Game Token Wallet,...
+-- Creates tables: public.match_tickets, public.token_wallets, public.token_transactions, public...
+-- Defines functions/RPCs: public.register_team_for_tournament, public.issue_tickets_for_registr...
+-- RLS policies configured: match_tickets_select_own_or_admin, match_tickets_write_admin, token_...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX Migration 0005: Extended Match Modes, Entry Fee QR, Match Tickets,
 -- Game Token Wallet, Withdrawal Requests, 1-Month UPI Ledger & Reminder Support
 

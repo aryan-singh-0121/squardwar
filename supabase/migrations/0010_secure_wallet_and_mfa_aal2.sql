@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0010_secure_wallet_and_mfa_aal2.sql
+-- Purpose: Squad War Migration 0010: 1. Bank-grade Wallet Architecture: reserved_balance + total_spent (...
+-- Creates tables: public.wallet_audit_logs.
+-- Defines functions/RPCs: public.prevent_financial_ledger_mutation, public.has_verified_mfa_aal...
+-- RLS policies configured: wallet_audit_logs_select_admin.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0010:
 -- 1. Bank-grade Wallet Architecture: reserved_balance + total_spent (non-destructive backfill)
 -- 2. Immutable Ledger Triggers & wallet_audit_logs

@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0043_clean_easy_usernames.sql
+-- Purpose: Squad War Migration 0043: 1. Replace raw _uuidhex suffix generation in handle_new_user() with...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.clean_username_base, public.allocate_clean_username, public.ha...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0043:
 -- 1. Replace raw _uuidhex suffix generation in handle_new_user() with clean,
 --    easy-to-read usernames derived from real full_name / name / email.

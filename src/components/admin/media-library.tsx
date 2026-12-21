@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/media-library.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: AdminMediaLibrary.
+ * Key internal imports: @/i18n/navigation, @/lib/utilities/upload-client, @/components/ui/card, @/compo...
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Image as ImageIcon, Upload, Copy } from 'lucide-react';

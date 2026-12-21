@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/brand-logo.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: SquadWarLogo.
+ * Imports: standard Node/Next/React primitives.
+ * Client Component ('use client').
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 export function SquadWarLogo({
   siteName = 'Squad War',
   customLogoUrl,

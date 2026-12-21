@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/interactive-room-seat-map.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: InteractiveRoomSeatMap.
+ * APIs: /api/v1/tournaments/report, /api/v1/registrations/switch-seat.
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Gamepad2, X } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';

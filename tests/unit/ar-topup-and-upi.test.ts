@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/ar-topup-and-upi.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Admin-configured UPI ID & AR-Token QR Flow.
+ * Declarations: state | Suites: Admin-configured UPI ID & AR-Token QR Flow.
+ * Key internal imports: @/lib/utilities/upi, @/lib/utilities/payment-policy, @/app/api/v1/admin/upi/route.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { buildUpiPaymentUri, isValidUpiId, SQUAD_WAR_UPI_ID } from '@/lib/utilities/upi';

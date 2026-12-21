@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/about/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/about.
+ * Exports: generateMetadata, AboutPage.
+ * JSON-LD: Organization.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { PublicSeoLandingShell } from '@/components/seo/public-landing-shell';

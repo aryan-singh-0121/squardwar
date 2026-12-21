@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/mobile-bottom-nav.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Mobile bottom navigation invariants.
+ * Directives: module entrypoint | Suites: Mobile bottom navigation invariants.
+ * Key internal imports: @/components/layout/mobile-bottom-nav.
+ * Hooks: usePathname.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n/navigation', () => ({

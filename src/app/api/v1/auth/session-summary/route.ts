@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/auth/session-summary/route.ts
+ * Purpose: Next.js App Router API handler serving GET requests at /api/v1/auth/session-summary.
+ * Exports: dynamic, GET.
+ * Key internal imports: @/features/auth/session.
+ * Security: getAuthSessionContext.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/sessi...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { getAuthSessionContext } from '@/features/auth/session';

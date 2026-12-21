@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/notifications/push/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/notifications/push.
+ * Exports: POST.
+ * DB tables: match_teams, notifications, team_members, profiles, admin_activity_logs.
+ * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/noti...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

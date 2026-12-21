@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/layout.tsx
+ * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Exports: generateStaticParams, LocaleLayout.
+ * Key internal imports: @/i18n/routing, @/features/website-editor/service, @/components/layout/locale-s...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Wraps descendant pages and nested layouts under /[locale].
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';

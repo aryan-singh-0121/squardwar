@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/teams/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/teams.
+ * Exports: dynamic, DashboardTeamsPage.
+ * DB tables: tournaments, team_members, teams.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { TeamManager } from '@/components/dashboard/team-manager';

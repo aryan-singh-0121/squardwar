@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/dashboard-chrome.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: DashboardStatusCard, DashboardChrome.
+ * Key internal imports: @/i18n/navigation, @/components/ui/badge, @/components/dashboard/dashboard-nav-...
+ * Client Component ('use client') | Hooks: usePathname.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { ReactNode } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { usePathname } from '@/i18n/navigation';

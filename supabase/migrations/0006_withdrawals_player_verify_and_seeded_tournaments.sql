@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0006_withdrawals_player_verify_and_seeded_tournaments.sql
+-- Purpose: ArenaX Migration 0006: Withdrawal Rules (>100, multiples of 100, phone + holder name, 2-step...
+-- Creates tables: public.email_payment_logs.
+-- Defines functions/RPCs: public.request_token_withdrawal, public.process_withdrawal_request, p...
+-- RLS policies configured: email_payment_logs_admin_only.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX Migration 0006: Withdrawal Rules (>100, multiples of 100, phone + holder name,
 -- 2-step Admin Pay confirmation deducting balance only on final Confirm Pay, rejection reason + image),
 -- Quick Tournament QR Checkout + Free Fire IGN/UID Bot Check, Email Payment Reader Logs, & 8 Seeded Tournaments.

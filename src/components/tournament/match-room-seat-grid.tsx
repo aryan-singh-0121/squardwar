@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/match-room-seat-grid.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: RoomSpecSummary, MatchRoomSeatGrid.
+ * APIs: /api/v1/tournaments/report.
+ * Client Component ('use client') | Hooks: useState, useEffect, useMemo.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeftRight, CheckCircle2, Copy, Flag, Gamepad2, Lock, MapPin, ShieldCheck, Swords, Trophy, Users, X } from 'lucide-react';
 import { toast } from 'sonner';

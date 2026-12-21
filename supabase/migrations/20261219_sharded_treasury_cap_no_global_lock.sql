@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/20261219_sharded_treasury_cap_no_global_lock.sql
+-- Purpose: Squad War Migration 20261219: Sharded Treasury 10,000 Hard Cap (No Global Credit Lock) Elimin...
+-- Creates tables: public.treasury_shard_caps.
+-- Defines functions/RPCs: public.enforce_treasury_10000_cap.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 20261219: Sharded Treasury 10,000 Hard Cap (No Global Credit Lock)
 -- Eliminates the global pg_advisory_xact_lock(720020) and full token_wallets SUM() scan
 -- from normal wallet credit operations using 16 hash-sharded quota buckets, falling back to

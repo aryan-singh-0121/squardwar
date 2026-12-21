@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/room-schedule-and-splits.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating 49-player BR slots, Side winner splits & Roo...
+ * Directives: module entrypoint | Suites: 49-player BR slots, Side winner splits & Room release schedule.
+ * Key internal imports: @/lib/tournaments/prize-calculator, @/features/tournaments/room-access, @/lib/u...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it } from 'vitest';
 import {
   computeSideWinnerSplits,

@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/player-reports.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: PlayerReportCategory, PlayerReportRecord, REPORT_DELAY_AFTER_START_MS, isReportWindowOpen, s...
+ * DB tables: player_reports.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';

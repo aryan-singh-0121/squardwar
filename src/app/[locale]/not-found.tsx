@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/not-found.tsx
+ * Purpose: Next.js special App Router route/metadata handler (not-found.tsx).
+ * Exports: metadata, LocaleNotFoundPage.
+ * Key internal imports: @/i18n/navigation.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { ShieldAlert, Home, Trophy, BookOpen } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

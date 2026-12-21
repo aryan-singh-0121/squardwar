@@ -1,3 +1,13 @@
+/**
+ * File: tests/e2e/arenax.spec.ts
+ * Purpose: Playwright end-to-end browser verification test checking rendered routes and user flows.
+ * Directives: module entrypoint | Suites: ArenaX Platform E2E Verification.
+ * Imports: @playwright/test.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via `npm run test:e2e` against the running Next.js server.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { test, expect } from '@playwright/test';
 
 test.describe('ArenaX Platform E2E Verification', () => {

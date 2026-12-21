@@ -1,3 +1,13 @@
+/**
+ * File: src/features/results/history.ts
+ * Purpose: Backend domain service module for results business logic and data orchestration.
+ * Exports: MatchHistoryRecord, getUserMatchHistory.
+ * DB tables: team_members, registrations, match_teams, match_results, token_transactions.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import type { TokenTransaction } from '@/types/database';

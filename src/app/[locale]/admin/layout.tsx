@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/layout.tsx
+ * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Exports: dynamic, metadata, AdminLayout.
+ * Key internal imports: @/features/auth/session, @/lib/supabase/env, @/lib/supabase/server, @/lib/auth/...
+ * Security: getAuthSessionContext.
+ * Scope: Wraps descendant pages and nested layouts under /[locale]/admin.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { headers } from 'next/headers';

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/security/csp.ts
+ * Purpose: Core library utility (security) providing security, caching, external API, or validation primitives.
+ * Exports: buildContentSecurityPolicy, buildStrictStaticAssetCsp.
+ * Imports: standard Node/Next/React primitives.
+ * Security: buildContentSecurityPolicy.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 const umamiOrigin = (() => {
   const raw = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL?.trim();
   if (!raw) return 'https://cloud.umami.is';

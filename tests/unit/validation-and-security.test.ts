@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/validation-and-security.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating ArenaX Validation & Security Primitives.
+ * Directives: module entrypoint | Suites: ArenaX Validation & Security Primitives.
+ * Key internal imports: @/lib/validation/schemas, @/lib/auth/mfa, @/lib/utilities/upi, @/lib/utilities/...
+ * Security: checkSensitiveOperationAal2, verifyFfadminCredentials, safeParse.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it, vi } from 'vitest';
 import {
   matchUpsertSchema,

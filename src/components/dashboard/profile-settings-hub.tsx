@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/profile-settings-hub.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: ProfileSettingsHub.
+ * Key internal imports: @/types/database, @/components/dashboard/profile-form, @/components/dashboard/a...
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { Check, Copy, Crown, Settings, User } from 'lucide-react';
 import { toast } from 'sonner';

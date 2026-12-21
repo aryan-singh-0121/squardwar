@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-room-access-card.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentRoomAccessCard.
+ * Key internal imports: @/i18n/navigation, @/features/tournaments/room-access, @/components/ui/badge, @...
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { CalendarClock, Check, CheckCircle2, Copy, KeyRound, Lock } from 'lucide-react';
 import { useRouter } from '@/i18n/navigation';

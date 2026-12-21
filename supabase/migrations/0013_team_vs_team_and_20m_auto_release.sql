@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0013_team_vs_team_and_20m_auto_release.sql
+-- Purpose: Squad War Migration 0013: 1. Team vs Team (Full-Slot 1-Pay Squad Booking) on tournaments, mat...
+-- Alters tables: public.tournaments, public.matches, public.registrations.
+-- Defines functions/RPCs: public.submit_quick_tournament_entry, public.release_due_match_rooms.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0013:
 -- 1. Team vs Team (Full-Slot 1-Pay Squad Booking) on tournaments, matches & registrations
 -- 2. Automatic 20-Minute Pre-Match Room Release + Notifications (release_due_match_rooms)

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/rate-limit.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: RateLimitResult, SharedRateLimitOptions, checkRateLimit, checkSharedRateLimit.
+ * Key internal imports: @/lib/cloudflare/edge-client.
+ * Security: checkSharedRateLimit.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { checkCloudflareD1RateLimit } from '@/lib/cloudflare/edge-client';
 
 interface RateEntry {

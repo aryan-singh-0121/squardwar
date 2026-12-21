@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: android-app/res/values/styles.xml
+  Purpose: Android APK resource / manifest configuration for in.squadwar.app.
+  Defines package metadata, launcher theme colors, adaptive icons, or TLS policy.
+  Strict XML comment placed cleanly after the XML prolog declaration.
+  Built by android-app/build-apk.sh into the signed Squad War release APK.
+  Preserves AAPT/Android resource compilation compatibility across API 23-35.
+-->
+
 <resources>
     <style name="SquadWarTheme" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/bg_dark</item>

@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/seo/markdown-content.ts
+ * Purpose: Core library utility (seo) providing security, caching, external API, or validation primitives.
+ * Exports: buildLlmsTxt, buildLlmsFullTxt, buildMarkdownForPublicPath.
+ * Key internal imports: @/features/tournaments/service, @/features/website-editor/service, @/types/data...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import {
   getTournamentDetailBySlug,
   listPublicTournaments,

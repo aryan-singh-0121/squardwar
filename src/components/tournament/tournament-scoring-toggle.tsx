@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/tournament-scoring-toggle.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: TournamentScoringToggle.
+ * Key internal imports: @/components/ui/badge.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, Crosshair, Shield } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';

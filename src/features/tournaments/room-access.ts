@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/room-access.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: RoomReleaseMode, PlayerRoomAccessView, computeRoomReleaseIso, notifyJoinedPlayersWithRoomCre...
+ * DB tables: registrations, match_tickets, team_members, notifications, tournaments (+6 more).
+ * Caching: unstable_cache, revalidatePublicTag, scheduleBackgroundTask.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

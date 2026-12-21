@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/ui/upi-payment-qr-card.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Exports: UpiPaymentQrCard.
+ * Key internal imports: @/lib/utilities/upi, @/components/ui/button, @/components/ui/badge.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import {

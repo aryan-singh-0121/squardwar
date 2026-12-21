@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/tournaments/report/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/tournaments/report.
+ * Exports: GET, POST.
+ * DB tables: tournaments, registrations, matches, team_members, profiles (+1 more).
+ * Security: getFastAuthUser, checkSharedRateLimit, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/tournament...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

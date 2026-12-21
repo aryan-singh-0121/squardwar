@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/app/[locale]/error.tsx
+ * Purpose: Next.js special App Router route/metadata handler (error.tsx).
+ * Exports: LocaleErrorBoundary.
+ * Key internal imports: @/i18n/navigation, @/components/ui/button.
+ * Client Component ('use client') | Hooks: useEffect.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect } from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

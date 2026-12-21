@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/ledger/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/ledger.
+ * Exports: dynamic, AdminLedgerPage.
+ * DB tables: token_wallets, token_transactions, wallet_audit_logs, profiles.
+ * Security: getAuthorizedAdminContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

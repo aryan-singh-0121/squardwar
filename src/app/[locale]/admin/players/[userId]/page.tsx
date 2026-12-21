@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/admin/players/[userId]/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/admin/players/[userId].
+ * Exports: dynamic, AdminPlayerDetailPage.
+ * Key internal imports: @/i18n/navigation, @/lib/supabase/server, @/lib/supabase/admin, @/features/auth...
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { redirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

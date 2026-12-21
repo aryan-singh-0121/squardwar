@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/match-countdown-and-schedule.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Match countdown display and admin schedule t...
+ * Directives: module entrypoint | Suites: Match countdown display and admin schedule timezone integrity.
+ * Key internal imports: @/components/admin/quick-datetime-picker, @/components/animations/tournament-hu...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';

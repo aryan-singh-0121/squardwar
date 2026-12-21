@@ -1,3 +1,13 @@
+/**
+ * File: src/components/seo/mode-tournaments-view.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/seo.
+ * Exports: ModeTournamentsLandingView.
+ * JSON-LD: CollectionPage, ItemList, ListItem.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { ArrowRight, Trophy } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
 import { listPublicTournaments } from '@/features/tournaments/service';

@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0003_functions_and_rpcs.sql
+-- Purpose: ArenaX Migration 0003: Security Helper Functions, Atomic RPCs, Views & Auth Trigger 1. Role &...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.is_account_active, public.has_role, public.is_admin, public.ha...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX Migration 0003: Security Helper Functions, Atomic RPCs, Views & Auth Trigger
 
 -- 1. Role & Account Status Helpers (never reads editable user_metadata)

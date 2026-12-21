@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/auth/mfa-panel.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/auth.
+ * Exports: TotpFactorItem, MfaPanel.
+ * APIs: /api/v1/auth/mfa-status.
+ * Client Component ('use client') | Hooks: useState, useEffect, useCallback, useRouter.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useCallback, useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import QRCode from 'qrcode';

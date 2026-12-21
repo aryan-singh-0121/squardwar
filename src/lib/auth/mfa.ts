@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/auth/mfa.ts
+ * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Exports: MFA_SKIP_COOKIE_NAME, ServerMfaState, getServerMfaState, checkSensitiveOperationAal2.
+ * DB tables: user_roles.
+ * Security: checkSensitiveOperationAal2.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isAnyAdmin } from '@/lib/permissions/roles';

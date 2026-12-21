@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/hero-dashboard-cta.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: HeroDashboardCta.
+ * Key internal imports: @/i18n/navigation, @/components/ui/button.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { LayoutDashboard } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

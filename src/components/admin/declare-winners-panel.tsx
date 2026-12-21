@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/declare-winners-panel.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: DeclareWinnersPanel.
+ * APIs: /api/v1/admin/matches/winners, /api/v1/admin/tournaments/.
+ * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useCallback.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {

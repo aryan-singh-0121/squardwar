@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/utilities/username.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: isLegacyAutoUsername, pickPreferredUsernameSource, buildBaseUsernameFromName, allocateUnique...
+ * DB tables: profiles.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 const LEGACY_AUTO_HEX_SUFFIX_RE = /_[0-9a-f]{5,8}$/i;

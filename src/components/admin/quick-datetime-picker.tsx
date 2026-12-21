@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/quick-datetime-picker.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: DateTimePreset, formatLocalInput, formatLocalInputFromIso, buildClockPreset, QuickDateTimePi...
+ * Key internal imports: @/components/ui/label, @/components/animations/tournament-hud.
+ * Client Component ('use client') | Hooks: useState, useEffect.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { Calendar, Clock } from 'lucide-react';
 import { Label } from '@/components/ui/label';

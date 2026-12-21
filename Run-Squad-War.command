@@ -1,4 +1,14 @@
 #!/usr/bin/env bash
+
+# =============================================================================
+# File: Run-Squad-War.command
+# Purpose: Executable automation shell script (Run-Squad-War.command) for build, setup, or deployment.
+# Defines keys including: PORT, URL.
+# Contains environment/build/CI/deployment configuration rules without secrets.
+# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
+# Update carefully and run project verification checks after editing.
+# =============================================================================
+
 set -euo pipefail
 
 cd "$(dirname "$0")"

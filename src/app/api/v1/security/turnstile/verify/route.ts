@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/security/turnstile/verify/route.ts
+ * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/security/turnstile/verify.
+ * Exports: GET, POST.
+ * APIs: /api/v1/security/turnstile/verify.
+ * Security: checkSharedRateLimit, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/security/t...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/payments/email-verify/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/payments/email-verify.
+ * Exports: isTrustedPaymentSenderEmail, isValidBankUtrReference, POST.
+ * DB tables: email_payment_logs, wallet_topup_requests, registrations, notifications | RPCs: process_wa...
+ * Security: getAuthorizedAdminContext, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/payments/e...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import crypto from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';

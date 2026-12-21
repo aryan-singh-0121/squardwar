@@ -1,3 +1,13 @@
+/**
+ * File: src/components/analytics/ga4-script.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/analytics.
+ * Exports: Ga4AnalyticsScript.
+ * APIs: /api/v1/analytics/ga4-init.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import Script from 'next/script';
 
 const GA4_ID_RE = /^G-[A-Z0-9]+$/;

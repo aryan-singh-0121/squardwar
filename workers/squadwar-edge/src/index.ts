@@ -1,3 +1,13 @@
+/**
+ * File: workers/squadwar-edge/src/index.ts
+ * Purpose: Cloudflare Edge Worker module interfacing with D1 SQLite rate limits/cache and R2 public media.
+ * Exports: default export.
+ * Imports: ./media-key.
+ * Caching: EDGE_DB, MEDIA_BUCKET.
+ * Scope: Deployed at Cloudflare edge for low-latency Squad War caching, WAF events, and cron pings.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { sanitizeMediaKey } from './media-key';
 
 interface EdgeD1PreparedStatement {

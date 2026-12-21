@@ -1,4 +1,15 @@
 #!/usr/bin/env node
+
+/**
+ * File: scripts/run-db-security-tests.mjs
+ * Purpose: Developer automation & live database RLS/RPC security verification script.
+ * Declarations: loadEnvLocal, url, anonKey, serviceKey, service, anon (+8 more).
+ * DB tables: token_wallets, staff_admins, email_payment_logs, shared_rate_limits | RPCs: release_due_ma...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via npm scripts (`npm run test:db` or `npm run deploy`) in CI and local release checks.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';

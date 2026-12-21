@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/referral-reward-popup.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: ReferralRewardPopup.
+ * APIs: /api/v1/referrals.
+ * Client Component ('use client') | Hooks: useState, useEffect, usePathname.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { Gift, Copy, Share2, X, Coins, Sparkles, ArrowRight, Trophy, Zap } from 'lucide-react';
 import { toast } from 'sonner';

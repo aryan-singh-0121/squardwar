@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0018_match_custom_room_seats_and_sides.sql
+-- Purpose: Squad War Migration 0018: Custom Room Seat & Side (Your Side / Enemy Side) Allocations filled...
+-- Creates tables: public.match_room_seat_overrides.
+-- Executes transactional schema & data constraints.
+-- RLS policies configured: match_room_seat_overrides_select_public, match_room_seat_overrides_a...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Squad War Migration 0018:
 -- Custom Room Seat & Side (Your Side / Enemy Side) Allocations filled by Admin per Created Match / Tournament
 

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/dashboard-nav-pills.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: DashboardNavPills.
+ * Key internal imports: @/i18n/navigation.
+ * Client Component ('use client') | Hooks: usePathname.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { LayoutDashboard, Ticket, Wallet, History, UserCheck, Settings } from 'lucide-react';
 import { Link, usePathname } from '@/i18n/navigation';
 

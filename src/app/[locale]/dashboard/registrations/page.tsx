@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/registrations/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/registrations.
+ * Exports: dynamic, DashboardRegistrationsPage.
+ * DB tables: team_members, registrations.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { RegistrationList } from '@/components/dashboard/registration-list';

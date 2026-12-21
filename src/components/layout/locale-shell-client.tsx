@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/layout/locale-shell-client.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Exports: ShellSettingsSummary, LocaleShellClient.
+ * APIs: /api/v1/auth/session-summary.
+ * Client Component ('use client') | Hooks: useState, useEffect, usePathname.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from '@/i18n/navigation';
 import type { AdminRole, SiteMaintenanceConfig } from '@/types/database';

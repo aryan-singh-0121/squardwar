@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/pause-state.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: PauseStateEntry, getAllPauseStates, getPauseState, setPauseState.
+ * Key internal imports: @/lib/cache/tags, @/features/admin/marker-store.
+ * Caching: unstable_cache, revalidatePublicTag | Hooks: useState.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { unstable_cache } from 'next/cache';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { readAnnouncementMarker, writeAnnouncementMarker } from '@/features/admin/marker-store';

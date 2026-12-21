@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0001_extensions_and_schemas.sql
+-- Purpose: ArenaX Migration 0001: Extensions & Private Schemas Ensures cryptographic UUID generation, tr...
+-- Operates on Squad War database schema objects.
+-- Executes transactional schema & data constraints.
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- ArenaX Migration 0001: Extensions & Private Schemas
 -- Ensures cryptographic UUID generation, trigram search indexes,
 -- and an isolated `internal` schema that is NOT exposed via PostgREST.

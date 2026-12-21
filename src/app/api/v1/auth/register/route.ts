@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/auth/register/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/auth/register.
+ * Exports: POST.
+ * DB tables: profiles, referrals.
+ * Security: checkSharedRateLimit, verifyTurnstileToken, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/regis...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/cache-cleanup-card.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: CacheCleanupCard.
+ * APIs: /api/v1/cron/cache-cleanup.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { CheckCircle2, Database, HardDrive, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';

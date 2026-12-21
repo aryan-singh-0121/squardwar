@@ -1,4 +1,14 @@
 -- =============================================================================
+-- File: supabase/migrations/0035_referral_link_only_5pct_first_deposit.sql
+-- Purpose: Squad War Migration 0035: 1. Zero signup / welcome AR bonus (0 AR on direct or referred signup).
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral...
+-- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
+-- =============================================================================
 -- Squad War Migration 0035:
 -- 1. Zero signup / welcome AR bonus (0 AR on direct or referred signup).
 -- 2. Restrict referral linkage to newly created accounts coming from a referral

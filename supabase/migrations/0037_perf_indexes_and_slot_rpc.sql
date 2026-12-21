@@ -1,3 +1,13 @@
+-- =============================================================================
+-- File: supabase/migrations/0037_perf_indexes_and_slot_rpc.sql
+-- Purpose: Migration 0037: Performance indexes & single-query public tournament slot RPC CREATE INDEX IF...
+-- Operates on Squad War database schema objects.
+-- Defines functions/RPCs: public.get_public_tournaments_with_slots.
+-- Indexes created: idx_tournaments_public_start_at, idx_matches_status_scheduled_at, idx_match_...
+-- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
+-- Applied chronologically via migration tooling; keeps production data safe.
+-- =============================================================================
+
 -- Migration 0037: Performance indexes & single-query public tournament slot RPC
 
 CREATE INDEX IF NOT EXISTS idx_tournaments_public_start_at

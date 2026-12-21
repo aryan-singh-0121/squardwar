@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  File: android-app/res/mipmap-anydpi-v26/ic_launcher.xml
+  Purpose: Android APK resource / manifest configuration for in.squadwar.app.
+  Defines package metadata, launcher theme colors, adaptive icons, or TLS policy.
+  Strict XML comment placed cleanly after the XML prolog declaration.
+  Built by android-app/build-apk.sh into the signed Squad War release APK.
+  Preserves AAPT/Android resource compilation compatibility across API 23-35.
+-->
+
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />

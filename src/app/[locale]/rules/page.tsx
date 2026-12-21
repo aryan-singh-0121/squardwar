@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/rules/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/rules.
+ * Exports: generateMetadata, RulesAndLegalPage.
+ * JSON-LD: BreadcrumbList, ListItem.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import {

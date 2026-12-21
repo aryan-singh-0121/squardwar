@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/profile-identity-and-contact.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Unique Name-Based Username, Phone Normalizat...
+ * Declarations: state | Suites: Unique Name-Based Username, Phone Normalization & Contact Locking.
+ * Key internal imports: @/lib/utilities/username, @/app/api/v1/profile/contact/route, @/app/api/v1/prof...
+ * Security: checkSensitiveOperationAal2.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import {

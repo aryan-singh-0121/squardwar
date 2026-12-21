@@ -1,3 +1,13 @@
+/**
+ * File: next.config.ts
+ * Purpose: Tooling & framework configuration file (next.config.ts) controlling build/test/lint behavior.
+ * Exports: default export.
+ * Imports: next, next-intl/plugin, ./src/lib/security/csp.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Loaded automatically by Next.js, Vitest, Playwright, or ESLint CLI.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
 import { buildStrictStaticAssetCsp } from './src/lib/security/csp';

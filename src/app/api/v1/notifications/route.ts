@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/notifications/route.ts
+ * Purpose: Next.js App Router API handler serving GET/PATCH requests at /api/v1/notifications.
+ * Exports: GET, PATCH.
+ * DB tables: notifications.
+ * Security: getFastAuthUser | Caching: revalidatePublicTag.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/notificati...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';

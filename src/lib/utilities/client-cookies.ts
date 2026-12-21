@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/lib/utilities/client-cookies.ts
+ * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Exports: readClientCookie, writeClientCookie, deleteClientCookie, readJsonCookie, writeJsonCookie.
+ * Imports: standard Node/Next/React primitives.
+ * Client Component ('use client').
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 const ONE_DAY_SECONDS = 86_400;
 
 export function readClientCookie(name: string): string | null {

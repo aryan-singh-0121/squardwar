@@ -1,3 +1,13 @@
+/**
+ * File: src/features/tournaments/service.ts
+ * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Exports: filterAndPaginateTournaments, TournamentFilterParams, listPublicTournaments, RoomSeatEntry,...
+ * DB tables: tournaments, tournament_slot_counts, matches, scoring_rules, registrations (+6 more) | RPC...
+ * Caching: unstable_cache, readCloudflareEdgeCache, writeCloudflareEdgeCache (+1 more) | Hooks: useState.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/matches/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/matches.
+ * Exports: dynamic, DashboardMatchesPage.
+ * DB tables: team_members, match_teams.
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthSessionContext } from '@/features/auth/session';
 import { MatchRoomRevealList } from '@/components/dashboard/match-room-reveal';

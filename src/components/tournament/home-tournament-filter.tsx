@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/tournament/home-tournament-filter.tsx
+ * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Exports: HomeTournamentFilter.
+ * Key internal imports: @/i18n/navigation, @/types/database, @/components/ui/input, @/components/ui/but...
+ * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useTranslations.
+ * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import {

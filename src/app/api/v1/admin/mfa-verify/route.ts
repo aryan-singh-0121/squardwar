@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/admin/mfa-verify/route.ts
+ * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/mfa-verify.
+ * Exports: POST.
+ * Key internal imports: @/lib/auth/ffadmin, @/lib/security/cloudflare, @/lib/utilities/rate-limit.
+ * Security: checkSharedRateLimit, safeParse.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/mfa-...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {

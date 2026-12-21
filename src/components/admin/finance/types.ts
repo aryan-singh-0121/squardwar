@@ -1,3 +1,13 @@
+/**
+ * File: src/components/admin/finance/types.ts
+ * Purpose: Admin Console server UI module for tournament, player, or treasury operations.
+ * Exports: SimplePlayerOption, SimpleTournamentOption, EnrichedWithdrawal, EnrichedTopup, MatchEntrySum...
+ * Key internal imports: @/lib/utilities/upload-client, @/types/database.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { uploadSecureImage } from '@/lib/utilities/upload-client';
 import type { WalletTopupRequest, WithdrawalRequest } from '@/types/database';
 

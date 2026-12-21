@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/cache/tags.ts
+ * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
+ * Exports: CACHE_TAGS, userSessionTag, userControlsTag, revalidatePublicTag, revalidateAndPurgeTourname...
+ * Key internal imports: @/lib/cloudflare/edge-client.
+ * Caching: purgeCloudflareEdgeCache, revalidatePublicTag, revalidateTag (+1 more).
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { purgeCloudflareEdgeCache } from '@/lib/cloudflare/edge-client';
 

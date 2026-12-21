@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/mfa/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/mfa.
+ * Exports: dynamic, generateMetadata, MfaPage.
+ * Key internal imports: @/lib/supabase/server, @/features/auth/session, @/lib/auth/mfa, @/lib/permissio...
+ * Security: getAuthSessionContext.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/solo-tournaments/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/solo-tournaments.
+ * Exports: revalidate, generateMetadata, SoloTournamentsPage.
+ * Key internal imports: @/lib/seo/metadata, @/components/seo/mode-tournaments-view.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with ISR revalidation.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { buildPageMetadata } from '@/lib/seo/metadata';
 import { ModeTournamentsLandingView } from '@/components/seo/mode-tournaments-view';

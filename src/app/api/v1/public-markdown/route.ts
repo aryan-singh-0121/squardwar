@@ -1,3 +1,13 @@
+/**
+ * File: src/app/api/v1/public-markdown/route.ts
+ * Purpose: Next.js App Router API handler serving GET/HEAD requests at /api/v1/public-markdown.
+ * Exports: dynamic, GET, HEAD.
+ * Key internal imports: @/lib/seo/metadata, @/lib/seo/markdown-content.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/public-mar...
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 import { resolveRequestSiteUrl } from '@/lib/seo/metadata';

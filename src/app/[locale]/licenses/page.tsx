@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/licenses/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/licenses.
+ * Exports: generateMetadata, LicensesPage.
+ * Key internal imports: @/lib/seo/metadata, @/components/seo/public-landing-shell, @/lib/constants/app-...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { Download, Smartphone } from 'lucide-react';
 import { buildPageMetadata } from '@/lib/seo/metadata';

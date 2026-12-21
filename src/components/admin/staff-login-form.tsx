@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/admin/staff-login-form.tsx
+ * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Exports: StaffLoginForm.
+ * APIs: /api/v1/staff-admin/login.
+ * Client Component ('use client') | Hooks: useState.
+ * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { Eye, EyeOff, Lock, Mail, RefreshCw, ShieldAlert, ShieldCheck, UserCheck, UserCog } from 'lucide-react';
 import { Link } from '@/i18n/navigation';

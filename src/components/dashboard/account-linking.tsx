@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/account-linking.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: AccountLinkingPanel.
+ * APIs: /api/v1/freefire/player, /api/v1/profile.
+ * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

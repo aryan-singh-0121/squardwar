@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/notifications-client.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: NotificationsClient.
+ * APIs: /api/v1/notifications, /api/v1/push/subscribe.
+ * Client Component ('use client') | Hooks: useState, useRouter.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 import { toast } from 'sonner';

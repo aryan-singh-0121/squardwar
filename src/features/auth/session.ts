@@ -1,3 +1,13 @@
+/**
+ * File: src/features/auth/session.ts
+ * Purpose: Backend domain service module for auth business logic and data orchestration.
+ * Exports: AuthSessionContext, getAuthSessionContext.
+ * Key internal imports: @/lib/cache/user-data, @/lib/supabase/server, @/lib/supabase/env, @/lib/auth/ff...
+ * Security: getAuthSessionContext.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { cache } from 'react';
 import { getCachedUserIdentityBundle } from '@/lib/cache/user-data';
 import { cookies } from 'next/headers';

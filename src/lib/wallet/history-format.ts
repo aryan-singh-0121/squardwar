@@ -1,3 +1,13 @@
+/**
+ * File: src/lib/wallet/history-format.ts
+ * Purpose: Core library utility (wallet) providing security, caching, external API, or validation primitives.
+ * Exports: HistoryFilterTab, UnifiedHistoryRow, buildUnifiedHistoryRows.
+ * Key internal imports: @/lib/utilities/cn, @/features/results/history, @/types/database.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { pickLocalized } from '@/lib/utilities/cn';
 import type { MatchHistoryRecord } from '@/features/results/history';
 import type { TokenTransaction, WithdrawalRequest } from '@/types/database';

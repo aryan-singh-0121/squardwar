@@ -1,5 +1,15 @@
 'use client';
 
+/**
+ * File: src/components/dashboard/match-history-client.tsx
+ * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Exports: MatchHistoryClient.
+ * Key internal imports: @/lib/utilities/cn, @/i18n/navigation, @/features/results/history, @/types/data...
+ * Client Component ('use client') | Hooks: useState, useMemo.
+ * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { useMemo, useState } from 'react';
 import { useLocale } from 'next-intl';
 import {

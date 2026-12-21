@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/bottleneck-fixes.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Squad War Bottleneck Fixes.
+ * Declarations: pushState | Suites: Squad War Bottleneck Fixes.
+ * Imports: vitest.
+ * Security: getAuthSessionContext | Hooks: usePathname.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const pushState = vi.hoisted(() => ({

@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/dashboard/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/dashboard.
+ * Exports: dynamic, DashboardOverviewPage.
+ * DB tables: leaderboard_player_view, team_members, token_wallets, match_tickets.
+ * Security: getAuthSessionContext | Caching: unstable_cache.
+ * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { unstable_cache } from 'next/cache';
 import { getTranslations } from 'next-intl/server';
 import { Trophy, Crosshair, Flame, Award, Hash, Wallet, Ticket, Settings, History, ShieldCheck } from 'lucide-react';

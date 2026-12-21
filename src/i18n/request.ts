@@ -1,3 +1,13 @@
+/**
+ * File: src/i18n/request.ts
+ * Purpose: next-intl internationalization module (request.ts) configuring en/hi locale routing & helpers.
+ * Exports: default export.
+ * Imports: next-intl/server, ./routing.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Imported across localized App Router pages, navigation links, and src/proxy.ts middleware.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import { getRequestConfig } from 'next-intl/server';
 import { routing } from './routing';
 

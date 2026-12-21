@@ -1,3 +1,13 @@
+/**
+ * File: src/features/admin/player-inspect.ts
+ * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Exports: FullUserInspectPayload, inspectAdminPlayerProfile.
+ * DB tables: profiles, user_roles, token_wallets, token_transactions, withdrawal_requests (+9 more).
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { listPlayerReportsForUser } from '@/features/tournaments/player-reports';

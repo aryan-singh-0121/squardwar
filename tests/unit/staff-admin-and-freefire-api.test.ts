@@ -1,3 +1,13 @@
+/**
+ * File: tests/unit/staff-admin-and-freefire-api.test.ts
+ * Purpose: Vitest automated unit & regression test suite validating Staff Admin & Father Admin Session RBAC, sia...
+ * Directives: module entrypoint | Suites: Staff Admin & Father Admin Session RBAC, siambhau/FreeFireApi...
+ * Key internal imports: @/lib/auth/ffadmin, @/lib/permissions/roles, @/features/admin/staff-quotas, @/l...
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import fs from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

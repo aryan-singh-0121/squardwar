@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/contact/page.tsx
+ * Purpose: Next.js Server Page component rendering route /[locale]/contact.
+ * Exports: revalidate, generateMetadata, ContactPage.
+ * JSON-LD: ContactPage, Organization, BreadcrumbList, ListItem.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Rendered inside [locale] layout with ISR revalidation.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Mail, ShieldAlert, Clock, ChevronRight } from 'lucide-react';

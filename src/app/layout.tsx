@@ -1,3 +1,13 @@
+/**
+ * File: src/app/layout.tsx
+ * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Exports: metadata, viewport, RootLayout.
+ * Imports: next, next/font/google, @vercel/analytics/next, @vercel/speed-insights/next (+1 more).
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Wraps descendant pages and nested layouts under /.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';

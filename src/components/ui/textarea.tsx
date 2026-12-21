@@ -1,3 +1,13 @@
+/**
+ * File: src/components/ui/textarea.tsx
+ * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Exports: Textarea.
+ * Key internal imports: @/lib/utilities/cn.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Reused across public, dashboard, auth, and admin App Router views.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import * as React from 'react';
 import { cn } from '@/lib/utilities/cn';
 

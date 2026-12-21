@@ -1,3 +1,13 @@
+/**
+ * File: src/app/manifest.ts
+ * Purpose: Next.js special App Router route/metadata handler (manifest.ts).
+ * Exports: manifest.
+ * Imports: next.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {

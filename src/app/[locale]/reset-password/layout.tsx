@@ -1,3 +1,13 @@
+/**
+ * File: src/app/[locale]/reset-password/layout.tsx
+ * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Exports: generateMetadata, ResetPasswordLayout.
+ * Key internal imports: @/lib/seo/metadata.
+ * Pure deterministic execution aligned with Squad War project build and lint checks.
+ * Scope: Wraps descendant pages and nested layouts under /[locale]/reset-password.
+ * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ */
+
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { buildPageMetadata } from '@/lib/seo/metadata';
