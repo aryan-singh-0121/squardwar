@@ -143,6 +143,15 @@ describe('Cloudflare security & rate limiting', () => {
     );
     const aliasHost = await verifyTurnstileDetailed('cf-turnstile-token-alias-002', '203.0.113.2', 'squadwar_auth');
     expect(aliasHost.success).toBe(true);
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ success: true, action: 'squadwar_auth', hostname: 'squardwar.aryanrajppm.workers.dev' }),
+        { status: 200 }
+      )
+    );
+    const workerHost = await verifyTurnstileDetailed('cf-turnstile-token-worker-003', '203.0.113.3', 'squadwar_auth');
+    expect(workerHost.success).toBe(true);
   });
 
   it('enforces sliding-window API rate limits cleanly', () => {

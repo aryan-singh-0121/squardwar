@@ -17,6 +17,7 @@ const ALLOWED_PUBLIC_HOSTS = new Set<string>([
   'squad-war-wheat.vercel.app',
   'squardwar.vercel.app',
   'squadwar.vercel.app',
+  'squardwar.aryanrajppm.workers.dev',
   'squadwar.in',
   'www.squadwar.in',
 ]);

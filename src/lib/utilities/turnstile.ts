@@ -203,6 +203,7 @@ export async function verifyTurnstileDetailed(
         'squad-war-wheat.vercel.app',
         'squardwar.vercel.app',
         'squadwar.vercel.app',
+        'squardwar.aryanrajppm.workers.dev',
         'squadwar.in',
         'www.squadwar.in',
       ]);
@@ -220,7 +221,7 @@ export async function verifyTurnstileDetailed(
         data.hostname !== 'localhost' &&
         !allowedHosts.has(data.hostname) &&
         !(
-          data.hostname.endsWith('.vercel.app') &&
+          (data.hostname.endsWith('.vercel.app') || data.hostname.endsWith('.workers.dev')) &&
           (data.hostname.includes('squad') || data.hostname.includes('squard'))
         )
       ) {

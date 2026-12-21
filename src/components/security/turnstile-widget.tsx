@@ -25,7 +25,8 @@ declare global {
           action?: string;
           callback?: (token: string) => void;
           'expired-callback'?: () => void;
-          'error-callback'?: () => void;
+          'timeout-callback'?: () => void;
+          'error-callback'?: (errorCode?: string) => void;
         }
       ) => string;
       reset: (widgetId?: string) => void;
@@ -58,6 +59,8 @@ export function TurnstileWidget({
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const [widgetError, setWidgetError] = useState(false);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [scriptReloadNonce, setScriptReloadNonce] = useState(0);
 
   const reactId = useId();
 
@@ -85,14 +88,26 @@ export function TurnstileWidget({
         action,
         callback: (token: string) => {
           setWidgetError(false);
+          setErrorCode(null);
           onTokenRef.current(token);
         },
         'expired-callback': () => onTokenRef.current(''),
-        'error-callback': () => {
+        'timeout-callback': () => {
           setWidgetError(true);
           onTokenRef.current('');
         },
+        'error-callback': (code?: string) => {
+          setWidgetError(true);
+          setErrorCode(code ? String(code) : null);
+          onTokenRef.current('');
+        },
       });
+    };
+
+    const handleScriptError = () => {
+      setWidgetError(true);
+      setErrorCode('network');
+      onTokenRef.current('');
     };
 
     if (window.turnstile) {
@@ -110,11 +125,16 @@ export function TurnstileWidget({
     }
 
     const existing = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
-    if (existing) {
+    if (existing && existing.dataset.loadFailed !== '1') {
       existing.addEventListener('load', mountWidget);
+      existing.addEventListener('error', handleScriptError);
       return () => {
         existing.removeEventListener('load', mountWidget);
+        existing.removeEventListener('error', handleScriptError);
       };
+    }
+    if (existing) {
+      existing.remove();
     }
 
     const script = document.createElement('script');
@@ -122,10 +142,20 @@ export function TurnstileWidget({
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.async = true;
     script.defer = true;
-    script.addEventListener('load', mountWidget);
+    const onLoad = () => {
+      script.dataset.loaded = '1';
+      mountWidget();
+    };
+    const onError = () => {
+      script.dataset.loadFailed = '1';
+      handleScriptError();
+    };
+    script.addEventListener('load', onLoad);
+    script.addEventListener('error', onError);
     document.head.appendChild(script);
     return () => {
-      script.removeEventListener('load', mountWidget);
+      script.removeEventListener('load', onLoad);
+      script.removeEventListener('error', onError);
       if (widgetIdRef.current && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current);
@@ -135,7 +165,7 @@ export function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, action, size, theme]);
+  }, [siteKey, action, size, theme, scriptReloadNonce]);
 
   useEffect(() => {
     if (!siteKey || !resetKey || !widgetIdRef.current || !window.turnstile) return;
@@ -169,19 +199,28 @@ export function TurnstileWidget({
         >
           <span className="flex items-center gap-1">
             <ShieldCheck className="h-3 w-3 shrink-0" />
-            <span>Verification check paused — click Retry</span>
+            <span>
+              Verification check paused{errorCode ? ` (${errorCode})` : ''} — click Retry
+            </span>
           </span>
           <button
             type="button"
             onClick={() => {
               setWidgetError(false);
+              setErrorCode(null);
               if (widgetIdRef.current && window.turnstile) {
                 try {
                   window.turnstile.reset(widgetIdRef.current);
+                  return;
                 } catch {
-                  // Ignore reset error
+                  // Fall through to full script/widget reload
                 }
               }
+              const staleScript = document.getElementById(SCRIPT_ID);
+              if (staleScript && !window.turnstile) {
+                staleScript.remove();
+              }
+              setScriptReloadNonce((prev) => prev + 1);
             }}
             className={`inline-flex cursor-pointer items-center gap-1 font-semibold hover:underline ${
               theme === 'light' ? 'text-amber-800' : 'text-amber-200'
