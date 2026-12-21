@@ -44,6 +44,8 @@ if [ -f ".vercel/project.json" ]; then
   python3 - <<'PY'
 import sys, time, urllib.request
 checks = [
+    ("https://squadwar.vercel.app/en/login", None),
+    ("https://squadwar.vercel.app/en", "ax_browse=1"),
     ("https://squad-war-wheat.vercel.app/en/login", None),
     ("https://squad-war-wheat.vercel.app/en", "ax_browse=1"),
     ("https://squad-war-wheat.vercel.app/en/tournaments", "ax_browse=1"),

@@ -32,10 +32,26 @@ export function getSiteUrl(): string {
   }
 }
 
+function isTrustedSquadWarAliasHost(hostname: string): boolean {
+  if (ALLOWED_PUBLIC_HOSTS.has(hostname)) return true;
+  if (hostname.endsWith('.vercel.app')) {
+    return (
+      hostname.includes('squadwar') ||
+      hostname.includes('squardwar') ||
+      hostname.includes('squad-war')
+    );
+  }
+  if (hostname.endsWith('.workers.dev')) {
+    return hostname.includes('squadwar') || hostname.includes('squardwar');
+  }
+  return false;
+}
+
 /**
  * Resolves the active public origin for per-host endpoints like /robots.txt and /sitemap.xml
  * against an explicit Squad War host allowlist to prevent Host-header injection while allowing
- * verified aliases (e.g. squad-war-wheat.vercel.app & squardwar.vercel.app) to serve same-host sitemaps.
+ * verified aliases (e.g. squadwar.vercel.app, squadwar-india.vercel.app & squardwar.vercel.app)
+ * to serve same-host sitemaps.
  */
 export function resolveRequestSiteUrl(
   hostHeader?: string | null,
@@ -60,7 +76,7 @@ export function resolveRequestSiteUrl(
     return `${scheme}://${rawHost}`;
   }
 
-  if (ALLOWED_PUBLIC_HOSTS.has(hostname) || (canonicalHostname && hostname === canonicalHostname)) {
+  if (isTrustedSquadWarAliasHost(hostname) || (canonicalHostname && hostname === canonicalHostname)) {
     const scheme = protoHeader?.split(',')[0]?.trim() === 'http' ? 'http' : 'https';
     return `${scheme}://${hostname}`;
   }
