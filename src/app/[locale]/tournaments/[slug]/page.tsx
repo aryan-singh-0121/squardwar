@@ -8,7 +8,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Link } from '@/i18n/navigation';
-import { getTournamentDetailBySlug } from '@/features/tournaments/service';
+import { getTournamentDetailBySlug, listPublicTournaments } from '@/features/tournaments/service';
 import {
   formatDateTime,
   pickLocalized,
@@ -33,6 +33,20 @@ import { TournamentScoringToggle } from '@/components/tournament/tournament-scor
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 
 export const revalidate = 60;
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  try {
+    const active = await listPublicTournaments({ pageSize: 12, activeOnly: true });
+    const rows =
+      active.items.length > 0
+        ? active.items
+        : (await listPublicTournaments({ pageSize: 6, activeOnly: false })).items;
+    return rows.slice(0, 12).map((item) => ({ slug: item.slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({
   params,

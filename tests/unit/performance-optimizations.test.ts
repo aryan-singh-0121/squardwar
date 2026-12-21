@@ -155,6 +155,8 @@ describe('Squad War Performance Optimizations', () => {
       'utf8'
     );
     expect(slugPageSrc).toContain('export const revalidate = 60');
+    expect(slugPageSrc).toContain('export const dynamicParams = true');
+    expect(slugPageSrc).toContain('generateStaticParams');
     expect(slugPageSrc).not.toContain("dynamic = 'force-dynamic'");
     expect(slugPageSrc).toContain('setRequestLocale(locale)');
     expect(slugPageSrc).not.toContain('getAuthSessionContext');
