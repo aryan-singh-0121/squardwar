@@ -93,7 +93,11 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json(data, {
     headers: {
-      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
+      'CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      'Vercel-CDN-Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+      'X-Robots-Tag': 'index, follow',
+      'X-AI-Crawler-Policy': 'allow',
     },
   });
 }

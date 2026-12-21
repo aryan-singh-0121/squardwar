@@ -15,7 +15,7 @@ import {
   getPlatformPublicTelemetry,
   listPublicTournaments,
 } from '@/features/tournaments/service';
-import { pickLocalized } from '@/lib/utilities/cn';
+import { compactTournamentListItems, pickLocalized } from '@/lib/utilities/cn';
 import { optimizeStaticAssetPath } from '@/lib/utilities/posters';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -460,6 +460,8 @@ export default async function HomePage({
     });
   }
 
+  const filterableActiveItems = compactTournamentListItems(activeItems);
+
   return (
     <div className="overflow-x-clip bg-[#06090F]">
       <LiveSyncListener
@@ -479,7 +481,7 @@ export default async function HomePage({
       {orderedSections.map((sec) => (
         <div key={sec.id}>
           {renderSection(sec)}
-          {sec.id === 'hero' && <HomeTournamentFilter tournaments={activeItems} />}
+          {sec.id === 'hero' && <HomeTournamentFilter tournaments={filterableActiveItems} />}
         </div>
       ))}
     </div>

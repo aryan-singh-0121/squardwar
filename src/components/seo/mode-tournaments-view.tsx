@@ -3,6 +3,7 @@ import { Link } from '@/i18n/navigation';
 import { listPublicTournaments } from '@/features/tournaments/service';
 import { TournamentCard } from '@/components/tournament/tournament-card';
 import { PublicSeoLandingShell, type SeoSectionBlock } from '@/components/seo/public-landing-shell';
+import { getSiteUrl } from '@/lib/seo/metadata';
 
 export async function ModeTournamentsLandingView({
   locale,
@@ -24,6 +25,32 @@ export async function ModeTournamentsLandingView({
   sections: SeoSectionBlock[];
 }) {
   const { items } = await listPublicTournaments({ mode, pageSize: 12, activeOnly: true });
+  const siteUrl = getSiteUrl();
+  const safeLocale = locale === 'hi' ? 'hi' : 'en';
+  const extraSchemas: Array<Record<string, unknown>> = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: intro,
+      url: `${siteUrl}/${safeLocale}${pathname}`,
+    },
+    ...(items.length > 0
+      ? [
+          {
+            '@context': 'https://schema.org',
+            '@type': 'ItemList',
+            name: `${breadcrumbLabel} — Squad War`,
+            itemListElement: items.map((item, idx) => ({
+              '@type': 'ListItem',
+              position: idx + 1,
+              name: safeLocale === 'hi' ? item.title_hi || item.title_en : item.title_en,
+              url: `${siteUrl}/${safeLocale}/tournaments/${item.slug}`,
+            })),
+          },
+        ]
+      : []),
+  ];
 
   return (
     <PublicSeoLandingShell
@@ -38,6 +65,7 @@ export async function ModeTournamentsLandingView({
         { label: breadcrumbLabel },
       ]}
       sections={sections}
+      extraSchemas={extraSchemas}
     >
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

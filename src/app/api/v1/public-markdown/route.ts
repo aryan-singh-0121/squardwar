@@ -6,13 +6,19 @@ import { buildMarkdownForPublicPath } from '@/lib/seo/markdown-content';
 export const dynamic = 'force-dynamic';
 
 function buildHeaders(status: 200 | 404): Record<string, string> {
+  const cdnPolicy =
+    status === 200
+      ? 'public, s-maxage=120, stale-while-revalidate=600'
+      : 'public, s-maxage=60';
   return {
     'Content-Type': 'text/markdown; charset=utf-8',
-    Vary: 'Accept',
+    Vary: 'Host, Accept',
     'Cache-Control':
       status === 200
-        ? 'public, s-maxage=120, stale-while-revalidate=600'
+        ? 'public, max-age=30, s-maxage=120, stale-while-revalidate=600'
         : 'public, s-maxage=60',
+    'CDN-Cache-Control': cdnPolicy,
+    'Vercel-CDN-Cache-Control': cdnPolicy,
     'X-Robots-Tag': status === 404 ? 'noindex, nofollow' : 'index, follow',
   };
 }

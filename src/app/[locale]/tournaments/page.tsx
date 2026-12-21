@@ -7,6 +7,7 @@ import { listPublicTournaments } from '@/features/tournaments/service';
 import { TournamentExplorer } from '@/components/tournament/tournament-explorer';
 import { LiveSyncListener } from '@/components/realtime/live-sync-listener';
 import { buildPageMetadata, getSiteUrl } from '@/lib/seo/metadata';
+import { compactTournamentListItems } from '@/lib/utilities/cn';
 import { JsonLd } from '@/components/seo/json-ld';
 
 export const revalidate = 60;
@@ -113,13 +114,13 @@ export default async function TournamentsPage({
       <Suspense
         fallback={
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {items.slice(0, pageSize).map((tournament, idx) => (
+            {items.slice(0, pageSize).map((tournament) => (
               <div key={tournament.id} className="h-72 rounded-xl border border-white/10 bg-[#0B101C]/70 p-4" />
             ))}
           </div>
         }
       >
-        <TournamentExplorer items={items} pageSize={pageSize} />
+        <TournamentExplorer items={compactTournamentListItems(items)} pageSize={pageSize} />
       </Suspense>
 
       <nav

@@ -211,7 +211,13 @@ function generateCspNonce(): string {
   return btoa(binary);
 }
 
-function isDynamicNonceCspRoute(pathname: string): boolean {
+function isDynamicNonceCspRoute(pathname: string, method = 'GET'): boolean {
+  const upperMethod = method.toUpperCase();
+  const isReadOnlyPublicApi =
+    (upperMethod === 'GET' || upperMethod === 'HEAD') &&
+    (pathname === '/api/v1/tournaments' || pathname === '/api/v1/public-markdown');
+  if (isReadOnlyPublicApi) return false;
+
   return (
     pathname.startsWith('/api/') ||
     pathname.startsWith('/auth/') ||
@@ -223,8 +229,7 @@ function isDynamicNonceCspRoute(pathname: string): boolean {
     pathname.includes('/login') ||
     pathname.includes('/register') ||
     pathname.includes('/mfa') ||
-    pathname.includes('/maintenance') ||
-    /^\/(?:en|hi)\/tournaments\/[^/]+/.test(pathname)
+    pathname.includes('/maintenance')
   );
 }
 
@@ -251,6 +256,11 @@ function applySecurityMetadataHeaders(
     pathname === '/robots.txt' ||
     pathname === '/sitemap.xml';
 
+  const normalizedMethod = (options?.method ?? 'GET').toUpperCase();
+  const isPublicJsonFeed =
+    pathname === '/api/v1/tournaments' &&
+    (normalizedMethod === 'GET' || normalizedMethod === 'HEAD');
+
   const isPrivateOrAuthRoute =
     pathname.includes('/admin') ||
     pathname.includes('/ffadmin') ||
@@ -263,14 +273,11 @@ function applySecurityMetadataHeaders(
     pathname.includes('/reset-password') ||
     pathname.includes('/mfa') ||
     pathname.startsWith('/auth/') ||
-    (pathname.startsWith('/api/') && pathname !== '/api/v1/public-markdown');
+    (pathname.startsWith('/api/') && pathname !== '/api/v1/public-markdown' && !isPublicJsonFeed);
 
   if (isPrivateOrAuthRoute) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow');
-    if (
-      !preserveRoutePublicCache &&
-      !(pathname === '/api/v1/tournaments' && (options?.method ?? 'GET') === 'GET')
-    ) {
+    if (!preserveRoutePublicCache && !isPublicJsonFeed) {
       response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
   } else {
@@ -288,8 +295,8 @@ function applySecurityMetadataHeaders(
     const hasCookieMutationOrAuth =
       Boolean(options?.isAuthenticatedOrSetCookie) || response.headers.has('set-cookie');
 
-    if (preserveRoutePublicCache) {
-      // Preserve explicit route Cache-Control on machine-readable SEO / llms assets
+    if (preserveRoutePublicCache || isPublicJsonFeed) {
+      // Preserve explicit route Cache-Control & CDN-Cache-Control on machine-readable SEO / llms / feed assets
     } else if (!isRedirectResponse && isLocalizedEntry && isSemiStaticPublicRoute && !hasCookieMutationOrAuth) {
       response.headers.set(
         'Cache-Control',
@@ -301,7 +308,7 @@ function applySecurityMetadataHeaders(
         'public, max-age=0, s-maxage=60, stale-while-revalidate=300'
       );
     } else {
-      // Keep authenticated, Set-Cookie, tournament detail, maintenance, and redirect responses private
+      // Keep authenticated, Set-Cookie, maintenance, and redirect responses private
       response.headers.set('Cache-Control', 'private, no-cache, max-age=0, must-revalidate');
     }
     response.headers.set(
@@ -327,7 +334,7 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  const cspNonce = isDynamicNonceCspRoute(pathname) ? generateCspNonce() : undefined;
+  const cspNonce = isDynamicNonceCspRoute(pathname, request.method) ? generateCspNonce() : undefined;
   const cspValue = buildContentSecurityPolicy(cspNonce);
   if (cspNonce) {
     request.headers.set('content-security-policy', cspValue);

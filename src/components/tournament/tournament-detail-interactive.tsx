@@ -8,14 +8,22 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import dynamic from 'next/dynamic';
 import type { PlayerRoomAccessView } from '@/features/tournaments/room-access';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import type { GameMode, TournamentMode } from '@/types/database';
 import { QuickEnrollModal } from '@/components/tournament/quick-enroll-modal';
-import { TournamentRoomAccessCard } from '@/components/tournament/tournament-room-access-card';
 import { InteractiveRoomSeatMap } from '@/components/tournament/interactive-room-seat-map';
 import type { RoomSpecSummary } from '@/components/tournament/match-room-seat-grid';
 import { Button } from '@/components/ui/button';
+
+const TournamentRoomAccessCard = dynamic(
+  () =>
+    import('@/components/tournament/tournament-room-access-card').then(
+      (m) => m.TournamentRoomAccessCard
+    ),
+  { ssr: false }
+);
 
 interface TournamentPlayerState {
   isSignedIn: boolean;

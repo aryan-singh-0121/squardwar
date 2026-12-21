@@ -7,7 +7,9 @@ export const dynamic = 'force-dynamic';
 
 const HEADERS = {
   'Content-Type': 'text/markdown; charset=utf-8',
-  'Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
+  'Cache-Control': 'public, max-age=30, s-maxage=120, stale-while-revalidate=600',
+  'CDN-Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
+  'Vercel-CDN-Cache-Control': 'public, s-maxage=120, stale-while-revalidate=600',
   'X-Robots-Tag': 'index, follow',
   Vary: 'Host, Accept',
 };

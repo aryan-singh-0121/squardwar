@@ -569,7 +569,7 @@ async function fetchTournamentDetailBySlugRaw(slug: string) {
           }
         })
       ),
-      new Promise<void>((resolve) => setTimeout(resolve, 1400)),
+      new Promise<void>((resolve) => setTimeout(resolve, 650)),
     ]);
 
     const backfillUpdates: Array<{ userId: string; level: number | null; nickname: string | null }> = [];

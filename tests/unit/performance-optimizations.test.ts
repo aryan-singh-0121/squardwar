@@ -160,7 +160,7 @@ describe('Squad War Performance Optimizations', () => {
     expect(slugPageSrc).not.toContain('getAuthSessionContext');
   });
 
-  it('caches /en/tournaments/[slug] publicly for anonymous requests while keeping dashboard private', async () => {
+  it('caches /en/tournaments/[slug] publicly without dynamic nonce opt-out while keeping dashboard private', async () => {
     const { proxy } = await import('@/proxy');
 
     const slugRes = await proxy(
@@ -171,6 +171,26 @@ describe('Squad War Performance Optimizations', () => {
     expect(slugRes.status).toBe(200);
     expect(slugRes.headers.get('cache-control')).toContain('public');
     expect(slugRes.headers.get('cache-control')).toContain('s-maxage=60');
+    expect(slugRes.headers.get('content-security-policy')).not.toContain('nonce-');
+
+    const publicFeedRes = await proxy(
+      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/tournaments', {
+        method: 'GET',
+      })
+    );
+    expect(publicFeedRes.status).toBe(200);
+    expect(publicFeedRes.headers.get('x-robots-tag')).toBe(
+      'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'
+    );
+    expect(publicFeedRes.headers.get('x-ai-crawler-policy')).toBe('allow');
+    expect(publicFeedRes.headers.get('content-security-policy')).not.toContain('nonce-');
+
+    const privateApiRes = await proxy(
+      new NextRequest('https://squad-war-wheat.vercel.app/api/v1/wallet', {
+        method: 'GET',
+      })
+    );
+    expect(privateApiRes.headers.get('x-robots-tag')).toBe('noindex, nofollow');
   });
 
   it('allows weekly_winners_v1, daily_leaderboard_v1_*, and public_tournaments_v1_48 in D1 edge cache & Worker', async () => {

@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
@@ -89,14 +90,18 @@ async function fetchAdminAssignedRoomSeatsRaw(tournamentId: string): Promise<Adm
   }
 }
 
-export async function getAdminAssignedRoomSeats(tournamentId: string): Promise<AdminAssignedSeatRecord[]> {
+const getCachedAdminAssignedSeats = unstable_cache(
+  async (tournamentId: string) => fetchAdminAssignedRoomSeatsRaw(tournamentId),
+  ['admin-room-seats-v1'],
+  { revalidate: 120, tags: [CACHE_TAGS.tournaments] }
+);
+
+export const getAdminAssignedRoomSeats = cache(async function getAdminAssignedRoomSeats(
+  tournamentId: string
+): Promise<AdminAssignedSeatRecord[]> {
   if (process.env.VITEST) return [];
-  return unstable_cache(
-    async () => fetchAdminAssignedRoomSeatsRaw(tournamentId),
-    ['admin-room-seats-v1', tournamentId],
-    { revalidate: 120, tags: [CACHE_TAGS.tournaments] }
-  )();
-}
+  return getCachedAdminAssignedSeats(tournamentId);
+});
 
 export async function removeAdminAssignedRoomSeat(
   tournamentId: string,

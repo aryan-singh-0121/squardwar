@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const [{ data: profile }, { data: wallet }, matches] = await Promise.all([
+  const [{ data: profile }, { data: wallet }, roomAccess] = await Promise.all([
     supabase
       .from('profiles')
       .select('freefire_uid, game_nickname, ff_level')
@@ -42,14 +42,14 @@ export async function GET(request: NextRequest) {
       .select('balance, ar_balance')
       .eq('user_id', user.id)
       .maybeSingle(),
-    getCachedTournamentMatchesForAccess(tournamentId),
+    getCachedTournamentMatchesForAccess(tournamentId).then((matches) =>
+      getPlayerTournamentRoomAccess({
+        tournamentId,
+        userId: user.id,
+        matches,
+      })
+    ),
   ]);
-
-  const roomAccess = await getPlayerTournamentRoomAccess({
-    tournamentId,
-    userId: user.id,
-    matches,
-  });
 
   return NextResponse.json(
     {

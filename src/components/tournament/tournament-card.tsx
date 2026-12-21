@@ -77,8 +77,7 @@ export function TournamentCard({
           alt={title}
           width={640}
           height={360}
-          loading={index < 3 ? 'eager' : 'lazy'}
-          fetchPriority={index === 0 ? 'high' : undefined}
+          loading={index === 0 ? 'eager' : 'lazy'}
           decoding="async"
           className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />

@@ -171,6 +171,8 @@ describe('AI Crawler Permissions & Agentic Markdown Negotiation', () => {
     );
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/markdown');
+    expect(res.headers.get('cdn-cache-control')).toContain('s-maxage=120');
+    expect(res.headers.get('vercel-cdn-cache-control')).toContain('s-maxage=120');
   });
 });
 

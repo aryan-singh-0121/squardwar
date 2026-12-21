@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
@@ -853,18 +854,20 @@ async function fetchTournamentMatchesForAccessRaw(tournamentId: string): Promise
   return (data ?? []) as AccessMatchSummary[];
 }
 
-export async function getCachedTournamentMatchesForAccess(
+const getCachedTournamentMatchesAccess = unstable_cache(
+  async (tournamentId: string) => fetchTournamentMatchesForAccessRaw(tournamentId),
+  ['tournament-matches-access-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
+);
+
+export const getCachedTournamentMatchesForAccess = cache(async function getCachedTournamentMatchesForAccess(
   tournamentId: string
 ): Promise<AccessMatchSummary[]> {
   if (process.env.VITEST) {
     return fetchTournamentMatchesForAccessRaw(tournamentId);
   }
-  return unstable_cache(
-    async () => fetchTournamentMatchesForAccessRaw(tournamentId),
-    ['tournament-matches-access-v1', tournamentId],
-    { revalidate: 30, tags: [CACHE_TAGS.tournaments] }
-  )();
-}
+  return getCachedTournamentMatchesAccess(tournamentId);
+});
 
 export async function getPlayerTournamentRoomAccess(params: {
   tournamentId: string;
@@ -925,7 +928,7 @@ export async function getPlayerTournamentRoomAccess(params: {
       .from('registrations')
       .select('id, seat_number, submitted_ff_ign, submitted_ff_uid, status, team_id, teams!inner(captain_id)')
       .eq('tournament_id', params.tournamentId)
-      .in('status', ['approved', 'pending']),
+      .eq('status', 'approved'),
     admin
       .from('team_members')
       .select('team_id')

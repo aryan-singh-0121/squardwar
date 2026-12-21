@@ -240,3 +240,32 @@ export function evaluateTournamentJoinEligibility(
 
   return { allowed: true };
 }
+
+/**
+ * Strips heavy description/rules copy blobs not rendered in lobby list cards,
+ * keeping serialized RSC Flight payloads small on public listing pages.
+ */
+export function compactTournamentListItems<
+  T extends {
+    description_en?: string;
+    description_hi?: string;
+    highlights_en?: string | null;
+    highlights_hi?: string | null;
+    rules_en?: string;
+    rules_hi?: string;
+    reward_description_en?: string;
+    reward_description_hi?: string;
+  },
+>(items: T[]): T[] {
+  return items.map((item) => ({
+    ...item,
+    description_en: '',
+    description_hi: '',
+    highlights_en: '',
+    highlights_hi: '',
+    rules_en: '',
+    rules_hi: '',
+    reward_description_en: '',
+    reward_description_hi: '',
+  }));
+}

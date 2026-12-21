@@ -163,9 +163,12 @@ export default async function TournamentDetailPage({
             '@type': 'SportsEvent',
             name: title,
             description,
+            sport: 'Garena Free Fire',
             startDate: tournament.start_at,
+            ...(tournament.registration_end ? { endDate: tournament.start_at } : {}),
             eventStatus: statusMap[tournament.status] ?? 'https://schema.org/EventScheduled',
             eventAttendanceMode: 'https://schema.org/OnlineEventAttendanceMode',
+            maximumAttendeeCapacity: tournament.maximum_slots,
             location: {
               '@type': 'VirtualLocation',
               name: `Free Fire Custom Lobby — ${tournament.map}`,
@@ -175,6 +178,15 @@ export default async function TournamentDetailPage({
               '@type': 'Organization',
               name: 'Squad War',
               url: siteUrl,
+            },
+            offers: {
+              '@type': 'Offer',
+              price: String(tournament.entry_fee ?? 0),
+              priceCurrency: 'INR',
+              availability: canRegister
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/SoldOut',
+              url: `${siteUrl}/${locale}/tournaments/${tournament.slug}`,
             },
             image: banner.startsWith('http') ? banner : `${siteUrl}${banner}`,
           },
