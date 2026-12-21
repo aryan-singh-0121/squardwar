@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/profile/generate-username/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/profile/generate-username.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/profile/generate-username requests.
+ * Controls Features: @/lib/supabase/server, @/lib/supabase/admin, @/lib/utilities/username.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * DB tables: profiles.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/profile/ge...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

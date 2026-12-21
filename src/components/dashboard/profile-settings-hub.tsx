@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/profile-settings-hub.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (profile-settings-hub) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/types/database, @/components/dashboard/profile-form, @/components/dashboard/account-linking.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ProfileSettingsHub.
- * Key internal imports: @/types/database, @/components/dashboard/profile-form, @/components/dashboard/a...
- * Client Component ('use client') | Hooks: useState.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, sonner, @/types/database, @/components/dashboard/profile-form (+1 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

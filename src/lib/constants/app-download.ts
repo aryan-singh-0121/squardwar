@@ -1,11 +1,11 @@
 /**
  * File: src/lib/constants/app-download.ts
- * Purpose: Core library utility (constants) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (constants/app-download) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: SQUADWAR_APK_DOWNLOAD_URL.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Existing note: Official Squad War Android APK direct download endpoint. Resolves to the lates...
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export const SQUADWAR_APK_DOWNLOAD_URL =

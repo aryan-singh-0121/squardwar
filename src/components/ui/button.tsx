@@ -1,11 +1,11 @@
 /**
  * File: src/components/ui/button.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (button) used across Squad War screens.
+ * Controls Features: @/lib/utilities/cn.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ButtonProps, Button.
- * Key internal imports: @/lib/utilities/cn.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @radix-ui/react-slot, class-variance-authority, @/lib/utilities/cn.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import * as React from 'react';

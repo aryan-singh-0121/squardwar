@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/team-manager.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (team-manager) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: Validated image upload & R2/Supabase media storage.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TeamManager.
- * APIs: /api/v1/teams, /api/v1/teams/members, /api/v1/registrations.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/teams, /api/v1/teams/members, /api/v1/registrations.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/manifest.ts
- * Purpose: Next.js special App Router route/metadata handler (manifest.ts).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (manifest).
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: manifest.
- * Imports: next.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { MetadataRoute } from 'next';

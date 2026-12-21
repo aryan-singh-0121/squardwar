@@ -1,11 +1,11 @@
 /**
  * File: src/lib/freefire/freefire-api.ts
- * Purpose: Core library utility (freefire) providing security, caching, external API, or validation primitives.
- * Exports: isValidFreeFireUid, normalizeFreeFireRegion, sanitizeFreeFireUid, FreeFireRegion, FreeFirePl...
- * Key internal imports: @/lib/freefire/uid-utils, @/lib/freefire/uid-lookup-cache, @/lib/cloudflare/edg...
- * Caching: readCloudflareEdgeCache, writeCloudflareEdgeCache, scheduleBackgroundTask.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (freefire/freefire-api) shared across middleware, APIs & SSR.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: isValidFreeFireUid, normalizeFreeFireRegion, sanitizeFreeFireUid, FreeFireRegion, FreeFirePlayerLookupResult, resetFreeFireKeyPoolForTests (+6 more).
+ * Dependencies: @/lib/freefire/uid-utils, @/lib/freefire/uid-lookup-cache, @/lib/cloudflare/edge-client, @/lib/utilities/after-task.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import {

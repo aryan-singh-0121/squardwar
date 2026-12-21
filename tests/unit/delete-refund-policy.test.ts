@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/delete-refund-policy.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Admin tournament deletion conditional refund...
- * Directives: module entrypoint | Suites: Admin tournament deletion conditional refund policy.
- * Key internal imports: @/lib/utilities/cn.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Admin tournament deletion conditional refund policy.
+ * Controls Features: Admin tournament deletion conditional refund policy.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: node:fs, node:path, vitest, @/lib/utilities/cn.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { readFileSync } from 'node:fs';

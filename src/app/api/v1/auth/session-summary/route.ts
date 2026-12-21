@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/auth/session-summary/route.ts
- * Purpose: Next.js App Router API handler serving GET requests at /api/v1/auth/session-summary.
+ * Kya Kam Hai (Job): Backend API route (GET) handling /api/v1/auth/session-summary requests.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, GET.
- * Key internal imports: @/features/auth/session.
- * Security: getAuthSessionContext.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/sessi...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/headers, next/server, @/features/auth/session.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { cookies } from 'next/headers';

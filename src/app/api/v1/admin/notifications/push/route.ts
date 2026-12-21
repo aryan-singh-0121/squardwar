@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/notifications/push/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/notifications/push.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/admin/notifications/push requests.
+ * Controls Features: Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * DB tables: match_teams, notifications, team_members, profiles, admin_activity_logs.
- * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/noti...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: match_teams, notifications, team_members, profiles, admin_activity_logs.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/realtime/live-sync-listener.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/realtime.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (live-sync-listener) used across Squad War screens.
+ * Controls Features: @/i18n/navigation, @/lib/supabase/env.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: LiveSyncTarget, LiveSyncListener.
- * Key internal imports: @/i18n/navigation, @/lib/supabase/env.
- * Client Component ('use client') | Hooks: useEffect, useRouter.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @/i18n/navigation, @/lib/supabase/env.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useId, useRef } from 'react';

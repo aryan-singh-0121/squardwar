@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/notification-popup.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (notification-popup) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: @/lib/supabase/client, @/lib/supabase/env, @/i18n/navigation.
+ * Additional Controls: @/components/ui/button.
  * Exports: NotificationPopupManager.
- * APIs: /api/v1/push/subscribe.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/push/subscribe.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useId, useState } from 'react';

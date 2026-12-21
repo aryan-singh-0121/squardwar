@@ -1,11 +1,11 @@
 /**
  * File: src/features/wallet/treasury.ts
- * Purpose: Backend domain service module for wallet business logic and data orchestration.
- * Exports: FIXED_A_TOKEN_SUPPLY, FIXED_AR_TOKEN_SUPPLY, TREASURY_CAP_EXCEEDED_CODE, TreasuryPoolStatus,...
- * DB tables: token_wallets, wallet_topup_requests | RPCs: get_treasury_pool_totals.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (wallet/treasury) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: 10,000-token admin reserve pool accounting, Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: FIXED_A_TOKEN_SUPPLY, FIXED_AR_TOKEN_SUPPLY, TREASURY_CAP_EXCEEDED_CODE, TreasuryPoolStatus, getTreasuryStatus, assertTreasuryCanIssue.
+ * Tables: token_wallets, wallet_topup_requests | RPCs: get_treasury_pool_totals.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

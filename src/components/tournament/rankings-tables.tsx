@@ -1,11 +1,11 @@
 /**
  * File: src/components/tournament/rankings-tables.tsx
- * Purpose: Tournament UI shared component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (rankings-tables) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/features/results/service, @/lib/utilities/cn, @/lib/utilities/posters.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: DailyPlayerRankingsTable, TeamRankingsTable.
- * Key internal imports: @/features/results/service, @/lib/utilities/cn, @/lib/utilities/posters.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: lucide-react, @/features/results/service, @/lib/utilities/cn, @/lib/utilities/posters.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { Trophy } from 'lucide-react';

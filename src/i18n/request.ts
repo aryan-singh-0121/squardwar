@@ -1,11 +1,11 @@
 /**
  * File: src/i18n/request.ts
- * Purpose: next-intl internationalization module (request.ts) configuring en/hi locale routing & helpers.
- * Exports: default export.
- * Imports: next-intl/server, ./routing.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Imported across localized App Router pages, navigation links, and src/proxy.ts middleware.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): next-intl localization module (request) configuring en/hi routes & translations.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: default.
+ * Dependencies: next-intl/server, ./routing.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { getRequestConfig } from 'next-intl/server';

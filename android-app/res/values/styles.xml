@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   File: android-app/res/values/styles.xml
-  Purpose: Android APK resource / manifest configuration for in.squadwar.app.
-  Defines package metadata, launcher theme colors, adaptive icons, or TLS policy.
-  Strict XML comment placed cleanly after the XML prolog declaration.
-  Built by android-app/build-apk.sh into the signed Squad War release APK.
-  Preserves AAPT/Android resource compilation compatibility across API 23-35.
+  Kya Kam Hai (Job): Android resource & APK build manifest file (styles.xml).
+  Features Controlled: Sets dark launch splash window background (#08090F) & no-action-bar Android activity theme.
+  Comment placed cleanly below <?xml ...?> prolog so AAPT2/Android build succeeds without warnings.
+  Compiled by android-app/build-apk.sh into the signed Squad War Android release package.
 -->
 
 <resources>

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/contact/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/contact.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/contact.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: revalidate, generateMetadata, ContactPage.
- * JSON-LD: ContactPage, Organization, BreadcrumbList, ListItem.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: ContactPage, Organization, BreadcrumbList, ListItem.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

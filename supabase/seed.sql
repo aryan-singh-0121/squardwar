@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/seed.sql
--- Purpose: ArenaX Initial Seed Configuration (Safe Default CMS Configuration Only) Note: Does NOT seed f...
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): ArenaX Initial Seed Configuration (Safe Default CMS Configuration Only) Note: Does NOT seed fake production players or fake login credentials.
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Initial Seed Configuration (Safe Default CMS Configuration Only)

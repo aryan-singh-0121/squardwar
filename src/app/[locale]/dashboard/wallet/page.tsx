@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/wallet/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/wallet.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/wallet.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardWalletPage.
- * DB tables: token_wallets, withdrawal_requests, wallet_topup_requests, profiles | RPCs: claim_welcome_...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: token_wallets, withdrawal_requests, wallet_topup_requests, profiles | RPCs: claim_welcome_and_referral.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

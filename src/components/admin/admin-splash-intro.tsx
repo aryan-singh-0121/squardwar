@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/admin-splash-intro.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (admin-splash-intro) managing tournament/match/player/finance operations.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: AdminSplashIntro.
- * Imports: react, lucide-react.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

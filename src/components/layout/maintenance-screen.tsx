@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/maintenance-screen.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (maintenance-screen) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: MaintenanceScreen, MaintenanceClientGuard.
- * Key internal imports: @/i18n/navigation, @/types/database, @/components/layout/brand-logo, @/componen...
- * Client Component ('use client') | Hooks: usePathname.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: lucide-react, next-intl, @/i18n/navigation, @/types/database, @/components/layout/brand-logo (+2 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { ShieldAlert, Wrench, Clock, RefreshCw, Mail, Lock } from 'lucide-react';

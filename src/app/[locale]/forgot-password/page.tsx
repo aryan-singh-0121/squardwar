@@ -2,12 +2,12 @@
 
 /**
  * File: src/app/[locale]/forgot-password/page.tsx
- * Purpose: Next.js Client Page component rendering route /[locale]/forgot-password.
+ * Kya Kam Hai (Job): Next.js Client page rendering view & SEO metadata for /[locale]/forgot-password.
+ * Controls Features: One-time permanent Free Fire UID/IGN/level account lock, Fixed-email 6-digit OTP emails (SMTP/Resend), Cloudflare Turnstile bot protection & nonce replay guard.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ForgotPasswordPage.
- * APIs: /api/v1/auth/session-summary, /api/v1/auth/password-reset/otp, /api/v1/profile/verify-lock.
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter, useTranslations.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/auth/session-summary, /api/v1/auth/password-reset/otp, /api/v1/profile/verify-lock.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

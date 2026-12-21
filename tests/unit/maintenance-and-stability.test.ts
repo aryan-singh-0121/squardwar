@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/maintenance-and-stability.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Maintenance mode & realtime stability.
- * Directives: module entrypoint | Suites: Maintenance mode & realtime stability.
- * Key internal imports: @/lib/validation/schemas, @/features/website-editor/defaults, @/lib/utilities/cn.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Maintenance mode & realtime stability.
+ * Controls Features: Maintenance mode & realtime stability.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, node:fs, node:path, @/lib/validation/schemas, @/features/website-editor/defaults (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

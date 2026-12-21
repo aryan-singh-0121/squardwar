@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: Run-Squad-War.command
-# Purpose: Executable automation shell script (Run-Squad-War.command) for build, setup, or deployment.
-# Defines keys including: PORT, URL.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): macOS double-click local dev launcher checking Node, copying .env.example & opening browser.
+# Features Controlled: Auto-installs missing node_modules, picks free port 3000+ & boots npx next dev.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 set -euo pipefail

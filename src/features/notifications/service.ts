@@ -1,11 +1,11 @@
 /**
  * File: src/features/notifications/service.ts
- * Purpose: Backend domain service module for notifications business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (notifications/service) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: @/lib/supabase/server, @/types/database.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: getUserNotifications.
- * DB tables: notifications.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: notifications.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

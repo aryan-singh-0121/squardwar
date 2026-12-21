@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/disputes/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/disputes.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/disputes.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminDisputesPage.
- * DB tables: result_disputes.
- * Security: getAuthorizedAdminContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: result_disputes.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

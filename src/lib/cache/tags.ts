@@ -1,11 +1,11 @@
 /**
  * File: src/lib/cache/tags.ts
- * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
- * Exports: CACHE_TAGS, userSessionTag, userControlsTag, revalidatePublicTag, revalidateAndPurgeTourname...
- * Key internal imports: @/lib/cloudflare/edge-client.
- * Caching: purgeCloudflareEdgeCache, revalidatePublicTag, revalidateTag (+1 more).
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (cache/tags) shared across middleware, APIs & SSR.
+ * Controls Features: Rolling 7-day winners & daily IST leaderboard standings.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: CACHE_TAGS, userSessionTag, userControlsTag, revalidatePublicTag, revalidateAndPurgeTournaments.
+ * Dependencies: next/cache, @/lib/cloudflare/edge-client.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { revalidatePath, revalidateTag } from 'next/cache';

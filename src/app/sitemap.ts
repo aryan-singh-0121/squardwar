@@ -1,11 +1,11 @@
 /**
  * File: src/app/sitemap.ts
- * Purpose: Next.js special App Router route/metadata handler (sitemap.ts).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (sitemap).
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, sitemap.
- * DB tables: tournaments.
- * Caching: unstable_cache.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { MetadataRoute } from 'next';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/match-tickets-client.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (match-tickets-client) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/lib/utilities/cn, @/i18n/navigation, @/features/tournaments/room-reveal-client.
+ * Additional Controls: @/components/realtime/live-sync-listener, @/components/animations/tournament-hud, @/components/ui/card.
  * Exports: TicketViewItem, MatchTicketsClient.
- * Key internal imports: @/lib/utilities/cn, @/i18n/navigation, @/features/tournaments/room-reveal-clien...
- * Client Component ('use client') | Hooks: useEffect, useMemo.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next-intl, sonner, lucide-react, @/lib/utilities/cn (+6 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useMemo, useRef } from 'react';

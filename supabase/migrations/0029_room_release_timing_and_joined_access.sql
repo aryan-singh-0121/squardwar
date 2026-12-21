@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0029_room_release_timing_and_joined_access.sql
--- Purpose: 0029_room_release_timing_and_joined_access.sql Fixes joined-player room access across quick e...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.submit_quick_tournament_entry, public.get_match_room_credentia...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): 0029_room_release_timing_and_joined_access.sql Fixes joined-player room access across quick entries (registrations + team_members),
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.submit_quick_tournament_entry, public.get_match_room_credentials, public.release_due_match_rooms, public.admin_cancel_tournament_and_refund
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- 0029_room_release_timing_and_joined_access.sql

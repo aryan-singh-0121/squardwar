@@ -1,11 +1,11 @@
 /**
  * File: src/lib/supabase/middleware.ts
- * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (supabase/middleware) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: updateSupabaseSession.
- * Imports: @supabase/ssr, next/server, ./env.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @supabase/ssr, next/server, ./env.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerClient } from '@supabase/ssr';

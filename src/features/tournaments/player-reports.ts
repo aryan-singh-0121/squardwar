@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/player-reports.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
- * Exports: PlayerReportCategory, PlayerReportRecord, REPORT_DELAY_AFTER_START_MS, isReportWindowOpen, s...
- * DB tables: player_reports.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (tournaments/player-reports) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: PlayerReportCategory, PlayerReportRecord, REPORT_DELAY_AFTER_START_MS, isReportWindowOpen, submitPlayerReportRecord, listReporterTargetsForTournament (+1 more).
+ * Tables: player_reports.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

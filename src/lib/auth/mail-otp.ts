@@ -1,11 +1,11 @@
 /**
  * File: src/lib/auth/mail-otp.ts
- * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
- * Exports: getOtpSenderEmail, OTP_SENDER_EMAIL, hasCustomMailTransportConfigured, sendSquadWarOtpEmail,...
- * Key internal imports: @/lib/utilities/turnstile.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (auth/mail-otp) shared across middleware, APIs & SSR.
+ * Controls Features: Fixed-email 6-digit OTP emails (SMTP/Resend), Cloudflare Turnstile bot protection & nonce replay guard.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: getOtpSenderEmail, OTP_SENDER_EMAIL, hasCustomMailTransportConfigured, sendSquadWarOtpEmail, attachTrustedTurnstileCookie.
+ * Dependencies: nodemailer, next/server, @/lib/utilities/turnstile.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import nodemailer from 'nodemailer';

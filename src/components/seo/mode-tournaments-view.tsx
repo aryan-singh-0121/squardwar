@@ -1,11 +1,11 @@
 /**
  * File: src/components/seo/mode-tournaments-view.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/seo.
+ * Kya Kam Hai (Job): SEO/SXO UI component (mode-tournaments-view) emitting JSON-LD schemas, breadcrumbs & mode landing views.
+ * Controls Features: @/i18n/navigation, @/features/tournaments/service, @/components/tournament/tournament-card.
+ * Additional Controls: @/components/seo/public-landing-shell, @/lib/seo/metadata.
  * Exports: ModeTournamentsLandingView.
- * JSON-LD: CollectionPage, ItemList, ListItem.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: CollectionPage, ItemList, ListItem.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { ArrowRight, Trophy } from 'lucide-react';

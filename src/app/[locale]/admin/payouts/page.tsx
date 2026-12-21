@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/payouts/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/payouts.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/payouts.
+ * Controls Features: 10,000-token admin reserve pool accounting, Dual-Token (A win / AR entry) balance & rules, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
  * Exports: dynamic, AdminPayoutsPage.
- * DB tables: withdrawal_requests, token_wallets.
- * Security: getAuthorizedAdminContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: withdrawal_requests, token_wallets.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

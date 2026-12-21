@@ -1,11 +1,11 @@
 /**
  * File: android-app/src/in/squadwar/app/MainActivity.java
- * Package: in.squadwar.app | Primary Class: MainActivity
- * Purpose: Native Android WebView shell hosting the Squad War PWA experience cleanly.
- * Configures status/navigation bar dark theming and Android 6-15+ WindowInsets padding.
- * Handles external deep links, internal navigation interception & horizontal swipe back.
- * Bridges Android file chooser intents for dispute screenshots & UPI proof uploads.
- * Enforces strict HTTPS WebSettings with hardware acceleration and cookie persistence.
+ * Kya Kam Hai (Job): Native Android WebView MainActivity wrapping Squad War PWA into an installable APK.
+ * Features Controlled: Edge-to-edge WindowInsets for Android 6-15+, dark status/nav bars & swipe back.
+ * Handles file picker intents (dispute screenshots/avatars), external link intents & WebChrome progress.
+ * Configures persistent login cookies, hardware acceleration, zoom lock & strict HTTPS origin boundaries.
+ * Package in.squadwar.app | Compiled & signed by android-app/build-apk.sh.
+ * Preserves native-like navigation & pull/gesture UX cleanly inside the WebView container.
  */
 
 package in.squadwar.app;

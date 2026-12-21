@@ -1,10 +1,10 @@
 # =============================================================================
 # File: docker-compose.yml
-# Purpose: Docker Compose orchestration configuring the Squad War web service container.
-# Lines/rules structured for deterministic tooling execution in ..
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Docker Compose container definition for self-hosted Squad War Node app + restart policy.
+# Features Controlled: Mounts .env.production, binds container port 3000 & exposes app health checks.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 services:

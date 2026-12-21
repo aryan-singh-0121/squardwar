@@ -1,11 +1,11 @@
 /**
  * File: src/app/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: metadata, viewport, RootLayout.
- * Imports: next, next/font/google, @vercel/analytics/next, @vercel/speed-insights/next (+1 more).
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Wraps descendant pages and nested layouts under /.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, next/font/google, @vercel/analytics/next, @vercel/speed-insights/next, ./globals.css.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata, Viewport } from 'next';

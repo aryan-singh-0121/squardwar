@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/push-notifications-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (push-notifications-manager) managing tournament/match/player/finance operations.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Automated match reminders & Web Push delivery.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: PushNotificationsManager.
- * APIs: /api/v1/admin/notifications/push, /api/v1/cron/match-reminders.
- * Client Component ('use client') | Hooks: useState.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/notifications/push, /api/v1/cron/match-reminders.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/seo-and-security.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Technical SEO & Production Credential Guards.
- * Directives: module entrypoint | Suites: Technical SEO & Production Credential Guards.
- * Key internal imports: @/lib/seo/metadata, @/app/robots, @/app/sitemap, @/lib/auth/ffadmin (+5 more).
- * Security: verifyFfadminCredentials.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Technical SEO & Production Credential Guards.
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits, Super-Admin & Staff-Admin RBAC access control, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/lib/seo/metadata, @/app/robots, @/app/sitemap, @/lib/auth/ffadmin (+5 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

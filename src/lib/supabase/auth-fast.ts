@@ -1,11 +1,11 @@
 /**
  * File: src/lib/supabase/auth-fast.ts
- * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (supabase/auth-fast) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: FastAuthUser, getFastAuthUser.
- * Imports: @supabase/supabase-js.
- * Security: getFastAuthUser.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @supabase/supabase-js.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

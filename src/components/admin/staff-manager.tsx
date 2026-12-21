@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/staff-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (staff-manager) managing tournament/match/player/finance operations.
+ * Controls Features: Staff Admins.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: StaffAdminManager.
- * APIs: /api/v1/admin/staff.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/staff.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

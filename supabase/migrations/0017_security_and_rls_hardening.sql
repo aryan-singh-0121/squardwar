@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0017_security_and_rls_hardening.sql
--- Purpose: Migration 0017: Database security hardening, schema cleanup, and single-permissive RLS refact...
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- RLS policies configured: announcements_insert_admin, announcements_update_admin, announcement...
+-- Kya Kam Hai (Job): Migration 0017: Database security hardening, schema cleanup, and single-permissive RLS refactor Fixes:
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: RLS policies: announcements_insert_admin, announcements_update_admin, announcements_delete_admin, match_results_insert_admin (+18 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Migration 0017: Database security hardening, schema cleanup, and single-permissive RLS refactor

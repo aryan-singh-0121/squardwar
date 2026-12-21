@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/seat-switch-and-uid10.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Unfixed Free Fire UID (8-15 digits) & Atomic...
- * Declarations: state | Suites: Unfixed Free Fire UID (8-15 digits) & Atomic Open Seat Switching.
- * Key internal imports: @/lib/validation/schemas, @/app/api/v1/registrations/switch-seat/route.
- * Security: safeParse | Caching: revalidatePublicTag.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Unfixed Free Fire UID (8-15 digits) & Atomic Open Seat Switching.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Player freeze, account pause & withdrawal pause toggles, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: state.
+ * Dependencies: vitest, next/server, @/lib/validation/schemas, @/app/api/v1/registrations/switch-seat/route.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it, vi } from 'vitest';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/match-room-seat-grid.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (match-room-seat-grid) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: RoomSpecSummary, MatchRoomSeatGrid.
- * APIs: /api/v1/tournaments/report.
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/tournaments/report.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useMemo, useState } from 'react';

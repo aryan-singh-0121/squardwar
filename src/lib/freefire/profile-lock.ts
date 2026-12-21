@@ -1,11 +1,11 @@
 /**
  * File: src/lib/freefire/profile-lock.ts
- * Purpose: Core library utility (freefire) providing security, caching, external API, or validation primitives.
- * Exports: clampFreeFireLevel, normalizeFreeFireNickname, findExistingFreeFireUidOwner, LockVerifiedUid...
- * DB tables: profiles.
- * Caching: revalidatePublicTag.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (freefire/profile-lock) shared across middleware, APIs & SSR.
+ * Controls Features: One-time permanent Free Fire UID/IGN/level account lock.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: clampFreeFireLevel, normalizeFreeFireNickname, findExistingFreeFireUidOwner, LockVerifiedUidResult, lockVerifiedFreeFireUidOnProfile.
+ * Tables: profiles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';

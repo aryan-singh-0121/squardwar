@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/animations/motion-primitives.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/animations.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (motion-primitives) used across Squad War screens.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: HeroReveal, EsportsCardMotion, LivePulseBeacon.
- * Imports: react.
- * Client Component ('use client').
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import type { HTMLAttributes, ReactNode } from 'react';

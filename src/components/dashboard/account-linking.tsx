@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/account-linking.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (account-linking) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/lib/supabase/client, @/i18n/navigation, @/lib/utilities/posters.
+ * Additional Controls: @/lib/constants/app-download, @/types/database, @/components/ui/card.
  * Exports: AccountLinkingPanel.
- * APIs: /api/v1/freefire/player, /api/v1/profile.
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/freefire/player, /api/v1/profile.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

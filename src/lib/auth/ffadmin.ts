@@ -1,11 +1,11 @@
 /**
  * File: src/lib/auth/ffadmin.ts
- * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
- * Exports: FFADMIN_COOKIE_NAME, FFADMIN_STEPUP_COOKIE, verifyFfadminCredentials, getFfadminLockStatus,...
- * RPCs: consume_captcha_nonce_once, revoke_admin_session_jti, is_admin_session_revoked, get_login_lock_...
- * Security: verifyFfadminCredentials.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (auth/ffadmin) shared across middleware, APIs & SSR.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: FFADMIN_COOKIE_NAME, FFADMIN_STEPUP_COOKIE, verifyFfadminCredentials, getFfadminLockStatus, recordFfadminFailure, clearFfadminFailures (+16 more).
+ * RPCs: consume_captcha_nonce_once, revoke_admin_session_jti, is_admin_session_revoked, get_login_lock_status (+2 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

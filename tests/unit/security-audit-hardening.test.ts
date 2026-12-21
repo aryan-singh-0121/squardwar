@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/security-audit-hardening.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Security Audit & Hardening Regressions.
- * Declarations: state | Suites: Security Audit & Hardening Regressions.
- * Key internal imports: @/lib/security/csp, @/proxy, @/app/api/v1/freefire/player/route, @/app/api/v1/p...
- * Security: getAuthorizedAdminContext.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Security Audit & Hardening Regressions.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, One-time permanent Free Fire UID/IGN/level account lock, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: state.
+ * Dependencies: node:crypto, vitest, next/server, @/lib/security/csp, @/proxy (+6 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

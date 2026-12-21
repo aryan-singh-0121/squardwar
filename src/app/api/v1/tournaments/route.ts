@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/tournaments/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST/PATCH/DELETE requests at /api/v1/tournaments.
+ * Kya Kam Hai (Job): Backend API route (GET/POST/PATCH/DELETE) handling /api/v1/tournaments requests.
+ * Controls Features: Encrypted Custom Room ID & Password reveal, Automated match reminders & Web Push delivery, L1 + Cloudflare D1 + Next.js ISR caching.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
  * Exports: GET, POST, PATCH, DELETE.
- * DB tables: tournaments, matches, scoring_rules, admin_activity_logs | RPCs: admin_delete_tournament_s...
- * Security: getAuthorizedAdminContext, safeParse | Caching: readCloudflareEdgeCache, writeCloudflareEdg...
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/tournaments.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments, matches, scoring_rules, admin_activity_logs | RPCs: admin_delete_tournament_safe.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

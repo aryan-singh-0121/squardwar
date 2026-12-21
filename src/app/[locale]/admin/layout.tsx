@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /[locale]/admin.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, metadata, AdminLayout.
- * Key internal imports: @/features/auth/session, @/lib/supabase/env, @/lib/supabase/server, @/lib/auth/...
- * Security: getAuthSessionContext.
- * Scope: Wraps descendant pages and nested layouts under /[locale]/admin.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, react, next/headers, next-intl/server, next/navigation (+10 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

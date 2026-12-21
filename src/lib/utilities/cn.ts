@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/cn.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: cn, pickLocalized, slugify, formatDateTime, teamSizeForMode, sortTournamentsBySoonest (+8 mo...
- * Key internal imports: @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/cn) shared across middleware, APIs & SSR.
+ * Controls Features: @/types/database.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: cn, pickLocalized, slugify, formatDateTime, teamSizeForMode, sortTournamentsBySoonest (+8 more).
+ * Dependencies: clsx, tailwind-merge, @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { clsx, type ClassValue } from 'clsx';

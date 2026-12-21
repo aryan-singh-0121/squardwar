@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/pwa-register.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (pwa-register) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: hasClientAuthCookie, shouldShowAppDownloadPopup, PwaRegister.
- * Key internal imports: @/components/ui/button.
- * Client Component ('use client') | Hooks: useState, useEffect, usePathname, useTranslations.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next/navigation, next-intl, lucide-react, @/components/ui/button.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

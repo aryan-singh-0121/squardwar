@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/staff-login-form.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (staff-login-form) managing tournament/match/player/finance operations.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, Super-Admin & Staff-Admin RBAC access control.
+ * Key UI Sections: Staff Admin Sign In.
  * Exports: StaffLoginForm.
- * APIs: /api/v1/staff-admin/login.
- * Client Component ('use client') | Hooks: useState.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/staff-admin/login.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

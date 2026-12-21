@@ -1,11 +1,11 @@
 /**
  * File: src/proxy.ts
- * Purpose: Next.js Edge/Proxy middleware enforcing Cloudflare origin verification, CSP headers, API rate limits...
+ * Kya Kam Hai (Job): Edge request proxy enforcing CSP, Cloudflare origin guard, API rate limits, X-Robots-Tag & auth.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Fixed-email 6-digit OTP emails (SMTP/Resend), Distributed rate limiting & Cloudflare D1 tracking.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, SEO/SXO canonical metadata, JSON-LD & AI crawler headers, UPI QR top-up / withdrawal processing & proof flow.
  * Exports: proxy, config.
- * APIs: /api/v1/auth/session-summary, /api/v1/auth/mfa-status, /api/v1/registrations/quick-entry, /api/...
- * Security: checkSharedRateLimit, verifyFfadminCookieEdge, buildContentSecurityPolicy.
- * Scope: Executes on matched page and API requests before hitting App Router handlers.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/auth/session-summary, /api/v1/auth/mfa-status, /api/v1/registrations/quick-entry, /api/v1/registrations/switch-seat (+22 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import createMiddleware from 'next-intl/middleware';

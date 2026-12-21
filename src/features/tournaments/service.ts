@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/service.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
- * Exports: filterAndPaginateTournaments, TournamentFilterParams, listPublicTournaments, RoomSeatEntry,...
- * DB tables: tournaments, tournament_slot_counts, matches, scoring_rules, registrations (+6 more) | RPC...
- * Caching: unstable_cache, readCloudflareEdgeCache, writeCloudflareEdgeCache (+1 more) | Hooks: useState.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (tournaments/service) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, Room seat booking, Team A/B selection & seat switching, Encrypted Custom Room ID & Password reveal.
+ * Additional Controls: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Exports: filterAndPaginateTournaments, TournamentFilterParams, listPublicTournaments, RoomSeatEntry, getTournamentDetailBySlug, DailyTopWinner (+6 more).
+ * Tables: tournaments, tournament_slot_counts, matches, scoring_rules, registrations (+6 more) | RPCs: get_public_tournaments_with_slots, get_tournament_room_seats.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

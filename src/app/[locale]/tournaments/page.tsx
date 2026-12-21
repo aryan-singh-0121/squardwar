@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/tournaments/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/tournaments.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/tournaments.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: revalidate, generateMetadata, TournamentsPage.
- * JSON-LD: CollectionPage, BreadcrumbList, ListItem, ItemList.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: CollectionPage, BreadcrumbList, ListItem, ItemList.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { Suspense } from 'react';

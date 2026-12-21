@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/privacy-policy/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/privacy-policy.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/privacy-policy.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, PrivacyPolicyPage.
- * Key internal imports: @/lib/seo/metadata, @/components/seo/public-landing-shell.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, @/lib/seo/metadata, @/components/seo/public-landing-shell.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

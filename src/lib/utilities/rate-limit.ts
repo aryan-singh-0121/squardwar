@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/rate-limit.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/rate-limit) shared across middleware, APIs & SSR.
+ * Controls Features: Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: RateLimitResult, SharedRateLimitOptions, checkRateLimit, checkSharedRateLimit.
- * Key internal imports: @/lib/cloudflare/edge-client.
- * Security: checkSharedRateLimit.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/lib/cloudflare/edge-client.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { checkCloudflareD1RateLimit } from '@/lib/cloudflare/edge-client';

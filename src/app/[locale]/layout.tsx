@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /[locale].
+ * Controls Features: @/i18n/routing, @/features/website-editor/service, @/components/layout/locale-shell-client.
+ * Additional Controls: @/components/analytics/umami-script, @/components/analytics/ga4-script.
  * Exports: generateStaticParams, LocaleLayout.
- * Key internal imports: @/i18n/routing, @/features/website-editor/service, @/components/layout/locale-s...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Wraps descendant pages and nested layouts under /[locale].
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next-intl, next-intl/server, next/navigation, sonner (+5 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { ReactNode } from 'react';

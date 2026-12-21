@@ -1,11 +1,11 @@
 /**
  * File: src/lib/permissions/roles.ts
- * Purpose: Core library utility (permissions) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (permissions/roles) shared across middleware, APIs & SSR.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: AdminCapability, isStaffAllowedAdminPath, hasCapability, isAnyAdmin.
- * Key internal imports: @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { AdminRole } from '@/types/database';

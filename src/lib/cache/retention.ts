@@ -1,11 +1,11 @@
 /**
  * File: src/lib/cache/retention.ts
- * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
- * Exports: TEN_DAYS_MS, DatabaseStorageTelemetry, RetentionRunSummary, purgeExpiredWeeklyMatchHistory,...
- * DB tables: result_disputes, player_reports, match_results, tournaments, announcements (+1 more) | RPC...
- * Caching: revalidatePublicTag.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (cache/retention) shared across middleware, APIs & SSR.
+ * Controls Features: @/lib/supabase/admin, @/lib/cache/tags, @/features/tournaments/service.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: TEN_DAYS_MS, DatabaseStorageTelemetry, RetentionRunSummary, purgeExpiredWeeklyMatchHistory, getDatabaseStorageTelemetry, getLastRetentionSummary (+1 more).
+ * Tables: result_disputes, player_reports, match_results, tournaments, announcements (+1 more) | RPCs: purge_expired_weekly_match_history, get_database_storage_telemetry, run_database_storage_maintenance, reconcile_wallets_with_ledger.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

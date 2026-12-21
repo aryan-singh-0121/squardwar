@@ -1,11 +1,11 @@
 /**
  * File: src/lib/cloudflare/edge-client.ts
- * Purpose: Core library utility (cloudflare) providing security, caching, external API, or validation primitives.
- * Exports: CloudflareCacheCategory, CloudflareEdgeConfig, CloudflareSecurityEventItem, getCloudflareEdg...
- * Key internal imports: @/lib/utilities/after-task.
- * Caching: readCloudflareEdgeCache, writeCloudflareEdgeCache, purgeCloudflareEdgeCache (+1 more).
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (cloudflare/edge-client) shared across middleware, APIs & SSR.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching, Rolling 7-day winners & daily IST leaderboard standings.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: CloudflareCacheCategory, CloudflareEdgeConfig, CloudflareSecurityEventItem, getCloudflareEdgeConfig, checkCloudflareD1RateLimit, uploadPublicImageToCloudflareR2 (+9 more).
+ * Dependencies: @/lib/utilities/after-task.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { scheduleBackgroundTask } from '@/lib/utilities/after-task';

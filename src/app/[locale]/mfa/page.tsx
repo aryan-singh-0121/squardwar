@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/mfa/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/mfa.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/mfa.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, generateMetadata, MfaPage.
- * Key internal imports: @/lib/supabase/server, @/features/auth/session, @/lib/auth/mfa, @/lib/permissio...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, next/navigation, @/lib/supabase/server, @/features/auth/session, @/lib/auth/mfa (+4 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/matches/winners/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/admin/matches/winners.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/admin/matches/winners requests.
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits, Room seat booking, Team A/B selection & seat switching, Automated match reminders & Web Push delivery.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control.
  * Exports: GET, POST.
- * DB tables: tournaments, registrations, match_tickets, profiles, matches (+4 more) | RPCs: admin_adjus...
- * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/matc...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments, registrations, match_tickets, profiles, matches (+4 more) | RPCs: admin_adjust_wallet, approve_win_reward_tokens.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

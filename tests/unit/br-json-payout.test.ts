@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/br-json-payout.test.ts
- * Purpose: Vitest automated unit & regression test suite validating parseBrPayoutJson.
- * Declarations: PARTICIPANTS | Suites: parseBrPayoutJson.
- * Key internal imports: @/lib/tournaments/br-json-payout.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing parseBrPayoutJson.
+ * Controls Features: parseBrPayoutJson.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: PARTICIPANTS.
+ * Dependencies: vitest, @/lib/tournaments/br-json-payout.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

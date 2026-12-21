@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/treasury-10k-cap.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Fixed 10,000 A & 10,000 AR Token Treasury Cap.
- * Directives: module entrypoint | Suites: Fixed 10,000 A & 10,000 AR Token Treasury Cap.
- * Key internal imports: @/features/wallet/treasury, @/lib/validation/schemas.
- * Security: safeParse.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Fixed 10,000 A & 10,000 AR Token Treasury Cap.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: node:fs, node:path, vitest, @/features/wallet/treasury, @/lib/validation/schemas.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import fs from 'node:fs';

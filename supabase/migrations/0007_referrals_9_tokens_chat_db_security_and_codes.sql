@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0007_referrals_9_tokens_chat_db_security_and_codes.sql
--- Purpose: ArenaX Migration 0007: 1. 9 Free A Tokens Welcome Bonus + Two-Token Economy (A Tokens = withd...
--- Creates tables: public.referrals, public.user_access_codes, public.support_conversations, pub...
--- Defines functions/RPCs: public.generate_referral_code_str, public.grant_new_user_wallet_bonus...
--- RLS policies configured: referrals_select_own_or_admin, user_access_codes_select_own, support...
+-- Kya Kam Hai (Job): ArenaX Migration 0007: 1. 9 Free A Tokens Welcome Bonus + Two-Token Economy (A Tokens = withdrawable, AR Tokens = 5% referral win reward, play-only)
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds, Invite-link referral deposit reward tracking
+-- Tables: Creates public.referrals, public.user_access_codes, public.support_conversations, public.support_messages, public.ffadmin_vault (+1 more)
+-- Logic: RPCs/Functions: public.generate_referral_code_str, public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral, public.approve_win_reward_tokens (+4 more)
+-- Security/Perf: RLS policies: referrals_select_own_or_admin, user_access_codes_select_own, support_conv_own_or_admin, support_msg_own_or_admin
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0007:

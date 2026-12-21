@@ -1,11 +1,11 @@
 /**
  * File: src/lib/supabase/public.ts
- * Purpose: Core library utility (supabase) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (supabase/public) shared across middleware, APIs & SSR.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: createPublicSupabaseClient.
- * Imports: @supabase/supabase-js, ./env.
- * Caching: unstable_cache.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @supabase/supabase-js, ./env.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createClient } from '@supabase/supabase-js';

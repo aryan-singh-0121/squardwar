@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/tournament-rules-toggle.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (tournament-rules-toggle) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/components/ui/card.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TournamentRulesToggle.
- * Key internal imports: @/components/ui/card.
- * Client Component ('use client') | Hooks: useState.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, @/components/ui/card.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

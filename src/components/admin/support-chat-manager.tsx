@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/support-chat-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (support-chat-manager) managing tournament/match/player/finance operations.
+ * Controls Features: @/components/ui/card, @/components/ui/input, @/components/ui/button.
+ * Additional Controls: @/components/ui/badge.
  * Exports: AdminSupportChatManager.
- * APIs: /api/v1/support/chat.
- * Client Component ('use client') | Hooks: useState.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/support/chat.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/history/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/history.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/history.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardHistoryPage.
- * DB tables: token_transactions, withdrawal_requests.
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: token_transactions, withdrawal_requests.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

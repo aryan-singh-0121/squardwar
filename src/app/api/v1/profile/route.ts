@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/profile/route.ts
- * Purpose: Next.js App Router API handler serving GET/PATCH requests at /api/v1/profile.
+ * Kya Kam Hai (Job): Backend API route (GET/PATCH) handling /api/v1/profile requests.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, MFA / AAL2 step-up enforcement.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, PATCH.
- * DB tables: profiles.
- * Security: getFastAuthUser, checkSensitiveOperationAal2, safeParse | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/profile.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

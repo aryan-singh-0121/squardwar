@@ -45,8 +45,11 @@ squad-war/
 ├── deploy/oracle/            # Optional Ubuntu/Docker + Nginx self-hosting deployment templates
 ├── scripts/                  # GitHub/Vercel live deploy & DB security audit scripts
 ├── vercel.json               # Vercel region (bom1), crons & CDN Edge header rules
+├── docs/REPO_FILE_MAP.md     # Complete file-by-file directory & feature reference index
 └── next.config.ts            # Next.js configuration, image settings & static cache policies
 ```
+
+See [docs/REPO_FILE_MAP.md](docs/REPO_FILE_MAP.md) for a complete per-file guide explaining every file's responsibility and controlled features across all 540+ tracked files.
 
 ---
 

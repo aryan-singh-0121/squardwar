@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/payment-policy.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: REAL_INR_DISABLED_CODE, TOKEN_ENTRY_REQUIRED_CODE, REAL_INR_DISABLED_MESSAGE, DIRECT_QR_MATC...
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Existing note: Centralized payment & token economy policy flags. Real INR movement (UPI PG to...
+ * Kya Kam Hai (Job): Infrastructure library (utilities/payment-policy) shared across middleware, APIs & SSR.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: REAL_INR_DISABLED_CODE, TOKEN_ENTRY_REQUIRED_CODE, REAL_INR_DISABLED_MESSAGE, DIRECT_QR_MATCH_DISABLED_MESSAGE, isRealInrMovementEnabled, isManualArTopupRequestEnabled (+2 more).
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export const REAL_INR_DISABLED_CODE = 'REAL_INR_DISABLED';

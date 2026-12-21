@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0021_disable_legacy_ffadmin_seed.sql
--- Purpose: Squad War Migration 0021: Disable legacy 0007 database-seeded ffadmin credentials & revoke ol...
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0021: Disable legacy 0007 database-seeded ffadmin credentials & revoke old DB login RPC.
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

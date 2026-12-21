@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/tournament-detail-interactive.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
- * Exports: TournamentDetailAccessProvider, TournamentDetailActionSlot, TournamentRoomAccessSlot, Tourna...
- * APIs: /api/v1/tournaments/my-access.
- * Client Component ('use client') | Hooks: useState, useEffect, useCallback.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Tournament UI component (tournament-detail-interactive) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: TournamentDetailAccessProvider, TournamentDetailActionSlot, TournamentRoomAccessSlot, TournamentSeatsHint, TournamentSeatMapSlot.
+ * Endpoints: /api/v1/tournaments/my-access.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import {

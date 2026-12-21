@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/tickets/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/tickets.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/tickets.
+ * Controls Features: @/features/auth/session, @/features/tournaments/room-access, @/components/dashboard/match-tickets-client.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardTicketsPage.
- * Key internal imports: @/features/auth/session, @/features/tournaments/room-access, @/components/dashb...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/features/auth/session, @/features/tournaments/room-access, @/components/dashboard/match-tickets-client.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { getAuthSessionContext } from '@/features/auth/session';

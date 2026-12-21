@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0012_add_money_9ar_history_and_match_cancel.sql
--- Purpose: Squad War Migration 0012: 1. Strict 12-digit numeric UPI UTR validation in request_wallet_topup
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.request_wallet_topup, public.grant_new_user_wallet_bonus, publ...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0012: 1. Strict 12-digit numeric UPI UTR validation in request_wallet_topup
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds, Invite-link referral deposit reward tracking
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.request_wallet_topup, public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral, public.admin_cancel_match
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0012:

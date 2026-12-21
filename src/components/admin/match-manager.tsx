@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/match-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (match-manager) managing tournament/match/player/finance operations.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Encrypted Custom Room ID & Password reveal, Match countdown HUD & IST start-time scheduler.
+ * Additional Controls: Validated image upload & R2/Supabase media storage.
  * Exports: AdminMatchManager.
- * APIs: /api/v1/admin/matches/seats, /api/v1/admin/matches, /api/v1/admin/notifications/push, /api/v1/a...
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useCallback (+1 more).
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/matches/seats, /api/v1/admin/matches, /api/v1/admin/notifications/push, /api/v1/admin/matches/pause (+1 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';

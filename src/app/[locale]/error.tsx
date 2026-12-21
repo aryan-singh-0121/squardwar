@@ -2,12 +2,12 @@
 
 /**
  * File: src/app/[locale]/error.tsx
- * Purpose: Next.js special App Router route/metadata handler (error.tsx).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (error).
+ * Controls Features: Temporary Page Glitch.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: LocaleErrorBoundary.
- * Key internal imports: @/i18n/navigation, @/components/ui/button.
- * Client Component ('use client') | Hooks: useEffect.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, @/i18n/navigation, @/components/ui/button.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect } from 'react';

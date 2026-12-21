@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/validation-and-security.test.ts
- * Purpose: Vitest automated unit & regression test suite validating ArenaX Validation & Security Primitives.
- * Directives: module entrypoint | Suites: ArenaX Validation & Security Primitives.
- * Key internal imports: @/lib/validation/schemas, @/lib/auth/mfa, @/lib/utilities/upi, @/lib/utilities/...
- * Security: checkSensitiveOperationAal2, verifyFfadminCredentials, safeParse.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing ArenaX Validation & Security Primitives.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Encrypted Custom Room ID & Password reveal, MFA / AAL2 step-up enforcement.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, UPI QR top-up / withdrawal processing & proof flow.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/lib/validation/schemas, @/lib/auth/mfa, @/lib/utilities/upi, @/lib/utilities/token-security (+9 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it, vi } from 'vitest';

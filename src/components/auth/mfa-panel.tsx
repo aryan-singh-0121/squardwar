@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/auth/mfa-panel.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/auth.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (mfa-panel) used across Squad War screens.
+ * Controls Features: Google Authenticator (2FA), Set Up Google Authenticator, Verify Your Identity.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TotpFactorItem, MfaPanel.
- * APIs: /api/v1/auth/mfa-status.
- * Client Component ('use client') | Hooks: useState, useEffect, useCallback, useRouter.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/auth/mfa-status.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useCallback, useEffect, useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/features/website-editor/defaults.ts
- * Purpose: Backend domain service module for website-editor business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (website-editor/defaults) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: DEFAULT_SITE_SETTINGS.
- * Key internal imports: @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SiteSettings } from '@/types/database';

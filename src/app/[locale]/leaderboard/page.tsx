@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/leaderboard/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/leaderboard.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/leaderboard.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Key UI Sections: Daily Rankings.
  * Exports: revalidate, generateMetadata, LeaderboardPage.
- * JSON-LD: CollectionPage, BreadcrumbList, ListItem, ItemList.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: CollectionPage, BreadcrumbList, ListItem, ItemList.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

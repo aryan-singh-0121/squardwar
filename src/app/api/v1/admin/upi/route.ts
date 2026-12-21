@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/upi/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/admin/upi.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/admin/upi requests.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, POST.
- * DB tables: site_settings, admin_activity_logs.
- * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/upi.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: site_settings, admin_activity_logs.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

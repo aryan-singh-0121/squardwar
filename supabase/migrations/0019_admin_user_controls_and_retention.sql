@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0019_admin_user_controls_and_retention.sql
--- Purpose: ArenaX Migration 0019: 6-Digit Unique User Identity Codes, Account Freeze / Pause / Withdraw-...
--- Creates tables: public.user_admin_controls.
--- Executes transactional schema & data constraints.
--- RLS policies configured: user_admin_controls_self_read, user_admin_controls_admin_all.
+-- Kya Kam Hai (Job): ArenaX Migration 0019: 6-Digit Unique User Identity Codes, Account Freeze / Pause / Withdraw-Pause Controls & 10-Day Retention Helpers CREATE TABLE IF NOT EXISTS public.user_admin_controls (
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Creates public.user_admin_controls
+-- Logic: DDL constraints & policies
+-- Security/Perf: RLS policies: user_admin_controls_self_read, user_admin_controls_admin_all
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0019: 6-Digit Unique User Identity Codes, Account Freeze / Pause / Withdraw-Pause Controls & 10-Day Retention Helpers

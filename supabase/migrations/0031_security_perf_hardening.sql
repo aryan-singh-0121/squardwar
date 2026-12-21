@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0031_security_perf_hardening.sql
--- Purpose: 0031_security_perf_hardening.sql Fixes Supabase database performance & security advisors:
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- RLS policies configured: user_admin_controls_select_self_or_admin, user_admin_controls_admin_...
+-- Kya Kam Hai (Job): 0031_security_perf_hardening.sql Fixes Supabase database performance & security advisors:
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: RLS policies: user_admin_controls_select_self_or_admin, user_admin_controls_admin_insert, user_admin_controls_admin_update, user_admin_controls_admin_delete
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- 0031_security_perf_hardening.sql

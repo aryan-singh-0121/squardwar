@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0002_core_tables.sql
--- Purpose: ArenaX Migration 0002: Core Tables, Constraints, Triggers & Indexes CREATE OR REPLACE FUNCTIO...
--- Creates tables: public.profiles, public.user_roles, public.tournaments, public.teams, public....
--- Defines functions/RPCs: public.set_updated_at.
--- Indexes created: idx_profiles_freefire_uid_unique, idx_profiles_username_trgm, idx_profiles_f...
+-- Kya Kam Hai (Job): ArenaX Migration 0002: Core Tables, Constraints, Triggers & Indexes CREATE OR REPLACE FUNCTION public.set_updated_at()
+-- Features Controlled: Free Fire UID lock & profile identity columns, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Creates public.profiles, public.user_roles, public.tournaments, public.teams, public.team_members (+14 more)
+-- Logic: RPCs/Functions: public.set_updated_at
+-- Security/Perf: Indexes: idx_profiles_freefire_uid_unique, idx_profiles_username_trgm, idx_profiles_full_name_trgm, idx_user_roles_user_id (+21 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0002: Core Tables, Constraints, Triggers & Indexes

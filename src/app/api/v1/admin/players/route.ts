@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/players/route.ts
- * Purpose: Next.js App Router API handler serving GET/PATCH/POST/DELETE requests at /api/v1/admin/players.
+ * Kya Kam Hai (Job): Backend API route (GET/PATCH/POST/DELETE) handling /api/v1/admin/players requests.
+ * Controls Features: Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control, Player freeze, account pause & withdrawal pause toggles.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, PATCH, POST, DELETE.
- * DB tables: profiles, admin_activity_logs, notifications, user_roles | RPCs: admin_adjust_wallet.
- * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/play...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, admin_activity_logs, notifications, user_roles | RPCs: admin_adjust_wallet.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

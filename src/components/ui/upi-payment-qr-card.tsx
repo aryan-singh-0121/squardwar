@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/ui/upi-payment-qr-card.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (upi-payment-qr-card) used across Squad War screens.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: UpiPaymentQrCard.
- * Key internal imports: @/lib/utilities/upi, @/components/ui/button, @/components/ui/badge.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, qrcode, lucide-react, sonner, @/lib/utilities/upi (+2 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

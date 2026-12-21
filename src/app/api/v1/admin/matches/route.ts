@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/matches/route.ts
- * Purpose: Next.js App Router API handler serving POST/PUT/PATCH requests at /api/v1/admin/matches.
+ * Kya Kam Hai (Job): Backend API route (POST/PUT/PATCH) handling /api/v1/admin/matches requests.
+ * Controls Features: Encrypted Custom Room ID & Password reveal, Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST, PUT, PATCH.
- * DB tables: match_teams, matches | RPCs: admin_cancel_match.
- * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/matc...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: match_teams, matches | RPCs: admin_cancel_match.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

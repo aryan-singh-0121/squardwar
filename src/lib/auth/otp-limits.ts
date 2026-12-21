@@ -1,11 +1,11 @@
 /**
  * File: src/lib/auth/otp-limits.ts
- * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (auth/otp-limits) shared across middleware, APIs & SSR.
+ * Controls Features: Fixed-email 6-digit OTP emails (SMTP/Resend), Distributed rate limiting & Cloudflare D1 tracking.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: enforceEmailOtpTargetLimits.
- * Key internal imports: @/lib/utilities/rate-limit, @/lib/security/cloudflare.
- * Security: checkSharedRateLimit.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/lib/utilities/rate-limit, @/lib/security/cloudflare.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { checkSharedRateLimit, type RateLimitResult } from '@/lib/utilities/rate-limit';

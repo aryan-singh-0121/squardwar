@@ -1,11 +1,11 @@
 /**
  * File: src/features/admin/staff-quotas.ts
- * Purpose: Backend domain service module for admin business logic and data orchestration.
- * Exports: StaffQuotaRecord, DEFAULT_STAFF_QUOTA, getAllStaffQuotaMap, getStaffQuota, setStaffQuotaLimi...
- * DB tables: staff_admins | RPCs: consume_staff_admin_quota.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (admin/staff-quotas) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: StaffQuotaRecord, DEFAULT_STAFF_QUOTA, getAllStaffQuotaMap, getStaffQuota, setStaffQuotaLimits, removeStaffQuotaFallback (+3 more).
+ * Tables: staff_admins | RPCs: consume_staff_admin_quota.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

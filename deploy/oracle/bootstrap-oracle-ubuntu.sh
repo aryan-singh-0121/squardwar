@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: deploy/oracle/bootstrap-oracle-ubuntu.sh
-# Purpose: Executable automation shell script (bootstrap-oracle-ubuntu.sh) for build, setup, or deployment.
-# Defines keys including: DOMAIN, APP_DIR, SCRIPT_DIR.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Initial Ubuntu server setup script for Oracle Cloud Infrastructure (Docker + Nginx + Certbot).
+# Features Controlled: Installs packages, opens firewall ports 80/443, configures /opt/squad-war & Nginx site proxy.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 set -euo pipefail

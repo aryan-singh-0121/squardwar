@@ -1,11 +1,11 @@
 /**
  * File: src/features/auth/admin-access.ts
- * Purpose: Backend domain service module for auth business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (auth/admin-access) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: getAuthorizedAdminContext.
- * DB tables: staff_admins, user_roles.
- * Security: getAuthorizedAdminContext.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: staff_admins, user_roles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

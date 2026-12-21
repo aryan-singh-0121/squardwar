@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/dashboard-chrome.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (dashboard-chrome) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/i18n/navigation, @/components/ui/badge, @/components/dashboard/dashboard-nav-pills.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: DashboardStatusCard, DashboardChrome.
- * Key internal imports: @/i18n/navigation, @/components/ui/badge, @/components/dashboard/dashboard-nav-...
- * Client Component ('use client') | Hooks: usePathname.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, @/i18n/navigation, @/components/ui/badge, @/components/dashboard/dashboard-nav-pills.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import type { ReactNode } from 'react';

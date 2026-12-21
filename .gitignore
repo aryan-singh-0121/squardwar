@@ -1,10 +1,10 @@
 # =============================================================================
 # File: .gitignore
-# Purpose: Git ignore rules protecting local secrets, dependencies, build artifacts & APK keys.
-# Operations: Cloudflare Wrangler D1/Worker deploy.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Git untracked exclusion list keeping secrets, node_modules, builds & APK keys private.
+# Features Controlled: Blocks .env*, .next/, build/, *.apk, *.keystore & local credential prompt files from commits.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 # See https://help.github.com/articles/ignoring-files/ for more about ignoring files.

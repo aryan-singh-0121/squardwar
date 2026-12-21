@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0027_switch_open_room_seat_and_wallet_only.sql
--- Purpose: Squad War Migration 0027: 1. Include player username in safe public get_tournament_room_seats...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.get_tournament_room_seats, public.submit_quick_tournament_entr...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0027: 1. Include player username in safe public get_tournament_room_seats RPC
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.get_tournament_room_seats, public.submit_quick_tournament_entry, public.switch_tournament_room_seat
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0027:

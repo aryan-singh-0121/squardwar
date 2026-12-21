@@ -1,11 +1,11 @@
 /**
  * File: src/lib/seo/markdown-content.ts
- * Purpose: Core library utility (seo) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (seo/markdown-content) shared across middleware, APIs & SSR.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Room seat booking, Team A/B selection & seat switching, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow, Rolling 7-day winners & daily IST leaderboard standings.
  * Exports: buildLlmsTxt, buildLlmsFullTxt, buildMarkdownForPublicPath.
- * Key internal imports: @/features/tournaments/service, @/features/website-editor/service, @/types/data...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/features/tournaments/service, @/features/website-editor/service, @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import {

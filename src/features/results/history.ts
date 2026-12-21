@@ -1,11 +1,11 @@
 /**
  * File: src/features/results/history.ts
- * Purpose: Backend domain service module for results business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (results/history) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: @/lib/supabase/server, @/types/database.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: MatchHistoryRecord, getUserMatchHistory.
- * DB tables: team_members, registrations, match_teams, match_results, token_transactions.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: team_members, registrations, match_teams, match_results, token_transactions.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

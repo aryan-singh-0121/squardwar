@@ -1,11 +1,11 @@
 /**
  * File: src/lib/wallet/history-format.ts
- * Purpose: Core library utility (wallet) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (wallet/history-format) shared across middleware, APIs & SSR.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: HistoryFilterTab, UnifiedHistoryRow, buildUnifiedHistoryRows.
- * Key internal imports: @/lib/utilities/cn, @/features/results/history, @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/lib/utilities/cn, @/features/results/history, @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { pickLocalized } from '@/lib/utilities/cn';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/notifications-client.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (notifications-client) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/i18n/navigation, @/types/database, @/lib/utilities/cn.
+ * Additional Controls: @/components/ui/card, @/components/ui/button, @/components/ui/badge.
  * Exports: NotificationsClient.
- * APIs: /api/v1/notifications, /api/v1/push/subscribe.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/notifications, /api/v1/push/subscribe.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

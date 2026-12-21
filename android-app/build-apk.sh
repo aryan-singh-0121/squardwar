@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: android-app/build-apk.sh
-# Purpose: Executable automation shell script (build-apk.sh) for build, setup, or deployment.
-# Operations: Android SDK APK compilation & signing.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Zero-Gradle Android SDK CLI script compiling & signing the Squad War WebView APK.
+# Features Controlled: Compiles MainActivity.java + resources via aapt2/d8/javac, zips, aligns & signs release APK.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 set -euo pipefail

@@ -1,11 +1,11 @@
 /**
  * File: src/components/analytics/ga4-script.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/analytics.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (ga4-script) used across Squad War screens.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: Ga4AnalyticsScript.
- * APIs: /api/v1/analytics/ga4-init.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/analytics/ga4-init.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import Script from 'next/script';

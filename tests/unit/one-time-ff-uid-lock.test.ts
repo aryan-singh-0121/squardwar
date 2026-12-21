@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/one-time-ff-uid-lock.test.ts
- * Purpose: Vitest automated unit & regression test suite validating One-Time Free Fire UID Lock, Level Persisten...
- * Declarations: state | Suites: One-Time Free Fire UID Lock, Level Persistence & Repeat Match Auto-Enfo...
- * Key internal imports: @/app/api/v1/freefire/player/route, @/app/api/v1/profile/route, @/app/api/v1/re...
- * Security: checkSensitiveOperationAal2 | Caching: revalidatePublicTag.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing one-time-ff-uid-lock.test.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, Room seat booking, Team A/B selection & seat switching, MFA / AAL2 step-up enforcement.
+ * Additional Controls: Player freeze, account pause & withdrawal pause toggles.
+ * Symbols: state.
+ * Dependencies: vitest, next/server, @/app/api/v1/freefire/player/route, @/app/api/v1/profile/route, @/app/api/v1/registrations/quick-entry/route (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/tokens/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST/PATCH/PUT/DELETE requests at /api/v1/admin/tokens.
+ * Kya Kam Hai (Job): Backend API route (GET/POST/PATCH/PUT/DELETE) handling /api/v1/admin/tokens requests.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
  * Exports: GET, POST, PATCH, PUT, DELETE.
- * DB tables: token_action_approvals, wallet_reconciliation_reports, withdrawal_requests | RPCs: reconci...
- * Security: getAuthorizedAdminContext, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/tokens.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: token_action_approvals, wallet_reconciliation_reports, withdrawal_requests | RPCs: reconcile_wallets_with_ledger, approve_win_reward_tokens, process_withdrawal_request, admin_adjust_wallet (+1 more).
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

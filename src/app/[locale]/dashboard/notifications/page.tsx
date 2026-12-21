@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/notifications/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/notifications.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/notifications.
+ * Controls Features: @/features/auth/session, @/features/notifications/service, @/components/dashboard/notifications-client.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardNotificationsPage.
- * Key internal imports: @/features/auth/session, @/features/notifications/service, @/components/dashboa...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/features/auth/session, @/features/notifications/service, @/components/dashboard/notifications-client.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { getAuthSessionContext } from '@/features/auth/session';

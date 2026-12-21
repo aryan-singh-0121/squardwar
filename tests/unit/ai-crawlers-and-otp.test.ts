@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/ai-crawlers-and-otp.test.ts
- * Purpose: Vitest automated unit & regression test suite validating AI Crawler Permissions & Agentic Markdown Ne...
- * Directives: module entrypoint | Suites: AI Crawler Permissions & Agentic Markdown Negotiation, OTP &...
- * APIs: /api/v1/tournaments, /api/v1/public-markdown.
- * Security: safeParse.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing AI Crawler Permissions & Agentic Markdown Negotiation, OTP & Mail Transport Validation Guards.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Fixed-email 6-digit OTP emails (SMTP/Resend), SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
+ * Module script entrypoint.
+ * Endpoints: /api/v1/tournaments, /api/v1/public-markdown.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

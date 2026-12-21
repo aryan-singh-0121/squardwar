@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/sanitize.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: stripUnsafeHtml, sanitizeHexColor, sanitizeSafeUrl, sanitizeRedirectPath, resolvePostLoginDe...
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Existing note: Sanitizes CMS user-supplied text and validates safe URLs colors to prevent scr...
+ * Kya Kam Hai (Job): Infrastructure library (utilities/sanitize) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: stripUnsafeHtml, sanitizeHexColor, sanitizeSafeUrl, sanitizeRedirectPath, resolvePostLoginDestination.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export function stripUnsafeHtml(input: string): string {

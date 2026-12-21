@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/room-secrets.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (tournaments/room-secrets) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Encrypted Custom Room ID & Password reveal.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: AdminRoomSecretEntry, upsertMatchRoomCredentials, getAdminRoomSecretsMap.
- * DB tables: match_room_secrets | RPCs: upsert_match_room_secret.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: match_room_secrets | RPCs: upsert_match_room_secret.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

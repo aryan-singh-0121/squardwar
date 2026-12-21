@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/ledger/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/ledger.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/ledger.
+ * Controls Features: 10,000-token admin reserve pool accounting, Dual-Token (A win / AR entry) balance & rules, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminLedgerPage.
- * DB tables: token_wallets, token_transactions, wallet_audit_logs, profiles.
- * Security: getAuthorizedAdminContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: token_wallets, token_transactions, wallet_audit_logs, profiles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

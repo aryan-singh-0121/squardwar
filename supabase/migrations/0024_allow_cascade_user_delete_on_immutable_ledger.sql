@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0024_allow_cascade_user_delete_on_immutable_ledger.sql
--- Purpose: Squad War Migration 0024: Allow auth.users / profiles ON DELETE CASCADE to purge child ledger...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.prevent_ledger_mutation.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0024: Allow auth.users / profiles ON DELETE CASCADE to purge child ledger rows
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.prevent_ledger_mutation
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

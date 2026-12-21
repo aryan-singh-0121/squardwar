@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0024_optional_phone_number_withdrawal.sql
--- Purpose: Migration: Make contact phone number optional on token withdrawals (no SMS OTP required) CREA...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.request_token_withdrawal.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Migration: Make contact phone number optional on token withdrawals (no SMS OTP required) CREATE OR REPLACE FUNCTION public.request_token_withdrawal(
+-- Features Controlled: Withdrawal rules, multiples of 50 & paid transition checks, Dual-token ledger, 10k admin pool & atomic balance updates
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.request_token_withdrawal
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Migration: Make contact phone number optional on token withdrawals (no SMS OTP required)

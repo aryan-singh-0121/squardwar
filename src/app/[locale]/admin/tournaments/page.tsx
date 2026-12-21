@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/tournaments/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/tournaments.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/tournaments.
+ * Controls Features: Encrypted Custom Room ID & Password reveal.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminTournamentsPage.
- * DB tables: tournaments, matches, registrations.
- * Hooks: useState.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments, matches, registrations.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

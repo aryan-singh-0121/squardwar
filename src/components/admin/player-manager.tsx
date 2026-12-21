@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/player-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (player-manager) managing tournament/match/player/finance operations.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Player freeze, account pause & withdrawal pause toggles.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: AdminPlayerManager.
- * APIs: /api/v1/admin/players.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/players.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

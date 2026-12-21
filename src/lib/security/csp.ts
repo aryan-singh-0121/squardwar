@@ -1,11 +1,11 @@
 /**
  * File: src/lib/security/csp.ts
- * Purpose: Core library utility (security) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (security/csp) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: buildContentSecurityPolicy, buildStrictStaticAssetCsp.
- * Imports: standard Node/Next/React primitives.
- * Security: buildContentSecurityPolicy.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 const umamiOrigin = (() => {

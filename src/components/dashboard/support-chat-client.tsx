@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/support-chat-client.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (support-chat-client) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/components/ui/card, @/components/ui/input, @/components/ui/label.
+ * Additional Controls: @/components/ui/button, @/components/ui/badge.
  * Exports: SupportChatClient.
- * APIs: /api/v1/support/chat.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/support/chat.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

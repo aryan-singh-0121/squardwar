@@ -1,11 +1,11 @@
 /**
  * File: src/features/website-editor/service.ts
- * Purpose: Backend domain service module for website-editor business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (website-editor/service) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: getPublishedSiteSettings.
- * DB tables: site_settings.
- * Caching: unstable_cache, readCloudflareEdgeCache, writeCloudflareEdgeCache (+1 more).
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: site_settings.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

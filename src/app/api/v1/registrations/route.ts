@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/registrations/route.ts
- * Purpose: Next.js App Router API handler serving POST/PATCH requests at /api/v1/registrations.
+ * Kya Kam Hai (Job): Backend API route (POST/PATCH) handling /api/v1/registrations requests.
+ * Controls Features: Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST, PATCH.
- * DB tables: tournaments, registrations, notifications, admin_activity_logs | RPCs: register_team_for_t...
- * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/registrati...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments, registrations, notifications, admin_activity_logs | RPCs: register_team_for_tournament, cancel_own_registration, issue_tickets_for_registration.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

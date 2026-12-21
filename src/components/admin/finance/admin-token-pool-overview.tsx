@@ -1,11 +1,11 @@
 /**
  * File: src/components/admin/finance/admin-token-pool-overview.tsx
- * Purpose: Admin Console server UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (admin-token-pool-overview) managing tournament/match/player/finance operations.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: buildEmptyTreasuryStatus, AdminTokenPoolOverview.
- * Key internal imports: @/features/wallet/treasury, @/components/ui/card, @/components/ui/badge.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: lucide-react, @/features/wallet/treasury, @/components/ui/card, @/components/ui/badge.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { Coins } from 'lucide-react';

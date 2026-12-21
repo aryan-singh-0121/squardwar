@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   File: android-app/res/xml/network_security_config.xml
-  Purpose: Android APK resource / manifest configuration for in.squadwar.app.
-  Defines package metadata, launcher theme colors, adaptive icons, or TLS policy.
-  Strict XML comment placed cleanly after the XML prolog declaration.
-  Built by android-app/build-apk.sh into the signed Squad War release APK.
-  Preserves AAPT/Android resource compilation compatibility across API 23-35.
+  Kya Kam Hai (Job): Android resource & APK build manifest file (network_security_config.xml).
+  Features Controlled: Enforces HTTPS-only TLS transport blocking cleartext HTTP inside Android WebView.
+  Comment placed cleanly below <?xml ...?> prolog so AAPT2/Android build succeeds without warnings.
+  Compiled by android-app/build-apk.sh into the signed Squad War Android release package.
 -->
 
 <network-security-config>

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/cms-editor.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (cms-editor) managing tournament/match/player/finance operations.
+ * Controls Features: Live Theme Preview, Bilingual FAQ Items.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: CmsWebsiteEditor.
- * APIs: /api/v1/admin/cms.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/cms.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

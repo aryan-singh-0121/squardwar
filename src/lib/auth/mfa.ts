@@ -1,11 +1,11 @@
 /**
  * File: src/lib/auth/mfa.ts
- * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (auth/mfa) shared across middleware, APIs & SSR.
+ * Controls Features: MFA / AAL2 step-up enforcement.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: MFA_SKIP_COOKIE_NAME, ServerMfaState, getServerMfaState, checkSensitiveOperationAal2.
- * DB tables: user_roles.
- * Security: checkSensitiveOperationAal2.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: user_roles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

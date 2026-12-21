@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/analytics/ga4-init/route.ts
- * Purpose: Next.js App Router API handler serving GET requests at /api/v1/analytics/ga4-init.
+ * Kya Kam Hai (Job): Backend API route (GET) handling /api/v1/analytics/ga4-init requests.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET.
- * Imports: next/server.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/analytics/...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/server.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

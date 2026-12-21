@@ -1,11 +1,11 @@
 /**
  * File: src/features/wallet/referral-deposit-reward.ts
- * Purpose: Backend domain service module for wallet business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (wallet/referral-deposit-reward) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Automated match reminders & Web Push delivery, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: calculateReferralFirstDepositReward, ensureFirstDepositReferralReward.
- * DB tables: wallet_topup_requests, referrals, profiles, token_transactions, notifications | RPCs: admi...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: wallet_topup_requests, referrals, profiles, token_transactions, notifications | RPCs: admin_adjust_wallet.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

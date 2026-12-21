@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/match-room-reveal.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (match-room-reveal) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/features/tournaments/room-reveal-client, @/lib/utilities/cn, @/i18n/navigation.
+ * Additional Controls: @/components/ui/card, @/components/ui/button, @/components/ui/badge.
  * Exports: MatchRoomRevealList.
- * Key internal imports: @/features/tournaments/room-reveal-client, @/lib/utilities/cn, @/i18n/navigatio...
- * Client Component ('use client') | Hooks: useTranslations.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next-intl, sonner, lucide-react, @/features/tournaments/room-reveal-client, @/lib/utilities/cn (+4 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useLocale, useTranslations } from 'next-intl';

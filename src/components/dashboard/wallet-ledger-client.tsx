@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/wallet-ledger-client.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (wallet-ledger-client) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: WalletLedgerClient.
- * APIs: /api/v1/wallet/topup, /api/v1/wallet.
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/wallet/topup, /api/v1/wallet.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useRef, useState } from 'react';

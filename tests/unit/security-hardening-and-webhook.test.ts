@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/security-hardening-and-webhook.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Trusted Client IP & Shared Rate Key Hashing,...
- * Declarations: origEnv | Suites: Trusted Client IP & Shared Rate Key Hashing, Strict Payment Webhook S...
- * Key internal imports: @/app/api/v1/auth/register/route, @/app/api/v1/auth/password-reset/otp/route, @...
- * Security: verifyFfadminCredentials.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Trusted Client IP & Shared Rate Key Hashing, Strict Payment Webhook Sender & UTR Rules (+2 more).
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits, Fixed-email 6-digit OTP emails (SMTP/Resend), Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
+ * Symbols: origEnv.
+ * Dependencies: vitest, next/server, @/app/api/v1/auth/register/route, @/app/api/v1/auth/password-reset/otp/route, @/lib/security/cloudflare (+2 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { afterEach, describe, expect, it } from 'vitest';

@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/room-access.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
- * Exports: RoomReleaseMode, PlayerRoomAccessView, computeRoomReleaseIso, notifyJoinedPlayersWithRoomCre...
- * DB tables: registrations, match_tickets, team_members, notifications, tournaments (+6 more).
- * Caching: unstable_cache, revalidatePublicTag, scheduleBackgroundTask.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (tournaments/room-access) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Encrypted Custom Room ID & Password reveal, Automated match reminders & Web Push delivery.
+ * Additional Controls: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Exports: RoomReleaseMode, PlayerRoomAccessView, computeRoomReleaseIso, notifyJoinedPlayersWithRoomCredentials, syncRegistrationTicketAndImmediateRoom, saveAndPublishMatchRoomCredentials (+6 more).
+ * Tables: registrations, match_tickets, team_members, notifications, tournaments (+6 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

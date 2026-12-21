@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/registrations/quick-entry/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/registrations/quick-entry.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/registrations/quick-entry requests.
+ * Controls Features: Free Fire UID lookup & multi-key round-robin check, One-time permanent Free Fire UID/IGN/level account lock, Room seat booking, Team A/B selection & seat switching.
+ * Additional Controls: Distributed rate limiting & Cloudflare D1 tracking, MFA / AAL2 step-up enforcement, Player freeze, account pause & withdrawal pause toggles.
  * Exports: POST.
- * DB tables: profiles, tournaments | RPCs: submit_quick_tournament_entry.
- * Security: getFastAuthUser, checkSharedRateLimit, checkSensitiveOperationAal2 (+1 more) | Caching: rev...
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/registrati...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, tournaments | RPCs: submit_quick_tournament_entry.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';

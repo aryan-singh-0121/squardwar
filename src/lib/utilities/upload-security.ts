@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/upload-security.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: SafeImageMime, BucketPolicy, UPLOAD_BUCKET_POLICIES, isUuid, escapeCsvCell, sanitizePostgres...
- * Imports: node:crypto.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/upload-security) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: SafeImageMime, BucketPolicy, UPLOAD_BUCKET_POLICIES, isUuid, escapeCsvCell, sanitizePostgrestFilterTerm (+4 more).
+ * Dependencies: node:crypto.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

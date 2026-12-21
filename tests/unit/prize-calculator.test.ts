@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/prize-calculator.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Free Fire Room Slots & 3-5% Owner Margin Rec...
- * Directives: module entrypoint | Suites: Free Fire Room Slots & 3-5% Owner Margin Recommender.
- * Key internal imports: @/lib/tournaments/prize-calculator.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Free Fire Room Slots & 3-5% Owner Margin Recommender.
+ * Controls Features: Free Fire Room Slots & 3-5% Owner Margin Recommender.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/lib/tournaments/prize-calculator.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

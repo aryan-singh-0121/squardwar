@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/unfixed-uid-48br-and-winners.test.ts
- * Purpose: Vitest automated unit & regression test suite validating 48-Player 1/2/4 Team Join, Per-Kill Pool & M...
- * Declarations: TOURNAMENT_ID, MATCH_ID, JOINED_USER_ID, NON_PARTICIPANT_ID, TEAM_ID, mockState (+1 mor...
- * Key internal imports: @/lib/tournaments/prize-calculator, @/lib/utilities/cn, @/lib/validation/schema...
- * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing 48-Player 1/2/4 Team Join, Per-Kill Pool & Match-Scoped Winners.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: TOURNAMENT_ID, MATCH_ID, JOINED_USER_ID, NON_PARTICIPANT_ID, TEAM_ID, mockState (+1 more).
+ * Dependencies: vitest, next/server, @/lib/tournaments/prize-calculator, @/lib/utilities/cn, @/lib/validation/schemas (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0032_unfixed_uid_48br_team_join_and_per_kill.sql
--- Purpose: 0032_unfixed_uid_48br_team_join_and_per_kill.sql 1. Support flexible 6-15 digit Free Fire UID...
--- Alters tables: public.tournaments.
--- Defines functions/RPCs: public.submit_quick_tournament_entry.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): 0032_unfixed_uid_48br_team_join_and_per_kill.sql 1. Support flexible 6-15 digit Free Fire UIDs in submit_quick_tournament_entry (removing fixed 10-digit lock)
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Alters public.tournaments
+-- Logic: RPCs/Functions: public.submit_quick_tournament_entry
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- 0032_unfixed_uid_48br_team_join_and_per_kill.sql

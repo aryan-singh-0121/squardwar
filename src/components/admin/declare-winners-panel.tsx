@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/declare-winners-panel.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (declare-winners-panel) managing tournament/match/player/finance operations.
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: DeclareWinnersPanel.
- * APIs: /api/v1/admin/matches/winners, /api/v1/admin/tournaments/.
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useCallback.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/matches/winners, /api/v1/admin/tournaments/.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';

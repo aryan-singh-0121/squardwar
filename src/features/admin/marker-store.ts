@@ -1,11 +1,11 @@
 /**
  * File: src/features/admin/marker-store.ts
- * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (admin/marker-store) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: @/lib/supabase/admin.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: readAnnouncementMarker, writeAnnouncementMarker.
- * DB tables: announcements.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: announcements.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

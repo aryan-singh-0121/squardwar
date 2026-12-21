@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/settings/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/settings.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/settings.
+ * Controls Features: Settings.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, metadata, SettingsPage.
- * Key internal imports: @/i18n/navigation, @/features/auth/session, @/lib/permissions/roles, @/features...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, lucide-react, @/i18n/navigation, @/features/auth/session, @/lib/permissions/roles (+6 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

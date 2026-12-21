@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/app-download-popup-visibility.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Bottom app download popup visibility rules.
- * Directives: module entrypoint | Suites: Bottom app download popup visibility rules.
- * Key internal imports: @/components/layout/pwa-register.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Bottom app download popup visibility rules.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/components/layout/pwa-register.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0005_match_economy_tickets_and_reminders.sql
--- Purpose: ArenaX Migration 0005: Extended Match Modes, Entry Fee QR, Match Tickets, Game Token Wallet,...
--- Creates tables: public.match_tickets, public.token_wallets, public.token_transactions, public...
--- Defines functions/RPCs: public.register_team_for_tournament, public.issue_tickets_for_registr...
--- RLS policies configured: match_tickets_select_own_or_admin, match_tickets_write_admin, token_...
+-- Kya Kam Hai (Job): ArenaX Migration 0005: Extended Match Modes, Entry Fee QR, Match Tickets, Game Token Wallet, Withdrawal Requests, 1-Month UPI Ledger & Reminder Support
+-- Features Controlled: Free Fire UID lock & profile identity columns, Withdrawal rules, multiples of 50 & paid transition checks, Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Creates public.match_tickets, public.token_wallets, public.token_transactions, public.withdrawal_requests
+-- Logic: RPCs/Functions: public.register_team_for_tournament, public.issue_tickets_for_registration, public.approve_win_reward_tokens, public.request_token_withdrawal (+1 more)
+-- Security/Perf: RLS policies: match_tickets_select_own_or_admin, match_tickets_write_admin, token_wallets_select_own_or_admin, token_transactions_select_own_or_admin (+5 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0005: Extended Match Modes, Entry Fee QR, Match Tickets,

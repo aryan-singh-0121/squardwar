@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/navbar.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (navbar) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: Navbar.
- * Key internal imports: @/lib/constants/app-download, @/i18n/navigation, @/components/ui/button, @/type...
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter, usePathname (+1 more).
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next/dynamic, next-intl, lucide-react, @/lib/constants/app-download (+7 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

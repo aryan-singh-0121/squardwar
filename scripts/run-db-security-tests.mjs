@@ -2,12 +2,12 @@
 
 /**
  * File: scripts/run-db-security-tests.mjs
- * Purpose: Developer automation & live database RLS/RPC security verification script.
- * Declarations: loadEnvLocal, url, anonKey, serviceKey, service, anon (+8 more).
- * DB tables: token_wallets, staff_admins, email_payment_logs, shared_rate_limits | RPCs: release_due_ma...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via npm scripts (`npm run test:db` or `npm run deploy`) in CI and local release checks.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Deployment / PostgreSQL RLS audit automation script (run-db-security-tests).
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: loadEnvLocal, url, anonKey, serviceKey, service, anon (+8 more).
+ * Tables: token_wallets, staff_admins, email_payment_logs, shared_rate_limits | RPCs: release_due_match_rooms, consume_rate_limit, admin_adjust_wallet, reconcile_wallets_with_ledger (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import fs from 'node:fs';

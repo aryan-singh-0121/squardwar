@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/disputes-manager.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (disputes-manager) managing tournament/match/player/finance operations.
+ * Controls Features: @/i18n/navigation, @/lib/supabase/client, @/types/database.
+ * Additional Controls: @/components/ui/card, @/components/ui/input, @/components/ui/button.
  * Exports: AdminDisputesManager.
- * DB tables: dispute-evidence | APIs: /api/v1/disputes.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: dispute-evidence | Endpoints: /api/v1/disputes.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

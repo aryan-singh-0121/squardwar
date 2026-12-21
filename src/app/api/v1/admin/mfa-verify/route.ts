@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/mfa-verify/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/admin/mfa-verify.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/admin/mfa-verify requests.
+ * Controls Features: Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * Key internal imports: @/lib/auth/ffadmin, @/lib/security/cloudflare, @/lib/utilities/rate-limit.
- * Security: checkSharedRateLimit, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/mfa-...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/server, zod, @/lib/auth/ffadmin, @/lib/security/cloudflare, @/lib/utilities/rate-limit.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextRequest, NextResponse } from 'next/server';

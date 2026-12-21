@@ -1,11 +1,11 @@
 /**
  * File: src/lib/tournaments/prize-calculator.ts
- * Purpose: Core library utility (tournaments) providing security, caching, external API, or validation primitives.
- * Exports: PrizeRecommendation, getRecommendedRoomSlots, sanitizeMatchSlotCount, getEstimatedPlayersCou...
- * Key internal imports: @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (tournaments/prize-calculator) shared across middleware, APIs & SSR.
+ * Controls Features: @/types/database.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: PrizeRecommendation, getRecommendedRoomSlots, sanitizeMatchSlotCount, getEstimatedPlayersCount, calculatePrizeRecommendation, SideParticipantInput (+5 more).
+ * Dependencies: @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { GameMode, TournamentMode } from '@/types/database';

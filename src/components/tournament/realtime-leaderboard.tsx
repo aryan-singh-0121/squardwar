@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/realtime-leaderboard.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (realtime-leaderboard) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/i18n/navigation, @/lib/supabase/env.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: RealtimeLeaderboardListener.
- * Key internal imports: @/i18n/navigation, @/lib/supabase/env.
- * Client Component ('use client') | Hooks: useEffect, useRouter.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @/i18n/navigation, @/lib/supabase/env.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useId, useRef } from 'react';

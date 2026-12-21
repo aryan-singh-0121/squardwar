@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/uploads/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/uploads.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/uploads requests.
+ * Controls Features: Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * DB tables: profiles, media_assets.
- * Security: getAuthorizedAdminContext, checkSharedRateLimit.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/uploads.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, media_assets.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

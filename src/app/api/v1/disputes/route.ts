@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/disputes/route.ts
- * Purpose: Next.js App Router API handler serving POST/PATCH requests at /api/v1/disputes.
+ * Kya Kam Hai (Job): Backend API route (POST/PATCH) handling /api/v1/disputes requests.
+ * Controls Features: Automated match reminders & Web Push delivery, Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST, PATCH.
- * DB tables: result_disputes, notifications, admin_activity_logs.
- * Security: getAuthorizedAdminContext, getFastAuthUser, checkSharedRateLimit (+1 more).
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/disputes.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: result_disputes, notifications, admin_activity_logs.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

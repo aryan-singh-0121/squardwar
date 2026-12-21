@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/match-history-client.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (match-history-client) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: MatchHistoryClient.
- * Key internal imports: @/lib/utilities/cn, @/i18n/navigation, @/features/results/history, @/types/data...
- * Client Component ('use client') | Hooks: useState, useMemo.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next-intl, lucide-react, @/lib/utilities/cn, @/i18n/navigation (+8 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useMemo, useState } from 'react';

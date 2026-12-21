@@ -1,11 +1,11 @@
 /**
  * File: src/components/seo/json-ld.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/seo.
+ * Kya Kam Hai (Job): SEO/SXO UI component (json-ld) emitting JSON-LD schemas, breadcrumbs & mode landing views.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: JsonLd.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export function JsonLd({ data }: { data: Record<string, unknown> | Array<Record<string, unknown>> }) {

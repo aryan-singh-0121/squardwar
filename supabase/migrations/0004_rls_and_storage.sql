@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0004_rls_and_storage.sql
--- Purpose: ArenaX Migration 0004: Row-Level Security Policies & Storage Buckets Enable RLS on every publ...
--- Alters tables: public.profiles, public.user_roles, public.tournaments, public.teams, public.t...
--- Executes transactional schema & data constraints.
--- RLS policies configured: profiles_select_public, profiles_insert_self, profiles_update_self,...
+-- Kya Kam Hai (Job): ArenaX Migration 0004: Row-Level Security Policies & Storage Buckets Enable RLS on every public table
+-- Features Controlled: Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Alters public.profiles, public.user_roles, public.tournaments, public.teams, public.team_members (+14 more)
+-- Logic: DDL constraints & policies
+-- Security/Perf: RLS policies: profiles_select_public, profiles_insert_self, profiles_update_self, profiles_update_admin (+57 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0004: Row-Level Security Policies & Storage Buckets

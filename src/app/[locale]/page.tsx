@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale].
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale].
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: revalidate, generateMetadata, HomePage.
- * JSON-LD: Organization, ContactPoint, PostalAddress, WebSite (+5 more).
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: Organization, ContactPoint, PostalAddress, WebSite (+5 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { Suspense } from 'react';

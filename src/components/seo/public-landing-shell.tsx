@@ -1,11 +1,11 @@
 /**
  * File: src/components/seo/public-landing-shell.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/seo.
+ * Kya Kam Hai (Job): SEO/SXO UI component (public-landing-shell) emitting JSON-LD schemas, breadcrumbs & mode landing views.
+ * Controls Features: Explore Squad War Resources.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: SeoBreadcrumbItem, SeoSectionBlock, PublicSeoLandingShell.
- * JSON-LD: BreadcrumbList, ListItem.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: BreadcrumbList, ListItem.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { ReactNode } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: workers/squadwar-edge/src/index.ts
- * Purpose: Cloudflare Edge Worker module interfacing with D1 SQLite rate limits/cache and R2 public media.
- * Exports: default export.
- * Imports: ./media-key.
- * Caching: EDGE_DB, MEDIA_BUCKET.
- * Scope: Deployed at Cloudflare edge for low-latency Squad War caching, WAF events, and cron pings.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Cloudflare Edge Worker module (index) powered by D1 SQLite & R2 public bucket.
+ * Controls Features: Automated match reminders & Web Push delivery, Distributed rate limiting & Cloudflare D1 tracking, Rolling 7-day winners & daily IST leaderboard standings.
+ * Additional Controls: Validated image upload & R2/Supabase media storage.
+ * Exports: default.
+ * Dependencies: ./media-key.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { sanitizeMediaKey } from './media-key';

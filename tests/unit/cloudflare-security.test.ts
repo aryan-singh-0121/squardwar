@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/cloudflare-security.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Cloudflare security & rate limiting.
- * Directives: module entrypoint | Suites: Cloudflare security & rate limiting.
- * Key internal imports: @/lib/security/cloudflare, @/lib/utilities/rate-limit, @/lib/utilities/turnstile.
- * Security: checkSharedRateLimit.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Cloudflare security & rate limiting.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, Distributed rate limiting & Cloudflare D1 tracking.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/lib/security/cloudflare, @/lib/utilities/rate-limit, @/lib/utilities/turnstile.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest';

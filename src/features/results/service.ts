@@ -1,11 +1,11 @@
 /**
  * File: src/features/results/service.ts
- * Purpose: Backend domain service module for results business logic and data orchestration.
- * Exports: DailyLeaderboardPlayerRow, GlobalLeaderboardTeamRow, filterWeeklyWinnersPlayers, getDailyAll...
- * DB tables: profiles, match_results, token_transactions, team_members, leaderboard_player_view (+3 mor...
- * Caching: unstable_cache, readCloudflareEdgeCache, writeCloudflareEdgeCache (+1 more).
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (results/service) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching, Rolling 7-day winners & daily IST leaderboard standings.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: DailyLeaderboardPlayerRow, GlobalLeaderboardTeamRow, filterWeeklyWinnersPlayers, getDailyAllPlayersLeaderboard, getGlobalLeaderboards, getWeeklyWinnersLeaderboard.
+ * Tables: profiles, match_results, token_transactions, team_members, leaderboard_player_view (+3 more) | RPCs: get_daily_players_leaderboard.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

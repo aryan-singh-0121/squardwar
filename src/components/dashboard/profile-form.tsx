@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/profile-form.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (profile-form) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: Validated image upload & R2/Supabase media storage.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ProfileForm.
- * DB tables: profiles | APIs: /api/v1/profile/generate-username, /api/v1/freefire/player, /api/v1/profi...
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles | Endpoints: /api/v1/profile/generate-username, /api/v1/freefire/player, /api/v1/profile, /api/v1/profile/contact.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/weekly-winners-and-7d-purge.test.ts
- * Purpose: Vitest automated unit & regression test suite validating 1-Week Winners Window & Next-Day 7th-Day His...
- * Directives: module entrypoint | Suites: 1-Week Winners Window & Next-Day 7th-Day History Auto-Purge.
- * Key internal imports: @/features/tournaments/service, @/features/results/service, @/lib/cache/retention.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing 1-Week Winners Window & Next-Day 7th-Day History Auto-Purge.
+ * Controls Features: 1-Week Winners Window & Next-Day 7th-Day History Auto-Purge.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/features/tournaments/service, @/features/results/service, @/lib/cache/retention.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it, vi } from 'vitest';

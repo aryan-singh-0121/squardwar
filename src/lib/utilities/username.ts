@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/username.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: isLegacyAutoUsername, pickPreferredUsernameSource, buildBaseUsernameFromName, allocateUnique...
- * DB tables: profiles.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/username) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: isLegacyAutoUsername, pickPreferredUsernameSource, buildBaseUsernameFromName, allocateUniqueUsername, normalizePhoneNumberInput.
+ * Tables: profiles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/players/[userId]/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/players/[userId].
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/players/[userId].
+ * Controls Features: Player Profile Unavailable, Player Not Found.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminPlayerDetailPage.
- * Key internal imports: @/i18n/navigation, @/lib/supabase/server, @/lib/supabase/admin, @/features/auth...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/navigation, lucide-react, @/i18n/navigation, @/lib/supabase/server, @/lib/supabase/admin (+5 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

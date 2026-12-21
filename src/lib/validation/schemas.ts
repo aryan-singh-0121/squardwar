@@ -1,11 +1,11 @@
 /**
  * File: src/lib/validation/schemas.ts
- * Purpose: Core library utility (validation) providing security, caching, external API, or validation primitives.
- * Exports: freefireUidSchema, emailRegisterSchema, profileUpdateSchema, createTeamSchema, addTeamMember...
- * Key internal imports: @/lib/utilities/sanitize.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (validation/schemas) shared across middleware, APIs & SSR.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Encrypted Custom Room ID & Password reveal, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: freefireUidSchema, emailRegisterSchema, profileUpdateSchema, createTeamSchema, addTeamMemberSchema, utrNumberSchema (+22 more).
+ * Dependencies: zod, @/lib/utilities/sanitize.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { z } from 'zod';

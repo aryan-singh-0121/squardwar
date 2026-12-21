@@ -1,11 +1,11 @@
 /**
  * File: src/app/auth/callback/route.ts
- * Purpose: Next.js special App Router route/metadata handler (route.ts).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (route).
+ * Controls Features: @/lib/supabase/server, @/lib/supabase/admin, @/features/admin/user-controls.
+ * Additional Controls: @/lib/utilities/username, @/lib/auth/mfa, @/lib/permissions/roles.
  * Exports: GET.
- * DB tables: profiles, user_roles | RPCs: claim_welcome_and_referral.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, user_roles | RPCs: claim_welcome_and_referral.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/after-task.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/after-task) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: scheduleBackgroundTask.
- * Imports: next/server.
- * Caching: scheduleBackgroundTask.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/server.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { after } from 'next/server';

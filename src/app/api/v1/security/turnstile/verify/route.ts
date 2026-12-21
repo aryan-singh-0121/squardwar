@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/security/turnstile/verify/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/security/turnstile/verify.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/security/turnstile/verify requests.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, Distributed rate limiting & Cloudflare D1 tracking, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, POST.
- * APIs: /api/v1/security/turnstile/verify.
- * Security: checkSharedRateLimit, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/security/t...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/security/turnstile/verify.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

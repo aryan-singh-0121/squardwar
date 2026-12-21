@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/pause-state.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (tournaments/pause-state) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: PauseStateEntry, getAllPauseStates, getPauseState, setPauseState.
- * Key internal imports: @/lib/cache/tags, @/features/admin/marker-store.
- * Caching: unstable_cache, revalidatePublicTag | Hooks: useState.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/cache, @/lib/cache/tags, @/features/admin/marker-store.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { unstable_cache } from 'next/cache';

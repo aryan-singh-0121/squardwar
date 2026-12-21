@@ -1,11 +1,11 @@
 /**
  * File: src/app/robots.ts
- * Purpose: Next.js special App Router route/metadata handler (robots.ts).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (robots).
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, robots.
- * APIs: /api/v1/tournaments, /api/v1/public-markdown.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/tournaments, /api/v1/public-markdown.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { MetadataRoute } from 'next';

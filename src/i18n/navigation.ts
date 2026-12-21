@@ -1,11 +1,11 @@
 /**
  * File: src/i18n/navigation.ts
- * Purpose: next-intl internationalization module (navigation.ts) configuring en/hi locale routing & helpers.
- * Directives: module entrypoint.
- * Imports: next-intl/navigation, ./routing.
- * Hooks: useRouter, usePathname.
- * Scope: Imported across localized App Router pages, navigation links, and src/proxy.ts middleware.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): next-intl localization module (navigation) configuring en/hi routes & translations.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: next-intl/navigation, ./routing.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createNavigation } from 'next-intl/navigation';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/wallet-security.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Wallet, Payment, Match Join & Admin Security...
- * Declarations: state, TOURNAMENT_ID, OFFICIAL_ENTRY_FEE, simulateRpc, makeSupabaseMock, jsonReq | Suit...
- * Key internal imports: @/app/auth/callback/route, @/app/api/v1/wallet/route, @/app/api/v1/wallet/topup...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Wallet, Payment, Match Join & Admin Security (17+ Cases).
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Room seat booking, Team A/B selection & seat switching, Automated match reminders & Web Push delivery.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, UPI QR top-up / withdrawal processing & proof flow.
+ * Symbols: state, TOURNAMENT_ID, OFFICIAL_ENTRY_FEE, simulateRpc, makeSupabaseMock, jsonReq.
+ * Dependencies: vitest, next/server, @/app/auth/callback/route, @/app/api/v1/wallet/route, @/app/api/v1/wallet/topup/route (+7 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';

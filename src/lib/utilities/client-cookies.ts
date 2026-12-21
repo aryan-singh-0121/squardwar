@@ -2,12 +2,12 @@
 
 /**
  * File: src/lib/utilities/client-cookies.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/client-cookies) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: readClientCookie, writeClientCookie, deleteClientCookie, readJsonCookie, writeJsonCookie.
- * Imports: standard Node/Next/React primitives.
- * Client Component ('use client').
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 const ONE_DAY_SECONDS = 86_400;

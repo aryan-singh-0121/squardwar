@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, L1 + Cloudflare D1 + Next.js ISR caching.
+ * Key UI Sections: Recent Matches.
  * Exports: dynamic, DashboardOverviewPage.
- * DB tables: leaderboard_player_view, team_members, token_wallets, match_tickets.
- * Security: getAuthSessionContext | Caching: unstable_cache.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: leaderboard_player_view, team_members, token_wallets, match_tickets.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { unstable_cache } from 'next/cache';

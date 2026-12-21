@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/use-admin-gate-form.ts
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (use-admin-gate-form) managing tournament/match/player/finance operations.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: useAdminGateForm.
- * APIs: /api/v1/ffadmin/captcha.
- * Client Component ('use client') | Hooks: useState, useEffect, useCallback.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/ffadmin/captcha.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useCallback, useEffect, useState } from 'react';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/animations/tournament-hud.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/animations.
- * Exports: useLiveNowMs, computeHourMinuteCountdown, TournamentCountdown, LiveBroadcastTicker, Segmente...
- * Imports: react, lucide-react, ./motion-primitives.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (tournament-hud) used across Squad War screens.
+ * Controls Features: Match countdown HUD & IST start-time scheduler.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: useLiveNowMs, computeHourMinuteCountdown, TournamentCountdown, LiveBroadcastTicker, SegmentedHudCountdown.
+ * Dependencies: react, lucide-react, ./motion-primitives.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: Dockerfile
-# Purpose: Multi-stage Node 22 Alpine Docker build image for Next.js production server.
-# Operations: Next.js production build.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Multi-stage Node 22 Alpine container build for Squad War Next.js production server.
+# Features Controlled: Installs npm deps, builds .next bundle with public env args, runs non-root user & healthcheck.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 FROM node:22-alpine AS base

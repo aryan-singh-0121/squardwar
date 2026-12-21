@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/rules/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/rules.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/rules.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, SEO/SXO canonical metadata, JSON-LD & AI crawler headers, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, RulesAndLegalPage.
- * JSON-LD: BreadcrumbList, ListItem.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: BreadcrumbList, ListItem.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

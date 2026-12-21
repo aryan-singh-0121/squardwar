@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/posters.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: PosterPreset, ARENAX_CHARACTERS, optimizeStaticAssetPath, ARENAX_POSTER_PRESETS, resolveTour...
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/posters) shared across middleware, APIs & SSR.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: PosterPreset, ARENAX_CHARACTERS, optimizeStaticAssetPath, ARENAX_POSTER_PRESETS, resolveTournamentPoster, resolveDefaultPlayerAvatar.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export interface PosterPreset {

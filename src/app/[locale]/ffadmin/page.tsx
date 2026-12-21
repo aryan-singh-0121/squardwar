@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/ffadmin/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/ffadmin.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/ffadmin.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, generateMetadata, FfadminPage.
- * Key internal imports: @/lib/auth/ffadmin, @/components/admin/ffadmin-login-form, @/lib/seo/metadata.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, next/navigation, @/lib/auth/ffadmin, @/components/admin/ffadmin-login-form, @/lib/seo/metadata.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

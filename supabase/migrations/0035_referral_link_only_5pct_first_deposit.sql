@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0035_referral_link_only_5pct_first_deposit.sql
--- Purpose: Squad War Migration 0035: 1. Zero signup / welcome AR bonus (0 AR on direct or referred signup).
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0035: 1. Zero signup / welcome AR bonus (0 AR on direct or referred signup).
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates, Invite-link referral deposit reward tracking
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral, public.process_wallet_topup_request
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

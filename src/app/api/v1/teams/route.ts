@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/teams/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/teams.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/teams requests.
+ * Controls Features: @/lib/supabase/server, @/lib/supabase/auth-fast, @/lib/validation/schemas.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, POST.
- * DB tables: team_members, teams, profiles.
- * Security: getFastAuthUser, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/teams.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: team_members, teams, profiles.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/cloudflare-edge-worker.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Cloudflare Worker + D1 + R2 configuration an...
- * Declarations: WORKER_ROOT, createMockD1 | Suites: Cloudflare Worker + D1 + R2 configuration and edge...
- * APIs: /api/v1/ffadmin/login.
- * Caching: readCloudflareEdgeCache, writeCloudflareEdgeCache, purgeCloudflareEdgeCache (+2 more).
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Cloudflare Worker + D1 + R2 configuration and edge bridge.
+ * Controls Features: Distributed rate limiting & Cloudflare D1 tracking, L1 + Cloudflare D1 + Next.js ISR caching, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: Rolling 7-day winners & daily IST leaderboard standings, Validated image upload & R2/Supabase media storage.
+ * Symbols: WORKER_ROOT, createMockD1.
+ * Endpoints: /api/v1/ffadmin/login.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import fs from 'node:fs';

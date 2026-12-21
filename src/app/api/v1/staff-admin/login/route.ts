@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/staff-admin/login/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/staff-admin/login.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/staff-admin/login requests.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * RPCs: verify_staff_admin_login | APIs: /api/v1/staff-admin/login.
- * Security: verifyTurnstileToken, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/staff-admi...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * RPCs: verify_staff_admin_login | Endpoints: /api/v1/staff-admin/login.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

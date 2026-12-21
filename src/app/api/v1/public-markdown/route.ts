@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/public-markdown/route.ts
- * Purpose: Next.js App Router API handler serving GET/HEAD requests at /api/v1/public-markdown.
+ * Kya Kam Hai (Job): Backend API route (GET/HEAD) handling /api/v1/public-markdown requests.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, GET, HEAD.
- * Key internal imports: @/lib/seo/metadata, @/lib/seo/markdown-content.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/public-mar...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/server, @/lib/seo/metadata, @/lib/seo/markdown-content.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import type { NextRequest } from 'next/server';

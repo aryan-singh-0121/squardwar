@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/dispute-center.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (dispute-center) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: Validated image upload & R2/Supabase media storage.
+ * Key UI Sections: Your Disputes.
  * Exports: DisputeCenter.
- * APIs: /api/v1/disputes.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/disputes.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/profile/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/profile.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/profile.
+ * Controls Features: @/features/auth/session, @/lib/permissions/roles, @/features/admin/user-controls.
+ * Additional Controls: @/features/website-editor/service, @/components/dashboard/profile-settings-hub.
  * Exports: dynamic, DashboardProfilePage.
- * Key internal imports: @/features/auth/session, @/lib/permissions/roles, @/features/admin/user-control...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/features/auth/session, @/lib/permissions/roles, @/features/admin/user-controls, @/features/website-editor/service, @/components/dashboard/profile-settings-hub.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { getAuthSessionContext } from '@/features/auth/session';

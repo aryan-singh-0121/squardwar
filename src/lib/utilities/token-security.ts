@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/token-security.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: signWalletLedgerReceipt, signFreeFireVerificationToken, verifyFreeFireVerificationToken, ver...
- * Imports: node:crypto.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/token-security) shared across middleware, APIs & SSR.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: signWalletLedgerReceipt, signFreeFireVerificationToken, verifyFreeFireVerificationToken, verifyWebhookSecret, ParsedUpiEmailPayment, parseUpiPaymentEmailText.
+ * Dependencies: node:crypto.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';

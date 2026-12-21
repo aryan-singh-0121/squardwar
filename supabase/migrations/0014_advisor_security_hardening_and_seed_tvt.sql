@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0014_advisor_security_hardening_and_seed_tvt.sql
--- Purpose: Squad War Migration 0014: 1. Drop stale legacy RPC overloads that bypassed >=50 / AAL2 / rese...
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0014: 1. Drop stale legacy RPC overloads that bypassed >=50 / AAL2 / reserved_balance checks
+-- Features Controlled: Schema objects, access policies & DB constraints
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0014:

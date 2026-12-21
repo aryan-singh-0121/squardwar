@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/push/subscribe/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/push/subscribe.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/push/subscribe requests.
+ * Controls Features: Distributed rate limiting & Cloudflare D1 tracking.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * DB tables: push_subscriptions.
- * Security: getFastAuthUser, checkSharedRateLimit.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/push/subsc...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: push_subscriptions.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

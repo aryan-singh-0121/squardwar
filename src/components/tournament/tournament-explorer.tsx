@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/tournament-explorer.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (tournament-explorer) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/components/ui/esports-select, @/types/database, @/components/ui/input.
+ * Additional Controls: @/components/ui/button, @/lib/utilities/cn, @/lib/utilities/client-cookies.
  * Exports: TournamentExplorer.
- * Key internal imports: @/components/ui/esports-select, @/types/database, @/components/ui/input, @/comp...
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useTranslations.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next/navigation, next-intl, lucide-react, @/components/ui/esports-select (+6 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useMemo, useState } from 'react';

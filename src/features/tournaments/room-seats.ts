@@ -1,11 +1,11 @@
 /**
  * File: src/features/tournaments/room-seats.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
- * Exports: AdminAssignedSeatRecord, resolveEffectiveSeatSide, getAdminAssignedRoomSeats, removeAdminAss...
- * DB tables: match_room_seat_overrides, announcements.
- * Caching: unstable_cache, revalidatePublicTag.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (tournaments/room-seats) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, L1 + Cloudflare D1 + Next.js ISR caching, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: AdminAssignedSeatRecord, resolveEffectiveSeatSide, getAdminAssignedRoomSeats, removeAdminAssignedRoomSeat, mergeRoomSeats.
+ * Tables: match_room_seat_overrides, announcements.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

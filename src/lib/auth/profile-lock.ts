@@ -1,11 +1,11 @@
 /**
  * File: src/lib/auth/profile-lock.ts
- * Purpose: Core library utility (auth) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (auth/profile-lock) shared across middleware, APIs & SSR.
+ * Controls Features: @/lib/supabase/admin.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: OtpVerificationVia, AllowedOtpPurpose, isAllowedOtpPurpose, lockVerifiedProfileIdentity.
- * DB tables: profiles.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

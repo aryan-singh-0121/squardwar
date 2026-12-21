@@ -1,11 +1,11 @@
 /**
  * File: src/lib/seo/metadata.ts
- * Purpose: Core library utility (seo) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (seo/metadata) shared across middleware, APIs & SSR.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: getSiteUrl, resolveRequestSiteUrl, buildLanguageAlternates, PageSeoOptions, buildPageMetadata.
- * Key internal imports: @/i18n/routing.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, @/i18n/routing.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

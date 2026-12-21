@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/ffadmin/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /[locale]/ffadmin.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: FfadminLayout.
- * Imports: react.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Wraps descendant pages and nested layouts under /[locale]/ffadmin.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { ReactNode } from 'react';

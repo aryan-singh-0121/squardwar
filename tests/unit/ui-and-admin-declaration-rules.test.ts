@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/ui-and-admin-declaration-rules.test.ts
- * Purpose: Vitest automated unit & regression test suite validating UI updates, split layout, and passcode 92291...
- * Declarations: TOURNAMENT_ID, MATCH_ID, PLAYER_ID, TEAM_ID, mockDbState, makeMockQuery | Suites: UI up...
- * Key internal imports: @/lib/tournaments/result-declaration, @/app/api/v1/admin/matches/winners/route.
- * Security: getAuthorizedAdminContext | Caching: revalidatePublicTag.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing UI updates, split layout, and passcode 922915 result edit lock.
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits, Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
+ * Symbols: TOURNAMENT_ID, MATCH_ID, PLAYER_ID, TEAM_ID, mockDbState, makeMockQuery.
+ * Dependencies: node:fs, node:path, next/server, vitest, @/lib/tournaments/result-declaration (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { readFileSync } from 'node:fs';

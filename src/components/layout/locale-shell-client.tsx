@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/locale-shell-client.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (locale-shell-client) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ShellSettingsSummary, LocaleShellClient.
- * APIs: /api/v1/auth/session-summary.
- * Client Component ('use client') | Hooks: useState, useEffect, usePathname.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/auth/session-summary.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';

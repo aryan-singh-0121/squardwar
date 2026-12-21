@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/wallet/topup/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST/PATCH requests at /api/v1/wallet/topup.
+ * Kya Kam Hai (Job): Backend API route (GET/POST/PATCH) handling /api/v1/wallet/topup requests.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Automated match reminders & Web Push delivery, Distributed rate limiting & Cloudflare D1 tracking.
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, Player freeze, account pause & withdrawal pause toggles, UPI QR top-up / withdrawal processing & proof flow.
  * Exports: GET, POST, PATCH.
- * DB tables: wallet_topup_requests, profiles | RPCs: request_wallet_topup, process_wallet_topup_request.
- * Security: getAuthorizedAdminContext, getFastAuthUser, checkSharedRateLimit (+1 more).
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/wallet/topup.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: wallet_topup_requests, profiles | RPCs: request_wallet_topup, process_wallet_topup_request.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

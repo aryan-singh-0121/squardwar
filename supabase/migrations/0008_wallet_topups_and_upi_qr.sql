@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0008_wallet_topups_and_upi_qr.sql
--- Purpose: Squad War Migration 0008: 1. Wallet Add Cash -> A Tokens Top-Up Requests (amarmgr229-2@okhdfc...
--- Creates tables: public.wallet_topup_requests.
--- Defines functions/RPCs: public.request_wallet_topup, public.process_wallet_topup_request, pub...
--- RLS policies configured: wallet_topups_select_own_or_admin.
+-- Kya Kam Hai (Job): Squad War Migration 0008: 1. Wallet Add Cash -> A Tokens Top-Up Requests (amarmgr229-2@okhdfcbank UPI QR + UTR)
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds, Invite-link referral deposit reward tracking
+-- Tables: Creates public.wallet_topup_requests
+-- Logic: RPCs/Functions: public.request_wallet_topup, public.process_wallet_topup_request, public.submit_quick_tournament_entry
+-- Security/Perf: RLS policies: wallet_topups_select_own_or_admin
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0008:

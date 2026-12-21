@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/referral-reward-popup.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (referral-reward-popup) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ReferralRewardPopup.
- * APIs: /api/v1/referrals.
- * Client Component ('use client') | Hooks: useState, useEffect, usePathname.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/referrals.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

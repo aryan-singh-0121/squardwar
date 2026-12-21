@@ -1,11 +1,11 @@
 /**
  * File: src/lib/cache/user-data.ts
- * Purpose: Core library utility (cache) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (cache/user-data) shared across middleware, APIs & SSR.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: CachedUserIdentityBundle, getCachedUserIdentityBundle.
- * DB tables: profiles, user_roles, notifications.
- * Caching: unstable_cache.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, user_roles, notifications.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { unstable_cache } from 'next/cache';

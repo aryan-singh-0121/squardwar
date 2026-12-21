@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0020_treasury_10000_hard_cap.sql
--- Purpose: ArenaX Migration 0020: Hard-Cap Treasury Reserve Guard (Fixed 10,000 A Tokens + 10,000 AR Tok...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.enforce_treasury_10000_cap.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): ArenaX Migration 0020: Hard-Cap Treasury Reserve Guard (Fixed 10,000 A Tokens + 10,000 AR Tokens) Prevents any RPC, API race condition, or manual SQL credit from minting above 10,000 A or 10,000 AR circulating supply.
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.enforce_treasury_10000_cap
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- ArenaX Migration 0020: Hard-Cap Treasury Reserve Guard (Fixed 10,000 A Tokens + 10,000 AR Tokens)

@@ -1,11 +1,11 @@
 /**
  * File: src/app/offline/page.tsx
- * Purpose: Next.js Server Page component rendering route /offline.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /offline.
+ * Controls Features: You are Offline.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: metadata, OfflinePage.
- * Imports: next, next/link.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, next/link.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

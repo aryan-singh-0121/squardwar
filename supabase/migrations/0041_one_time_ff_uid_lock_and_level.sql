@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0041_one_time_ff_uid_lock_and_level.sql
--- Purpose: Squad War Migration 0041: 1. Persist verified Free Fire level (ff_level) on public.profiles
--- Alters tables: public.profiles.
--- Defines functions/RPCs: public.prevent_locked_profile_mutation, public.get_tournament_room_se...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0041: 1. Persist verified Free Fire level (ff_level) on public.profiles
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds (+1 more)
+-- Tables: Alters public.profiles
+-- Logic: RPCs/Functions: public.prevent_locked_profile_mutation, public.get_tournament_room_seats, public.submit_quick_tournament_entry
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

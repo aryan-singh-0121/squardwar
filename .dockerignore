@@ -1,10 +1,10 @@
 # =============================================================================
 # File: .dockerignore
-# Purpose: Docker build context exclusions keeping secrets and heavy artifacts out of images.
-# Lines/rules structured for deterministic tooling execution in ..
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Docker build-context filter excluding local secrets, tests & heavy artifacts from images.
+# Features Controlled: Excludes node_modules, .next, .env*, logs, zips, playwright artifacts & .agents directories.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 node_modules

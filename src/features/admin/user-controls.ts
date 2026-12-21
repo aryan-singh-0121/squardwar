@@ -1,11 +1,11 @@
 /**
  * File: src/features/admin/user-controls.ts
- * Purpose: Backend domain service module for admin business logic and data orchestration.
- * Exports: UserAdminControlState, computeDeterministic6DigitCode, resolveUniqueCodesForUsers, getAllUse...
- * DB tables: user_admin_controls.
- * Caching: unstable_cache, revalidatePublicTag.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Domain service (admin/user-controls) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: L1 + Cloudflare D1 + Next.js ISR caching, Player freeze, account pause & withdrawal pause toggles.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: UserAdminControlState, computeDeterministic6DigitCode, resolveUniqueCodesForUsers, getAllUserAdminControls, getUserAdminControl, ensureUniqueUserCode (+1 more).
+ * Tables: user_admin_controls.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

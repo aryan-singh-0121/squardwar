@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/media/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/media.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/media.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminMediaPage.
- * DB tables: media_assets.
- * Security: getAuthSessionContext, getAuthorizedAdminContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: media_assets.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/tournaments/[slug]/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/tournaments/[slug].
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/tournaments/[slug].
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, SEO/SXO canonical metadata, JSON-LD & AI crawler headers, Match countdown HUD & IST start-time scheduler.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: revalidate, dynamicParams, generateStaticParams, generateMetadata, TournamentDetailPage.
- * JSON-LD: SportsEvent, VirtualLocation, Organization, Offer (+2 more).
- * Hooks: useState.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: SportsEvent, VirtualLocation, Organization, Offer (+2 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

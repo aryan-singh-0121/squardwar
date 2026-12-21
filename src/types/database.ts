@@ -1,11 +1,11 @@
 /**
  * File: src/types/database.ts
- * Purpose: Strict TypeScript domain & Supabase database schema type definitions for Squad War.
+ * Kya Kam Hai (Job): TypeScript schema types & strict interfaces mirroring Supabase & API payloads.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Encrypted Custom Room ID & Password reveal, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
  * Exports: Locale, AccountStatus, AdminRole, StaffAdminAccount, TournamentMode, GameMode (+17 more).
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Imported across API handlers, Server/Client Components, services, and unit tests.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export type Locale = 'en' | 'hi';

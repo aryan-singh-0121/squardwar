@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/terms/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/terms.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/terms.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, TermsPage.
- * Key internal imports: @/lib/seo/metadata, @/components/seo/public-landing-shell.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, @/lib/seo/metadata, @/components/seo/public-landing-shell.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/mobile-bottom-nav.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Mobile bottom navigation invariants.
- * Directives: module entrypoint | Suites: Mobile bottom navigation invariants.
- * Key internal imports: @/components/layout/mobile-bottom-nav.
- * Hooks: usePathname.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Mobile bottom navigation invariants.
+ * Controls Features: Mobile bottom navigation invariants.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/components/layout/mobile-bottom-nav.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it, vi } from 'vitest';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/room-seats-and-upiagent.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Room Side Allocation & upiagent HMAC Webhook...
- * Directives: module entrypoint | Suites: Room Side Allocation & upiagent HMAC Webhook Verification.
- * Key internal imports: @/features/tournaments/room-seats, @/app/api/v1/payments/email-verify/route.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Room Side Allocation & upiagent HMAC Webhook Verification.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: node:crypto, next/server, vitest, @/features/tournaments/room-seats, @/app/api/v1/payments/email-verify/route.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/history-redirect-and-room-sync.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Withdrawal history deduplication & concise f...
- * Declarations: makeTx | Suites: Withdrawal history deduplication & concise formatting, Post-login home...
- * Key internal imports: @/lib/wallet/history-format, @/lib/utilities/sanitize, @/features/tournaments/r...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Withdrawal history deduplication & concise formatting, Post-login home redirect & immediate room timing.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: makeTx.
+ * Dependencies: vitest, @/lib/wallet/history-format, @/lib/utilities/sanitize, @/features/tournaments/room-access, @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

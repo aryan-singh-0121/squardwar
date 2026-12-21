@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/forgot-password/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /[locale]/forgot-password.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, ForgotPasswordLayout.
- * Key internal imports: @/lib/seo/metadata.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Wraps descendant pages and nested layouts under /[locale]/forgot-password.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, react, @/lib/seo/metadata.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

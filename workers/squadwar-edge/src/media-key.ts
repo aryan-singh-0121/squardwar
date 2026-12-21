@@ -1,11 +1,11 @@
 /**
  * File: workers/squadwar-edge/src/media-key.ts
- * Purpose: Cloudflare Edge Worker module interfacing with D1 SQLite rate limits/cache and R2 public media.
+ * Kya Kam Hai (Job): Cloudflare Edge Worker module (media-key) powered by D1 SQLite & R2 public bucket.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: sanitizeMediaKey.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Deployed at Cloudflare edge for low-latency Squad War caching, WAF events, and cron pings.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 const ALLOWED_MEDIA_PREFIXES = new Set([

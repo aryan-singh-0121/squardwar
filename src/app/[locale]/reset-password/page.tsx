@@ -2,12 +2,12 @@
 
 /**
  * File: src/app/[locale]/reset-password/page.tsx
- * Purpose: Next.js Client Page component rendering route /[locale]/reset-password.
+ * Kya Kam Hai (Job): Next.js Client page rendering view & SEO metadata for /[locale]/reset-password.
+ * Controls Features: @/i18n/navigation, @/lib/supabase/client, @/lib/supabase/env.
+ * Additional Controls: @/components/ui/card, @/components/ui/input, @/components/ui/label.
  * Exports: ResetPasswordPage.
- * Key internal imports: @/i18n/navigation, @/lib/supabase/client, @/lib/supabase/env, @/components/ui/c...
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter, useTranslations.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next-intl, lucide-react, sonner, @/i18n/navigation (+7 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

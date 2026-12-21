@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/tournament-room-access-card.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (tournament-room-access-card) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/i18n/navigation, @/features/tournaments/room-access, @/components/ui/badge.
+ * Additional Controls: @/components/animations/tournament-hud.
  * Exports: TournamentRoomAccessCard.
- * Key internal imports: @/i18n/navigation, @/features/tournaments/room-access, @/components/ui/badge, @...
- * Client Component ('use client') | Hooks: useState, useEffect, useRouter.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, @/i18n/navigation, sonner, @/features/tournaments/room-access (+2 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

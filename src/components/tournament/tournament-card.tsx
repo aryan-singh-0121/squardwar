@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/tournament-card.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (tournament-card) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: Match countdown HUD & IST start-time scheduler.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TournamentCard.
- * Key internal imports: @/i18n/navigation, @/types/database, @/lib/utilities/cn, @/lib/utilities/poster...
- * Client Component ('use client') | Hooks: useTranslations.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next-intl, lucide-react, @/i18n/navigation, @/types/database, @/lib/utilities/cn (+4 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useLocale, useTranslations } from 'next-intl';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/matches/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/matches.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/matches.
+ * Controls Features: Encrypted Custom Room ID & Password reveal.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardMatchesPage.
- * DB tables: team_members, match_teams.
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: team_members, match_teams.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

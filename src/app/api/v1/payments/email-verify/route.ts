@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/payments/email-verify/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/payments/email-verify.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/payments/email-verify requests.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Automated match reminders & Web Push delivery, Fixed-email 6-digit OTP emails (SMTP/Resend).
+ * Additional Controls: Super-Admin & Staff-Admin RBAC access control, UPI QR top-up / withdrawal processing & proof flow.
  * Exports: isTrustedPaymentSenderEmail, isValidBankUtrReference, POST.
- * DB tables: email_payment_logs, wallet_topup_requests, registrations, notifications | RPCs: process_wa...
- * Security: getAuthorizedAdminContext, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/payments/e...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: email_payment_logs, wallet_topup_requests, registrations, notifications | RPCs: process_wallet_topup_request, issue_tickets_for_registration.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

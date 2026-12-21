@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/tournaments/my-access/route.ts
- * Purpose: Next.js App Router API handler serving GET requests at /api/v1/tournaments/my-access.
+ * Kya Kam Hai (Job): Backend API route (GET) handling /api/v1/tournaments/my-access requests.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Encrypted Custom Room ID & Password reveal.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, GET.
- * DB tables: profiles, token_wallets.
- * Security: getFastAuthUser.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/tournament...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, token_wallets.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

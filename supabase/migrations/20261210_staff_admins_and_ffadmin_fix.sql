@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/20261210_staff_admins_and_ffadmin_fix.sql
--- Purpose: SQUAD WAR: Staff Admin (Sub-Admin) Accounts & Main Admin Login Attempt Fix CREATE EXTENSION I...
--- Creates tables: public.staff_admins.
--- Defines functions/RPCs: public.verify_ffadmin_db_login, public.upsert_staff_admin_account, pu...
--- Indexes created: idx_staff_admins_username_lower, idx_staff_admins_fixed_email_lower.
+-- Kya Kam Hai (Job): SQUAD WAR: Staff Admin (Sub-Admin) Accounts & Main Admin Login Attempt Fix CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- Features Controlled: Staff admin & ffadmin RBAC privilege controls
+-- Tables: Creates public.staff_admins
+-- Logic: RPCs/Functions: public.verify_ffadmin_db_login, public.upsert_staff_admin_account, public.verify_staff_admin_login
+-- Security/Perf: Indexes: idx_staff_admins_username_lower, idx_staff_admins_fixed_email_lower
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

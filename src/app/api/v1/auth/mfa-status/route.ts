@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/auth/mfa-status/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/auth/mfa-status.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/auth/mfa-status requests.
+ * Controls Features: @/lib/supabase/server, @/lib/auth/mfa, @/lib/permissions/roles.
+ * Additional Controls: @/types/database.
  * Exports: GET, POST.
- * DB tables: user_roles.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/auth/mfa-s...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: user_roles.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

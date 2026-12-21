@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0025_admin_delete_tournament_with_conditional_refund.sql
--- Purpose: Squad War Migration 0025: 1. Allow FK ON DELETE SET NULL on token_transactions reference colu...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.prevent_ledger_mutation, public.reconcile_wallets_with_ledger,...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0025: 1. Allow FK ON DELETE SET NULL on token_transactions reference columns while
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.prevent_ledger_mutation, public.reconcile_wallets_with_ledger, public.admin_delete_tournament_safe
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

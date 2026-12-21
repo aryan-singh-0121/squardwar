@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/dashboard/dashboard-nav-pills.tsx
- * Purpose: Player Dashboard interactive client component for wallet, teams, tickets, and profile flows.
+ * Kya Kam Hai (Job): Player Dashboard UI component (dashboard-nav-pills) controlling wallet/profile/teams/tickets/disputes.
+ * Controls Features: @/i18n/navigation.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: DashboardNavPills.
- * Key internal imports: @/i18n/navigation.
- * Client Component ('use client') | Hooks: usePathname.
- * Scope: Mounted inside authenticated /[locale]/dashboard/* pages under DashboardChrome.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: lucide-react, @/i18n/navigation.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { LayoutDashboard, Ticket, Wallet, History, UserCheck, Settings } from 'lucide-react';

@@ -1,11 +1,11 @@
 /**
  * File: src/components/admin/finance/types.ts
- * Purpose: Admin Console server UI module for tournament, player, or treasury operations.
- * Exports: SimplePlayerOption, SimpleTournamentOption, EnrichedWithdrawal, EnrichedTopup, MatchEntrySum...
- * Key internal imports: @/lib/utilities/upload-client, @/types/database.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Admin Console component (types) managing tournament/match/player/finance operations.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow, Validated image upload & R2/Supabase media storage.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: SimplePlayerOption, SimpleTournamentOption, EnrichedWithdrawal, EnrichedTopup, MatchEntrySummary, uploadAdminFinanceImage.
+ * Dependencies: @/lib/utilities/upload-client, @/types/database.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { uploadSecureImage } from '@/lib/utilities/upload-client';

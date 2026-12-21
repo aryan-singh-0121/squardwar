@@ -1,11 +1,11 @@
 /**
  * File: src/lib/notifications/match-reminders.ts
- * Purpose: Core library utility (notifications) providing security, caching, external API, or validation primiti...
+ * Kya Kam Hai (Job): Infrastructure library (notifications/match-reminders) shared across middleware, APIs & SSR.
+ * Controls Features: Encrypted Custom Room ID & Password reveal, Automated match reminders & Web Push delivery.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dispatchMatchReminders.
- * DB tables: matches, match_tickets, notifications | RPCs: release_due_match_rooms.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: matches, match_tickets, notifications | RPCs: release_due_match_rooms.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';

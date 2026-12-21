@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0022_security_ledger_reconciliation_and_storage.sql
--- Purpose: Squad War Migration 0022: 1. Shared Distributed Rate Limiter (UNLOGGED table + atomic consume...
--- Creates tables: public.wallet_reconciliation_reports, public.token_action_approvals.
--- Defines functions/RPCs: public.consume_rate_limit, public.get_login_lock_status, public.recor...
--- Indexes created: idx_shared_rate_limits_reset_at, idx_email_payment_logs_webhook_event_id, id...
+-- Kya Kam Hai (Job): Squad War Migration 0022: 1. Shared Distributed Rate Limiter (UNLOGGED table + atomic consume_rate_limit RPC)
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates
+-- Tables: Creates public.wallet_reconciliation_reports, public.token_action_approvals
+-- Logic: RPCs/Functions: public.consume_rate_limit, public.get_login_lock_status, public.record_login_failure, public.clear_login_failures (+5 more)
+-- Security/Perf: Indexes: idx_shared_rate_limits_reset_at, idx_email_payment_logs_webhook_event_id, idx_token_action_approvals_status
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

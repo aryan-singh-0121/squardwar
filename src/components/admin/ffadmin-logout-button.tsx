@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/ffadmin-logout-button.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (ffadmin-logout-button) managing tournament/match/player/finance operations.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: FfadminLogoutButton.
- * APIs: /api/v1/ffadmin/logout.
- * Client Component ('use client').
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/ffadmin/logout.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { LogOut } from 'lucide-react';

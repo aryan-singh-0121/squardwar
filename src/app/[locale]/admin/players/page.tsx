@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/players/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/players.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/players.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Player freeze, account pause & withdrawal pause toggles.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminPlayersPage.
- * DB tables: profiles, user_roles, token_wallets, result_disputes.
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, user_roles, token_wallets, result_disputes.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

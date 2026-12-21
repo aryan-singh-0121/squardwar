@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0009_security_hardening_rls_and_rpcs.sql
--- Purpose: Squad War Migration 0009: PostgreSQL Function Search-Path, Least-Privilege RPC Grants, Servic...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.upsert_match_room_secret, public.submit_or_correct_match_resul...
--- RLS policies configured: storage_team_logos_update, storage_team_logos_delete, storage_paymen...
+-- Kya Kam Hai (Job): Squad War Migration 0009: PostgreSQL Function Search-Path, Least-Privilege RPC Grants, Service-Role (/ffadmin + Webhook) Compatibility, Storage MIME/Size Limits & Owner RLS
+-- Features Controlled: Withdrawal rules, multiples of 50 & paid transition checks, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds (+1 more)
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.upsert_match_room_secret, public.submit_or_correct_match_result, public.issue_tickets_for_registration, public.approve_win_reward_tokens (+1 more)
+-- Security/Perf: RLS policies: storage_team_logos_update, storage_team_logos_delete, storage_payment_proofs_update, storage_payment_proofs_delete (+1 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0009: PostgreSQL Function Search-Path, Least-Privilege RPC Grants,

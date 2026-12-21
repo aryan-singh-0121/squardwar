@@ -1,11 +1,11 @@
 /**
  * File: src/app/.well-known/llms.txt/route.ts
- * Purpose: Next.js special App Router route/metadata handler (route.ts).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (route).
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, GET, HEAD.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export const dynamic = 'force-dynamic';

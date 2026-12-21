@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/tournaments/[id]/inspect/route.ts
- * Purpose: Next.js App Router API handler serving GET/PATCH/POST requests at /api/v1/admin/tournaments/[id]/insp...
+ * Kya Kam Hai (Job): Backend API route (GET/PATCH/POST) handling /api/v1/admin/tournaments/[id]/inspect requests.
+ * Controls Features: Room seat booking, Team A/B selection & seat switching, Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Additional Controls: Player freeze, account pause & withdrawal pause toggles.
  * Exports: InspectParticipant, GET, PATCH, POST.
- * DB tables: tournaments, matches, registrations, profiles, match_results (+1 more) | RPCs: admin_cance...
- * Security: getAuthorizedAdminContext.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/tour...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments, matches, registrations, profiles, match_results (+1 more) | RPCs: admin_cancel_tournament_and_refund.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

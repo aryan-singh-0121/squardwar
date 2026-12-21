@@ -1,11 +1,11 @@
 /**
  * File: src/lib/tournaments/result-declaration.ts
- * Purpose: Core library utility (tournaments) providing security, caching, external API, or validation primitives.
+ * Kya Kam Hai (Job): Infrastructure library (tournaments/result-declaration) shared across middleware, APIs & SSR.
+ * Controls Features: Passcode-protected (922915) post-award winner/token edits.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: ADMIN_RESULT_EDIT_PASSCODE, isValidResultEditPasscode, computeDeclaredNetDelta.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Existing note: Shared rules for first-time match result declaration vs passcode-protected edits.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export const ADMIN_RESULT_EDIT_PASSCODE = '922915';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/mobile-bottom-nav.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (mobile-bottom-nav) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: MobileNavItem, getMobileNavItems, MobileBottomNav.
- * Key internal imports: @/i18n/navigation.
- * Client Component ('use client') | Hooks: usePathname.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: lucide-react, @/i18n/navigation.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { Home, Trophy, Ticket, Wallet, History, Crown } from 'lucide-react';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/quick-enroll-modal.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (quick-enroll-modal) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Room seat booking, Team A/B selection & seat switching.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: QuickEnrollModal.
- * APIs: /api/v1/referrals, /api/v1/freefire/player, /api/v1/registrations/quick-entry, /api/v1/registra...
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useRouter.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/referrals, /api/v1/freefire/player, /api/v1/registrations/quick-entry, /api/v1/registrations/switch-seat.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useMemo, useState } from 'react';

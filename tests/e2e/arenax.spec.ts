@@ -1,11 +1,11 @@
 /**
  * File: tests/e2e/arenax.spec.ts
- * Purpose: Playwright end-to-end browser verification test checking rendered routes and user flows.
- * Directives: module entrypoint | Suites: ArenaX Platform E2E Verification.
- * Imports: @playwright/test.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm run test:e2e` against the running Next.js server.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Playwright browser E2E suite verifying live routes, redirects & public SEO accessibility.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: @playwright/test.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { test, expect } from '@playwright/test';

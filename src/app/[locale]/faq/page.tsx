@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/faq/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/faq.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/faq.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, FaqPage.
- * JSON-LD: FAQPage, Question, Answer.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Schemas: FAQPage, Question, Answer.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

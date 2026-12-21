@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/referrals/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST requests at /api/v1/referrals.
+ * Kya Kam Hai (Job): Backend API route (GET/POST) handling /api/v1/referrals requests.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, POST.
- * DB tables: token_wallets, profiles, referrals | RPCs: claim_welcome_and_referral.
- * Security: getFastAuthUser.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/referrals.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: token_wallets, profiles, referrals | RPCs: claim_welcome_and_referral.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

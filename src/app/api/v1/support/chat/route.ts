@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/support/chat/route.ts
- * Purpose: Next.js App Router API handler serving GET/POST/PATCH requests at /api/v1/support/chat.
+ * Kya Kam Hai (Job): Backend API route (GET/POST/PATCH) handling /api/v1/support/chat requests.
+ * Controls Features: Automated match reminders & Web Push delivery, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: GET, POST, PATCH.
- * DB tables: support_conversations, support_messages, notifications.
- * Security: getAuthorizedAdminContext, safeParse.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/support/chat.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: support_conversations, support_messages, notifications.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

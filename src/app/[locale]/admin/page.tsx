@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin.
+ * Controls Features: @/lib/supabase/server, @/lib/supabase/admin, @/features/auth/session.
+ * Additional Controls: @/features/admin/staff-quotas, @/i18n/navigation, @/components/ui/card.
  * Exports: dynamic, AdminOverviewPage.
- * DB tables: profiles, tournaments, matches, registrations, teams (+1 more).
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, tournaments, matches, registrations, teams (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/tournament/home-tournament-filter.tsx
- * Purpose: Tournament UI client component handling lobby cards, filtering, seat maps, or enrollment.
+ * Kya Kam Hai (Job): Tournament UI component (home-tournament-filter) managing cards, filters, countdowns, or seat maps.
+ * Controls Features: @/i18n/navigation, @/types/database, @/components/ui/input.
+ * Additional Controls: @/components/ui/button, @/lib/utilities/client-cookies.
  * Exports: HomeTournamentFilter.
- * Key internal imports: @/i18n/navigation, @/types/database, @/components/ui/input, @/components/ui/but...
- * Client Component ('use client') | Hooks: useState, useEffect, useMemo, useTranslations.
- * Scope: Rendered on /, /tournaments, /[slug] detail pages, and mode-specific SEO landing views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, next-intl, lucide-react, @/i18n/navigation, @/types/database (+4 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useMemo, useState } from 'react';

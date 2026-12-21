@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/security/turnstile-widget.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/security.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (turnstile-widget) used across Squad War screens.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TurnstileWidget.
- * Imports: react, lucide-react.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useId, useRef, useState } from 'react';

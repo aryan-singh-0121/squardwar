@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/results/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/results.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/results.
+ * Controls Features: @/features/auth/session, @/features/results/history, @/components/dashboard/match-history-client.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, DashboardResultsPage.
- * Key internal imports: @/features/auth/session, @/features/results/history, @/components/dashboard/mat...
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: @/features/auth/session, @/features/results/history, @/components/dashboard/match-history-client.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { getAuthSessionContext } from '@/features/auth/session';

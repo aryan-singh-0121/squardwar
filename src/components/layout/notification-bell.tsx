@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/notification-bell.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (notification-bell) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: @/i18n/navigation, @/lib/supabase/client, @/lib/supabase/env.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: LiveNotificationBell.
- * Key internal imports: @/i18n/navigation, @/lib/supabase/client, @/lib/supabase/env.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react, sonner, @/i18n/navigation, @/lib/supabase/client (+1 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useId, useState } from 'react';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/ui/esports-select.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (esports-select) used across Squad War screens.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: EsportsSelectOption, EsportsSelect.
- * Imports: react, lucide-react.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, lucide-react.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';

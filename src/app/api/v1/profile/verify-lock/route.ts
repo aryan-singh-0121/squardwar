@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/profile/verify-lock/route.ts
- * Purpose: Next.js App Router API handler serving POST requests at /api/v1/profile/verify-lock.
+ * Kya Kam Hai (Job): Backend API route (POST) handling /api/v1/profile/verify-lock requests.
+ * Controls Features: @/lib/supabase/server, @/lib/auth/profile-lock, @/lib/cache/tags.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST.
- * Key internal imports: @/lib/supabase/server, @/lib/auth/profile-lock, @/lib/cache/tags.
- * Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/profile/ve...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/server, @/lib/supabase/server, @/lib/auth/profile-lock, @/lib/cache/tags.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

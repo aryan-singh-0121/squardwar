@@ -2,12 +2,12 @@
 
 /**
  * File: src/features/tournaments/room-reveal-client.ts
- * Purpose: Backend domain service module for tournaments business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (tournaments/room-reveal-client) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: useMatchRoomReveal.
- * APIs: /api/v1/matches/.
- * Client Component ('use client') | Hooks: useState.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/matches/.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

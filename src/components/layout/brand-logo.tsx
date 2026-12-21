@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/layout/brand-logo.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/layout.
+ * Kya Kam Hai (Job): Global shell UI component (brand-logo) managing nav, notifications, APK prompt & maintenance screen.
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: SquadWarLogo.
- * Imports: standard Node/Next/React primitives.
- * Client Component ('use client').
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 export function SquadWarLogo({

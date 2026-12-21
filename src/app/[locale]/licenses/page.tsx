@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/licenses/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/licenses.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/licenses.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard, SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: generateMetadata, LicensesPage.
- * Key internal imports: @/lib/seo/metadata, @/components/seo/public-landing-shell, @/lib/constants/app-...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, lucide-react, @/lib/seo/metadata, @/components/seo/public-landing-shell, @/lib/constants/app-download.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

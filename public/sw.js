@@ -1,11 +1,11 @@
 /**
  * File: public/sw.js
- * Purpose: Progressive Web App Service Worker handling static asset caching, 10-day cleanup & private route bypass.
- * Declarations: CACHE_NAME, CACHE_TTL_MS, CACHE_META_PATH, SAFE_STATIC_ASSETS, NEVER_CACHE_PREFIXES, en...
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Registered in browser by PwaRegister; excludes /api, /auth, /dashboard & /admin from cache.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): PWA Service Worker controlling static caching, offline fallback & private route cache exclusion.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Symbols: CACHE_NAME, CACHE_TTL_MS, CACHE_META_PATH, SAFE_STATIC_ASSETS, NEVER_CACHE_PREFIXES, ensureFreshCacheEpoch.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 const CACHE_NAME = 'arenax-public-v7';

@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/finance/withdrawals-panel.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (withdrawals-panel) managing tournament/match/player/finance operations.
+ * Controls Features: UPI QR top-up / withdrawal processing & proof flow.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: WithdrawalsPanel.
- * APIs: /api/v1/admin/tokens.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/admin/tokens.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/maintenance/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/maintenance.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/maintenance.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, generateMetadata, MaintenancePage.
- * Key internal imports: @/features/website-editor/service, @/components/layout/maintenance-screen, @/li...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, @/features/website-editor/service, @/components/layout/maintenance-screen, @/lib/seo/metadata.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

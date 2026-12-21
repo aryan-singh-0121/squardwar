@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0013_team_vs_team_and_20m_auto_release.sql
--- Purpose: Squad War Migration 0013: 1. Team vs Team (Full-Slot 1-Pay Squad Booking) on tournaments, mat...
--- Alters tables: public.tournaments, public.matches, public.registrations.
--- Defines functions/RPCs: public.submit_quick_tournament_entry, public.release_due_match_rooms.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0013: 1. Team vs Team (Full-Slot 1-Pay Squad Booking) on tournaments, matches & registrations
+-- Features Controlled: Free Fire UID lock & profile identity columns, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Alters public.tournaments, public.matches, public.registrations
+-- Logic: RPCs/Functions: public.submit_quick_tournament_entry, public.release_due_match_rooms
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0013:

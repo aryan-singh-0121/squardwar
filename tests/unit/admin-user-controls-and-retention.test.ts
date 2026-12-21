@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/admin-user-controls-and-retention.test.ts
- * Purpose: Vitest automated unit & regression test suite validating Admin 6-Digit User IDs, Profile Controls & 1...
- * Directives: module entrypoint | Suites: Admin 6-Digit User IDs, Profile Controls & 10-Day Cache Reten...
- * Key internal imports: @/features/admin/user-controls, @/lib/cache/retention, @/app/api/v1/admin/playe...
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing Admin 6-Digit User IDs, Profile Controls & 10-Day Cache Retention.
+ * Controls Features: Player freeze, account pause & withdrawal pause toggles.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: next/server, vitest, @/features/admin/user-controls, @/lib/cache/retention, @/app/api/v1/admin/players/route (+1 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { NextRequest } from 'next/server';

@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0028_topup_credits_ar_tokens_and_admin_upi.sql
--- Purpose: Squad War Migration 0028: 1. Bought / Add-Money tokens credit AR Tokens ONLY (non-withdrawabl...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.request_wallet_topup, public.process_wallet_topup_request, pub...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0028: 1. Bought / Add-Money tokens credit AR Tokens ONLY (non-withdrawable play tokens)
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.request_wallet_topup, public.process_wallet_topup_request, public.get_treasury_pool_totals
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

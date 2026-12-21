@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/layout.tsx
- * Purpose: Next.js App Router layout wrapper (Server) configuring shared providers and guards.
+ * Kya Kam Hai (Job): Next.js Server layout wrapper gating providers, nav & access for /[locale]/dashboard.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control, Player freeze, account pause & withdrawal pause toggles.
+ * Key UI Sections: Supabase Not Configured.
  * Exports: dynamic, metadata, DashboardLayout.
- * Key internal imports: @/features/auth/session, @/lib/supabase/server, @/lib/auth/mfa, @/lib/permissio...
- * Security: getAuthSessionContext.
- * Scope: Wraps descendant pages and nested layouts under /[locale]/dashboard.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, react, next/navigation, @/features/auth/session, @/lib/supabase/server (+4 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

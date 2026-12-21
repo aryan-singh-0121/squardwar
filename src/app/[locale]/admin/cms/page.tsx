@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/cms/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/cms.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/cms.
+ * Controls Features: @/features/website-editor/service, @/features/auth/session, @/lib/supabase/server.
+ * Additional Controls: @/components/admin/cms-editor.
  * Exports: dynamic, AdminCmsPage.
- * DB tables: tournaments.
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: tournaments.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

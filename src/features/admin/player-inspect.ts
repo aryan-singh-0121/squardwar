@@ -1,11 +1,11 @@
 /**
  * File: src/features/admin/player-inspect.ts
- * Purpose: Backend domain service module for admin business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (admin/player-inspect) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules, Room seat booking, Team A/B selection & seat switching, Player freeze, account pause & withdrawal pause toggles.
+ * Additional Controls: UPI QR top-up / withdrawal processing & proof flow.
  * Exports: FullUserInspectPayload, inspectAdminPlayerProfile.
- * DB tables: profiles, user_roles, token_wallets, token_transactions, withdrawal_requests (+9 more).
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, user_roles, token_wallets, token_transactions, withdrawal_requests (+9 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/page.tsx
- * Purpose: Next.js Server Page component rendering route /.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /.
+ * Controls Features: @/i18n/routing.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: RootRedirectPage.
- * Key internal imports: @/i18n/routing.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with Next.js App Router streaming.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next/navigation, @/i18n/routing.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { permanentRedirect } from 'next/navigation';

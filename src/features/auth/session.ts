@@ -1,11 +1,11 @@
 /**
  * File: src/features/auth/session.ts
- * Purpose: Backend domain service module for auth business logic and data orchestration.
+ * Kya Kam Hai (Job): Domain service (auth/session) encapsulating Squad War rules, DB queries & cache.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: AuthSessionContext, getAuthSessionContext.
- * Key internal imports: @/lib/cache/user-data, @/lib/supabase/server, @/lib/supabase/env, @/lib/auth/ff...
- * Security: getAuthSessionContext.
- * Scope: Invoked by Server Components and /api/v1/* Route Handlers with Supabase and cache integration.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @/lib/cache/user-data, next/headers, @/lib/supabase/server, @/lib/supabase/env (+2 more).
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { cache } from 'react';

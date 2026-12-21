@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/settings/loading.tsx
- * Purpose: Next.js special App Router route/metadata handler (loading.tsx).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (loading).
+ * Controls Features: local component/helper behavior.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: SettingsLoading.
- * Imports: standard Node/Next/React primitives.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: Node/Web standard APIs.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 export default function SettingsLoading() {

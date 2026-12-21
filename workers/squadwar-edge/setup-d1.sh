@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: workers/squadwar-edge/setup-d1.sh
-# Purpose: Executable automation shell script (setup-d1.sh) for build, setup, or deployment.
-# Operations: Cloudflare Wrangler D1/Worker deploy.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Cloudflare Edge setup script provisioning D1 schema tables and deploying squadwar-edge Worker.
+# Features Controlled: Checks Wrangler auth, executes workers/squadwar-edge/d1/schema.sql remotely & deploys Edge Worker.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 set -euo pipefail

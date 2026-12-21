@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/dashboard/support/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/dashboard/support.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/dashboard/support.
+ * Controls Features: @/lib/supabase/server, @/features/auth/session, @/components/dashboard/dispute-center.
+ * Additional Controls: @/components/dashboard/support-chat-client, @/components/ui/tabs, @/types/database.
  * Exports: dynamic, DashboardSupportPage.
- * DB tables: team_members, match_teams, result_disputes, support_conversations, support_messages.
- * Security: getAuthSessionContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: team_members, match_teams, result_disputes, support_conversations, support_messages.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { createServerSupabaseClient } from '@/lib/supabase/server';

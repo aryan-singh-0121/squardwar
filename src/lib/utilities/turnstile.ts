@@ -1,11 +1,11 @@
 /**
  * File: src/lib/utilities/turnstile.ts
- * Purpose: Core library utility (utilities) providing security, caching, external API, or validation primitives.
- * Exports: TURNSTILE_DEVICE_COOKIE, createTurnstileDeviceCookieValue, hasTrustedTurnstileDeviceCookie,...
- * Key internal imports: @/lib/security/cloudflare.
- * Security: verifyTurnstileToken.
- * Scope: Shared infrastructure helper imported across proxy middleware, API handlers, and services.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Infrastructure library (utilities/turnstile) shared across middleware, APIs & SSR.
+ * Controls Features: Cloudflare Turnstile bot protection & nonce replay guard.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: TURNSTILE_DEVICE_COOKIE, createTurnstileDeviceCookieValue, hasTrustedTurnstileDeviceCookie, resolveClientIp, resolveCloudflareContext, verifyTurnstileDetailed (+1 more).
+ * Dependencies: node:crypto, @/lib/security/cloudflare.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import crypto from 'node:crypto';

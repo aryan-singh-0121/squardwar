@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/20261220_fix_withdrawal_amount_multiple_50_check.sql
--- Purpose: Squad War Migration 20261220: Align withdrawal_requests table CHECK constraint with 50 A mini...
--- Alters tables: public.withdrawal_requests.
--- Executes transactional schema & data constraints.
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 20261220: Align withdrawal_requests table CHECK constraint with 50 A minimum & multiples of 50 Migration 0006 left CHECK (amount > 100 AND (amount % 100) = 0), rejecting valid 50, 100, and 150 A withdrawals
+-- Features Controlled: Withdrawal rules, multiples of 50 & paid transition checks
+-- Tables: Alters public.withdrawal_requests
+-- Logic: DDL constraints & policies
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 20261220: Align withdrawal_requests table CHECK constraint with 50 A minimum & multiples of 50

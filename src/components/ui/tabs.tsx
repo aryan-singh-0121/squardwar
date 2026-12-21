@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/ui/tabs.tsx
- * Purpose: Shared UI / layout / SEO / security component under src/components/ui.
+ * Kya Kam Hai (Job): Shared interactive React UI primitive (tabs) used across Squad War screens.
+ * Controls Features: @/lib/utilities/cn.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: Tabs, TabsList, TabsTrigger, TabsContent.
- * Key internal imports: @/lib/utilities/cn.
- * Client Component ('use client').
- * Scope: Reused across public, dashboard, auth, and admin App Router views.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @radix-ui/react-tabs, @/lib/utilities/cn.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import * as React from 'react';

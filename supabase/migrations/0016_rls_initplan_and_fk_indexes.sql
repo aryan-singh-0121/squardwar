@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0016_rls_initplan_and_fk_indexes.sql
--- Purpose: Migration 0016: Optimize RLS initplan evaluation, security_invoker view, and covering FK inde...
--- Operates on Squad War database schema objects.
--- Executes transactional schema & data constraints.
--- Indexes created: idx_match_room_secrets_updated_by, idx_admin_activity_logs_admin_id, idx_ann...
+-- Kya Kam Hai (Job): Migration 0016: Optimize RLS initplan evaluation, security_invoker view, and covering FK indexes Fixes Supabase Performance & Security Advisor lints:
+-- Features Controlled: Withdrawal rules, multiples of 50 & paid transition checks, Dual-token ledger, 10k admin pool & atomic balance updates, Private room credential storage & scheduled release, Atomic seat booking, switch-seat & cancellation refunds (+1 more)
+-- Tables: Core schema helpers/seed
+-- Logic: DDL constraints & policies
+-- Security/Perf: Indexes: idx_match_room_secrets_updated_by, idx_admin_activity_logs_admin_id, idx_announcements_created_by, idx_announcements_target_team_id (+34 more)
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Migration 0016: Optimize RLS initplan evaluation, security_invoker view, and covering FK indexes

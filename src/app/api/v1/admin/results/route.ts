@@ -1,11 +1,11 @@
 /**
  * File: src/app/api/v1/admin/results/route.ts
- * Purpose: Next.js App Router API handler serving POST/PUT requests at /api/v1/admin/results.
+ * Kya Kam Hai (Job): Backend API route (POST/PUT) handling /api/v1/admin/results requests.
+ * Controls Features: Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: POST, PUT.
- * DB tables: scoring_rules | RPCs: submit_or_correct_match_result.
- * Security: getAuthorizedAdminContext, safeParse | Caching: revalidatePublicTag.
- * Scope: Called by client components, middleware/cron jobs, or external consumers targeting /api/v1/admin/resu...
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: scoring_rules | RPCs: submit_or_correct_match_result.
+ * Runtime Scope: Server/Edge Runtime with Zod/auth guards | Squad War Platform.
  */
 
 import { NextResponse, type NextRequest } from 'next/server';

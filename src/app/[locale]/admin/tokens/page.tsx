@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/admin/tokens/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/admin/tokens.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/admin/tokens.
+ * Controls Features: 10,000-token admin reserve pool accounting, Super-Admin & Staff-Admin RBAC access control.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: dynamic, AdminTokensPage.
- * DB tables: profiles, tournaments, registrations.
- * Security: getAuthorizedAdminContext.
- * Scope: Rendered inside [locale] layout with dynamic per-request SSR.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Tables: profiles, tournaments, registrations.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { redirect } from 'next/navigation';

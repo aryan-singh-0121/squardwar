@@ -1,11 +1,11 @@
 /**
  * File: tests/unit/otp-lock-and-daily-winners.test.ts
- * Purpose: Vitest automated unit & regression test suite validating OTP Lock Guards & Daily Top 3 Winners.
- * Directives: module entrypoint | Suites: OTP Lock Guards & Daily Top 3 Winners.
- * Key internal imports: @/lib/auth/profile-lock, @/lib/auth/mail-otp, @/features/tournaments/service.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Executed via `npm test` / CI to verify security rules, caching, validation, and regressions.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Vitest unit & security suite testing OTP Lock Guards & Daily Top 3 Winners.
+ * Controls Features: Fixed-email 6-digit OTP emails (SMTP/Resend).
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Module script entrypoint.
+ * Dependencies: vitest, @/lib/auth/profile-lock, @/lib/auth/mail-otp, @/features/tournaments/service.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { describe, expect, it } from 'vitest';

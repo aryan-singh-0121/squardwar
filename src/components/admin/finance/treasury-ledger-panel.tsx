@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/finance/treasury-ledger-panel.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (treasury-ledger-panel) managing tournament/match/player/finance operations.
+ * Controls Features: Dual-Token (A win / AR entry) balance & rules.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: TreasuryLedgerPanel.
- * Key internal imports: @/features/wallet/treasury, @/types/database, @/components/ui/card, @/component...
- * Client Component ('use client') | Hooks: useState.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: react, @/features/wallet/treasury, @/types/database, @/components/ui/card, @/components/ui/button (+3 more).
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';

@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/solo-tournaments/page.tsx
- * Purpose: Next.js Server Page component rendering route /[locale]/solo-tournaments.
+ * Kya Kam Hai (Job): Next.js Server page rendering view & SEO metadata for /[locale]/solo-tournaments.
+ * Controls Features: SEO/SXO canonical metadata, JSON-LD & AI crawler headers.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: revalidate, generateMetadata, SoloTournamentsPage.
- * Key internal imports: @/lib/seo/metadata, @/components/seo/mode-tournaments-view.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Rendered inside [locale] layout with ISR revalidation.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, @/lib/seo/metadata, @/components/seo/mode-tournaments-view.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

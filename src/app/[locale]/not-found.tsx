@@ -1,11 +1,11 @@
 /**
  * File: src/app/[locale]/not-found.tsx
- * Purpose: Next.js special App Router route/metadata handler (not-found.tsx).
+ * Kya Kam Hai (Job): App Router metadata/PWA/auth route handler (not-found).
+ * Controls Features: Page Not Found.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
  * Exports: metadata, LocaleNotFoundPage.
- * Key internal imports: @/i18n/navigation.
- * Pure deterministic execution aligned with Squad War project build and lint checks.
- * Scope: Served directly by Next.js App Router for crawlers, PWA, auth callbacks, or error boundaries.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Dependencies: next, lucide-react, @/i18n/navigation.
+ * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import type { Metadata } from 'next';

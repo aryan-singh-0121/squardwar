@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0033_referral_first_deposit_8pct_and_staff_quotas.sql
--- Purpose: 0033_referral_first_deposit_8pct_and_staff_quotas.sql 1. Remove +9 AR signup / welcome bonus...
--- Alters tables: public.referrals, public.staff_admins.
--- Defines functions/RPCs: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): 0033_referral_first_deposit_8pct_and_staff_quotas.sql 1. Remove +9 AR signup / welcome bonus and signup referral bonus.
+-- Features Controlled: Dual-token ledger, 10k admin pool & atomic balance updates, Invite-link referral deposit reward tracking, Staff admin & ffadmin RBAC privilege controls
+-- Tables: Alters public.referrals, public.staff_admins
+-- Logic: RPCs/Functions: public.grant_new_user_wallet_bonus, public.claim_welcome_and_referral, public.process_wallet_topup_request, public.upsert_staff_admin_account (+1 more)
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- =============================================================================

@@ -2,11 +2,11 @@
 
 # =============================================================================
 # File: scripts/deploy-oracle.sh
-# Purpose: Executable automation shell script (deploy-oracle.sh) for build, setup, or deployment.
-# Operations: Vitest verification.
-# Contains environment/build/CI/deployment configuration rules without secrets.
-# Part of the Squad War Next.js + Supabase + Cloudflare Worker stack.
-# Update carefully and run project verification checks after editing.
+# Kya Kam Hai (Job): Rsync + SSH Docker deployment automation targeting Oracle Cloud Ubuntu VPS hosting.
+# Features Controlled: Syncs repo cleanly over SSH, rebuilds Docker compose container & restarts production web service.
+# Keeps deployment, automation, CI/CD, and repo hygiene reproducible & secret-free.
+# Integrated into Squad War npm scripts, GitHub Actions, Docker & Vercel workflows.
+# Modify carefully and run verification before pushing to main.
 # =============================================================================
 
 set -euo pipefail

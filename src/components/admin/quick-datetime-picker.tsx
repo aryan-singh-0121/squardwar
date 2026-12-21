@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/quick-datetime-picker.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
- * Exports: DateTimePreset, formatLocalInput, formatLocalInputFromIso, buildClockPreset, QuickDateTimePi...
- * Key internal imports: @/components/ui/label, @/components/animations/tournament-hud.
- * Client Component ('use client') | Hooks: useState, useEffect.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Kya Kam Hai (Job): Admin Console component (quick-datetime-picker) managing tournament/match/player/finance operations.
+ * Controls Features: Match countdown HUD & IST start-time scheduler.
+ * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
+ * Exports: DateTimePreset, formatLocalInput, formatLocalInputFromIso, buildClockPreset, QuickDateTimePicker.
+ * Dependencies: react, lucide-react, @/components/ui/label, @/components/animations/tournament-hud.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useEffect, useState } from 'react';

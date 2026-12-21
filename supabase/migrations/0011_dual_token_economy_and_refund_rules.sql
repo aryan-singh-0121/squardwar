@@ -1,11 +1,11 @@
 -- =============================================================================
 -- File: supabase/migrations/0011_dual_token_economy_and_refund_rules.sql
--- Purpose: Squad War Migration 0011: 1. Idempotent Win Reward Crediting (A Tokens for Winner + 5% AR Tok...
--- Operates on Squad War database schema objects.
--- Defines functions/RPCs: public.approve_win_reward_tokens, public.cancel_own_registration, pub...
--- Enforces strict privilege boundaries, idempotency & data integrity.
+-- Kya Kam Hai (Job): Squad War Migration 0011: 1. Idempotent Win Reward Crediting (A Tokens for Winner + 5% AR Tokens for Referrer)
+-- Features Controlled: Withdrawal rules, multiples of 50 & paid transition checks, Dual-token ledger, 10k admin pool & atomic balance updates, Atomic seat booking, switch-seat & cancellation refunds, Invite-link referral deposit reward tracking
+-- Tables: Core schema helpers/seed
+-- Logic: RPCs/Functions: public.approve_win_reward_tokens, public.cancel_own_registration, public.refund_match_tokens, public.request_token_withdrawal
+-- Security/Perf: Transaction-safe least-privilege execution
 -- Engine: Supabase PostgreSQL (PL/pgSQL + RLS)
--- Applied chronologically via migration tooling; keeps production data safe.
 -- =============================================================================
 
 -- Squad War Migration 0011:

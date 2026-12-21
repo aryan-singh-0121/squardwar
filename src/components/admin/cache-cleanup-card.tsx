@@ -2,12 +2,12 @@
 
 /**
  * File: src/components/admin/cache-cleanup-card.tsx
- * Purpose: Admin Console interactive client UI module for tournament, player, or treasury operations.
+ * Kya Kam Hai (Job): Admin Console component (cache-cleanup-card) managing tournament/match/player/finance operations.
+ * Controls Features: @/i18n/navigation, @/lib/cache/retention, @/components/ui/card.
+ * Additional Controls: @/components/ui/button, @/components/ui/badge.
  * Exports: CacheCleanupCard.
- * APIs: /api/v1/cron/cache-cleanup.
- * Client Component ('use client') | Hooks: useState, useRouter.
- * Scope: Mounted inside /[locale]/admin/* routes and guarded by /ffadmin or /staff-admin session access.
- * Note: Preserves existing runtime behavior cleanly without altering app logic.
+ * Endpoints: /api/v1/cron/cache-cleanup.
+ * Runtime Scope: Browser Client Component | Squad War Platform.
  */
 
 import { useState } from 'react';
