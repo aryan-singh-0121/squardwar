@@ -42,7 +42,6 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { ConfirmActionDialog } from '@/components/admin/confirm-action-dialog';
-import { isValidResultEditPasscode } from '@/lib/tournaments/result-declaration';
 import { isTournamentPostStartLocked } from '@/lib/utilities/cn';
 import { parseBrPayoutJson } from '@/lib/tournaments/br-json-payout';
 import {
@@ -466,7 +465,7 @@ export function TournamentInspectConsole({
     );
   }, [data]);
 
-  const isEditingLocked = hasDeclaredMatchLock && !isValidResultEditPasscode(editPasscodeUnlocked);
+  const isEditingLocked = hasDeclaredMatchLock && !editPasscodeUnlocked;
 
   const requestPasscodeUnlock = () => {
     setPasscodeInput('');
@@ -474,18 +473,35 @@ export function TournamentInspectConsole({
     setPasscodePromptOpen(true);
   };
 
-  const handleConfirmPasscodeUnlock = (e: React.FormEvent) => {
+  const handleConfirmPasscodeUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isValidResultEditPasscode(passcodeInput)) {
-      setPasscodeError('Incorrect passcode. Enter valid 6-digit admin passcode.');
+    const cleanCode = passcodeInput.trim();
+    if (!cleanCode) {
+      setPasscodeError('Enter valid admin edit passcode.');
       return;
     }
-    const cleanCode = passcodeInput.trim();
-    setEditPasscodeUnlocked(cleanCode);
-    setReleasePasscodeInput(cleanCode);
-    setPasscodePromptOpen(false);
-    setPasscodeError('');
-    toast.success('Passcode verified — Win/Loss & Awards unlocked for editing.');
+    try {
+      const verifyRes = await fetch('/api/v1/admin/matches/winners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'verify_edit_passcode',
+          editPasscode: cleanCode,
+        }),
+      });
+      const verifyJson = await verifyRes.json().catch(() => null);
+      if (!verifyRes.ok || !verifyJson?.verified) {
+        setPasscodeError(verifyJson?.error || 'Incorrect passcode. Enter valid admin edit passcode.');
+        return;
+      }
+      setEditPasscodeUnlocked(cleanCode);
+      setReleasePasscodeInput(cleanCode);
+      setPasscodePromptOpen(false);
+      setPasscodeError('');
+      toast.success('Passcode verified — Win/Loss & Awards unlocked for editing.');
+    } catch {
+      setPasscodeError('Could not verify passcode. Please retry.');
+    }
   };
 
   const handleReleaseWinners = async () => {
@@ -495,8 +511,8 @@ export function TournamentInspectConsole({
     }
 
     const activePasscode = editPasscodeUnlocked || releasePasscodeInput.trim();
-    if (hasDeclaredMatchLock && !isValidResultEditPasscode(activePasscode)) {
-      toast.error('Enter valid admin passcode to update already-declared results.');
+    if (hasDeclaredMatchLock && !activePasscode) {
+      toast.error('Enter admin edit passcode to update already-declared results.');
       return;
     }
 
@@ -1260,7 +1276,7 @@ export function TournamentInspectConsole({
                           </div>
                         </div>
 
-                        {/* Quick Win / Loss Award Toggle (Locked behind passcode 922915 once assigned) */}
+                        {/* Quick Win / Loss Award Toggle (Locked behind admin edit passcode once assigned) */}
                         <div className="flex shrink-0 items-center gap-1.5">
                           <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-slate-900 p-0.5">
                             <button
@@ -1314,7 +1330,7 @@ export function TournamentInspectConsole({
                             <button
                               type="button"
                               onClick={requestPasscodeUnlock}
-                              title="Already assigned — enter passcode 922915 to edit"
+                              title="Already assigned — enter admin edit passcode to edit"
                               className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-amber-400/40 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
                             >
                               <Lock className="h-3.5 w-3.5" />
@@ -1746,7 +1762,7 @@ export function TournamentInspectConsole({
                     setEditPasscodeUnlocked('');
                     setReleasePasscodeInput(e.target.value);
                   }}
-                  placeholder="Enter passcode 922915"
+                  placeholder="Enter admin edit passcode"
                   className="h-9 font-mono text-xs tracking-widest"
                 />
               </div>
@@ -1770,7 +1786,7 @@ export function TournamentInspectConsole({
                   releasingTokens ||
                   creditingCandidates.length === 0 ||
                   (hasDeclaredMatchLock &&
-                    !isValidResultEditPasscode(editPasscodeUnlocked || releasePasscodeInput))
+                    !(editPasscodeUnlocked || releasePasscodeInput.trim()))
                 }
                 onClick={() => void handleReleaseWinners()}
                 className="min-w-[180px] bg-gradient-to-r from-emerald-500 to-cyan-500 font-bold text-slate-950 hover:brightness-110"

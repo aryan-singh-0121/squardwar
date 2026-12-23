@@ -72,9 +72,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // 2. Verify Cloudflare Turnstile (or device 24h verification cookie)
-  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
-  const turnstileOk = trustedDevice ? true : await verifyTurnstileToken(turnstileToken, clientIp);
+  // 2. Always enforce fresh Cloudflare Turnstile token for staff admin logins
+  const turnstileOk = await verifyTurnstileToken(turnstileToken, clientIp);
   if (!turnstileOk) {
     void recordCloudflareSecurityEvent({
       eventType: 'staff_turnstile_failed',

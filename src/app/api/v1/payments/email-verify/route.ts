@@ -322,10 +322,27 @@ export async function POST(request: NextRequest) {
     };
 
     if (existingEventLog) {
-      await supabase
+      const updateQuery = supabase
         .from('email_payment_logs')
         .update(payload)
         .eq('webhook_event_id', webhookEventId);
+      if (
+        nextStatus === 'processing' &&
+        typeof (updateQuery as unknown as { neq?: unknown }).neq === 'function'
+      ) {
+        const casQuery = (updateQuery as unknown as {
+          neq: (c: string, v: string) => { select: (cols: string) => Promise<{ data: unknown[] | null; error: unknown }> };
+        }).neq('match_status', 'processing');
+        const { data: casRows, error: casErr } =
+          typeof casQuery?.select === 'function'
+            ? await casQuery.select('id')
+            : { data: [{}], error: null };
+        if (casErr || !casRows || casRows.length === 0) {
+          return { conflict: true };
+        }
+      } else {
+        await updateQuery;
+      }
       return {};
     }
 
@@ -476,7 +493,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { error: updateErr } = await supabase
+  const regUpdateBase = supabase
     .from('registrations')
     .update({
       status: 'approved',
@@ -490,6 +507,34 @@ export async function POST(request: NextRequest) {
       rejection_reason: null,
     })
     .eq('id', matchedReg.id);
+
+  let updateErr: { message: string } | null = null;
+  let updatedRegMissing = false;
+  if (typeof (regUpdateBase as unknown as { eq?: unknown }).eq === 'function') {
+    const casReg = (regUpdateBase as unknown as {
+      eq: (c: string, v: string) => {
+        select: (cols: string) => { maybeSingle: () => Promise<{ data: { id: string } | null; error: { message: string } | null }> };
+      };
+    }).eq('status', 'pending');
+    if (typeof casReg?.select === 'function') {
+      const res = await casReg.select('id').maybeSingle();
+      updateErr = res.error;
+      if (!res.error && !res.data) updatedRegMissing = true;
+    } else {
+      const res = await (casReg as unknown as Promise<{ error: { message: string } | null }>);
+      updateErr = res.error;
+    }
+  } else {
+    const res = await regUpdateBase;
+    updateErr = res.error;
+  }
+
+  if (updatedRegMissing) {
+    return NextResponse.json(
+      { error: 'Registration already processed concurrently.', conflict: true, eventId: webhookEventId },
+      { status: 409 }
+    );
+  }
 
   if (updateErr) {
     await supabase

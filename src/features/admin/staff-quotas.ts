@@ -257,6 +257,46 @@ export async function consumeStaffQuotaUsage(params: {
   return { ok: true, quota: updated };
 }
 
+export async function releaseStaffQuotaReservation(params: {
+  staffId: string;
+  matchDecrement?: number;
+  tokensDecrement?: number;
+  client?: SupabaseClient | null;
+}): Promise<void> {
+  const matchDec = Math.max(0, Math.round(params.matchDecrement ?? 0));
+  const tokensDec = Math.max(0, Math.round(params.tokensDecrement ?? 0));
+  if ((matchDec === 0 && tokensDec === 0) || process.env.VITEST) {
+    return;
+  }
+
+  const db = params.client ?? createServiceRoleSupabaseClient();
+  if (!db) return;
+
+  const { data: rpcData, error: rpcErr } = await db.rpc('refund_staff_admin_quota', {
+    p_staff_id: params.staffId,
+    p_match_decrement: matchDec,
+    p_tokens_decrement: tokensDec,
+  });
+
+  if (!rpcErr && rpcData && typeof rpcData === 'object') {
+    const quota = sanitizeQuotaNumbers(rpcData as Partial<StaffQuotaRecord>);
+    const fb = await readFallbackQuotaMap(db);
+    fb.map[params.staffId] = quota;
+    await writeFallbackQuotaMap(db, fb.recordId, fb.map);
+    return;
+  }
+
+  const fb = await readFallbackQuotaMap(db);
+  const current = fb.map[params.staffId];
+  if (!current) return;
+  fb.map[params.staffId] = {
+    ...current,
+    matches_created_count: Math.max(0, current.matches_created_count - matchDec),
+    tokens_used_count: Math.max(0, current.tokens_used_count - tokensDec),
+  };
+  await writeFallbackQuotaMap(db, fb.recordId, fb.map);
+}
+
 export async function listStaffAdminsWithQuotas(
   db: SupabaseClient
 ): Promise<{ staffAdmins: StaffAdminAccount[]; error: string | null }> {

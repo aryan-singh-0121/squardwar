@@ -194,16 +194,20 @@ export async function PATCH(request: NextRequest) {
           resolvedLevel = apiLevel;
         }
       } else if (
+        !lookupRes.found &&
         lookupRes.apiConfigured &&
-        lookupRes.source !== 'unconfigured' &&
-        /not found|does not exist/i.test(lookupRes.message ?? '')
+        lookupRes.source !== 'unconfigured'
       ) {
+        const isNotFound = /not found|does not exist/i.test(lookupRes.message ?? '');
         return NextResponse.json(
           {
-            error: lookupRes.message || 'Free Fire UID was not found. Enter a valid Free Fire UID.',
-            code: 'UID_NOT_FOUND',
+            error: isNotFound
+              ? lookupRes.message || 'Free Fire UID was not found. Enter a valid Free Fire UID.'
+              : lookupRes.message || 'Could not verify Free Fire UID right now. Please try again shortly.',
+            code: isNotFound ? 'UID_NOT_FOUND' : 'UID_VERIFICATION_UNAVAILABLE',
+            retryable: !isNotFound,
           },
-          { status: 400 }
+          { status: isNotFound ? 400 : 503 }
         );
       }
     }

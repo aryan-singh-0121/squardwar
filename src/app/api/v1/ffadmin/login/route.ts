@@ -46,9 +46,8 @@ export async function POST(request: NextRequest) {
   const ipKey = await hashRateLimitKey('ffadmin_ip', ip);
   const userKey = await hashRateLimitKey('ffadmin_user', `${username.toLowerCase() || 'unknown'}::${ip}`);
 
-  // 1. Cloudflare Turnstile verification (allows 24h HMAC-signed trusted device cookie)
-  const trustedDevice = hasTrustedTurnstileDeviceCookie(request.headers);
-  const turnstileOk = trustedDevice ? true : await verifyTurnstileToken(body?.turnstileToken, ip);
+  // 1. Always enforce fresh Cloudflare Turnstile token for admin logins (do not reuse player device cookie)
+  const turnstileOk = await verifyTurnstileToken(body?.turnstileToken, ip);
   if (!turnstileOk) {
     void recordCloudflareSecurityEvent({
       eventType: 'ffadmin_turnstile_failed',

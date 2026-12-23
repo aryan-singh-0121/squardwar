@@ -37,7 +37,6 @@ import {
   resolveSeatSide,
   type WinnerSplitPreset,
 } from '@/lib/tournaments/prize-calculator';
-import { isValidResultEditPasscode } from '@/lib/tournaments/result-declaration';
 
 interface RosterPlayer {
   ign: string;
@@ -440,7 +439,7 @@ export function DeclareWinnersPanel({
     setReleaseConfirmed(false);
   };
 
-  const isLocked = hasDeclaredLock && !isValidResultEditPasscode(editPasscodeUnlocked);
+  const isLocked = hasDeclaredLock && !editPasscodeUnlocked;
 
   const promptPasscodeBox = () => {
     setPasscodeModalError('');
@@ -629,20 +628,38 @@ export function DeclareWinnersPanel({
                   inputMode="numeric"
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="Passcode 922915"
+                  placeholder="Admin edit passcode"
                   className="h-8 w-36 font-mono text-xs"
                 />
                 <Button
                   type="button"
                   size="sm"
                   className="h-8 bg-amber-400 font-bold text-slate-950 hover:bg-amber-300"
-                  onClick={() => {
-                    if (!isValidResultEditPasscode(passcodeInput)) {
-                      toast.error('Invalid passcode.');
+                  onClick={async () => {
+                    const cleanCode = passcodeInput.trim();
+                    if (!cleanCode) {
+                      toast.error('Enter admin edit passcode.');
                       return;
                     }
-                    setEditPasscodeUnlocked(passcodeInput.trim());
-                    toast.success('Passcode verified — edit unlocked!');
+                    try {
+                      const verifyRes = await fetch('/api/v1/admin/matches/winners', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          action: 'verify_edit_passcode',
+                          editPasscode: cleanCode,
+                        }),
+                      });
+                      const verifyJson = await verifyRes.json().catch(() => null);
+                      if (!verifyRes.ok || !verifyJson?.verified) {
+                        toast.error(verifyJson?.error || 'Invalid passcode.');
+                        return;
+                      }
+                      setEditPasscodeUnlocked(cleanCode);
+                      toast.success('Passcode verified — edit unlocked!');
+                    } catch {
+                      toast.error('Could not verify passcode. Please retry.');
+                    }
                   }}
                 >
                   <KeyRound className="h-3.5 w-3.5" /> Unlock
@@ -1103,16 +1120,36 @@ export function DeclareWinnersPanel({
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
         >
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              if (!isValidResultEditPasscode(passcodeInput)) {
-                setPasscodeModalError('Incorrect passcode. Enter valid 6-digit admin passcode.');
+              const cleanCode = passcodeInput.trim();
+              if (!cleanCode) {
+                setPasscodeModalError('Enter valid admin edit passcode.');
                 return;
               }
-              setEditPasscodeUnlocked(passcodeInput.trim());
-              setPasscodeModalError('');
-              setPasscodeModalOpen(false);
-              toast.success('Passcode verified — Win/Loss & Awards unlocked.');
+              try {
+                const verifyRes = await fetch('/api/v1/admin/matches/winners', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    action: 'verify_edit_passcode',
+                    editPasscode: cleanCode,
+                  }),
+                });
+                const verifyJson = await verifyRes.json().catch(() => null);
+                if (!verifyRes.ok || !verifyJson?.verified) {
+                  setPasscodeModalError(
+                    verifyJson?.error || 'Incorrect passcode. Enter valid admin edit passcode.'
+                  );
+                  return;
+                }
+                setEditPasscodeUnlocked(cleanCode);
+                setPasscodeModalError('');
+                setPasscodeModalOpen(false);
+                toast.success('Passcode verified — Win/Loss & Awards unlocked.');
+              } catch {
+                setPasscodeModalError('Could not verify passcode. Please retry.');
+              }
             }}
             className="w-full max-w-sm space-y-4 rounded-2xl border border-amber-400/50 bg-[#0b1122] p-5 shadow-2xl"
           >
@@ -1126,7 +1163,7 @@ export function DeclareWinnersPanel({
                     Unlock Declared Win/Loss Edit
                   </h3>
                   <p className="mt-1 text-xs text-slate-300">
-                    Results have already been assigned once. Enter admin passcode 922915 to edit.
+                    Results have already been assigned once. Enter the admin edit passcode to modify.
                   </p>
                 </div>
               </div>
@@ -1152,7 +1189,7 @@ export function DeclareWinnersPanel({
                   setPasscodeInput(e.target.value);
                   if (passcodeModalError) setPasscodeModalError('');
                 }}
-                placeholder="Passcode 922915"
+                placeholder="Admin edit passcode"
                 className="h-10 font-mono text-sm tracking-widest"
                 autoFocus
               />

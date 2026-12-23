@@ -16,6 +16,10 @@ import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
 import { isUuid } from '@/lib/utilities/upload-security';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey, resolveEdgeClientIp } from '@/lib/security/cloudflare';
+import { getUserAdminControl } from '@/features/admin/user-controls';
+import { TOKEN_ENTRY_REQUIRED_CODE } from '@/lib/utilities/payment-policy';
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -23,6 +27,24 @@ export async function POST(request: NextRequest) {
 
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const ip = resolveEdgeClientIp(request.headers);
+  const rlKey = await hashRateLimitKey('reg_team', `${auth.user.id}:${ip}`);
+  const rl = await checkSharedRateLimit(rlKey, 20, 60_000, { failClosed: true });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: 'Too many registration requests. Please wait a minute.', retryAfterSeconds: rl.retryAfterSeconds },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfterSeconds) } }
+    );
+  }
+
+  const userCtrl = await getUserAdminControl(auth.user.id);
+  if (userCtrl.is_paused || userCtrl.is_frozen) {
+    return NextResponse.json(
+      { error: userCtrl.freeze_reason || 'Account action paused by administrator.', code: 'USER_ACCOUNT_CONTROL_BLOCKED' },
+      { status: 403 }
+    );
+  }
 
   const body = await request.json().catch(() => null);
   const parsed = submitRegistrationSchema.safeParse(body);
@@ -32,13 +54,23 @@ export async function POST(request: NextRequest) {
 
   const { data: tourney } = await supabase
     .from('tournaments')
-    .select('id, status, start_at, registration_end')
+    .select('id, status, start_at, registration_end, entry_fee')
     .eq('id', parsed.data.tournamentId)
     .maybeSingle();
 
   const joinCheck = evaluateTournamentJoinEligibility(tourney);
   if (!joinCheck.allowed) {
     return NextResponse.json({ error: joinCheck.reason, code: joinCheck.code }, { status: 400 });
+  }
+
+  if (Number(tourney?.entry_fee ?? 0) > 0) {
+    return NextResponse.json(
+      {
+        error: 'Paid tournaments must be joined using A / AR Tokens via seat entry.',
+        code: TOKEN_ENTRY_REQUIRED_CODE,
+      },
+      { status: 400 }
+    );
   }
 
   // Atomic RPC with row lock, size validation, duplicate check, and slot reservation

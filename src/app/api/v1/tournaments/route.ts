@@ -142,9 +142,15 @@ export async function POST(request: NextRequest) {
   };
 
   if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+    const slots = Math.max(1, Number(payload.maximum_slots ?? 1));
+    const maxKillLiability = Math.max(0, Number(payload.per_kill_tokens ?? 0)) * Math.max(0, slots - 1);
+    const effectivePrizeLiability = Math.max(
+      Number(payload.winning_prize_tokens ?? 0),
+      maxKillLiability
+    );
     const budgetCheck = await validateStaffTournamentBudget({
       staffId: ctx.staffId,
-      plannedPrizeTokens: Number(payload.winning_prize_tokens ?? 0),
+      plannedPrizeTokens: effectivePrizeLiability,
       isNewTournament: !payload.id,
       client: ctx.client,
     });

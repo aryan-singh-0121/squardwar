@@ -75,13 +75,14 @@ export function resolveEdgeClientIp(headers: Headers): string {
     if (parts.length > 0) candidates.push(parts[parts.length - 1]);
   }
 
-  candidates.push(headers.get('x-real-ip'));
-
+  // Prefer rightmost X-Forwarded-For (proxy-appended client IP) before untrusted X-Real-IP
   const xff = headers.get('x-forwarded-for');
   if (xff) {
     const parts = xff.split(',').map((s) => s.trim()).filter(Boolean);
     if (parts.length > 0) candidates.push(parts[parts.length - 1]);
   }
+
+  candidates.push(headers.get('x-real-ip'));
 
   for (const raw of candidates) {
     const trimmed = raw?.trim();
@@ -93,7 +94,10 @@ export function resolveEdgeClientIp(headers: Headers): string {
 }
 
 export async function hashRateLimitKey(bucket: string, ip: string): Promise<string> {
-  const salt = process.env.RATE_LIMIT_SALT?.trim() || 'squadwar-rate-salt';
+  const salt =
+    process.env.RATE_LIMIT_SALT?.trim() ||
+    process.env.FFADMIN_SESSION_SECRET?.trim() ||
+    'squadwar-rate-salt';
   try {
     const bytes = new TextEncoder().encode(`${salt}:${bucket}:${ip}`);
     const digest = await crypto.subtle.digest('SHA-256', bytes);

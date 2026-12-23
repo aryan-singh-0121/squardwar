@@ -221,19 +221,28 @@ export function isValidHttpsPushEndpoint(endpoint: string): boolean {
   try {
     const parsed = new URL(endpoint);
     if (parsed.protocol !== 'https:') return false;
-    const host = parsed.hostname.toLowerCase();
-    // Block loopback & private RFC1918 targets to prevent SSRF via push endpoint storage
+    if (parsed.username || parsed.password) return false;
+    const rawHost = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    // Block loopback, link-local, metadata, CGNAT, and private RFC1918/RFC4193 hosts
     if (
-      host === 'localhost' ||
-      host.startsWith('127.') ||
-      host.startsWith('10.') ||
-      host.startsWith('192.168.') ||
-      host === '169.254.169.254' ||
-      host.endsWith('.internal')
+      rawHost === 'localhost' ||
+      rawHost === '0.0.0.0' ||
+      rawHost === '::' ||
+      rawHost === '::1' ||
+      rawHost.endsWith('.localhost') ||
+      rawHost.endsWith('.local') ||
+      rawHost.endsWith('.internal') ||
+      rawHost.startsWith('127.') ||
+      rawHost.startsWith('10.') ||
+      rawHost.startsWith('192.168.') ||
+      rawHost.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(rawHost) ||
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(rawHost) ||
+      /^(fe80|fc[0-9a-f]{2}|fd[0-9a-f]{2}|::ffff:)/i.test(rawHost)
     ) {
       return false;
     }
-    return Boolean(host.includes('.'));
+    return Boolean(rawHost.includes('.'));
   } catch {
     return false;
   }

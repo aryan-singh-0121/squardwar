@@ -338,7 +338,8 @@ export function verifyFfadminSessionToken(
       return { valid: false };
     }
     if (parsed.jti) {
-      const revokedExp = revokedJtisMap.get(parsed.jti);
+      const jtiHash = hashAdminSessionJti(parsed.jti);
+      const revokedExp = revokedJtisMap.get(jtiHash) ?? revokedJtisMap.get(parsed.jti);
       if (revokedExp && revokedExp > now) {
         return { valid: false };
       }
@@ -364,33 +365,39 @@ export function verifyFfadminSessionToken(
   }
 }
 
+export function hashAdminSessionJti(jti: string): string {
+  return crypto.createHash('sha256').update(jti).digest('hex');
+}
+
 export async function revokeFfadminSession(token: string | null | undefined): Promise<void> {
   const parsed = verifyFfadminSessionToken(token);
   if (!parsed.valid || !parsed.jti || !parsed.exp) return;
 
+  const jtiHash = hashAdminSessionJti(parsed.jti);
   const now = Date.now();
   for (const [k, exp] of revokedJtisMap.entries()) {
     if (exp <= now) revokedJtisMap.delete(k);
   }
-  revokedJtisMap.set(parsed.jti, parsed.exp);
+  revokedJtisMap.set(jtiHash, parsed.exp);
 
   const serviceClient = process.env.VITEST ? null : createServiceRoleSupabaseClient();
   if (serviceClient) {
     try {
       await serviceClient.rpc('revoke_admin_session_jti', {
-        p_jti: parsed.jti,
+        p_jti_hash: jtiHash,
         p_expires_at: new Date(parsed.exp).toISOString(),
       });
     } catch {
-      // Non-fatal: cookie is deleted client-side & jti stays cached in local isolate
+      // Non-fatal: cookie is deleted client-side & jtiHash stays cached in local isolate
     }
   }
 }
 
 export async function isFfadminSessionRevoked(jti: string | undefined | null): Promise<boolean> {
   if (!jti) return false;
+  const jtiHash = hashAdminSessionJti(jti);
   const now = Date.now();
-  const cachedExp = revokedJtisMap.get(jti);
+  const cachedExp = revokedJtisMap.get(jtiHash);
   if (cachedExp && cachedExp > now) {
     return true;
   }
@@ -399,10 +406,10 @@ export async function isFfadminSessionRevoked(jti: string | undefined | null): P
   if (serviceClient) {
     try {
       const { data, error } = await serviceClient.rpc('is_admin_session_revoked', {
-        p_jti: jti,
+        p_jti_hash: jtiHash,
       });
       if (!error && data === true) {
-        revokedJtisMap.set(jti, now + 8 * 60 * 60 * 1000);
+        revokedJtisMap.set(jtiHash, now + 8 * 60 * 60 * 1000);
         return true;
       }
     } catch {

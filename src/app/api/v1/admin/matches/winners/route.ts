@@ -16,7 +16,11 @@ import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
 import { isUuid } from '@/lib/utilities/upload-security';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
-import { consumeStaffQuotaUsage, getStaffQuota } from '@/features/admin/staff-quotas';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import {
+  consumeStaffQuotaUsage,
+  releaseStaffQuotaReservation,
+} from '@/features/admin/staff-quotas';
 import {
   computeDeclaredNetDelta,
   isValidResultEditPasscode,
@@ -34,7 +38,9 @@ interface WinnerEntryInput {
 }
 
 export async function GET(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_results', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   const db = createServiceRoleSupabaseClient() ?? ctx.client;
   if (!db) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
@@ -280,7 +286,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const ctx = await getAuthorizedAdminContext('manage_results');
+  const ctx = await getAuthorizedAdminContext('manage_results', {
+    inlineTotpCode: request.headers.get('x-admin-totp'),
+  });
   if (!ctx.authorized) {
     return NextResponse.json(
       {
@@ -297,6 +305,7 @@ export async function POST(request: NextRequest) {
   if (!db) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
   const body = (await request.json().catch(() => null)) as {
+    action?: string;
     tournamentId?: string;
     matchId?: string | null;
     markCompleted?: boolean;
@@ -304,6 +313,24 @@ export async function POST(request: NextRequest) {
     winners?: WinnerEntryInput[];
     note?: string;
   } | null;
+
+  if (body?.action === 'verify_edit_passcode') {
+    const passcodeRlKey = `admin_passcode:${ctx.adminId ?? ctx.ffadminUsername ?? 'admin'}`;
+    const rl = await checkSharedRateLimit(passcodeRlKey, 12, 5 * 60 * 1000, { failClosed: false });
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: 'Too many passcode attempts. Please wait a few minutes.', verified: false },
+        { status: 429 }
+      );
+    }
+    if (!isValidResultEditPasscode(body.editPasscode)) {
+      return NextResponse.json(
+        { error: 'Incorrect passcode. Enter valid admin edit passcode.', verified: false },
+        { status: 403 }
+      );
+    }
+    return NextResponse.json({ verified: true });
+  }
 
   if (!body?.tournamentId || !isUuid(body.tournamentId)) {
     return NextResponse.json({ error: 'Valid tournamentId required' }, { status: 400 });
@@ -405,7 +432,7 @@ export async function POST(request: NextRequest) {
   if (alreadyDeclared && !isValidResultEditPasscode(body.editPasscode)) {
     return NextResponse.json(
       {
-        error: 'Win/Loss & rewards are already declared. Enter passcode 922915 to edit.',
+        error: 'Win/Loss & rewards are already declared. Enter the admin edit passcode to modify.',
         code: 'RESULT_EDIT_PASSCODE_REQUIRED',
       },
       { status: 403 }
@@ -439,20 +466,25 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  let reservedStaffTokens = 0;
   if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
     const plannedCombined = plannedTotalA + plannedTotalAR;
     if (plannedCombined > 0) {
-      const quota = await getStaffQuota(ctx.staffId, db);
-      const remainingTokens = Math.max(0, quota.assigned_tokens_limit - quota.tokens_used_count);
-      if (plannedCombined > remainingTokens) {
+      const reserveRes = await consumeStaffQuotaUsage({
+        staffId: ctx.staffId,
+        tokensIncrement: plannedCombined,
+        client: db,
+      });
+      if (!reserveRes.ok) {
         return NextResponse.json(
           {
-            error: `Release amount (${plannedCombined} tokens) exceeds your remaining assigned staff token limit (${remainingTokens} left of ${quota.assigned_tokens_limit}).`,
+            error: reserveRes.error,
             code: 'STAFF_TOKEN_LIMIT_EXCEEDED',
           },
           { status: 403 }
         );
       }
+      reservedStaffTokens = plannedCombined;
     }
   }
 
@@ -575,6 +607,13 @@ export async function POST(request: NextRequest) {
   }
 
   if (errors.length > 0 && releasedAccounts.length === 0 && !alreadyDeclared) {
+    if (ctx.ffadminRole === 'staff_admin' && ctx.staffId && reservedStaffTokens > 0) {
+      await releaseStaffQuotaReservation({
+        staffId: ctx.staffId,
+        tokensDecrement: reservedStaffTokens,
+        client: db,
+      });
+    }
     return NextResponse.json({ error: errors.join('; ') }, { status: 400 });
   }
 
@@ -603,12 +642,13 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId) {
+  if (ctx.ffadminRole === 'staff_admin' && ctx.staffId && reservedStaffTokens > 0) {
     const actualReleasedTokens = releasedAccounts.reduce((sum, r) => sum + Number(r.tokens ?? 0), 0);
-    if (actualReleasedTokens > 0) {
-      await consumeStaffQuotaUsage({
+    const unusedReserved = Math.max(0, reservedStaffTokens - actualReleasedTokens);
+    if (unusedReserved > 0) {
+      await releaseStaffQuotaReservation({
         staffId: ctx.staffId,
-        tokensIncrement: actualReleasedTokens,
+        tokensDecrement: unusedReserved,
         client: db,
       });
     }

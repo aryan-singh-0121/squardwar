@@ -143,6 +143,9 @@ function getApiRatePolicy(
 
   if (pathname.startsWith('/api/v1/ffadmin/')) return { bucket: 'api_ffadmin', max: 20, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/staff-admin/')) return { bucket: 'api_staffadmin', max: 20, windowMs: 60_000, failClosed: true };
+  if (pathname.startsWith('/api/v1/admin/')) {
+    return isReadMethod ? null : { bucket: 'api_admin', max: 90, windowMs: 60_000 };
+  }
   if (pathname.startsWith('/api/v1/auth/')) return { bucket: 'api_auth', max: 25, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/security/')) return { bucket: 'api_sec', max: 30, windowMs: 60_000, failClosed: true };
   if (pathname.startsWith('/api/v1/payments/')) return { bucket: 'api_pay', max: 30, windowMs: 60_000, failClosed: true };

@@ -9,6 +9,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
 
 export const FIXED_A_TOKEN_SUPPLY = 10_000;
 export const FIXED_AR_TOKEN_SUPPLY = 10_000;
@@ -59,8 +60,10 @@ export async function getTreasuryStatus(client: SupabaseClient | null | undefine
     };
   }
 
-  if (typeof client.rpc === 'function') {
-    const { data: rpcTotals, error: rpcErr } = await client.rpc('get_treasury_pool_totals');
+  const rpcClient = createServiceRoleSupabaseClient() ?? client;
+
+  if (typeof rpcClient.rpc === 'function') {
+    const { data: rpcTotals, error: rpcErr } = await rpcClient.rpc('get_treasury_pool_totals');
     if (!rpcErr && rpcTotals && typeof rpcTotals === 'object') {
       const t = rpcTotals as Record<string, unknown>;
       const circulatingA = Math.max(0, Number(t.circulating_a ?? 0));
