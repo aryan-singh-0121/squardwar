@@ -166,12 +166,6 @@ export function getTournamentStatusLabel(status: string | null | undefined): str
   }
 }
 
-const ACTIVE_USER_TOURNAMENT_STATUSES: EffectiveTournamentStatus[] = [
-  'registration_open',
-  'live',
-  'published',
-];
-
 const POST_START_LOCK_MS = 8 * 60_000;
 
 export function isTournamentPostStartLocked(

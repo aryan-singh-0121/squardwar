@@ -100,13 +100,6 @@ export function resolveClientIp(headers: Headers): string {
 
 export { resolveCloudflareContext };
 
-function isTurnstileConfigured(): boolean {
-  return Boolean(
-    process.env.TURNSTILE_SECRET_KEY?.trim() ||
-      process.env.CLOUDFLARE_TURNSTILE_SECRET_KEY?.trim()
-  );
-}
-
 function pruneReplayCache(now: number) {
   for (const [k, exp] of usedTurnstileTokens.entries()) {
     if (exp <= now) usedTurnstileTokens.delete(k);

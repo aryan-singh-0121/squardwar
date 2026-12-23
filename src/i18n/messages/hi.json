@@ -16,8 +16,6 @@
     "back": "वापस",
     "close": "बंद करें",
     "language": "भाषा",
-    "english": "English",
-    "hindi": "हिन्दी",
     "freeEntry": "निःशुल्क प्रवेश",
     "noResults": "कोई रिकॉर्ड नहीं मिला।",
     "setupRequiredTitle": "Supabase कॉन्फ़िगरेशन आवश्यक है",
@@ -46,31 +44,16 @@
     },
     "sections": {
       "registrationOpen": "पंजीकरण खुला है",
-      "registrationOpenSub": "स्लॉट भरने से पहले जुड़ें।",
       "liveMatches": "लाइव कस्टम मैच",
-      "liveMatchesSub": "अभी चल रहे रूम।",
       "upcoming": "आगामी टूर्नामेंट",
-      "upcomingSub": "सोलो, डुओ व स्क्वाड लॉबी।",
       "featured": "प्रमुख प्रतियोगिताएं",
-      "featuredSub": "प्रमुख Squad War लॉबी।",
       "topPlayers": "आज के टॉप 3 विजेता",
       "topPlayersSub": "आज की सर्वाधिक जीत।",
       "champions": "हाल के चैंपियन",
       "championsSub": "हाल के शीर्ष विजेता।",
-      "howItWorks": "Squad War कैसे काम करता है",
       "announcements": "ताज़ा घोषणाएँ",
       "faq": "अक्सर पूछे जाने वाले प्रश्न",
       "contact": "सहायता या शिकायत के लिए संपर्क करें"
-    },
-    "steps": {
-      "step1Title": "सत्यापित प्रोफ़ाइल बनाएं",
-      "step1Desc": "साइन इन करें और Free Fire UID जोड़ें।",
-      "step2Title": "सोलो, डुओ या स्क्वाड बनाएं",
-      "step2Desc": "प्रति टूर्नामेंट एक सत्यापित टीम।",
-      "step3Title": "स्लॉट बुक करें और रूम जॉइन करें",
-      "step3Desc": "सीट चुनें और मैच से पहले रूम ID पाएं।",
-      "step4Title": "लीडरबोर्ड पर चढ़ें",
-      "step4Desc": "सत्यापित किल व रैंक आँकड़े।"
     }
   },
   "tournaments": {
@@ -113,44 +96,26 @@
       "slots": "स्लॉट",
       "slotsRemaining": "{total} में से {remaining} स्लॉट शेष",
       "slotsFull": "स्लॉट भर चुके हैं",
-      "regDeadline": "पंजीकरण अंतिम तिथि",
-      "startsAt": "टूर्नामेंट प्रारंभ",
       "reward": "सम्मान व पुरस्कार विवरण",
       "rules": "टूर्नामेंट नियम",
       "scoring": "स्कोरिंग तालिका",
       "participants": "पंजीकृत टीमें",
       "schedule": "मैच शेड्यूल",
-      "results": "मैच परिणाम",
-      "registerAction": "टीम पंजीकृत करें",
-      "loginToRegister": "पंजीकरण हेतु साइन इन करें"
+      "results": "मैच परिणाम"
     }
   },
   "auth": {
     "welcomeBack": "Squad War में पुनः स्वागत है",
     "createAccount": "अपना Squad War खाता बनाएं",
-    "emailTab": "ईमेल और पासवर्ड",
-    "phoneTab": "संपर्क फ़ोन (वैकल्पिक)",
     "email": "ईमेल पता",
     "password": "पासवर्ड",
     "username": "Squad War यूज़रनेम",
     "fullName": "पूरा नाम",
-    "countryCode": "कंट्री कोड",
     "phone": "मोबाइल नंबर",
-    "sendOtp": "6-अंकीय OTP भेजें",
-    "resendOtp": "OTP पुनः भेजें",
-    "resendIn": "{seconds} सेकंड में पुनः भेजें",
-    "otpLabel": "6-अंकीय सत्यापन कोड",
     "verifyOtp": "सत्यापित करें और साइन इन करें",
     "forgotPassword": "पासवर्ड भूल गए?",
     "resetPasswordTitle": "पासवर्ड रीसेट करें",
-    "sendResetLink": "रीसेट ईमेल भेजें",
-    "resendVerification": "सत्यापन ईमेल पुनः भेजें",
-    "linkAccountsTitle": "खाता पहचान लिंकिंग",
-    "linkAccountsDesc": "अपना सत्यापित ईमेल एक प्रोफ़ाइल से लिंक रखें।",
     "errors": {
-      "invalidCredentials": "अमान्य ईमेल या पासवर्ड।",
-      "otpFailed": "OTP भेजने में असमर्थ।",
-      "rateLimited": "बहुत अधिक प्रयास। कृपया थोड़ी देर बाद प्रयास करें।",
       "uidNotice": "केवल सार्वजनिक UID आवश्यक — Free Fire पासवर्ड नहीं।"
     }
   },
@@ -189,7 +154,6 @@
       "createTeam": "टीम बनाएं",
       "teamName": "टीम का नाम",
       "teamTag": "टीम टैग (वैकल्पिक)",
-      "addMember": "यूज़रनेम या FF UID से जोड़ें",
       "rosterLocked": "समय सीमा या पंजीकरण के बाद रोस्टर लॉक रहता है।"
     }
   },
@@ -212,9 +176,7 @@
   "pwa": {
     "installTitle": "Squad War ऐप इंस्टॉल करें",
     "installDesc": "तेज़ लॉबी एक्सेस और मैच अलर्ट।",
-    "installButton": "ऐप इंस्टॉल करें",
-    "offlineTitle": "आप ऑफ़लाइन हैं",
-    "offlineDesc": "लाइव लॉबी और रूम ID के लिए इंटरनेट आवश्यक है।"
+    "installButton": "ऐप इंस्टॉल करें"
   },
   "legal": {
     "disclaimer": "स्वतंत्र प्लेटफॉर्म — यह Garena या Free Fire से संबद्ध, समर्थित या प्रायोजित नहीं है।",

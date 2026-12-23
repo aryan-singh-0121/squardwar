@@ -35,11 +35,6 @@ export const emailRegisterSchema = z.object({
   captchaToken: z.string().optional(),
 });
 
-const emailLoginSchema = z.object({
-  email: z.string().trim().email('Invalid email address'),
-  password: z.string().min(1, 'Password is required'),
-});
-
 export const profileUpdateSchema = z.object({
   username: usernameSchema,
   full_name: z.string().trim().min(2).max(80),

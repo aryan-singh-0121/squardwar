@@ -16,8 +16,6 @@
     "back": "Back",
     "close": "Close",
     "language": "Language",
-    "english": "English",
-    "hindi": "हिन्दी",
     "freeEntry": "Free Entry",
     "noResults": "No records found.",
     "setupRequiredTitle": "Supabase Configuration Required",
@@ -46,31 +44,16 @@
     },
     "sections": {
       "registrationOpen": "Registration Open",
-      "registrationOpenSub": "Book before slots fill.",
       "liveMatches": "Live Custom Matches",
-      "liveMatchesSub": "Rooms live now.",
       "upcoming": "Upcoming Tournaments",
-      "upcomingSub": "Solo, Duo & Squad lobbies.",
       "featured": "Featured Competitions",
-      "featuredSub": "Top curated lobbies.",
       "topPlayers": "Today's Top 3 Winners",
       "topPlayersSub": "Most wins today.",
       "champions": "Recent Champions",
       "championsSub": "Recent top winners.",
-      "howItWorks": "How Squad War Works",
       "announcements": "Latest Announcements",
       "faq": "Frequently Asked Questions",
       "contact": "Need Support or Have a Grievance?"
-    },
-    "steps": {
-      "step1Title": "Create Verified Profile",
-      "step1Desc": "Sign in and add your Free Fire UID.",
-      "step2Title": "Build Solo, Duo or Squad",
-      "step2Desc": "One verified lineup per tournament.",
-      "step3Title": "Lock Slot & Join Room",
-      "step3Desc": "Pick a seat and get Room ID before kickoff.",
-      "step4Title": "Climb Leaderboards",
-      "step4Desc": "Verified kills and match standings."
     }
   },
   "tournaments": {
@@ -113,44 +96,26 @@
       "slots": "Slots",
       "slotsRemaining": "{remaining} of {total} slots left",
       "slotsFull": "Slots Full",
-      "regDeadline": "Registration Closes",
-      "startsAt": "Tournament Starts",
       "reward": "Recognition & Rewards",
       "rules": "Tournament Rules",
       "scoring": "Scoring Matrix",
       "participants": "Registered Teams",
       "schedule": "Match Schedule",
-      "results": "Match Results",
-      "registerAction": "Register Team",
-      "loginToRegister": "Sign in to Register"
+      "results": "Match Results"
     }
   },
   "auth": {
     "welcomeBack": "Welcome Back to Squad War",
     "createAccount": "Create Your Squad War Account",
-    "emailTab": "Email & Password",
-    "phoneTab": "Contact Phone (Optional)",
     "email": "Email Address",
     "password": "Password",
     "username": "Squad War Username",
     "fullName": "Full Name",
-    "countryCode": "Country Code",
     "phone": "Mobile Number",
-    "sendOtp": "Send 6-Digit OTP",
-    "resendOtp": "Resend OTP",
-    "resendIn": "Resend in {seconds}s",
-    "otpLabel": "6-Digit Verification Code",
     "verifyOtp": "Verify & Sign In",
     "forgotPassword": "Forgot Password?",
     "resetPasswordTitle": "Reset Password",
-    "sendResetLink": "Send Reset Email",
-    "resendVerification": "Resend Verification Email",
-    "linkAccountsTitle": "Account Identity Linking",
-    "linkAccountsDesc": "Keep your verified email linked to one profile.",
     "errors": {
-      "invalidCredentials": "Invalid email or password.",
-      "otpFailed": "Unable to send OTP.",
-      "rateLimited": "Too many attempts. Wait a moment.",
       "uidNotice": "Public UID only — never your Free Fire password."
     }
   },
@@ -189,7 +154,6 @@
       "createTeam": "Create Team",
       "teamName": "Team Name",
       "teamTag": "Team Tag (Optional)",
-      "addMember": "Add by Username or FF UID",
       "rosterLocked": "Roster locks after deadline or registration."
     }
   },
@@ -212,9 +176,7 @@
   "pwa": {
     "installTitle": "Install Squad War App",
     "installDesc": "Quick lobby access & match alerts.",
-    "installButton": "Install App",
-    "offlineTitle": "You are Offline",
-    "offlineDesc": "Internet required for live lobbies and room IDs."
+    "installButton": "Install App"
   },
   "legal": {
     "disclaimer": "Independent community platform — not affiliated with, endorsed, or sponsored by Garena or Free Fire.",

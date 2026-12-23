@@ -13,7 +13,6 @@ import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { getIstWeeklyUtcRange } from '@/features/tournaments/service';
 
 export const TEN_DAYS_MS = 10 * 24 * 60 * 60 * 1000;
-const TEN_DAYS_SECONDS = 10 * 24 * 60 * 60; // 864000 seconds
 
 const SYSTEM_RETENTION_MARKER = '__ARENAX_CACHE_RETENTION_META__';
 

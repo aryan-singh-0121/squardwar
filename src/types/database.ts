@@ -40,7 +40,6 @@ export type TournamentStatus =
   | 'completed'
   | 'cancelled';
 
-type RegistrationStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
 type MatchStatus = 'scheduled' | 'room_released' | 'live' | 'completed' | 'cancelled';
 type DisputeStatus = 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'resolved';
 
@@ -61,14 +60,6 @@ export interface Profile {
   identity_verified_at?: string | null;
   created_at: string;
   updated_at: string;
-}
-
-interface UserRole {
-  id: string;
-  user_id: string;
-  role: AdminRole;
-  granted_by: string | null;
-  created_at: string;
 }
 
 export interface Tournament {
@@ -106,18 +97,6 @@ export interface Tournament {
   created_by: string | null;
   created_at: string;
   updated_at: string;
-}
-
-interface MatchTicket {
-  id: string;
-  ticket_code: string;
-  tournament_id: string;
-  match_id: string | null;
-  team_id: string;
-  registration_id: string;
-  user_id: string;
-  status: 'active' | 'checked_in' | 'used' | 'cancelled';
-  issued_at: string;
 }
 
 export interface TokenWallet {
@@ -225,40 +204,6 @@ export interface TournamentWithSlots extends Tournament {
   remaining_slots: number;
 }
 
-interface Team {
-  id: string;
-  tournament_id: string;
-  team_name: string;
-  team_tag: string;
-  captain_id: string;
-  logo_url: string | null;
-  roster_unlocked_by_admin: boolean;
-  created_at: string;
-}
-
-interface TeamMember {
-  id: string;
-  tournament_id: string;
-  team_id: string;
-  user_id: string;
-  role: 'captain' | 'member';
-  freefire_uid_snapshot: string;
-  game_nickname_snapshot: string;
-  joined_at: string;
-  profile?: Pick<Profile, 'id' | 'username' | 'full_name' | 'avatar_url'>;
-}
-
-interface Registration {
-  id: string;
-  tournament_id: string;
-  team_id: string;
-  status: RegistrationStatus;
-  submitted_at: string;
-  approved_at: string | null;
-  approved_by: string | null;
-  rejection_reason: string | null;
-}
-
 export interface Match {
   id: string;
   tournament_id: string;
@@ -291,22 +236,6 @@ export interface ScoringRules {
   kill_point_value: number;
   placement_points: Record<string, number>;
   tie_break_rules: string[];
-  created_at: string;
-  updated_at: string;
-}
-
-interface MatchResult {
-  id: string;
-  match_id: string;
-  team_id: string;
-  placement: number;
-  kills: number;
-  placement_points: number;
-  kill_points: number;
-  total_points: number;
-  verification_status: 'pending' | 'verified' | 'corrected';
-  verified_by: string | null;
-  verified_at: string | null;
   created_at: string;
   updated_at: string;
 }

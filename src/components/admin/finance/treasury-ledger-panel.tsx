@@ -15,7 +15,6 @@ import type { TreasuryPoolStatus } from '@/features/wallet/treasury';
 import type { TokenTransaction, TokenWallet, WalletAuditLog } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { AdminTokenPoolOverview, buildEmptyTreasuryStatus } from './admin-token-pool-overview';
 import type { SimplePlayerOption } from './types';
 

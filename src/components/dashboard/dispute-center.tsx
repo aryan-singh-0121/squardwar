@@ -29,11 +29,9 @@ interface MatchOption {
 }
 
 export function DisputeCenter({
-  userId,
   matchOptions,
   disputes,
 }: {
-  userId: string;
   matchOptions: MatchOption[];
   disputes: ResultDispute[];
 }) {

@@ -20,7 +20,6 @@ import {
   Globe,
   Camera,
   Trash2,
-  Sparkles,
   ShieldCheck,
   ShieldAlert,
   Lock,

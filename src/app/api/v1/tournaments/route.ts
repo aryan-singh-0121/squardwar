@@ -19,7 +19,6 @@ import { isUuid } from '@/lib/utilities/upload-security';
 import { upsertMatchRoomCredentials } from '@/features/tournaments/room-secrets';
 import {
   computeRoomReleaseIso,
-  notifyJoinedPlayersWithRoomCredentials,
   saveAndPublishMatchRoomCredentials,
   startTournamentEarlyNow,
   type RoomReleaseMode,

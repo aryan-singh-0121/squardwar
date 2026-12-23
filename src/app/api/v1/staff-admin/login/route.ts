@@ -22,7 +22,6 @@ import {
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { recordCloudflareSecurityEvent } from '@/lib/cloudflare/edge-client';
 import {
-  hasTrustedTurnstileDeviceCookie,
   resolveClientIp,
   verifyTurnstileToken,
 } from '@/lib/utilities/turnstile';

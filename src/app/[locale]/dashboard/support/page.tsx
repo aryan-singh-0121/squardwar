@@ -83,7 +83,6 @@ export default async function DashboardSupportPage() {
       </TabsContent>
       <TabsContent value="disputes">
         <DisputeCenter
-          userId={session.user.id}
           matchOptions={matchOptions}
           disputes={(disputes ?? []) as ResultDispute[]}
         />
