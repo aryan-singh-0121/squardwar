@@ -144,6 +144,17 @@ export default function ForgotPasswordPage() {
       return;
     }
 
+    const turnstileConfigured = Boolean(
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+        process.env.NEXT_PUBLIC_CLOUDFLARE_TURNSTILE_SITE_KEY?.trim()
+    );
+    if (!cfDeviceTrusted && turnstileConfigured && !turnstileToken) {
+      const msg = 'Complete the Cloudflare security check below before requesting OTP.';
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
     setLoading(true);
     try {
       const res = await fetch('/api/v1/auth/password-reset/otp', {

@@ -32,6 +32,7 @@ interface SimState {
   auditLogs: Array<{ action: string; amount: number; reason: string }>;
   authUserId: string | null;
   roles: string[];
+  userProviders: string[];
   hasVerifiedMfa: boolean;
   aal: 'aal1' | 'aal2';
   ffadminValid: boolean;
@@ -48,6 +49,7 @@ const state: SimState = {
   auditLogs: [],
   authUserId: '550e8400-e29b-41d4-a716-446655440001',
   roles: [],
+  userProviders: [],
   hasVerifiedMfa: false,
   aal: 'aal1',
   ffadminValid: false,
@@ -297,7 +299,20 @@ function simulateRpc(name: string, args: Record<string, unknown>) {
 function makeSupabaseMock() {
   return {
     auth: {
-      getUser: async () => ({ data: { user: state.authUserId ? { id: state.authUserId } : null } }),
+      getUser: async () => ({
+        data: {
+          user: state.authUserId
+            ? {
+                id: state.authUserId,
+                app_metadata: {
+                  provider: state.userProviders[0] ?? 'email',
+                  providers: state.userProviders,
+                },
+                identities: state.userProviders.map((provider) => ({ provider })),
+              }
+            : null,
+        },
+      }),
       exchangeCodeForSession: async (code: string) =>
         code === 'bad-code' ? { error: { message: 'Invalid code' } } : { error: null },
       verifyOtp: async () => ({ error: null }),
@@ -459,6 +474,7 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     state.auditLogs = [];
     state.authUserId = '550e8400-e29b-41d4-a716-446655440001';
     state.roles = [];
+    state.userProviders = [];
     state.hasVerifiedMfa = false;
     state.aal = 'aal1';
     state.ffadminValid = false;
@@ -946,6 +962,17 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
     expect(adminOAuthCb.headers.get('location')).toBe(
       'http://localhost:3001/en/mfa?mode=enroll&required=1&next=%2Fen%2Fadmin'
     );
+
+    // 26b. Normal Login with Google flow (?next=/en) logs straight into player arena without OTP/MFA even if verified MFA exists
+    state.hasVerifiedMfa = true;
+    state.userProviders = ['email', 'google'];
+    const directGoogleLoginCb = await getAuthCallback(
+      new NextRequest('http://localhost:3001/auth/callback?code=google-ok&next=%2Fen')
+    );
+    expect(directGoogleLoginCb.status).toBe(307);
+    expect(directGoogleLoginCb.headers.get('location')).toBe('http://localhost:3001/en');
+    state.userProviders = [];
+    state.hasVerifiedMfa = false;
 
     // 27. Password recovery callback goes straight to reset-password?recovery=1; expired link is rejected
     state.roles = [];

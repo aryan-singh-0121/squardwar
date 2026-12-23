@@ -376,6 +376,11 @@ export function ProfileForm({
               <ShieldCheck className="h-3.5 w-3.5" />
               Verified &bull; Locked
             </Badge>
+          ) : isGoogleLinked ? (
+            <Badge variant="success" className="gap-1 rounded-full border-emerald-400/50 bg-emerald-500/15 px-3 py-1 text-emerald-300">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Google Verified
+            </Badge>
           ) : (
             <Badge variant="danger" className="gap-1 rounded-full border-rose-500/50 bg-rose-500/15 px-3 py-1 text-rose-300">
               <ShieldAlert className="h-3.5 w-3.5" />

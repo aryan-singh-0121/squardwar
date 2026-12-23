@@ -133,6 +133,25 @@ export async function GET(request: NextRequest) {
         const { data: roleRows } = await supabase.from('user_roles').select('role').eq('user_id', auth.user.id);
         const roles = (roleRows ?? []).map((r) => r.role as AdminRole);
         const isAdmin = isAnyAdmin(roles);
+
+        const appProviders = Array.isArray((auth.user.app_metadata as { providers?: unknown } | undefined)?.providers)
+          ? ((auth.user.app_metadata as { providers?: unknown[] }).providers ?? [])
+          : [];
+        const isGoogleOAuth =
+          auth.user.app_metadata?.provider === 'google' ||
+          appProviders.includes('google') ||
+          (auth.user.identities ?? []).some((i) => i.provider === 'google');
+
+        const explicitAdminNext = Boolean(
+          rawNext && /^\/(?:en|hi)\/admin(?:\/|$)|^\/admin(?:\/|$)/.test(rawNext.trim())
+        );
+
+        // Google OAuth from player sign-in authenticates and logs straight into player pages without OTP interruption
+        if (isGoogleOAuth && !isRecoveryFlow && rawNext && !explicitAdminNext) {
+          const directPlayerDestination = resolvePostLoginDestination(rawNext, locale, false);
+          return attachBrowseCookie(NextResponse.redirect(`${origin}${directPlayerDestination}`));
+        }
+
         const mfa = await getServerMfaState(supabase, isAdmin);
 
         const defaultDestination = isRecoveryFlow
@@ -146,10 +165,6 @@ export async function GET(request: NextRequest) {
             )
           );
         }
-        // Google OAuth goes straight to destination without OTP interruption (only admin routes enforce MFA step-up)
-        const isGoogleOAuth =
-          auth.user.app_metadata?.provider === 'google' ||
-          (auth.user.identities ?? []).some((i) => i.provider === 'google');
         if (
           mfa.requiresOtpVerification &&
           (!isGoogleOAuth || (isAdmin && defaultDestination.startsWith(`/${locale}/admin`)))

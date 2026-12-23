@@ -258,7 +258,8 @@ export async function sendSquadWarOtpEmail({
       return { ok: true, provider: 'gmail' };
     } catch (smtpErr) {
       lastSmtpErr = smtpErr;
-      const rawMsg = smtpErr instanceof Error ? smtpErr.message : '';
+      const rawMsg = smtpErr instanceof Error ? smtpErr.message : String(smtpErr);
+      console.error('[mail-otp] Gmail SMTP error on port', transportCfg.port, rawMsg);
       // Do not retry 587 if Google already rejected the credentials on 465
       if (/535|EAUTH|BadCredentials|Invalid login|Username and Password not accepted/i.test(rawMsg)) {
         break;
@@ -272,7 +273,7 @@ export async function sendSquadWarOtpEmail({
     ok: false,
     authError: isAuth,
     error: isAuth
-      ? 'Unable to deliver reset OTP right now. Please try again shortly or contact support.'
+      ? 'Gmail SMTP rejected the sender App Password. Please update GMAIL_APP_PASSWORD or retry shortly.'
       : 'Could not send OTP email right now. Please retry in a moment.',
   };
 }

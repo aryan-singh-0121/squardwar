@@ -84,17 +84,18 @@ export default async function DashboardLayout({
   const isGoogleOAuth =
     session.user.app_metadata?.provider === 'google' ||
     Boolean(session.user.app_metadata?.providers?.includes('google')) ||
-    (session.user.identities ?? []).some((i) => i.provider === 'google');
+    (session.user.identities ?? []).some((i) => i.provider === 'google') ||
+    (session.user.amrMethods ?? []).includes('oauth');
 
-  // Skip GoTrue MFA HTTP calls completely when JWT is already AAL2 or non-admin Google OAuth.
+  // Skip GoTrue MFA / OTP prompts completely for Google OAuth sessions and AAL2 sessions on Player Dashboard.
   const needsMfaCheck =
     Boolean(supabase) &&
     session.user.aal !== 'aal2' &&
-    (!isGoogleOAuth || isAdminAccount);
+    !isGoogleOAuth;
 
   if (needsMfaCheck && supabase) {
     const mfa = await getServerMfaState(supabase, isAdminAccount);
-    if (mfa.requiresOtpVerification && (!isGoogleOAuth || isAdminAccount)) {
+    if (mfa.requiresOtpVerification && !isGoogleOAuth) {
       redirect(`/${locale}/mfa?mode=verify&next=/${locale}`);
     }
   }

@@ -199,7 +199,7 @@ export default async function DashboardOverviewPage({
           <Settings className="h-5 w-5 shrink-0 text-violet-400" />
           <div>
             <p className="text-sm font-bold text-white">Settings</p>
-            <p className="text-[11px] text-slate-400">OTP, 2FA &amp; Support</p>
+            <p className="text-[11px] text-slate-400">Password, Security &amp; Support</p>
           </div>
         </Link>
       </div>

@@ -287,6 +287,15 @@ describe('Squad War Bottleneck Fixes', () => {
     });
     expect(pushState.mfaCalls).toBe(0);
 
+    // Even admin-role accounts authenticated via Google OAuth bypass OTP/MFA prompts on Player Dashboard
+    pushState.isAdmin = true;
+    await DashboardLayout({
+      children: null,
+      params: Promise.resolve({ locale: 'en' }),
+    });
+    expect(pushState.mfaCalls).toBe(0);
+    pushState.isAdmin = false;
+
     // Non-Google AAL1 session still verifies MFA cleanly
     pushState.isGoogle = false;
     await DashboardLayout({

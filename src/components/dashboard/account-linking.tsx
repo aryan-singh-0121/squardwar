@@ -110,6 +110,7 @@ export function AccountLinkingPanel({
   } | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const hasGoogleIdentity = identities.some((i) => i.provider === 'google');
   const lockFullName = identityLocked && Boolean(savedFullName);
   const lockGameNick = Boolean(savedFfUid) && Boolean(savedFfNick);
   const lockFfUid = Boolean(savedFfUid);
@@ -370,6 +371,10 @@ export function AccountLinkingPanel({
               <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/20 text-emerald-300">
                 <Lock className="h-3 w-3" /> Verified • Permanently Fixed
               </Badge>
+            ) : hasGoogleIdentity ? (
+              <Badge variant="success" className="gap-1 border-emerald-400/50 bg-emerald-500/20 text-emerald-300">
+                <ShieldCheck className="h-3 w-3" /> Google Signed In • Active
+              </Badge>
             ) : (
               <Badge variant="danger" className="gap-1 border-rose-500/50 bg-rose-500/20 text-rose-300">
                 <ShieldAlert className="h-3 w-3" /> Unverified Profile
@@ -379,7 +384,9 @@ export function AccountLinkingPanel({
           <CardDescription className="text-xs text-slate-300">
             {identityVerified
               ? 'Gmail-verified and locked.'
-              : 'Gmail is fixed. Phone is optional (no SMS OTP). Reset password via Gmail OTP.'}
+              : hasGoogleIdentity
+                ? 'Signed in directly via Google (no login OTP needed). Email OTP is used only on Forgot Password.'
+                : 'Gmail is fixed. Phone is optional (no SMS OTP). Reset password via Gmail OTP.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -415,10 +422,10 @@ export function AccountLinkingPanel({
             </span>
           </div>
 
-          {!identityVerified && (
+          {!identityVerified && !hasGoogleIdentity && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-700/70 bg-slate-900/60 px-3.5 py-2.5 text-xs sm:col-span-2">
               <span className="text-slate-300">
-                Verify or reset password via Gmail OTP?
+                Need to reset your password using your saved Gmail?
               </span>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>
@@ -429,7 +436,7 @@ export function AccountLinkingPanel({
                         : '/forgot-password'
                     }
                   >
-                    Forgot Password Gmail OTP
+                    Forgot Password OTP
                   </Link>
                 </Button>
               </div>

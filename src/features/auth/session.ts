@@ -25,6 +25,7 @@ type AuthSummaryUser = {
   phone_confirmed_at?: string;
   app_metadata?: { provider?: string; providers?: string[] };
   identities?: Array<{ provider?: string; identity_id?: string }>;
+  amrMethods?: string[];
 };
 
 export interface AuthSessionContext {
@@ -111,6 +112,11 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
       typeof claims.exp === 'number' &&
       claims.exp - nowSec > 60
     ) {
+      const amrMethods = Array.isArray(claims.amr)
+        ? (claims.amr as Array<{ method?: unknown }>)
+            .map((entry) => (typeof entry?.method === 'string' ? entry.method : ''))
+            .filter(Boolean)
+        : undefined;
       authUser = {
         id: claims.sub,
         email: typeof claims.email === 'string' ? claims.email : undefined,
@@ -120,6 +126,7 @@ export const getAuthSessionContext = cache(async (): Promise<AuthSessionContext>
           claims.app_metadata && typeof claims.app_metadata === 'object'
             ? (claims.app_metadata as { provider?: string; providers?: string[] })
             : undefined,
+        amrMethods,
       };
     }
   } catch {

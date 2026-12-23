@@ -168,6 +168,28 @@ describe('POST /api/v1/auth/password-reset/otp fixed email enforcement', () => {
     });
   });
 
+  it('returns explicit 404 instead of silent fake success when email is not registered on any profile', async () => {
+    state.sessionUser = null;
+    generateLinkMock.mockResolvedValueOnce({
+      data: { properties: { email_otp: '', action_link: '' } },
+      error: { message: 'User with this email not found', status: 404, code: 'user_not_found' },
+    } as never);
+
+    const { POST } = await import('@/app/api/v1/auth/password-reset/otp/route');
+    const req = new NextRequest('https://squad-war.local/api/v1/auth/password-reset/otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'missing@gmail.com' }),
+    });
+
+    const res = await POST(req);
+    const json = await res.json();
+
+    expect(res.status).toBe(404);
+    expect(json.code).toBe('EMAIL_NOT_FOUND');
+    expect(sendSquadWarOtpEmailMock).not.toHaveBeenCalled();
+  });
+
   it('builds polished Code Requested OTP email HTML with selectable code box and action button', async () => {
     const sentPayloads: Array<{ html?: string; subject?: string; text?: string; from?: string }> = [];
     const nodemailerActual = await import('nodemailer');
