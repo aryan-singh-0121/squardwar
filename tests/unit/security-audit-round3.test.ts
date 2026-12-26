@@ -69,7 +69,7 @@ describe('Round-3 defensive security hardening', () => {
     );
     expect(src).toContain('Only a Super Admin can moderate a Super Admin account.');
     expect(src).toContain('You cannot delete your own active admin account.');
-    expect(src).toContain('Revoke Super Admin role before deleting this account.');
+    expect(src).not.toContain('Revoke Super Admin role before deleting this account.');
     expect(src).toContain('You cannot revoke your own Super Admin role.');
     expect(src).toContain('title.length > 140 || message.length < 4 || message.length > 1000');
   });

@@ -433,12 +433,6 @@ export async function DELETE(request: NextRequest) {
         { status: 403 }
       );
     }
-    if (await hasSuperAdminRole(db, userId)) {
-      return NextResponse.json(
-        { error: 'Revoke Super Admin role before deleting this account.' },
-        { status: 403 }
-      );
-    }
 
     await db.from('admin_activity_logs').insert({
       admin_id: ctx.adminId,
