@@ -17,6 +17,10 @@ const ALLOWED_PUBLIC_HOSTS = new Set<string>([
   'squad-war-wheat.vercel.app',
   'squardwar.vercel.app',
   'squadwar.vercel.app',
+  'squadwar-india.vercel.app',
+  'playsquadwar.vercel.app',
+  'squardwar-production.up.railway.app',
+  'squardwar.onrender.com',
   'squardwar.aryanrajppm.workers.dev',
   'squadwar.in',
   'www.squadwar.in',
@@ -34,21 +38,11 @@ export function getSiteUrl(): string {
 
 function isTrustedSquadWarAliasHost(hostname: string): boolean {
   if (ALLOWED_PUBLIC_HOSTS.has(hostname)) return true;
-  if (hostname.endsWith('.vercel.app')) {
-    return (
-      hostname.includes('squadwar') ||
-      hostname.includes('squardwar') ||
-      hostname.includes('squad-war')
-    );
-  }
-  if (
-    hostname.endsWith('.workers.dev') ||
-    hostname.endsWith('.up.railway.app') ||
-    hostname.endsWith('.onrender.com')
-  ) {
-    return hostname.includes('squadwar') || hostname.includes('squardwar');
-  }
-  return false;
+  const extraHosts = (process.env.ALLOWED_SITE_HOSTS ?? '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return extraHosts.includes(hostname);
 }
 
 /**

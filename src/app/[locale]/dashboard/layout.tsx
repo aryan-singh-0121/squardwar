@@ -95,7 +95,7 @@ export default async function DashboardLayout({
 
   if (needsMfaCheck && supabase) {
     const mfa = await getServerMfaState(supabase, isAdminAccount);
-    if (mfa.requiresOtpVerification && !isGoogleOAuth) {
+    if (mfa.requiresOtpVerification && isAdminAccount && !isGoogleOAuth) {
       redirect(`/${locale}/mfa?mode=verify&next=/${locale}`);
     }
   }

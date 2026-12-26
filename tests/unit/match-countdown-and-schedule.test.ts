@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { formatLocalInputFromIso } from '@/components/admin/quick-datetime-picker';
 import { computeHourMinuteCountdown } from '@/components/animations/tournament-hud';
 import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
+import { getTournamentTimingBoxContent } from '@/components/tournament/tournament-match-status-box';
 
 describe('Match countdown display and admin schedule timezone integrity', () => {
   it('computes upcoming hour/minute countdown values before match start', () => {
@@ -171,5 +172,30 @@ describe('Match countdown display and admin schedule timezone integrity', () => 
     );
     expect(seatGridSource).toContain('registrationOpen ? `OPEN SEATS');
     expect(seatGridSource).toContain('{registrationOpen && (');
+    expect(cardSource).toContain('TournamentMatchStatusBox');
+    expect(detailPageSource).toContain('TournamentMatchStatusBox');
+  });
+
+  it('shows red STARTED status box when live and TOURNAMENT OVER / MATCH ENDED when completed', () => {
+    const liveEn = getTournamentTimingBoxContent('live', 'en');
+    expect(liveEn.normalizedStatus).toBe('live');
+    expect(liveEn.headline).toBe('STARTED');
+    expect(liveEn.caption).toBe('Match Started');
+    expect(liveEn.theme.wrapperClass).toContain('#ff4d6d');
+    expect(liveEn.theme.headlineBoxClass).toContain('#ff4d6d');
+
+    const completedEn = getTournamentTimingBoxContent('completed', 'en');
+    expect(completedEn.normalizedStatus).toBe('completed');
+    expect(completedEn.badgeLabel).toBe('MATCH ENDED');
+    expect(completedEn.headline).toBe('TOURNAMENT OVER');
+    expect(completedEn.caption).toBe('Winners Declared');
+
+    const completedHi = getTournamentTimingBoxContent('completed', 'hi');
+    expect(completedHi.badgeLabel).toBe('मैच समाप्त');
+    expect(completedHi.headline).toBe('TOURNAMENT OVER');
+
+    const cancelledEn = getTournamentTimingBoxContent('cancelled', 'en');
+    expect(cancelledEn.normalizedStatus).toBe('cancelled');
+    expect(cancelledEn.headline).toBe('TOURNAMENT CANCELLED');
   });
 });

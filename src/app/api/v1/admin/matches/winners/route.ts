@@ -17,6 +17,8 @@ import { isUuid } from '@/lib/utilities/upload-security';
 import { CACHE_TAGS, revalidatePublicTag } from '@/lib/cache/tags';
 import { assertTreasuryCanIssue } from '@/features/wallet/treasury';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { resolveClientIp } from '@/lib/utilities/turnstile';
 import {
   consumeStaffQuotaUsage,
   releaseStaffQuotaReservation,
@@ -429,14 +431,37 @@ export async function POST(request: NextRequest) {
     prevCreditedByUser.size > 0 ||
     (existingWinLogs ?? []).length > 0;
 
-  if (alreadyDeclared && !isValidResultEditPasscode(body.editPasscode)) {
-    return NextResponse.json(
-      {
-        error: 'Win/Loss & rewards are already declared. Enter the admin edit passcode to modify.',
-        code: 'RESULT_EDIT_PASSCODE_REQUIRED',
-      },
-      { status: 403 }
+  if (alreadyDeclared) {
+    const passcodeIp = resolveClientIp(request.headers);
+    const passcodeKey = await hashRateLimitKey(
+      'result_edit_passcode',
+      `${ctx.adminId ?? ctx.staffId ?? 'admin'}:${passcodeIp}`
     );
+    const passcodeRl = await checkSharedRateLimit(passcodeKey, 5, 15 * 60_000, {
+      failClosed: true,
+    });
+    if (!passcodeRl.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many passcode attempts. Retry in ${passcodeRl.retryAfterSeconds}s.`,
+          code: 'RESULT_EDIT_PASSCODE_RATE_LIMITED',
+        },
+        {
+          status: 429,
+          headers: { 'Retry-After': String(passcodeRl.retryAfterSeconds || 60) },
+        }
+      );
+    }
+
+    if (!isValidResultEditPasscode(body.editPasscode)) {
+      return NextResponse.json(
+        {
+          error: 'Win/Loss & rewards are already declared. Enter the admin edit passcode to modify.',
+          code: 'RESULT_EDIT_PASSCODE_REQUIRED',
+        },
+        { status: 403 }
+      );
+    }
   }
 
   let plannedTotalA = 0;

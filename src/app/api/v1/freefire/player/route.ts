@@ -25,9 +25,11 @@ import {
 import {
   clampFreeFireLevel,
   findExistingFreeFireUidOwner,
+  getFreeFireUidChangeWindow,
   lockVerifiedFreeFireUidOnProfile,
   normalizeFreeFireNickname,
 } from '@/lib/freefire/profile-lock';
+import { getUserAdminControl } from '@/features/admin/user-controls';
 
 export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
@@ -52,6 +54,8 @@ export async function GET(request: NextRequest) {
 
   const uid = sanitizeFreeFireUid(request.nextUrl.searchParams.get('uid'));
   const region = normalizeFreeFireRegion(request.nextUrl.searchParams.get('region'));
+  const intent = request.nextUrl.searchParams.get('intent')?.trim().toLowerCase() ?? '';
+  const isProfileChangeIntent = intent === 'profile_change';
 
   if (!isValidFreeFireUid(uid)) {
     return NextResponse.json(
@@ -60,26 +64,43 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Step 1: Check caller's own profile FIRST — if 1 UID is already locked, skip external API completely
+  // Step 1: Check caller's own profile FIRST — if 1 UID is already bound, enforce lock unless Profile Edit requested a verified weekly change
   const { data: ownProfile } = await supabase
     .from('profiles')
-    .select('username, game_nickname, freefire_uid, ff_level, account_status')
+    .select('username, game_nickname, freefire_uid, ff_level, ff_uid_updated_at, account_status')
     .eq('id', user.id)
     .maybeSingle();
 
   const savedUid = typeof ownProfile?.freefire_uid === 'string' ? ownProfile.freefire_uid.trim() : '';
-  if (ownProfile && !savedUid && ownProfile.account_status && ownProfile.account_status !== 'active') {
+  if (ownProfile && (!savedUid || isProfileChangeIntent) && ownProfile.account_status && ownProfile.account_status !== 'active') {
     return NextResponse.json(
       { error: `Account is ${ownProfile.account_status}. UID verification is disabled.` },
       { status: 403 }
     );
   }
-  if (ownProfile && savedUid) {
-    const isBannedAccount = ownProfile.account_status === 'banned';
-    if (savedUid !== uid) {
+  if (!savedUid || isProfileChangeIntent) {
+    const userCtrl = await getUserAdminControl(user.id);
+    if (userCtrl.is_frozen || userCtrl.is_paused) {
       return NextResponse.json(
         {
-          error: `Your account already has permanent Free Fire UID ${savedUid} locked. Only 1 UID is allowed per account.`,
+          error: userCtrl.is_frozen
+            ? 'Your account is frozen by Admin. UID verification is disabled.'
+            : 'Your account is temporarily paused by Admin. UID verification is disabled.',
+        },
+        { status: 403 }
+      );
+    }
+  }
+  const uidChangeWindow = getFreeFireUidChangeWindow(
+    typeof ownProfile?.ff_uid_updated_at === 'string' ? ownProfile.ff_uid_updated_at : null,
+    savedUid
+  );
+  if (ownProfile && savedUid) {
+    const isBannedAccount = ownProfile.account_status === 'banned';
+    if (savedUid !== uid && !isProfileChangeIntent) {
+      return NextResponse.json(
+        {
+          error: `Your account already has permanent Free Fire UID ${savedUid} locked. Only 1 UID is allowed per account (change in Profile Edit once every 7 days).`,
           code: 'UID_ALREADY_LOCKED',
           lockedUid: savedUid,
           lockedNickname: ownProfile.game_nickname?.trim() || ownProfile.username || null,
@@ -90,68 +111,91 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    let nickname = normalizeFreeFireNickname(ownProfile.game_nickname);
-    let level = clampFreeFireLevel(ownProfile.ff_level);
-
-    // One-time backfill ONLY if this account locked a UID before IGN/level were saved
-    if ((!nickname || level === null) && !isBannedAccount) {
-      const backfill = await lookupFreeFirePlayer(savedUid, region);
-      if (backfill.found && !backfill.isBanned) {
-        const nextNick = normalizeFreeFireNickname(backfill.nickname) || nickname;
-        const nextLevel = clampFreeFireLevel(backfill.level) ?? level;
-        const patch: Record<string, unknown> = {};
-        if (!ownProfile.game_nickname?.trim() && nextNick.length >= 2) {
-          patch.game_nickname = nextNick;
-          nickname = nextNick;
-        }
-        if (ownProfile.ff_level === null && nextLevel !== null) {
-          patch.ff_level = nextLevel;
-          level = nextLevel;
-        }
-        if (Object.keys(patch).length > 0) {
-          await supabase.from('profiles').update(patch).eq('id', user.id);
-        }
+    if (savedUid !== uid && isProfileChangeIntent) {
+      if (!uidChangeWindow.canChange) {
+        return NextResponse.json(
+          {
+            error: `Free Fire UID can only be changed once every 7 days. Next change allowed in ${uidChangeWindow.remainingLabel}.`,
+            code: 'UID_CHANGE_COOLDOWN',
+            lockedUid: savedUid,
+            lockedNickname: ownProfile.game_nickname?.trim() || ownProfile.username || null,
+            lockedLevel: clampFreeFireLevel(ownProfile.ff_level),
+            nextChangeAt: uidChangeWindow.nextChangeAt,
+            remainingMs: uidChangeWindow.remainingMs,
+            remainingLabel: uidChangeWindow.remainingLabel,
+            uidLocked: true,
+          },
+          { status: 403 }
+        );
       }
     }
 
-    const fallbackName = nickname || normalizeFreeFireNickname(ownProfile.username);
-    const verificationToken =
-      !isBannedAccount && fallbackName
-        ? signFreeFireVerificationToken({
-            userId: user.id,
-            uid: savedUid,
-            region,
-            nickname: fallbackName,
-            level,
-          })
-        : undefined;
+    if (savedUid === uid) {
+      let nickname = normalizeFreeFireNickname(ownProfile.game_nickname);
+      let level = clampFreeFireLevel(ownProfile.ff_level);
 
-    return NextResponse.json(
-      {
-        found: true,
-        uid: savedUid,
-        region,
-        nickname: fallbackName,
-        level,
-        likes: null,
-        brRank: null,
-        csRank: null,
-        guildName: null,
-        releaseVersion: null,
-        avatarId: null,
-        bannerId: null,
-        headPic: null,
-        banStatus: isBannedAccount ? 'Banned on Squad War' : 'Verified & Permanently Locked',
-        isBanned: isBannedAccount,
-        source: 'squad_war_registry' as const,
-        apiConfigured: true,
-        uidLocked: true,
-        alreadyLocked: true,
-        verificationToken,
-        message: 'Using your permanently locked Free Fire UID.',
-      },
-      { headers: { 'Cache-Control': 'private, max-age=300' } }
-    );
+      // One-time backfill ONLY if this account locked a UID before IGN/level were saved
+      if ((!nickname || level === null) && !isBannedAccount) {
+        const backfill = await lookupFreeFirePlayer(savedUid, region);
+        if (backfill.found && !backfill.isBanned) {
+          const nextNick = normalizeFreeFireNickname(backfill.nickname) || nickname;
+          const nextLevel = clampFreeFireLevel(backfill.level) ?? level;
+          const patch: Record<string, unknown> = {};
+          if (!ownProfile.game_nickname?.trim() && nextNick.length >= 2) {
+            patch.game_nickname = nextNick;
+            nickname = nextNick;
+          }
+          if (ownProfile.ff_level === null && nextLevel !== null) {
+            patch.ff_level = nextLevel;
+            level = nextLevel;
+          }
+          if (Object.keys(patch).length > 0) {
+            await supabase.from('profiles').update(patch).eq('id', user.id);
+          }
+        }
+      }
+
+      const fallbackName = nickname || normalizeFreeFireNickname(ownProfile.username);
+      const verificationToken =
+        !isBannedAccount && fallbackName
+          ? signFreeFireVerificationToken({
+              userId: user.id,
+              uid: savedUid,
+              region,
+              nickname: fallbackName,
+              level,
+            })
+          : undefined;
+
+      return NextResponse.json(
+        {
+          found: true,
+          uid: savedUid,
+          region,
+          nickname: fallbackName,
+          level,
+          likes: null,
+          brRank: null,
+          csRank: null,
+          guildName: null,
+          releaseVersion: null,
+          avatarId: null,
+          bannerId: null,
+          headPic: null,
+          banStatus: isBannedAccount ? 'Banned on Squad War' : 'Verified & Locked',
+          isBanned: isBannedAccount,
+          source: 'squad_war_registry' as const,
+          apiConfigured: true,
+          uidLocked: true,
+          alreadyLocked: true,
+          verificationToken,
+          message: isProfileChangeIntent
+            ? 'This is your current Free Fire UID. Enter a different 8–15 digit UID to change it.'
+            : 'Using your permanently locked Free Fire UID.',
+        },
+        { headers: { 'Cache-Control': 'private, max-age=300' } }
+      );
+    }
   }
 
   // Step 2: Reject UIDs already locked by another account BEFORE calling external API (saves quota)
@@ -185,6 +229,30 @@ export async function GET(request: NextRequest) {
   if (result.found && !result.isBanned && result.nickname) {
     const verifiedNick = normalizeFreeFireNickname(result.nickname);
     const verifiedLevel = clampFreeFireLevel(result.level);
+    const verificationToken = signFreeFireVerificationToken({
+      userId: user.id,
+      uid,
+      region,
+      nickname: verifiedNick,
+      level: verifiedLevel,
+    });
+
+    if (isProfileChangeIntent && savedUid && savedUid !== uid) {
+      return NextResponse.json(
+        {
+          ...result,
+          uid,
+          nickname: verifiedNick,
+          level: verifiedLevel,
+          uidLocked: false,
+          pendingProfileChange: true,
+          verificationToken,
+          message: `Verified UID ${uid} (${verifiedNick}${verifiedLevel ? ` • Lv.${verifiedLevel}` : ''}). Click Save to apply change (1x per 7 days).`,
+        },
+        { headers: { 'Cache-Control': 'private, max-age=60' } }
+      );
+    }
+
     const lockRes = await lockVerifiedFreeFireUidOnProfile({
       supabase,
       userId: user.id,
@@ -210,13 +278,15 @@ export async function GET(request: NextRequest) {
 
     const lockedNick = lockRes.locked ? lockRes.nickname : verifiedNick;
     const lockedLevel = lockRes.locked ? lockRes.level : verifiedLevel;
-    const verificationToken = signFreeFireVerificationToken({
-      userId: user.id,
-      uid,
-      region,
-      nickname: lockedNick,
-      level: lockedLevel,
-    });
+    const finalToken = lockRes.locked
+      ? signFreeFireVerificationToken({
+          userId: user.id,
+          uid,
+          region,
+          nickname: lockedNick,
+          level: lockedLevel,
+        })
+      : verificationToken;
 
     return NextResponse.json(
       {
@@ -225,7 +295,7 @@ export async function GET(request: NextRequest) {
         nickname: lockedNick,
         level: lockedLevel,
         uidLocked: lockRes.locked,
-        verificationToken,
+        verificationToken: finalToken,
         message: lockRes.locked
           ? `Verified & permanently locked UID ${uid} (${lockedNick}) to your account.`
           : result.message,

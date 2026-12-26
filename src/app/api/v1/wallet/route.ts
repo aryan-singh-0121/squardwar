@@ -16,7 +16,6 @@ import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { signWalletLedgerReceipt } from '@/lib/utilities/token-security';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
-import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { getUserAdminControl } from '@/features/admin/user-controls';
 import {
   isWithdrawalRequestEnabled,
@@ -114,11 +113,10 @@ export async function POST(request: NextRequest) {
   const ip = resolveClientIp(request.headers);
   const rlKey = await hashRateLimitKey('wallet_withdraw', `${user.id}:${ip}`);
 
-  const [{ data: profileRow }, userCtrl, rl, aalCheck] = await Promise.all([
+  const [{ data: profileRow }, userCtrl, rl] = await Promise.all([
     supabase.from('profiles').select('account_status').eq('id', user.id).maybeSingle(),
     getUserAdminControl(user.id),
     checkSharedRateLimit(rlKey, 5, 60_000),
-    checkSensitiveOperationAal2(supabase, user.id),
   ]);
   if (profileRow && profileRow.account_status !== 'active') {
     return NextResponse.json(
@@ -143,9 +141,6 @@ export async function POST(request: NextRequest) {
       { error: `Too many withdrawal attempts. Retry in ${rl.retryAfterSeconds}s.` },
       { status: 429 }
     );
-  }
-  if (!aalCheck.allowed) {
-    return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
   }
 
   const parsed = withdrawalRequestSchema.safeParse(body);

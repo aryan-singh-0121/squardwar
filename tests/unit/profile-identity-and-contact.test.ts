@@ -40,6 +40,19 @@ vi.mock('@/lib/supabase/server', () => ({
   createServerSupabaseClient: vi.fn(async () => ({
     auth: {
       getUser: async () => ({ data: { user: state.authUser }, error: null }),
+      mfa: {
+        getAuthenticatorAssuranceLevel: async () => ({
+          data: { currentLevel: 'aal1', nextLevel: 'aal2' },
+          error: null,
+        }),
+        listFactors: async () => ({
+          data: {
+            all: [{ id: 'totp-1', status: 'verified', factor_type: 'totp', created_at: '' }],
+            totp: [{ id: 'totp-1', status: 'verified', factor_type: 'totp', created_at: '' }],
+          },
+          error: null,
+        }),
+      },
     },
     from: (table: string) => {
       if (table === 'profiles') {
@@ -102,10 +115,6 @@ vi.mock('@/lib/supabase/admin', () => ({
       },
     },
   })),
-}));
-
-vi.mock('@/lib/auth/mfa', () => ({
-  checkSensitiveOperationAal2: vi.fn(async () => ({ allowed: true })),
 }));
 
 import { POST as postContact } from '@/app/api/v1/profile/contact/route';

@@ -12,7 +12,7 @@ import type { ReactNode } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { Toaster } from 'sonner';
+import { AppToaster } from '@/components/ui/app-toaster';
 import { routing } from '@/i18n/routing';
 import { getPublishedSiteSettings } from '@/features/website-editor/service';
 import { LocaleShellClient, type ShellSettingsSummary } from '@/components/layout/locale-shell-client';
@@ -119,28 +119,7 @@ export default async function LocaleLayout({
       >
         {children}
       </LocaleShellClient>
-      <Toaster
-        position="top-center"
-        closeButton
-        visibleToasts={3}
-        duration={4500}
-        offset="max(env(safe-area-inset-top, 12px), 16px)"
-        mobileOffset={{ top: 'max(env(safe-area-inset-top, 14px), 16px)', left: 12, right: 12 }}
-        toastOptions={{
-          classNames: {
-            toast:
-              'rounded-2xl border border-white/15 bg-[#101625]/95 px-4 py-3 text-xs font-medium text-slate-100 shadow-[0_20px_50px_-14px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:max-w-md',
-            title: 'font-semibold leading-snug text-slate-100',
-            description: 'text-slate-300 leading-snug',
-            error: '!border-rose-500/50 !bg-[#1A1018]/96 !text-rose-100',
-            success: '!border-emerald-500/45 !bg-[#0C1915]/96 !text-emerald-100',
-            warning: '!border-amber-500/50 !bg-[#1A150B]/96 !text-amber-100',
-            info: '!border-cyan-500/45 !bg-[#0D1624]/96 !text-cyan-100',
-            closeButton:
-              '!border-white/15 !bg-slate-900 !text-slate-300 hover:!bg-slate-800 hover:!text-white',
-          },
-        }}
-      />
+      <AppToaster />
       <UmamiAnalyticsScript />
       <Ga4AnalyticsScript />
     </NextIntlClientProvider>

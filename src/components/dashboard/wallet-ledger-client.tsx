@@ -303,7 +303,7 @@ export function WalletLedgerClient({
                 {availableToWithdraw} A
               </p>
               <p className="mt-1 text-xs text-slate-300">
-                Available &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
+                Join matches or withdraw &bull; Reserved: <strong className="text-amber-300">{pendingHold} A</strong>
               </p>
             </div>
             <Button

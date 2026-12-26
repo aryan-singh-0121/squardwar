@@ -234,7 +234,7 @@ async function resolveUniqueUserCodeRaw(
         .eq('user_id', userId)
         .maybeSingle();
       if (raced?.user_code) return String(raced.user_code);
-      candidate = String(100000 + Math.floor(Math.random() * 900000));
+      candidate = String(crypto.randomInt(100000, 1000000));
       continue;
     }
     break;

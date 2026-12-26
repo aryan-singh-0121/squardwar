@@ -22,6 +22,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { EsportsCardMotion, LivePulseBeacon } from '@/components/animations/motion-primitives';
 import { TournamentCountdown, useLiveNowMs } from '@/components/animations/tournament-hud';
+import { TournamentMatchStatusBox } from './tournament-match-status-box';
 
 export function TournamentCard({
   tournament,
@@ -176,6 +177,10 @@ export function TournamentCard({
             createdAtIso={tournament.created_at}
             label="Starts In"
           />
+        )}
+
+        {hasStarted && (
+          <TournamentMatchStatusBox status={effectiveStatus} locale={locale} />
         )}
 
         {/* Map & Slot Progress */}

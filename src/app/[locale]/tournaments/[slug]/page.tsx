@@ -31,6 +31,7 @@ import { JsonLd } from '@/components/seo/json-ld';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SegmentedHudCountdown } from '@/components/animations/tournament-hud';
+import { TournamentMatchStatusBox } from '@/components/tournament/tournament-match-status-box';
 import {
   TournamentDetailAccessProvider,
   TournamentDetailActionSlot,
@@ -312,6 +313,12 @@ export default async function TournamentDetailPage({
                 createdAtIso={tournament.created_at}
                 label="STARTS IN"
               />
+            </div>
+          )}
+
+          {hasStarted && (
+            <div className="mt-4 max-w-sm sm:mt-5">
+              <TournamentMatchStatusBox status={effectiveStatus} locale={locale} />
             </div>
           )}
         </div>

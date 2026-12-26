@@ -1159,4 +1159,54 @@ describe('Wallet, Payment, Match Join & Admin Security (17+ Cases)', () => {
       else process.env.EMAIL_READER_WEBHOOK_SECRET = prevSecret;
     }
   });
+
+  it('32. Allows player match join and withdrawal with TOTP enabled at AAL1 while preserving Admin AAL2 enforcement', async () => {
+    state.roles = ['super_admin'];
+    state.hasVerifiedMfa = true;
+    state.aal = 'aal1';
+    state.userProviders = ['email', 'google'];
+
+    const prevRealInr = process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+    process.env.NEXT_PUBLIC_REAL_INR_ENABLED = 'true';
+    try {
+      const aal1Join = await postQuickEntry(
+        jsonReq('http://localhost/api/v1/registrations/quick-entry', 'POST', {
+          tournamentId: TOURNAMENT_ID,
+          freefireIgn: 'AryanOP',
+          freefireUid: '2194857321',
+          tokenCurrency: 'A',
+          idempotencyKey: 'join-aal1-player-ok',
+        })
+      );
+      expect(aal1Join.status).toBe(201);
+      expect(state.wallet.balance).toBe(400);
+
+      const aal1Withdraw = await postWithdraw(
+        jsonReq('http://localhost/api/v1/wallet', 'POST', {
+          amount: 100,
+          phone_number: '9876543210',
+          account_holder_name: 'Aryan',
+          upi_id: 'aryan@okicici',
+          idempotency_key: 'wd-aal1-player-ok',
+        })
+      );
+      expect(aal1Withdraw.status).toBe(201);
+      expect(state.wallet.balance).toBe(300);
+
+      // Admin token operations at AAL1 remain blocked until AAL2 verification
+      const adminAal1Blocked = await putAdminAdjust(
+        jsonReq('http://localhost/api/v1/admin/tokens', 'PUT', {
+          user_id: state.authUserId,
+          direction: 'credit',
+          amount: 50,
+          reason: 'Admin balance tweak',
+        })
+      );
+      expect(adminAal1Blocked.status).toBe(403);
+      expect((await adminAal1Blocked.json()).code).toBe('MFA_AAL2_REQUIRED');
+    } finally {
+      if (prevRealInr === undefined) delete process.env.NEXT_PUBLIC_REAL_INR_ENABLED;
+      else process.env.NEXT_PUBLIC_REAL_INR_ENABLED = prevRealInr;
+    }
+  });
 });

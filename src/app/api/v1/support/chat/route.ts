@@ -13,10 +13,16 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getAuthorizedAdminContext } from '@/features/auth/admin-access';
 import { supportMessageSchema } from '@/lib/validation/schemas';
 import { sendWebPushToUsers } from '@/lib/notifications/push-sender';
+import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
+import { hashRateLimitKey } from '@/lib/security/cloudflare';
+import { isUuid } from '@/lib/utilities/upload-security';
 
 export async function GET(request: NextRequest) {
   const scope = request.nextUrl.searchParams.get('scope');
   const conversationId = request.nextUrl.searchParams.get('conversationId');
+  if (conversationId && !isUuid(conversationId)) {
+    return NextResponse.json({ error: 'Invalid conversationId' }, { status: 400 });
+  }
 
   if (scope === 'admin') {
     const ctx = await getAuthorizedAdminContext('manage_players_moderate');
@@ -156,6 +162,15 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const rlKey = await hashRateLimitKey('support_chat_msg', auth.user.id);
+  const rl = await checkSharedRateLimit(rlKey, 12, 60_000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: `Too many messages. Retry in ${rl.retryAfterSeconds}s.` },
+      { status: 429 }
+    );
+  }
+
   let convId = parsed.data.conversationId;
   if (!convId) {
     const { data: newConv, error: convErr } = await supabase
@@ -173,11 +188,19 @@ export async function POST(request: NextRequest) {
     }
     convId = newConv.id;
   } else {
-    await supabase
+    if (!isUuid(convId)) {
+      return NextResponse.json({ error: 'Invalid conversationId' }, { status: 400 });
+    }
+    const { data: ownedConv } = await supabase
       .from('support_conversations')
       .update({ status: 'open', last_message_at: new Date().toISOString() })
       .eq('id', convId)
-      .eq('user_id', auth.user.id);
+      .eq('user_id', auth.user.id)
+      .select('id')
+      .maybeSingle();
+    if (!ownedConv) {
+      return NextResponse.json({ error: 'Conversation not found' }, { status: 404 });
+    }
   }
 
   const { data: msg, error: msgErr } = await supabase
@@ -206,8 +229,13 @@ export async function PATCH(request: NextRequest) {
     status?: 'open' | 'replied' | 'resolved';
   } | null;
 
-  if (!body?.conversationId || !body?.status) {
-    return NextResponse.json({ error: 'conversationId and status required' }, { status: 400 });
+  if (
+    !body?.conversationId ||
+    !isUuid(body.conversationId) ||
+    !body?.status ||
+    !['open', 'replied', 'resolved'].includes(body.status)
+  ) {
+    return NextResponse.json({ error: 'Valid conversationId and status required' }, { status: 400 });
   }
 
   const { data, error } = await ctx.client

@@ -1,15 +1,29 @@
 /**
  * File: src/lib/freefire/profile-lock.ts
  * Kya Kam Hai (Job): Infrastructure library (freefire/profile-lock) shared across middleware, APIs & SSR.
- * Controls Features: One-time permanent Free Fire UID/IGN/level account lock.
+ * Controls Features: One-time initial Free Fire UID bind & verified 7-day Profile Edit UID change cooldown.
  * Security & Parity: Keeps strict input validation and zero unauthorized data leaks.
- * Exports: clampFreeFireLevel, normalizeFreeFireNickname, findExistingFreeFireUidOwner, LockVerifiedUidResult, lockVerifiedFreeFireUidOnProfile.
+ * Exports: FF_UID_CHANGE_COOLDOWN_DAYS, FF_UID_CHANGE_COOLDOWN_MS, FreeFireUidChangeWindow, getFreeFireUidChangeWindow, clampFreeFireLevel, normalizeFreeFireNickname, findExistingFreeFireUidOwner, LockVerifiedUidResult, lockVerifiedFreeFireUidOnProfile.
  * Tables: profiles.
  * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
 import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
-import { isValidFreeFireUid, sanitizeFreeFireUid } from '@/lib/freefire/uid-utils';
+import {
+  FF_UID_CHANGE_COOLDOWN_DAYS,
+  FF_UID_CHANGE_COOLDOWN_MS,
+  getFreeFireUidChangeWindow,
+  isValidFreeFireUid,
+  sanitizeFreeFireUid,
+  type FreeFireUidChangeWindow,
+} from '@/lib/freefire/uid-utils';
+
+export {
+  FF_UID_CHANGE_COOLDOWN_DAYS,
+  FF_UID_CHANGE_COOLDOWN_MS,
+  getFreeFireUidChangeWindow,
+  type FreeFireUidChangeWindow,
+};
 
 interface ProfilesQueryClient {
   from: (table: 'profiles') => {

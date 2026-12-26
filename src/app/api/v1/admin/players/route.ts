@@ -23,6 +23,19 @@ import {
 } from '@/features/admin/user-controls';
 import type { AccountStatus, AdminRole } from '@/types/database';
 
+async function hasSuperAdminRole(
+  db: NonNullable<ReturnType<typeof createServiceRoleSupabaseClient>>,
+  userId: string
+): Promise<boolean> {
+  const { data } = await db
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('role', 'super_admin')
+    .maybeSingle();
+  return Boolean(data?.role === 'super_admin');
+}
+
 export async function GET(request: NextRequest) {
   const ctx = await getAuthorizedAdminContext('manage_players_moderate');
   if (!ctx.authorized) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -84,6 +97,27 @@ export async function PATCH(request: NextRequest) {
 
   const action = body.action ?? 'status';
   const actorLabel = ctx.adminId ?? 'ffadmin';
+  const safeReason = body.reason ? body.reason.trim().slice(0, 500) : null;
+  const safeFreezeReason = body.freezeReason ? body.freezeReason.trim().slice(0, 500) : '';
+
+  const isModerationAction =
+    action === 'status' ||
+    action === 'toggle_pause' ||
+    action === 'toggle_withdraw_pause' ||
+    action === 'toggle_freeze' ||
+    action === 'restore_all';
+
+  if (isModerationAction && (await hasSuperAdminRole(db, body.userId))) {
+    const callerIsSuperAdmin =
+      ctx.ffadminRole === 'super_admin' ||
+      (ctx.adminId ? await hasSuperAdminRole(db, ctx.adminId) : false);
+    if (!callerIsSuperAdmin) {
+      return NextResponse.json(
+        { error: 'Only a Super Admin can moderate a Super Admin account.' },
+        { status: 403 }
+      );
+    }
+  }
 
   if (action === 'status') {
     if (!body.accountStatus || !['active', 'suspended', 'banned'].includes(body.accountStatus)) {
@@ -104,7 +138,7 @@ export async function PATCH(request: NextRequest) {
       action: `player_status_${body.accountStatus}`,
       target_type: 'profile',
       target_id: body.userId,
-      reason: body.reason ?? null,
+      reason: safeReason,
     });
 
     return NextResponse.json({ profile: data });
@@ -121,7 +155,7 @@ export async function PATCH(request: NextRequest) {
       action: body.isPaused ? 'player_account_paused' : 'player_account_resumed',
       target_type: 'profile',
       target_id: body.userId,
-      reason: body.reason ?? null,
+      reason: safeReason,
     });
     return NextResponse.json({ control });
   }
@@ -137,7 +171,7 @@ export async function PATCH(request: NextRequest) {
       action: body.withdrawPaused ? 'player_withdraw_paused' : 'player_withdraw_resumed',
       target_type: 'profile',
       target_id: body.userId,
-      reason: body.reason ?? null,
+      reason: safeReason,
     });
     return NextResponse.json({ control });
   }
@@ -148,7 +182,7 @@ export async function PATCH(request: NextRequest) {
       body.userId,
       {
         is_frozen: freeze,
-        freeze_reason: freeze ? body.freezeReason?.trim() || 'Frozen by Admin for security review' : null,
+        freeze_reason: freeze ? safeFreezeReason || 'Frozen by Admin for security review' : null,
         updated_by: actorLabel,
       },
       db
@@ -158,7 +192,7 @@ export async function PATCH(request: NextRequest) {
       action: freeze ? 'player_account_frozen' : 'player_account_unfrozen',
       target_type: 'profile',
       target_id: body.userId,
-      reason: body.freezeReason?.trim() || body.reason || null,
+      reason: safeFreezeReason || safeReason,
     });
     return NextResponse.json({ control });
   }
@@ -181,7 +215,7 @@ export async function PATCH(request: NextRequest) {
       action: 'player_restored_all_restrictions',
       target_type: 'profile',
       target_id: body.userId,
-      reason: body.reason ?? 'Cleared pause, freeze, and suspension flags',
+      reason: safeReason ?? 'Cleared pause, freeze, and suspension flags',
     });
     return NextResponse.json({ control });
   }
@@ -227,8 +261,11 @@ export async function PATCH(request: NextRequest) {
   if (action === 'send_notification') {
     const title = body.notificationTitle?.trim() ?? '';
     const message = body.notificationMessage?.trim() ?? '';
-    if (title.length < 2 || message.length < 4) {
-      return NextResponse.json({ error: 'Notification title and message are required.' }, { status: 400 });
+    if (title.length < 2 || title.length > 140 || message.length < 4 || message.length > 1000) {
+      return NextResponse.json(
+        { error: 'Notification title (2–140 chars) and message (4–1000 chars) are required.' },
+        { status: 400 }
+      );
     }
 
     const dedupeKey = `admin_user_${body.userId}_${Date.now()}`;
@@ -390,6 +427,19 @@ export async function DELETE(request: NextRequest) {
     const db = serviceDb ?? ctx.client;
     if (!db) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
 
+    if (ctx.adminId && userId === ctx.adminId) {
+      return NextResponse.json(
+        { error: 'You cannot delete your own active admin account.' },
+        { status: 403 }
+      );
+    }
+    if (await hasSuperAdminRole(db, userId)) {
+      return NextResponse.json(
+        { error: 'Revoke Super Admin role before deleting this account.' },
+        { status: 403 }
+      );
+    }
+
     await db.from('admin_activity_logs').insert({
       admin_id: ctx.adminId,
       action: 'super_admin_delete_user_account',
@@ -427,6 +477,12 @@ export async function DELETE(request: NextRequest) {
     !['super_admin', 'tournament_manager', 'moderator'].includes(role)
   ) {
     return NextResponse.json({ error: 'Valid userId UUID and role required' }, { status: 400 });
+  }
+  if (ctx.adminId && userId === ctx.adminId && role === 'super_admin') {
+    return NextResponse.json(
+      { error: 'You cannot revoke your own Super Admin role.' },
+      { status: 403 }
+    );
   }
 
   const { error } = await db.from('user_roles').delete().eq('user_id', userId).eq('role', role);

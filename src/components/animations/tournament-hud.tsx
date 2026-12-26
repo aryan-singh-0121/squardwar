@@ -68,29 +68,36 @@ function CountdownDigitPair({
     tone === 'live'
       ? 'border-emerald-400/35 bg-gradient-to-b from-emerald-950/60 via-[#0a1622] to-[#060c14] shadow-[inset_0_1px_0_rgba(52,211,153,0.22),0_0_18px_-8px_rgba(16,185,129,0.55)]'
       : tone === 'urgent' || tone === 'critical'
-        ? 'border-rose-400/45 bg-gradient-to-b from-rose-950/55 via-[#160f1e] to-[#080b14] shadow-[inset_0_1px_0_rgba(251,113,133,0.24),0_0_18px_-8px_rgba(244,63,94,0.55)]'
+        ? 'border-[#ff4d6d]/35 bg-[linear-gradient(180deg,rgba(255,77,109,0.14)_0%,rgba(14,17,28,0.94)_44%,rgba(8,10,18,0.98)_100%)] shadow-[inset_0_1px_0_rgba(255,143,163,0.34),0_10px_24px_-14px_rgba(255,77,109,0.62)]'
         : 'border-sky-400/30 bg-gradient-to-b from-sky-950/50 via-[#0c1526] to-[#070b14] shadow-[inset_0_1px_0_rgba(56,189,248,0.22),0_0_18px_-8px_rgba(14,165,233,0.45)]';
 
   const digitGlow =
     tone === 'live'
       ? 'text-white [text-shadow:0_0_14px_rgba(52,211,153,0.7)]'
       : tone === 'urgent' || tone === 'critical'
-        ? 'text-white [text-shadow:0_0_14px_rgba(251,113,133,0.72)]'
+        ? 'text-white [text-shadow:0_0_16px_rgba(255,77,109,0.55)]'
         : 'text-white [text-shadow:0_0_14px_rgba(56,189,248,0.68)]';
 
   const unitTone =
     tone === 'live'
       ? 'text-emerald-300/85'
       : tone === 'urgent' || tone === 'critical'
-        ? 'text-amber-300/90'
+        ? 'text-[#ff8fa3]'
         : 'text-sky-300/80';
 
   const colonDotCls =
     tone === 'live'
       ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]'
       : tone === 'urgent' || tone === 'critical'
-        ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+        ? 'bg-[#ff5d7a] shadow-[0_0_10px_rgba(255,93,122,0.88)]'
         : 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.9)]';
+
+  const topHighlightCls =
+    tone === 'live'
+      ? 'via-emerald-300/45'
+      : tone === 'urgent' || tone === 'critical'
+        ? 'via-[#ff8fa3]/55'
+        : 'via-sky-300/40';
 
   const digitSizeCls =
     size === 'hero'
@@ -120,10 +127,14 @@ function CountdownDigitPair({
             } font-mono tabular-nums transition-colors ${tileTheme}`}
             suppressHydrationWarning
           >
-            {/* Broadcast split-flap centerline & corner glow accent */}
+            {/* Top specular sheen & soft broadcast centerline */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/[0.06]"
+              className={`pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${topHighlightCls}`}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-white/[0.08] to-transparent"
             />
             <span
               key={`${seg.unit}-${seg.val}`}
@@ -176,7 +187,7 @@ function CountdownEnergyBar({
     tone === 'live'
       ? 'from-emerald-500 via-teal-400 to-cyan-300 shadow-[0_0_12px_rgba(16,185,129,0.65)]'
       : tone === 'urgent' || tone === 'critical'
-        ? 'from-rose-500 via-amber-400 to-yellow-300 shadow-[0_0_12px_rgba(244,63,94,0.6)]'
+        ? 'from-[#e11d48] via-[#ff4d6d] to-[#ff8fa3] shadow-[0_0_12px_rgba(255,77,109,0.6)]'
         : 'from-sky-500 via-cyan-400 to-emerald-400 shadow-[0_0_12px_rgba(56,189,248,0.55)]';
 
   const shimmerCls =
@@ -256,6 +267,7 @@ export function TournamentCountdown({
   }
 
   const tone = resolveCountdownTone(isStarted, isUrgent, isCritical);
+  const isHot = isUrgent || isCritical;
   const pad = (n: number) => String(n).padStart(2, '0');
 
   return (
@@ -263,8 +275,8 @@ export function TournamentCountdown({
       className={`relative flex w-full flex-col gap-1.5 overflow-hidden rounded-lg border p-2 text-[11px] transition-colors sm:gap-2.5 sm:rounded-xl sm:p-3 sm:text-xs ${
         isStarted
           ? 'border-emerald-400/35 bg-gradient-to-br from-emerald-950/40 via-[#091522] to-[#06090f] shadow-[0_12px_28px_-18px_rgba(16,185,129,0.55)]'
-          : isUrgent
-            ? 'border-rose-400/40 bg-gradient-to-br from-rose-950/35 via-[#111222] to-[#06090f] shadow-[0_12px_28px_-18px_rgba(244,63,94,0.5)]'
+          : isHot
+            ? 'border-[#ff4d6d]/30 bg-[linear-gradient(135deg,rgba(255,77,109,0.10)_0%,rgba(11,14,24,0.96)_54%,rgba(7,9,15,0.98)_100%)] shadow-[0_14px_30px_-18px_rgba(255,77,109,0.58)]'
             : 'border-sky-400/25 bg-gradient-to-br from-sky-950/25 via-[#09101d] to-[#06090f] shadow-[0_12px_28px_-18px_rgba(14,165,233,0.38)]'
       }`}
       suppressHydrationWarning
@@ -273,7 +285,7 @@ export function TournamentCountdown({
       <span
         aria-hidden="true"
         className={`ax-countdown-aura pointer-events-none absolute -top-10 -right-10 h-28 w-28 rounded-full blur-2xl ${
-          isStarted ? 'bg-emerald-500/20' : isUrgent ? 'bg-rose-500/20' : 'bg-sky-500/18'
+          isStarted ? 'bg-emerald-500/20' : isHot ? 'bg-[#ff4d6d]/18' : 'bg-sky-500/18'
         }`}
       />
 
@@ -290,8 +302,8 @@ export function TournamentCountdown({
             <>
               <span
                 className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border sm:h-5 sm:w-5 ${
-                  isUrgent
-                    ? 'border-rose-400/45 bg-rose-500/15 text-rose-300'
+                  isHot
+                    ? 'border-[#ff4d6d]/40 bg-[#ff4d6d]/14 text-[#ff8fa3]'
                     : 'border-sky-400/40 bg-sky-500/15 text-sky-300'
                 }`}
               >
@@ -299,7 +311,7 @@ export function TournamentCountdown({
               </span>
               <span
                 className={`text-[9px] font-extrabold uppercase tracking-wider sm:text-[10px] ${
-                  isUrgent ? 'text-rose-300' : 'text-sky-300'
+                  isHot ? 'text-[#ff8fa3]' : 'text-sky-300'
                 }`}
               >
                 {label || 'Starts In'}
@@ -311,8 +323,8 @@ export function TournamentCountdown({
           className={`rounded-md border px-1.5 py-0.5 font-mono text-[10px] font-bold sm:px-2 sm:text-[11px] ${
             isStarted
               ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
-              : isUrgent
-                ? 'border-amber-400/35 bg-amber-500/10 text-amber-200'
+              : isHot
+                ? 'border-[#ff4d6d]/30 bg-[#ff4d6d]/12 text-[#ffd6de]'
                 : 'border-sky-400/25 bg-sky-500/10 text-sky-200'
           }`}
           suppressHydrationWarning
@@ -401,14 +413,14 @@ export function SegmentedHudCountdown({
         diff === 0
           ? 'border-emerald-400/40 bg-gradient-to-br from-emerald-950/35 to-[#080e18]'
           : isCritical
-            ? 'border-rose-500/50 bg-gradient-to-br from-rose-950/30 to-[#0a0e17]'
+            ? 'border-[#ff4d6d]/35 bg-[linear-gradient(135deg,rgba(255,77,109,0.11)_0%,rgba(11,14,24,0.96)_54%,rgba(7,9,15,0.98)_100%)] shadow-[0_14px_30px_-18px_rgba(255,77,109,0.58)]'
             : 'border-sky-400/30 bg-gradient-to-br from-sky-950/25 to-[#0a0e17]'
       }`}
       suppressHydrationWarning
     >
       <div
         className={`flex items-center justify-between gap-2 text-[10px] font-extrabold uppercase tracking-widest ${
-          diff === 0 ? 'text-emerald-300' : isCritical ? 'text-rose-300' : 'text-amber-300'
+          diff === 0 ? 'text-emerald-300' : isCritical ? 'text-[#ff8fa3]' : 'text-sky-300'
         }`}
       >
         <span className="flex items-center gap-1.5">

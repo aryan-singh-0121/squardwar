@@ -214,7 +214,7 @@ export function AuthPortal({
           window.location.href = `/${locale}/mfa?mode=enroll&required=1&next=${encodeURIComponent(destination)}`;
           return;
         }
-        if (mfa.requiresOtpVerification) {
+        if (mfa.requiresOtpVerification && mfa.isAdmin && destination.startsWith(`/${locale}/admin`)) {
           window.location.href = `/${locale}/mfa?mode=verify&next=${encodeURIComponent(destination)}`;
           return;
         }

@@ -8,6 +8,7 @@
  * Runtime Scope: Server/Edge Runtime | Squad War Platform.
  */
 
+import crypto from 'node:crypto';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
@@ -180,7 +181,8 @@ export async function notifyJoinedPlayersWithRoomCredentials(params: {
 }
 
 function createTicketCode(): string {
-  return `TKT-${Math.random().toString(36).slice(2, 6).toUpperCase()}${Date.now().toString(36).slice(-4).toUpperCase()}`;
+  const rand = crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
+  return `TKT-${rand}${Date.now().toString(36).slice(-4).toUpperCase()}`;
 }
 
 export async function syncRegistrationTicketAndImmediateRoom(params: {

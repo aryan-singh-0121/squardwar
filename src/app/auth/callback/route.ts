@@ -56,7 +56,8 @@ export async function GET(request: NextRequest) {
     if (isRecoveryFlow) {
       return NextResponse.redirect(`${origin}/${locale}/reset-password?error=recovery_invalid`);
     }
-    const errMsg = errorDescription || errorCode || errorParam || 'auth_callback_failed';
+    const rawErrMsg = errorDescription || errorCode || errorParam || 'auth_callback_failed';
+    const errMsg = rawErrMsg.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 140) || 'auth_callback_failed';
     return NextResponse.redirect(`${origin}/${locale}/login?error=${encodeURIComponent(errMsg)}`);
   }
 
@@ -167,7 +168,8 @@ export async function GET(request: NextRequest) {
         }
         if (
           mfa.requiresOtpVerification &&
-          (!isGoogleOAuth || (isAdmin && defaultDestination.startsWith(`/${locale}/admin`)))
+          isAdmin &&
+          defaultDestination.startsWith(`/${locale}/admin`)
         ) {
           return attachBrowseCookie(
             NextResponse.redirect(

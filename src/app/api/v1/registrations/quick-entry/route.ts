@@ -9,6 +9,7 @@
  */
 
 import { evaluateTournamentJoinEligibility } from '@/lib/utilities/cn';
+import { formatJoinError } from '@/lib/utilities/error-message';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getFastAuthUser } from '@/lib/supabase/auth-fast';
@@ -17,7 +18,6 @@ import { quickTournamentEntrySchema } from '@/lib/validation/schemas';
 import { checkSharedRateLimit } from '@/lib/utilities/rate-limit';
 import { hashRateLimitKey } from '@/lib/security/cloudflare';
 import { resolveClientIp } from '@/lib/utilities/turnstile';
-import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { CACHE_TAGS, revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 import { getAdminAssignedRoomSeats } from '@/features/tournaments/room-seats';
 import { syncRegistrationTicketAndImmediateRoom } from '@/features/tournaments/room-access';
@@ -78,7 +78,6 @@ export async function POST(request: NextRequest) {
     userCtrl,
     rl,
     { data: tourney },
-    aalCheck,
     adminAssigned,
   ] = await Promise.all([
     supabase
@@ -93,9 +92,6 @@ export async function POST(request: NextRequest) {
       .select('id, mode, game_mode, custom_team_size, is_team_vs_team, status, start_at, registration_end')
       .eq('id', parsed.data.tournamentId)
       .maybeSingle(),
-    parsed.data.tokenCurrency
-      ? checkSensitiveOperationAal2(supabase, user.id)
-      : Promise.resolve({ allowed: true } as const),
     parsed.data.seatNumber
       ? getAdminAssignedRoomSeats(parsed.data.tournamentId)
       : Promise.resolve([]),
@@ -122,9 +118,6 @@ export async function POST(request: NextRequest) {
       },
       { status: 403 }
     );
-  }
-  if (!aalCheck.allowed) {
-    return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
   }
 
   const joinCheck = evaluateTournamentJoinEligibility(tourney);
@@ -277,7 +270,16 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    const formatted = formatJoinError(error.message);
+    return NextResponse.json(
+      {
+        error: formatted.message,
+        title: formatted.title,
+        description: formatted.description,
+        code: formatted.code,
+      },
+      { status: 400 }
+    );
   }
 
   const regRow = data as { id?: string; team_id?: string; status?: string } | null;

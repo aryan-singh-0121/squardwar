@@ -51,6 +51,8 @@ export interface Profile {
   freefire_uid: string | null;
   game_nickname: string | null;
   ff_level?: number | null;
+  ff_uid_updated_at?: string | null;
+  ff_uid_change_count?: number;
   preferred_language: Locale;
   account_status: AccountStatus;
   referral_code?: string | null;

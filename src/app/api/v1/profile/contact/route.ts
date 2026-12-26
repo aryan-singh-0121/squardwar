@@ -12,7 +12,6 @@ import { z } from 'zod';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createServiceRoleSupabaseClient } from '@/lib/supabase/admin';
-import { checkSensitiveOperationAal2 } from '@/lib/auth/mfa';
 import { normalizePhoneNumberInput } from '@/lib/utilities/username';
 import { revalidatePublicTag, userSessionTag } from '@/lib/cache/tags';
 
@@ -30,11 +29,6 @@ export async function POST(request: NextRequest) {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-
-  const aalCheck = await checkSensitiveOperationAal2(supabase, auth.user.id);
-  if (!aalCheck.allowed) {
-    return NextResponse.json({ error: aalCheck.message, code: aalCheck.code }, { status: 403 });
   }
 
   const { data: profile } = await supabase

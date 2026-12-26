@@ -39,10 +39,29 @@ export function ProfileSettingsHub({
   siteSettings?: SiteSettings;
 }) {
   const [section, setSection] = useState<'profile' | 'settings'>(initialSection);
+  const [profilePatch, setProfilePatch] = useState<{
+    forUpdatedAt: string;
+    patch: Partial<Profile>;
+  } | null>(null);
   const [copiedBannerId, setCopiedBannerId] = useState(false);
 
-  const initials = (profile.full_name || profile.username || 'SW').slice(0, 2).toUpperCase();
-  const isVerified = Boolean(profile.identity_verified);
+  const liveProfile: Profile =
+    profilePatch && profilePatch.forUpdatedAt === profile.updated_at
+      ? { ...profile, ...profilePatch.patch }
+      : profile;
+
+  const handleProfileUpdated = (updated: Partial<Profile>) => {
+    setProfilePatch((prev) => ({
+      forUpdatedAt: profile.updated_at,
+      patch: {
+        ...(prev && prev.forUpdatedAt === profile.updated_at ? prev.patch : {}),
+        ...updated,
+      },
+    }));
+  };
+
+  const initials = (liveProfile.full_name || liveProfile.username || 'SW').slice(0, 2).toUpperCase();
+  const isVerified = Boolean(liveProfile.identity_verified);
 
   const copyBannerId = () => {
     if (!userCode) return;
@@ -66,11 +85,11 @@ export function ProfileSettingsHub({
               isVerified ? 'border-emerald-400/80 shadow-[0_0_12px_rgba(52,211,153,0.3)]' : 'border-amber-400/70'
             }`}
           >
-            {profile.avatar_url ? (
+            {liveProfile.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={profile.avatar_url}
-                alt={profile.username}
+                src={liveProfile.avatar_url}
+                alt={liveProfile.username}
                 width={56}
                 height={56}
                 decoding="async"
@@ -83,7 +102,7 @@ export function ProfileSettingsHub({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="truncate font-display text-base font-bold text-white sm:text-lg">
-                @{profile.username}
+                @{liveProfile.username}
               </span>
               <button
                 type="button"
@@ -128,29 +147,32 @@ export function ProfileSettingsHub({
 
       {section === 'profile' ? (
         <ProfileForm
-          profile={profile}
+          profile={liveProfile}
           verifiedEmail={verifiedEmail}
           verifiedPhone={verifiedPhone}
           userCode={userCode}
           isGoogleLinked={isGoogleLinked}
+          onProfileUpdated={handleProfileUpdated}
           onOpenSettings={() => setSection('settings')}
         />
       ) : (
         <AccountLinkingPanel
-          userId={profile.id}
-          username={profile.username}
-          currentFullName={profile.full_name ?? ''}
-          currentGameNickname={profile.game_nickname ?? ''}
-          currentFreefireUid={profile.freefire_uid ?? ''}
-          currentFfLevel={typeof profile.ff_level === 'number' ? profile.ff_level : null}
-          identityVerified={Boolean(profile.identity_verified)}
-          identityLocked={Boolean(profile.identity_locked)}
-          referralCode={profile.referral_code ?? undefined}
+          userId={liveProfile.id}
+          username={liveProfile.username}
+          currentFullName={liveProfile.full_name ?? ''}
+          currentGameNickname={liveProfile.game_nickname ?? ''}
+          currentFreefireUid={liveProfile.freefire_uid ?? ''}
+          currentFfLevel={typeof liveProfile.ff_level === 'number' ? liveProfile.ff_level : null}
+          currentFfUidUpdatedAt={liveProfile.ff_uid_updated_at ?? null}
+          identityVerified={Boolean(liveProfile.identity_verified)}
+          identityLocked={Boolean(liveProfile.identity_locked)}
+          referralCode={liveProfile.referral_code ?? undefined}
           currentEmail={verifiedEmail}
           currentPhone={verifiedPhone}
           identities={identities}
           isAdmin={isAdmin}
           siteSettings={siteSettings}
+          onProfileUpdated={handleProfileUpdated}
         />
       )}
     </div>

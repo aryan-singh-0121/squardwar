@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link, useRouter } from '@/i18n/navigation';
+import { formatJoinError } from '@/lib/utilities/error-message';
 import { ARENAX_CHARACTERS } from '@/lib/utilities/posters';
 import type { RoomSeatEntry } from '@/features/tournaments/service';
 import { MatchRoomSeatGrid } from '@/components/tournament/match-room-seat-grid';
@@ -160,8 +161,16 @@ export function QuickEnrollModal({
 
   const aBalance = fetchedBalances?.a ?? (typeof defaultABalance === 'number' ? defaultABalance : 0);
   const arBalance = fetchedBalances?.ar ?? (typeof defaultArBalance === 'number' ? defaultArBalance : 0);
+  const canPayAr = entryFee > 0 && arBalance >= entryFee;
+  const canPayA = entryFee > 0 && aBalance >= entryFee;
   const payMethod: 'AR' | 'A' =
-    payMethodOverride ?? (entryFee > 0 && arBalance >= entryFee ? 'AR' : 'A');
+    payMethodOverride && (payMethodOverride === 'AR' ? canPayAr : canPayA)
+      ? payMethodOverride
+      : canPayAr
+        ? 'AR'
+        : canPayA
+          ? 'A'
+          : (payMethodOverride ?? 'AR');
 
   useEffect(() => {
     const onSeatPickEvent = (event: Event) => {
@@ -181,7 +190,7 @@ export function QuickEnrollModal({
 
   useEffect(() => {
     if (!open || !isSignedIn) return;
-    fetch('/api/v1/referrals?summary=1')
+    fetch('/api/v1/referrals?summary=1', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d) {
@@ -340,7 +349,9 @@ export function QuickEnrollModal({
       return false;
     }
     if (!tokenBalanceOk) {
-      toast.error(`Insufficient ${payMethod} Tokens in Wallet. Add Money in Wallet first.`);
+      toast.error('Insufficient Token Balance', {
+        description: `Need ${entryFee} Tokens to join (${aBalance} A • ${arBalance} AR). Add balance in Wallet.`,
+      });
       return false;
     }
 
@@ -372,7 +383,13 @@ export function QuickEnrollModal({
       });
       const data = await res.json();
       if (!res.ok) {
-        toast.error(data.error || 'Could not confirm match entry.');
+        const parsedErr =
+          typeof data?.title === 'string' && typeof data?.description === 'string'
+            ? { title: data.title, description: data.description }
+            : formatJoinError(data?.error);
+        toast.error(parsedErr.title, {
+          description: parsedErr.description,
+        });
         if (data.code === 'MFA_AAL2_REQUIRED') {
           window.location.href = `/${locale}/mfa?mode=verify&next=/${locale}/tournaments/${tournamentSlug}`;
         }
@@ -820,35 +837,40 @@ export function QuickEnrollModal({
                         <div className="grid grid-cols-2 gap-2 text-xs">
                           <button
                             type="button"
-                            disabled={arBalance < entryFee}
+                            disabled={!canPayAr}
                             onClick={() => setPayMethod('AR')}
-                            className={`cursor-pointer rounded-lg border px-2 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                            className={`flex cursor-pointer flex-col items-center rounded-lg border px-2 py-2 text-center transition disabled:cursor-not-allowed disabled:opacity-45 ${
                               payMethod === 'AR'
-                                ? 'border-cyan-400 bg-cyan-400/20 text-cyan-200'
+                                ? 'border-cyan-400 bg-cyan-400/20 text-cyan-100'
                                 : 'border-slate-700 bg-slate-950/70 text-slate-300'
                             }`}
                           >
-                            AR Tokens ({arBalance})
+                            <span className="font-bold">AR Tokens ({arBalance})</span>
+                            <span className="text-[10px] font-medium text-cyan-300/80">Entry Balance</span>
                           </button>
                           <button
                             type="button"
-                            disabled={aBalance < entryFee}
+                            disabled={!canPayA}
                             onClick={() => setPayMethod('A')}
-                            className={`cursor-pointer rounded-lg border px-2 py-2 font-bold transition disabled:cursor-not-allowed disabled:opacity-45 ${
+                            className={`flex cursor-pointer flex-col items-center rounded-lg border px-2 py-2 text-center transition disabled:cursor-not-allowed disabled:opacity-45 ${
                               payMethod === 'A'
-                                ? 'border-emerald-400 bg-emerald-400/20 text-emerald-200'
+                                ? 'border-emerald-400 bg-emerald-400/20 text-emerald-100'
                                 : 'border-slate-700 bg-slate-950/70 text-slate-300'
                             }`}
                           >
-                            A Tokens ({aBalance})
+                            <span className="font-bold">A Tokens ({aBalance})</span>
+                            <span className="text-[10px] font-medium text-emerald-300/85">Win / Withdraw</span>
                           </button>
                         </div>
 
                         {tokenBalanceOk ? (
-                          <div className="flex items-center gap-2 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
-                            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                          <div className="flex items-start gap-2 rounded-lg border border-emerald-400/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+                            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
                             <span>
                               Deducts <strong>{entryFee} {payMethod} Tokens</strong> from your Wallet.
+                              {payMethod === 'A' && !canPayAr
+                                ? ' Using winning A Tokens directly — no withdraw needed.'
+                                : ''}
                             </span>
                           </div>
                         ) : (

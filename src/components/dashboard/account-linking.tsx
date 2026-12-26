@@ -35,10 +35,11 @@ import {
   LogOut,
 } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
+import { getFreeFireUidChangeWindow } from '@/lib/freefire/uid-utils';
 import { Link, useRouter } from '@/i18n/navigation';
 import { ARENAX_CHARACTERS, resolveDefaultPlayerAvatar } from '@/lib/utilities/posters';
 import { SQUADWAR_APK_DOWNLOAD_URL } from '@/lib/constants/app-download';
-import type { SiteSettings } from '@/types/database';
+import type { Profile, SiteSettings } from '@/types/database';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -56,6 +57,7 @@ export function AccountLinkingPanel({
   currentGameNickname = '',
   currentFreefireUid = '',
   currentFfLevel = null,
+  currentFfUidUpdatedAt = null,
   identityVerified = false,
   identityLocked = false,
   referralCode,
@@ -64,6 +66,7 @@ export function AccountLinkingPanel({
   identities = [],
   isAdmin = false,
   siteSettings,
+  onProfileUpdated,
 }: {
   userId?: string;
   username?: string;
@@ -71,6 +74,7 @@ export function AccountLinkingPanel({
   currentGameNickname?: string;
   currentFreefireUid?: string;
   currentFfLevel?: number | null;
+  currentFfUidUpdatedAt?: string | null;
   identityVerified?: boolean;
   identityLocked?: boolean;
   referralCode?: string;
@@ -79,6 +83,7 @@ export function AccountLinkingPanel({
   identities?: Array<{ provider?: string; identity_id?: string }>;
   isAdmin?: boolean;
   siteSettings?: SiteSettings;
+  onProfileUpdated?: (updated: Partial<Profile>) => void;
 }) {
   const locale = useLocale();
   const router = useRouter();
@@ -97,6 +102,10 @@ export function AccountLinkingPanel({
   const [savedFfLevel, setSavedFfLevel] = useState<number | null>(
     typeof currentFfLevel === 'number' ? currentFfLevel : null
   );
+  const [lockedFfLevel, setLockedFfLevel] = useState<number | null>(
+    typeof currentFfLevel === 'number' ? currentFfLevel : null
+  );
+  const [uidUpdatedAt, setUidUpdatedAt] = useState<string | null>(currentFfUidUpdatedAt);
   const [savedFullName, setSavedFullName] = useState(currentFullName.trim());
   const ffRegion = 'IND';
   const [checkingUid, setCheckingUid] = useState(false);
@@ -111,9 +120,18 @@ export function AccountLinkingPanel({
 
   const hasGoogleIdentity = identities.some((i) => i.provider === 'google');
   const lockFullName = identityLocked && Boolean(savedFullName);
-  const lockGameNick = Boolean(savedFfUid) && Boolean(savedFfNick);
-  const lockFfUid = Boolean(savedFfUid);
-  const allGameFieldsLocked = lockFullName && lockGameNick && lockFfUid;
+  const uidWindow = getFreeFireUidChangeWindow(uidUpdatedAt, savedFfUid);
+  const uidOnCooldown = Boolean(savedFfUid) && uidWindow.cooldownActive;
+  const cleanDraftUid = freefireUid.replace(/\D/g, '').slice(0, 15);
+  const isChangingUid = Boolean(savedFfUid) && cleanDraftUid !== savedFfUid;
+  const isNewUidVerified = Boolean(
+    uidVerificationToken &&
+      uidVerificationToken.uid === cleanDraftUid &&
+      uidVerificationToken.region === ffRegion
+  );
+  const lockGameNick = Boolean(savedFfUid) && !isChangingUid && Boolean(savedFfNick);
+  const lockFfUid = uidOnCooldown;
+  const allGameFieldsLocked = lockFullName && lockGameNick && uidOnCooldown;
 
   const toggleSection = (key: Exclude<SettingsAccordionKey, null>) => {
     setOpenSection((prev) => (prev === key ? null : key));
@@ -138,6 +156,10 @@ export function AccountLinkingPanel({
       toast.error('Enter a valid 8 to 15 digit Free Fire UID first.');
       return;
     }
+    if (savedFfUid && cleanUid === savedFfUid) {
+      toast.info('Enter a different 8–15 digit Free Fire UID to change it.');
+      return;
+    }
     const cacheKey = `${ffRegion}:${cleanUid}`;
     const cachedFailed = failedUidChecks[cacheKey];
     if (cachedFailed) {
@@ -146,13 +168,14 @@ export function AccountLinkingPanel({
     }
     setCheckingUid(true);
     try {
+      const intentParam = savedFfUid ? '&intent=profile_change' : '';
       const res = await fetch(
-        `/api/v1/freefire/player?uid=${encodeURIComponent(cleanUid)}&region=${encodeURIComponent(ffRegion)}`,
+        `/api/v1/freefire/player?uid=${encodeURIComponent(cleanUid)}&region=${encodeURIComponent(ffRegion)}${intentParam}`,
         { cache: 'no-store' }
       );
       const data = await res.json().catch(() => null);
       if (!res.ok || !data) {
-        if (data?.code === 'UID_ALREADY_LOCKED' && data.lockedUid) {
+        if ((data?.code === 'UID_ALREADY_LOCKED' || data?.code === 'UID_CHANGE_COOLDOWN') && data.lockedUid) {
           const boundUid = String(data.lockedUid).replace(/\D/g, '').slice(0, 15);
           const boundNick = typeof data.lockedNickname === 'string' ? data.lockedNickname.trim() : '';
           setSavedFfUid(boundUid);
@@ -161,7 +184,14 @@ export function AccountLinkingPanel({
             setSavedFfNick(boundNick);
             setGameNickname(boundNick);
           }
-          if (typeof data.lockedLevel === 'number') setSavedFfLevel(data.lockedLevel);
+          if (typeof data.lockedLevel === 'number') {
+            setSavedFfLevel(data.lockedLevel);
+            setLockedFfLevel(data.lockedLevel);
+          }
+          if (typeof data.nextChangeAt === 'string') {
+            const estMs = Date.parse(data.nextChangeAt) - 7 * 24 * 60 * 60 * 1000;
+            if (Number.isFinite(estMs)) setUidUpdatedAt(new Date(estMs).toISOString());
+          }
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new Event('arenax:session-changed'));
           }
@@ -175,6 +205,8 @@ export function AccountLinkingPanel({
       }
       if (typeof data.level === 'number' && data.level >= 1) {
         setSavedFfLevel(data.level);
+      } else {
+        setSavedFfLevel(null);
       }
       if (typeof data.verificationToken === 'string') {
         setUidVerificationToken({
@@ -183,14 +215,29 @@ export function AccountLinkingPanel({
           token: data.verificationToken,
         });
       }
+      if (data.found && data.isBanned) {
+        setUidVerificationToken(null);
+        toast.error(data.message || 'This Free Fire UID is flagged as banned.');
+        return;
+      }
       if (data.found && data.nickname) {
         const nextUid = String(data.uid || cleanUid).replace(/\D/g, '').slice(0, 15);
         const nextNick = String(data.nickname).trim();
         setFreefireUid(nextUid);
         setGameNickname(nextNick);
-        if (data.uidLocked) {
+        if (data.pendingProfileChange) {
+          toast.success(
+            `Verified ${nextNick}${data.level ? ` (Lv.${data.level})` : ''} — click Save to apply change (1x/7 days)`
+          );
+        } else if (data.uidLocked) {
           setSavedFfUid(nextUid);
           setSavedFfNick(nextNick);
+          if (typeof data.level === 'number') setLockedFfLevel(data.level);
+          onProfileUpdated?.({
+            freefire_uid: nextUid,
+            game_nickname: nextNick,
+            ff_level: typeof data.level === 'number' ? data.level : null,
+          });
           if (typeof window !== 'undefined') {
             window.dispatchEvent(new Event('arenax:session-changed'));
           }
@@ -200,7 +247,7 @@ export function AccountLinkingPanel({
           router.refresh();
         }
       } else {
-        if (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? ''))) {
+        if (!savedFfUid && (!data.apiConfigured || /quota|limit|timed out|unavailable/i.test(String(data.message ?? '')))) {
           setApiLookupFallback(true);
           toast.info(data.message || 'Check UID again or enter IGN.');
         } else {
@@ -217,8 +264,18 @@ export function AccountLinkingPanel({
   const handleSaveGameProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (allGameFieldsLocked) {
-      toast.info('Your OTP-verified profile details are permanently fixed.');
+      toast.info(`UID changes are locked for ${uidWindow.remainingLabel ?? '7 days'}.`);
       return;
+    }
+    if (isChangingUid) {
+      if (cleanDraftUid.length < 8 || cleanDraftUid.length > 15) {
+        toast.error('Enter a valid 8 to 15 digit Free Fire UID first.');
+        return;
+      }
+      if (!isNewUidVerified) {
+        toast.error('Click "Verify" first to verify your new Free Fire ID before saving.');
+        return;
+      }
     }
     setBusy(true);
     try {
@@ -228,13 +285,13 @@ export function AccountLinkingPanel({
         body: JSON.stringify({
           username: username || 'player',
           full_name: fullName.trim(),
-          game_nickname: gameNickname.trim(),
-          freefire_uid: freefireUid.trim(),
-          ff_level: savedFfLevel,
+          game_nickname: isChangingUid ? gameNickname.trim() : (savedFfNick || gameNickname.trim()),
+          freefire_uid: cleanDraftUid,
+          ff_level: isChangingUid ? savedFfLevel : lockedFfLevel,
           freefire_region: ffRegion,
           freefire_verification_token:
             uidVerificationToken &&
-            uidVerificationToken.uid === freefireUid.replace(/\D/g, '') &&
+            uidVerificationToken.uid === cleanDraftUid &&
             uidVerificationToken.region === ffRegion
               ? uidVerificationToken.token
               : undefined,
@@ -247,21 +304,34 @@ export function AccountLinkingPanel({
         return;
       }
       if (data?.profile) {
-        const nextUid = String(data.profile.freefire_uid ?? freefireUid).trim();
+        const nextUid = String(data.profile.freefire_uid ?? cleanDraftUid).trim();
         const nextNick = String(data.profile.game_nickname ?? gameNickname).trim();
         const nextFullName = String(data.profile.full_name ?? fullName).trim();
+        const nextLevel = typeof data.profile.ff_level === 'number' ? data.profile.ff_level : null;
+        const nextUpdatedAt =
+          typeof data.profile.ff_uid_updated_at === 'string'
+            ? data.profile.ff_uid_updated_at
+            : uidUpdatedAt;
         setFreefireUid(nextUid);
         setGameNickname(nextNick);
         setFullName(nextFullName);
         if (nextUid) setSavedFfUid(nextUid);
         if (nextNick) setSavedFfNick(nextNick);
-        if (typeof data.profile.ff_level === 'number') setSavedFfLevel(data.profile.ff_level);
+        setSavedFfLevel(nextLevel);
+        setLockedFfLevel(nextLevel);
+        if (nextUpdatedAt) setUidUpdatedAt(nextUpdatedAt);
         if (nextFullName) setSavedFullName(nextFullName);
+        onProfileUpdated?.(data.profile);
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new Event('arenax:session-changed'));
         }
       }
-      toast.success('Free Fire profile settings locked & saved!');
+      setUidVerificationToken(null);
+      toast.success(
+        data?.uidChanged
+          ? 'Free Fire UID updated! Next change allowed after 7 days.'
+          : 'Free Fire profile settings saved!'
+      );
       router.refresh();
     } finally {
       setBusy(false);
@@ -486,8 +556,8 @@ export function AccountLinkingPanel({
               </div>
               {(lockGameNick ||
                 Boolean(gameNickname.trim()) ||
-                Boolean(uidVerificationToken && uidVerificationToken.uid === freefireUid.replace(/\D/g, '')) ||
-                apiLookupFallback) && (
+                Boolean(uidVerificationToken && uidVerificationToken.uid === cleanDraftUid) ||
+                (!savedFfUid && apiLookupFallback)) && (
                 <div className="space-y-1">
                   <Label htmlFor="settingsIgn" className="flex items-center justify-between text-xs text-slate-300">
                     <span>Free Fire IGN</span>
@@ -497,15 +567,15 @@ export function AccountLinkingPanel({
                           Lv.{savedFfLevel}
                         </span>
                       )}
-                      {lockGameNick && <Lock className="h-3 w-3 text-emerald-400" />}
+                      {(lockGameNick || isNewUidVerified) && <Lock className="h-3 w-3 text-emerald-400" />}
                     </span>
                   </Label>
                   <Input
                     id="settingsIgn"
                     value={gameNickname}
                     onChange={(e) => setGameNickname(e.target.value)}
-                    disabled={lockGameNick}
-                    readOnly={!lockGameNick && !apiLookupFallback}
+                    disabled={lockGameNick || isChangingUid}
+                    readOnly={!lockGameNick && (!apiLookupFallback || isChangingUid)}
                     placeholder="Verified in-game name"
                   />
                 </div>
@@ -513,7 +583,13 @@ export function AccountLinkingPanel({
               <div className="space-y-1">
                 <Label htmlFor="settingsUid" className="flex items-center justify-between text-xs text-slate-300">
                   <span>Free Fire UID</span>
-                  {lockFfUid && <Lock className="h-3 w-3 text-emerald-400" />}
+                  {lockFfUid ? (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-300">
+                      <Lock className="h-3 w-3" /> {uidWindow.remainingLabel ?? '7d'}
+                    </span>
+                  ) : savedFfUid ? (
+                    <span className="text-[10px] font-semibold text-cyan-300">1x / 7d</span>
+                  ) : null}
                 </Label>
                 <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
                   <Input
@@ -524,7 +600,10 @@ export function AccountLinkingPanel({
                       const nextUid = e.target.value.replace(/\D/g, '').slice(0, 15);
                       setFreefireUid(nextUid);
                       setUidVerificationToken(null);
-                      if (!lockGameNick && !apiLookupFallback) {
+                      if (savedFfUid && nextUid === savedFfUid) {
+                        setGameNickname(savedFfNick);
+                        setSavedFfLevel(lockedFfLevel);
+                      } else if (!apiLookupFallback || savedFfUid) {
                         setGameNickname('');
                         setSavedFfLevel(null);
                       }
@@ -538,12 +617,12 @@ export function AccountLinkingPanel({
                       <Button
                         type="button"
                         variant="outline"
-                        disabled={checkingUid}
+                        disabled={checkingUid || (Boolean(savedFfUid) && cleanDraftUid === savedFfUid)}
                         onClick={() => void handleVerifyUidInSettings()}
                         className="h-10 shrink-0 px-3 text-xs"
                       >
                         <SearchCheck className="h-3.5 w-3.5" />
-                        {checkingUid ? '...' : 'Verify'}
+                        {checkingUid ? '...' : isNewUidVerified ? 'Verified' : 'Verify'}
                       </Button>
                     )}
                     <Button type="submit" disabled={busy || allGameFieldsLocked} className="ax-ff-btn-gold h-10 shrink-0 border-0 px-4">
